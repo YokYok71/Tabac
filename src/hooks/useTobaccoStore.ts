@@ -223,7 +223,10 @@ export function useTobaccoStore({
     var nd = Object.assign({}, data, {
       tobaccos: (data.tobaccos || []).map(function (t: any) {
         if (String(t.id) !== String(tobId)) return t;
-        return Object.assign({}, t, { tastingNotes: notes });
+        // Stamped like every other edit: without it a note written from the
+        // session form never looked « newer » to a merge, and the other device
+        // kept its blank (sync audit, finding 5).
+        return Object.assign({}, t, { tastingNotes: notes, updatedAt: new Date().toISOString() });
       }),
     });
     save(nd);
@@ -448,6 +451,11 @@ export function useTobaccoStore({
         // the id → an unmatchable, orphaned lot (id-present violation). No
         // behavioural change today (the sole caller carries l.id through).
         updated.id = l.id;
+        // A user edit of THIS lot — the stamp the merge's per-lot
+        // last-write-wins reads (useImportConfirm, lot dedup). Lots had none,
+        // so opening a tin or fixing its box number on one device never
+        // reached the other (sync audit, finding 5).
+        updated.updatedAt = new Date().toISOString();
         // Preserve / seed the initial weight. If the user
         // never filled the field, fall back to the existing recorded
         // value, else the current weightG so the lot always carries an
@@ -548,7 +556,8 @@ export function useTobaccoStore({
         // Single source of truth: applyLifecycleDates in
         // "manual" mode clears dateOpened on cellar transitions and
         // ensures dateOpened/dateFinished are filled as appropriate.
-        return applyLifecycleDates(l, ns, "manual");
+        // Stamped: see updateLotInTobacco — a deliberate status change.
+        return Object.assign(applyLifecycleDates(l, ns, "manual"), { updatedAt: new Date().toISOString() });
       });
       return Object.assign({}, t, { lots: newLots });
     });

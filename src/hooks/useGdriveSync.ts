@@ -38,6 +38,8 @@ import {
   isAuthRefusal,
   cloudRefusalKind,
   pickKeepAuto,
+  seenStampFromListing,
+  resolveSwitchCutoff,
 } from "../utils/gdriveApi.ts";
 import type { CloudBackupDiag, CloudDeviceSummary } from "../utils/gdriveApi.ts";
 import {
@@ -1166,6 +1168,11 @@ export function useGdriveSync({
     var _toDbx = cloudProviderId === "dropbox";
     var _seen = parseInt(lsGet(cloudSeenKey(_toDbx)) || "0", 10) || 0;
     lsSet(cloudSwitchedKey(_toDbx), String(_seen > 0 ? _seen : Date.now()));
+    // `_seen` is already on the server's clock (seenStampFromListing); a
+    // `Date.now()` is not, and is converted at the first check (see
+    // resolveSwitchCutoff in gdriveApi.ts).
+    if (_seen > 0) lsRemove(cloudSwitchedKey(_toDbx) + "-pending");
+    else lsSet(cloudSwitchedKey(_toDbx) + "-pending", "1");
     setGdriveConfirm(null);
     setCloudNewerBackup(null);
     setSyncDiag(null);
@@ -1285,13 +1292,19 @@ export function useGdriveSync({
             // findNewerCloudBackup comment. Per-provider.
             // Dismissed or restored — see readCloudAcks.
             var acks = readCloudAcks(isDbx);
+            // A switch cut-off still in DEVICE time is brought onto the
+            // server's clock now that a listing is in hand (gdriveApi.ts).
+            if (lsGet(cloudSwitchedKey(isDbx) + "-pending") === "1") {
+              lsSet(cloudSwitchedKey(isDbx), String(resolveSwitchCutoff(cloudSwitchedAt(isDbx), list.files || [])));
+              lsRemove(cloudSwitchedKey(isDbx) + "-pending");
+            }
             var hit = findNewerCloudBackup(
               list.files || [], localRef, acks.ts, 120000, acks.names,
               stableDeviceIdForGuard(), ownStampedSince(), knownCellarRevs(),
               cloudSwitchedAt(isDbx),
             );
             recordCloudCheckDiag(hit ? "found" : "none");
-            if (!hit) lsSet(cloudSeenKey(isDbx), String(Date.now()));
+            if (!hit) lsSet(cloudSeenKey(isDbx), String(seenStampFromListing(list.files || [])));
             if (hit) {
               setCloudNewerBackup({
                 id: hit.id,

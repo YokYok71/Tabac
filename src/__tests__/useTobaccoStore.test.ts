@@ -920,7 +920,9 @@ describe("useTobaccoStore — updateTobaccoTastingNotes", () => {
     expect(save).toHaveBeenCalledOnce();
     const nd = save.mock.calls[0]![0];
     expect(nd.tobaccos[0]).toEqual({ id: 1, name: "A", tastingNotes: "old A" });
-    expect(nd.tobaccos[1]).toEqual({ id: 2, name: "B", tastingNotes: "new B notes" });
+    // Stamped now (sync audit, finding 5): a note written from the session
+    // form must look NEWER to a merge, or the other device keeps its blank.
+    expect(nd.tobaccos[1]).toEqual({ id: 2, name: "B", tastingNotes: "new B notes", updatedAt: expect.any(String) });
   });
 
   it("works with string-keyed ids", () => {

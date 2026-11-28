@@ -54,8 +54,23 @@ export function makeBackupName(
 ): string {
   var d = new Date();
   function pad(n: number) { return String(n).padStart(2, "0"); }
-  var ts = d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) +
-           "-" + pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds());
+  // UTC, IN THE SAME SHAPE. The stamp orders ONE device's files against each
+  // other (newestStampByDevice / isSuperseded), and in LOCAL time that order
+  // broke when the device changed time zone: an iPhone that backed up in
+  // Paris at 18:00 and flew to New York stamped its next save « 15:00 », three
+  // hours later in real time, and the iPad was not offered it until the
+  // phone's local clock passed 18:00 again (sync audit, finding 4; the autumn
+  // clock change opens the same gap for an hour). UTC never jumps.
+  //   The FORMAT is unchanged on purpose: older builds parse `-YYYYMMDD-HHMMSS-`
+  // to find an auto file's device, and one that failed to would take another
+  // device's auto file for a legacy unstamped one and sweep it.
+  //   One-time cost, disclosed: right after the update, a device EAST of UTC
+  // can have its first new stamps sort below its last local-time ones, so
+  // those new files read as superseded for at most its UTC offset (1–2 h in
+  // France), then order normally. Nothing displays this stamp — the panel
+  // shows the server's modifiedTime — so the switch is invisible otherwise.
+  var ts = d.getUTCFullYear() + pad(d.getUTCMonth() + 1) + pad(d.getUTCDate()) +
+           "-" + pad(d.getUTCHours()) + pad(d.getUTCMinutes()) + pad(d.getUTCSeconds());
   var nT = ((data && data.tobaccos) || []).length;
   var nP = ((data && data.pipes) || []).length;
   var nW = ((data && data.wishlist) || []).length;
@@ -415,6 +430,41 @@ export function collectPhotoKeys(dat: any): string[] {
   });
   return keys.sort();
 }
+
+/**
+ * SERVER TIME, NOT THE DEVICE'S, for the two « already there » cut-offs.
+ *
+ * Both were stamped with `Date.now()` and then compared with the files'
+ * `modifiedTime`, which is the SERVER's clock. A device whose clock ran two
+ * hours ahead therefore hid every file written in the two hours after it
+ * switched destination (sync audit, finding 6). The listing is the one place
+ * where both clocks meet, so:
+ *   • `seenStampFromListing` — the « everything here has been seen » marker
+ *     is the newest `modifiedTime` the listing held (1 when it held nothing:
+ *     checked, and empty);
+ *   • `resolveSwitchCutoff` — a cut-off still in DEVICE time (pending) is
+ *     brought onto the server's clock at the first check after the switch: no
+ *     later than the newest file present then. If the device clock ran ahead
+ *     that pulls it back to what really existed; if it ran behind, the device
+ *     value is already the smaller and is kept (the cost of that is an extra
+ *     offer, never a hidden file).
+ */
+export function seenStampFromListing(files: any[] | null | undefined): number {
+  var max = 0;
+  (files || []).forEach(function (f: any) {
+    var t = f && f.modifiedTime ? new Date(f.modifiedTime).getTime() : NaN;
+    if (isFinite(t) && t > max) max = t;
+  });
+  // +1: the guard keeps files STRICTLY before the cut-off out (`ts < cut`), and
+  // the newest file listed was itself already there.
+  return max > 0 ? max + 1 : 1;
+}
+export function resolveSwitchCutoff(deviceCutoff: number, files: any[] | null | undefined): number {
+  var newest = seenStampFromListing(files);
+  if (!(deviceCutoff > 0)) return newest;
+  return Math.min(deviceCutoff, newest);
+}
+
 /** What decides whether the pack must be re-sent: the photos it would carry
  *  (key + length — a new or replaced photo always gets a NEW key, so a key
  *  set is a faithful identity, and the length guards the rare reused key),

@@ -168,19 +168,58 @@ function _isBlankField(v: any): boolean {
 // `uid` (stable cross-device identity) is LWW-protected — the local
 // row's identity must never be overwritten by an import (adoption of a uid onto
 // a uid-LESS local row is handled explicitly, outside LWW).
-var LWW_PROTECT_TOB = ["id", "uid", "brand", "name", "deletedAt", "imageUrl", "lots"];
-var LWW_PROTECT_PIPE = ["id", "uid", "brand", "name", "deletedAt", "imageUrl", "maintenance", "photos"];
-var LWW_PROTECT_ACC = ["id", "uid", "brand", "name", "deletedAt", "imageUrl"];
-var LWW_PROTECT_WISH = ["id", "uid", "brand", "name", "deletedAt", "imageUrl"];
+// `imageUrl` is FILL-ONLY (below), not protected: protected, a photo added on
+// the other device to a row that had none here never arrived, while the merge
+// reported « 1 fiche mise à jour » (sync audit, finding 5). Fill-only still
+// never replaces or erases a photo this device has — a CSV import, which
+// blanks it, cannot remove one.
+var LWW_PROTECT_TOB = ["id", "uid", "brand", "name", "deletedAt", "lots"];
+var LWW_PROTECT_PIPE = ["id", "uid", "brand", "name", "deletedAt", "maintenance", "photos"];
+var LWW_PROTECT_ACC = ["id", "uid", "brand", "name", "deletedAt"];
+var LWW_PROTECT_WISH = ["id", "uid", "brand", "name", "deletedAt"];
+// A row matched by `uid` IS the same row, so a RENAME on the other device is a
+// genuine edit and must propagate: brand/name stay protected only when the
+// match came through the brand|name fallback, where they ARE the identity
+// (sync audit, finding 5 — « Duskfall Reserve » never reached the other device).
+// PER-LOT last-write-wins, for a lot matched by `uid` in this tobacco. Lots
+// carry `updatedAt` since the two lot setters stamp it (useTobaccoStore). Only
+// what the user describes is taken from the newer copy — box, place, price,
+// seller, dates of acquisition — plus the one status move that is safe on its
+// own: OPENING (cellar → jar, with its date). Never the WEIGHTS: they are one
+// half of the balance with the sessions, and the other device's sessions are
+// not this device's (see the detached-session rule). Never a finish or a
+// reactivation either — both are weight-driven. Returns true when it patched.
+var LOT_LWW_FIELDS = ["boxNumber", "storageLocation", "price", "seller", "sellerUrl", "datePurchased", "dateProduction"];
+function _lotLww(lots: any[], imp: any): boolean {
+  var at = -1;
+  for (var i = 0; i < lots.length; i++) { if (lots[i] && lots[i].uid === imp.uid && !lots[i].deletedAt) { at = i; break; } }
+  if (at < 0) return false;
+  var loc = lots[at];
+  var iu = typeof imp.updatedAt === "string" ? imp.updatedAt : "";
+  var lu = typeof loc.updatedAt === "string" ? loc.updatedAt : "";
+  if (!iu || !(iu > lu)) return false;
+  var next: any = Object.assign({}, loc);
+  LOT_LWW_FIELDS.forEach(function (k) { if (imp[k] !== undefined) next[k] = imp[k]; });
+  if (loc.status === "cellar" && imp.status === "jar") {
+    next.status = "jar";
+    next.dateOpened = imp.dateOpened || loc.dateOpened || "";
+  }
+  next.updatedAt = iu;
+  lots[at] = next;
+  return true;
+}
+function _protectFor(list: string[], byUid: boolean): string[] {
+  return byUid ? list.filter(function (k) { return k !== "brand" && k !== "name"; }) : list;
+}
 // Free prose + user collections — imported only where local is blank.
 // See the STICKY block in applyEntityLww. Only the two entity types
 // that carry `catalogueLock` have one; pipes and accessories have no such flag.
 var LWW_STICKY_TOB = ["catalogueLock"];
 var LWW_STICKY_WISH = ["catalogueLock"];
-var LWW_FILL_TOB = ["tastingNotes", "notes", "tags"];
-var LWW_FILL_PIPE = ["notes", "tags"];
-var LWW_FILL_ACC = ["notes", "tags"];
-var LWW_FILL_WISH = ["tastingNotes", "notes"];
+var LWW_FILL_TOB = ["tastingNotes", "notes", "tags", "imageUrl"];
+var LWW_FILL_PIPE = ["notes", "tags", "imageUrl"];
+var LWW_FILL_ACC = ["notes", "tags", "imageUrl"];
+var LWW_FILL_WISH = ["tastingNotes", "notes", "imageUrl"];
 
 // DELETIONS CROSS THE MERGE, AND THE MORE RECENT DECISION WINS
 // (restoreNewerFromStaged + applyStagedDeletions below).
@@ -1313,6 +1352,7 @@ export function useImportConfirm({
                 seenLotKey[lotMergeKey(l)] = true;
               });
               var addedHere = 0;
+              var lotsPatchedHere = 0;
               tb.lots.forEach(function (l: any) {
                 if (!l || l.deletedAt) return;
                 var impUid = (typeof l.uid === "string" && l.uid) ? l.uid : "";
@@ -1324,7 +1364,7 @@ export function useImportConfirm({
                 //  - imported lot is uid-LESS (pre-feature backup) ⇒ match by
                 //    acquisition key (the legacy behaviour).
                 if (impUid) {
-                  if (globalLotUid[impUid]) return;
+                  if (globalLotUid[impUid]) { if (_lotLww(mergedLots, l)) lotsPatchedHere++; return; }
                   if (globalTrashedLotUid[impUid]) { lotsTrashedSkipped++; return; }
                 } else {
                   if (seenLotKey[lotMergeKey(l)]) return;
@@ -1347,6 +1387,12 @@ export function useImportConfirm({
                 lotsAppendedCount += addedHere;
                 blendsToppedUpCount++;
                 affectedTobIds[String(localTobId)] = true;
+              } else if (lotsPatchedHere > 0) {
+                newTobs[lidx] = Object.assign({}, lt, { lots: mergedLots });
+              }
+              if (lotsPatchedHere > 0) {
+                entitiesUpdatedCount++;
+                affectedTobIds[String(localTobId)] = true;
               }
             }
           }
@@ -1355,7 +1401,7 @@ export function useImportConfirm({
           // preserved). Runs AFTER the lot merge so the merged `lots` survive.
           for (var tli = 0; tli < newTobs.length; tli++) {
             if (newTobs[tli] && String(newTobs[tli].id) === String(localTobId)) {
-              var tres = applyEntityLww(newTobs[tli], tb, LWW_PROTECT_TOB, LWW_FILL_TOB, LWW_STICKY_TOB);
+              var tres = applyEntityLww(newTobs[tli], tb, _protectFor(LWW_PROTECT_TOB, !!(tobMatch && tobMatch.byUid)), LWW_FILL_TOB, LWW_STICKY_TOB);
               if (tres.changed) { newTobs[tli] = tres.row; entitiesUpdatedCount++; affectedTobIds[String(localTobId)] = true; }
               break;
             }
@@ -1523,7 +1569,7 @@ export function useImportConfirm({
           // Entity LWW for a dup pipe (maintenance/photos/identity preserved).
           for (var pi = 0; pi < newPipes.length; pi++) {
             if (newPipes[pi] && String(newPipes[pi].id) === String(localPipeId)) {
-              var pres = applyEntityLww(newPipes[pi], p, LWW_PROTECT_PIPE, LWW_FILL_PIPE);
+              var pres = applyEntityLww(newPipes[pi], p, _protectFor(LWW_PROTECT_PIPE, !!(pipeMatch && pipeMatch.byUid)), LWW_FILL_PIPE);
               if (pres.changed) { newPipes[pi] = pres.row; entitiesUpdatedCount++; otherChanged = true; }
               break;
             }
@@ -1562,7 +1608,7 @@ export function useImportConfirm({
           // Entity LWW for a dup wishlist item.
           for (var wi = 0; wi < newWish.length; wi++) {
             if (newWish[wi] && String(newWish[wi].id) === String(localWishId)) {
-              var wres = applyEntityLww(newWish[wi], w, LWW_PROTECT_WISH, LWW_FILL_WISH, LWW_STICKY_WISH);
+              var wres = applyEntityLww(newWish[wi], w, _protectFor(LWW_PROTECT_WISH, !!(wishMatch && wishMatch.byUid)), LWW_FILL_WISH, LWW_STICKY_WISH);
               if (wres.changed) { newWish[wi] = wres.row; entitiesUpdatedCount++; otherChanged = true; }
               break;
             }
@@ -1595,7 +1641,7 @@ export function useImportConfirm({
           // Entity LWW for a dup accessory.
           for (var ai = 0; ai < newAcc.length; ai++) {
             if (newAcc[ai] && String(newAcc[ai].id) === String(localAccId)) {
-              var ares = applyEntityLww(newAcc[ai], a, LWW_PROTECT_ACC, LWW_FILL_ACC);
+              var ares = applyEntityLww(newAcc[ai], a, _protectFor(LWW_PROTECT_ACC, !!(accMatch && accMatch.byUid)), LWW_FILL_ACC);
               if (ares.changed) { newAcc[ai] = ares.row; entitiesUpdatedCount++; otherChanged = true; }
               break;
             }
