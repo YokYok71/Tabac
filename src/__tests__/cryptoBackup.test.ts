@@ -13,6 +13,7 @@ import {
   ENCRYPTION_VERSION,
   makeEncryptionVerifier,
   verifyPassphrase,
+  kdfIterationsOf,
 } from "../utils/cryptoBackup";
 
 describe("cryptoBackup — round-trip", () => {
@@ -190,5 +191,52 @@ describe("cryptoBackup — passphrase verifier", () => {
   it("the verifier is itself a valid encrypted envelope", async () => {
     const marker = await makeEncryptionVerifier("pw");
     expect(isEncryptedEnvelopeJSON(marker)).toBe(true);
+  });
+});
+
+
+// ─── KNOWN-ANSWER FIXTURE ────────────────────────────────────────────────────
+// An envelope produced ONCE by the shipped code (build 71, 600 000 rounds) and
+// frozen here. Every other case in this file encrypts and decrypts with the
+// SAME code, so a change to the iteration count, the hash, the key length or
+// the encoding left them all green — the mutation audit changed
+// KDF_ITERATIONS to 1 000 and nothing failed, while every backup a user had
+// already uploaded would have become undecryptable (reported to them as a
+// wrong passphrase). This fixture is what a user's existing backup looks like.
+// DO NOT REGENERATE IT to make a red run green: a red run means old backups
+// no longer open.
+const KAT_PASS = "correct horse battery staple";
+const KAT_PLAIN = '{"tobaccos":[{"id":1,"brand":"Halvorsen","name":"Duskfall"}]}';
+const KAT_ENV = "{\"_encrypted\":\"v1\",\"_kdf\":\"PBKDF2-SHA256-600000\",\"_cipher\":\"AES-GCM-256\",\"salt\":\"B6bcn70IflipEaQ4BaHqHg==\",\"iv\":\"Ba4Al79PcrReTRmw\",\"ciphertext\":\"nsY3GMPB94B3JdfClTnhMKJhNZHJl1W6zDoo1x6asNT58fy+lliccdUDxiRnhH/pfEJOhFcdeP+z5oEise/xaGqTUNZPaz4nCXC9LpY=\"}";
+const KAT_VERIFIER = "{\"_encrypted\":\"v1\",\"_kdf\":\"PBKDF2-SHA256-600000\",\"_cipher\":\"AES-GCM-256\",\"salt\":\"zXazKQwnBW78h5XLGRadHA==\",\"iv\":\"xYOsqqY8Sgh9eWkw\",\"ciphertext\":\"1m5woA/Scf3zBNFbjHcQ4LOvkdjG2aJZ2ckEbShBvtTn4JwJw5VhSw==\"}";
+
+describe("known-answer: backups made by earlier builds still open", () => {
+  it("the frozen envelope decrypts to its plaintext", async () => {
+    expect(await decryptBackup(KAT_ENV, KAT_PASS)).toBe(KAT_PLAIN);
+  }, 30000);
+
+  it("the frozen verifier accepts its passphrase and refuses another", async () => {
+    expect(await verifyPassphrase(KAT_VERIFIER, KAT_PASS)).toBe(true);
+    expect(await verifyPassphrase(KAT_VERIFIER, KAT_PASS + "!")).toBe(false);
+  }, 30000);
+
+  it("a marker that decrypts to some OTHER token is not a verifier match", async () => {
+    const other = await encryptBackup("not-the-token", KAT_PASS);
+    expect(await verifyPassphrase(other, KAT_PASS)).toBe(false);
+  }, 30000);
+
+  it("fresh envelopes carry a 16-byte salt, a 12-byte IV and their own cost", async () => {
+    const env = JSON.parse(await encryptBackup("x", "pw-12345678"));
+    expect(atob(env.salt).length).toBe(16);
+    expect(atob(env.iv).length).toBe(12);
+    expect(env._kdf).toMatch(/^PBKDF2-SHA256-\d+$/);
+    expect(kdfIterationsOf(env)).toBe(parseInt(env._kdf.split("-").pop(), 10));
+  }, 30000);
+
+  it("the cost is read from the label, within bounds", () => {
+    expect(kdfIterationsOf({ _kdf: "PBKDF2-SHA256-600000" })).toBe(600000);
+    expect(kdfIterationsOf({ _kdf: "PBKDF2-SHA256-1200000" })).toBe(1200000);
+    expect(() => kdfIterationsOf({ _kdf: "PBKDF2-SHA256-99999999" }), "a crafted envelope must not freeze the app").toThrow();
+    expect(() => kdfIterationsOf({ _kdf: "PBKDF2-SHA256-1" })).toThrow();
   });
 });

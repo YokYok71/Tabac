@@ -386,7 +386,7 @@ export function CuratorHomeViewV2() {
     switch (w.kind) {
       case "overaged": return { label: t ? t("mat_old") : "Trop âgé", color: C.oxbloodHi };
       case "approaching": return { label: t ? t("mat_peak") : "Pic proche", color: C.amber };
-      default: return { label: String(t ? t("watch_low_stock") : "stock bas · {w}").replace("{w}", String(w.value) + weightUnit), color: C.brassHi };
+      default: return { label: String(t ? t("watch_low_stock") : "stock bas · {w}").replace("{w}", fmtNum(w.value, lang) + weightUnit), color: C.brassHi };
     }
   };
   const tobOf = (id: any) => (data?.tobaccos || []).find((tt: any) => String(tt.id) === String(id));
@@ -521,10 +521,15 @@ export function CuratorHomeViewV2() {
   const restedPipe = suggestRestedPipe(data?.pipes || [], data?.sessions || [], Date.now(), ghostExclude, FEATURE_ROTATE_MS, featNow, accordPrefer);
   const restedPipeObj = restedPipe ? (data?.pipes || []).find((p: any) => String(p.id) === restedPipe.pipeId) : null;
 
+  // Through `fmtNum`, so the decimal comma follows the language (« 1,3 kg »,
+  // not « 1.3 kg »), and in GRAMS below one kilo: a 40 g cellar used to read
+  // « 0.0 kg », and 0.4 oz read « 0 oz » (statistics audit).
+  const wtRaw = (s.wt as number) || 0;
+  const wtKg = weightUnit !== "oz" && wtRaw >= 1000;
   const kgWeight = weightUnit === "oz"
-    ? ((s.wt as number) || 0).toFixed(0)
-    : (((s.wt as number) || 0) / 1000).toFixed(1);
-  const wtUnitLabel = weightUnit === "oz" ? weightUnit : "kg";
+    ? fmtNum(Math.round(wtRaw * 10) / 10, lang)
+    : wtKg ? fmtNum(Math.round(wtRaw / 100) / 10, lang) : fmtNum(Math.round(wtRaw * 10) / 10, lang);
+  const wtUnitLabel = weightUnit === "oz" ? "oz" : wtKg ? "kg" : "g";
   const soonCount = (s.lotsApproaching || 0) + (s.lotsOveraged || 0);
   const catCounts: any[] = Array.isArray(s.cats) ? s.cats : [];
   const catMax = catCounts.reduce((m, c) => Math.max(m, c[1] || 0), 1);

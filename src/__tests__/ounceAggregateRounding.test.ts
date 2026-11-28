@@ -128,14 +128,18 @@ describe("both consumption surfaces pass the unit through", () => {
     expect(s).not.toMatch(/Math\.round\(\s*yearTotal\s*\)/);
   });
 
-  it("the Home STOCK tile is deliberately NOT changed here", () => {
-    // MEASURED, and it is why the third site named in the report was left
-    // alone: the "Poids" tile shows kg to 1 dp in gram mode (100 g resolution)
-    // and whole ounces in ounce mode (28.35 g). The ounce branch is the FINER
-    // of the two, so the described defect — "ounces are coarser" — is backwards
-    // there. Pinned so the asymmetry is a recorded decision, not an oversight.
+  it("the Home STOCK tile goes through fmtNum, in grams below one kilo", () => {
+    // REVERSED. This case once pinned the tile as « deliberately NOT changed »
+    // (kg to 1 dp in gram mode, whole ounces in ounce mode) — sound on
+    // resolution, but the statistics audit then measured what it printed:
+    // « 1.3 kg » with a DOT in French (toFixed ignores the language, the rest
+    // of the app writes « 1,3 »), « 0.0 kg » for a 40 g cellar and « 0 oz » for
+    // 0.4 oz. The tile now formats through fmtNum and drops to grams below
+    // 1 kg; ounces keep one decimal.
     const s = src("views/curator/HomeViewV2.tsx");
-    expect(s).toMatch(/toFixed\(0\)/);          // oz stock, whole units
-    expect(s).toMatch(/1000\)\.toFixed\(1\)/);  // g stock → kg, one decimal
+    expect(s).not.toMatch(/1000\)\.toFixed\(1\)/);   // the old dot-decimal kg
+    expect(s).not.toMatch(/\|\| 0\)\.toFixed\(0\)/);   // the old whole-ounce rounding
+    expect(s).toMatch(/wtKg \? "kg" : "g"/);
+    expect(s).toMatch(/fmtNum\(Math\.round\(wtRaw \/ 100\) \/ 10, lang\)/);
   });
 });

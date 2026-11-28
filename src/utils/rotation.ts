@@ -20,9 +20,8 @@
 
 export var PIPE_REST_TARGET_DAYS = 2;
 
-import { parseLocalDate } from "../utils.ts";
+import { parseLocalDate, calendarDaysBetween } from "../utils.ts";
 
-const DAY_MS = 86400000;
 
 /** Map pipeId (string) → most recent session date (ISO string). */
 export function lastSessionDateByPipe(
@@ -58,7 +57,8 @@ export function pipeRestDays(
   // `new Date`, and diffing that against a local `now` gave a TZ off-by-one.
   var t = parseLocalDate(last);
   if (isNaN(t)) return null;
-  return Math.max(0, Math.floor((now - t) / DAY_MS));
+  // Calendar days, not 24-hour blocks — see calendarDaysBetween (DST).
+  return Math.max(0, calendarDaysBetween(t, now));
 }
 
 /**
@@ -79,7 +79,7 @@ export function computePipeRest(
     var last = lastMap[k];
     if (!last) { out[k] = null; return; }
     var t = parseLocalDate(last); // LOCAL-anchored (see pipeRestDays)
-    out[k] = isNaN(t) ? null : Math.max(0, Math.floor((now - t) / DAY_MS));
+    out[k] = isNaN(t) ? null : Math.max(0, calendarDaysBetween(t, now));
   });
   return out;
 }

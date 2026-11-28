@@ -84,14 +84,18 @@ export function topPairings<E>(
       counts[k] = (counts[k] || 0) + 1;
     }
   });
-  return Object.entries(counts)
+  // RESOLVE, THEN CUT. Sessions keep the ids of deleted tobaccos and pipes by
+  // design, so cutting to `limit` first let a gone entity take one of the
+  // five places and the fiche listed four while a fifth existed (statistics
+  // audit). computeTopTobaccos already filters before slicing.
+  return (Object.entries(counts)
     .sort(function (a, b) { return b[1] - a[1]; })
-    .slice(0, limit)
     .map(function (pair) {
       var e = resolve(pair[0]);
       return e ? { entity: e, n: pair[1] } : null;
     })
-    .filter(Boolean) as { entity: E; n: number }[];
+    .filter(Boolean) as { entity: E; n: number }[])
+    .slice(0, limit);
 }
 
 /**
@@ -124,7 +128,8 @@ export function computeTopTobaccos(tobs: any[] | null, sessions: any[] | null): 
         id: k,
         name: tobNameMap[k] || "",
         sessions: tobSess[k] || 0,
-        weight: Math.round((tobWeightMap[k] || 0) * 10) / 10,
+        // 2 dp: the ounce grid (see roundW in computeChartStats).
+        weight: Math.round((tobWeightMap[k] || 0) * 100) / 100,
         duration: tobDurMap[k] || 0,
       };
     })
@@ -257,10 +262,17 @@ export function computeSpendingStats(
   var thisYear = String(nowD.getFullYear());
   var totalThisYear = 0;
 
+  // An UNDATED purchase still cost money. The date is optional in all three
+  // forms (BL / BP / BA default `datePurchased: ""`), and this helper used to
+  // return before touching the totals when there was no year — so « Total »
+  // silently dropped every undated price (289 € shown for 386 € spent on the
+  // audit's fixture, while the collection report said 386 €). It belongs in
+  // the all-time totals; only the per-YEAR buckets need a year.
   function add(bucket: Record<string, number>, kind: keyof typeof totals, year: string, amount: number) {
-    if (!year || amount <= 0) return;
-    bucket[year] = (bucket[year] || 0) + amount;
+    if (amount <= 0) return;
     totals[kind] += amount;
+    if (!year) return;
+    bucket[year] = (bucket[year] || 0) + amount;
     if (year === thisYear) totalThisYear += amount;
   }
 
@@ -445,9 +457,17 @@ export function computeChartStats(
   // centre printed every noise digit while the legend beside them, which goes
   // through `fmtNum`, printed the clean value. 1 dp because that is the grid
   // the weights are stored on, and the grid its two siblings already use.
-  function round1(n: number): number { return Math.round(n * 10) / 10; }
+  // 2 dp, not 1: grams are stored on a 1 dp grid but OUNCES on a 2 dp one
+  // (roundWeightToUnit), and 1 dp rounding cut 0.44 oz to 0.4 — the Stats
+  // headline (the sum of these months) then read 4,4 oz beside a yearly bar of
+  // 4,8 oz, and a month holding one 0.04 oz bowl rounded to 0 and vanished.
+  // 2 dp leaves every gram value unchanged and every ounce value intact.
+  function roundW(n: number): number { return Math.round(n * 100) / 100; }
   function roundVals(pairs: [string, number][]): [string, number][] {
-    return pairs.map(function (e): [string, number] { return [e[0], round1(e[1])]; });
+    // An unweighed lot contributes 0 g: no « Burley 0g » row in a stock chart.
+    return pairs
+      .map(function (e): [string, number] { return [e[0], roundW(e[1])]; })
+      .filter(function (e) { return e[1] > 0; });
   }
 
   return {
@@ -463,14 +483,14 @@ export function computeChartStats(
       return [k, Math.round((monthlyDur[k] || 0) / 6) / 10];
     }),
     monthlyWeight: monthKeys.map(function (k): [string, number] {
-      return [k, Math.round((monthlyWeight[k] || 0) * 10) / 10];
+      return [k, roundW(monthlyWeight[k] || 0)];
     }),
     yearlyDur: Object.entries(yearlyDur)
       .sort(function (a, b) { return String(a[0]).localeCompare(String(b[0])); })
       .map(function (e): [string, number] { return [e[0], Math.round(e[1] / 6) / 10]; }),
     yearlyWeight: Object.entries(yearlyWeight)
       .sort(function (a, b) { return String(a[0]).localeCompare(String(b[0])); })
-      .map(function (e): [string, number] { return [e[0], Math.round(e[1] * 10) / 10]; }),
+      .map(function (e): [string, number] { return [e[0], roundW(e[1])]; }),
     avgSessionDuration: avgSessionDuration,
     totalSessions: sessCount,
     calByDay: calByDay,

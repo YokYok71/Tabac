@@ -466,7 +466,15 @@ describe("computeSpendingStats", () => {
       ],
     }];
     const s = computeSpendingStats(tobs, [{ id: 1, datePurchased: "2026", price: "-5" }], [], NOW);
-    expect(s.totalAllTime).toBe(0);
+    // REVERSED for the two UNDATED 50 € lots (empty and unparsable date): an
+    // undated purchase still cost money, and dropping it made « Total » read
+    // 289 € where the collection report said 386 € (statistics audit). They
+    // count in the all-time total and in no year; every other row here is
+    // still refused (no price, zero, non-finite, negative).
+    expect(s.totalAllTime).toBe(100);
+    expect(s.totalTobacco).toBe(100);
+    expect(s.yearlyTobacco).toEqual([]);
+    expect(s.totalThisYear).toBe(0);
   });
 
   it("a purchase outside the rolling 12-month window counts yearly but not monthly", () => {

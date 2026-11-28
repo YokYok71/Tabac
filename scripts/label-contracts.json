@@ -742,7 +742,7 @@
         "public/help.html — \"Vieillissement\" + \"Maturité des lots\" (all languages)"
       ],
       "why": "Aging was restricted to CELLAR lots, with open jars given a neutral 'ouvert depuis' signal instead. Several help paragraphs assert 'en cave uniquement'; if this predicate widens again, they all become wrong.",
-      "fingerprint": "eef2f0f30b91ce34"
+      "fingerprint": "c8fa38554751f31f"
     },
     {
       "id": "osm-reverse-geocoding",

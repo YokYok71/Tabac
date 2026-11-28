@@ -22,6 +22,7 @@
  */
 
 import { sortByBrandThenName } from "./sortBrandName.ts";
+import { pipeIsActive, accIsActive } from "../utils.ts";
 
 export interface CollectionReportLabels {
   title: string;
@@ -169,8 +170,17 @@ export function buildCollectionReport(data: any, opts: CollectionReportOpts): st
   // with the app's own list sorts, so the printed order equals the on-screen
   // one — see utils/sortBrandName.ts for why it is not written twice.
   var tobs = sortByBrandThenName(((data && data.tobaccos) || []).filter(notTrashed));
-  var pipes = sortByBrandThenName(((data && data.pipes) || []).filter(notTrashed));
-  var accs = sortByBrandThenName(((data && data.accessories) || []).filter(notTrashed));
+  // RETIRED pipes and accessories are left out — the user's decision: the
+  // report values what is IN the collection, and a pipe marked finished or an
+  // accessory retired no longer is (they used to count in the value, which no
+  // document said). Same predicates as the lists' « actif » filters. Finished
+  // LOTS are a different, settled rule: they stay in the tobacco value.
+  var pipes = sortByBrandThenName(((data && data.pipes) || []).filter(function (p: any) {
+    return notTrashed(p) && pipeIsActive(p);
+  }));
+  var accs = sortByBrandThenName(((data && data.accessories) || []).filter(function (a: any) {
+    return notTrashed(a) && accIsActive(a);
+  }));
 
   // ── tobacco rows ──────────────────────────────────────────────────────────
   var tobTotal = 0, tobCellar = 0, tobJar = 0;

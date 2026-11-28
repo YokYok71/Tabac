@@ -91,7 +91,7 @@ export function computeWatchlist(
         return sum + safeNonNeg(l.weightG);
       }, 0);
       if (totalActive > 0 && totalActive <= lowThreshold) {
-        offer("low_stock", Math.round(totalActive * 10) / 10);
+        offer("low_stock", Math.round(totalActive * 100) / 100); // 2 dp: the ounce grid
       }
     }
 

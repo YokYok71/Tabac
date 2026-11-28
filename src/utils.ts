@@ -90,6 +90,20 @@ export function parseLocalDate(d: any): number {
   return new Date(iso).getTime();
 }
 
+// WHOLE CALENDAR DAYS from `fromMs` to `nowMs`, in local time. A plain
+// `floor((now - from) / 86400000)` is off by one around a daylight-saving
+// change: a 23-hour day inside the interval makes the division fall short, so
+// from 00:00 to 01:00 all summer a pipe last smoked two days ago read « 1 »
+// and a lot opened yesterday read « 0 » (statistics audit, MEASURED in
+// Paris on 30 March 2026). Counting from each instant's LOCAL MIDNIGHT and
+// ROUNDING absorbs the 23/25-hour days exactly.
+export function calendarDaysBetween(fromMs: number, nowMs: number): number {
+  if (!isFinite(fromMs) || !isFinite(nowMs)) return NaN;
+  var a = new Date(fromMs); a.setHours(0, 0, 0, 0);
+  var b = new Date(nowMs); b.setHours(0, 0, 0, 0);
+  return Math.round((b.getTime() - a.getTime()) / 864e5);
+}
+
 // Monotonic time-based id generator for entity SUB-records that
 // aren't keyed by a data counter (nxT/nxP/…) — lots and pipe-maintenance
 // entries, both stamped with a Date.now() id at creation. Two created in the
@@ -253,7 +267,7 @@ export function daysSince(d: string): number | null {
   // age in the app, was the survivor.
   var t = parseLocalDate(d);
   if (isNaN(t)) return null;
-  return Math.max(0, Math.floor((Date.now() - t) / 864e5));
+  return Math.max(0, calendarDaysBetween(t, Date.now()));
 }
 
 // Lang-aware date display. ISO YYYY-MM-DD strings (the storage
@@ -1131,6 +1145,14 @@ export function lotAgingStatus(lot: Lot, agingMax: any): "overaged" | "approachi
   // cellaring: opened jars get a separate "ouvert depuis N" signal, never an
   // over-aged alert. Finished lots were already excluded; now jars are too.
   if (!lot || lot.status !== "cellar") return null;
+  // An EXPLICIT zero weight is an empty tin: nothing left to mature. Same
+  // rule as `lotMaturityBucket` (an unweighed "" is an absence of data and
+  // still ages). Without it the Home « À fumer rapidement » tile, the
+  // « Trop âgé » chip and the watchlist counted a 0 g cellar lot that the list
+  // the tile opens — which goes through lotMaturityBucket — left out
+  // (statistics audit: tile 1, list 0). Put HERE so every caller agrees.
+  var _w = String(lot.weightG == null ? "" : lot.weightG).trim();
+  if (_w !== "" && !(parseFloat(_w) > 0)) return null;
   var ag = parseAgingMax(agingMax);
   if (ag.max <= 0) return null;
   var days = lotAge(lot);

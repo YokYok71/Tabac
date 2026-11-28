@@ -140,7 +140,7 @@ export function computeShoppingList(
       brand: String(t.brand || ""),
       name: String(t.name || ""),
       ...(t.imageUrl ? { imageUrl: String(t.imageUrl) } : {}),
-      value: Math.round(totalActive * 10) / 10,
+      value: Math.round(totalActive * 100) / 100, // 2 dp: the ounce grid
       reason: reason,
       soldOut: isUsedUp(t),
     });

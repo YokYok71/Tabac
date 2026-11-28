@@ -41,7 +41,9 @@ export const ENCRYPTION_VERSION = "v1";
 
 export interface EncryptedEnvelope {
   _encrypted: typeof ENCRYPTION_VERSION;
-  _kdf: "PBKDF2-SHA256-600000";
+  /** `PBKDF2-SHA256-<iterations>` — the count is READ BACK at decryption
+   *  (`kdfIterationsOf`), so every envelope carries the cost it was made with. */
+  _kdf: string;
   _cipher: "AES-GCM-256";
   salt: string;       // base64
   iv: string;         // base64
@@ -62,7 +64,28 @@ function b64ToBuf(b64: string): Uint8Array {
   return out;
 }
 
-async function deriveKey(passphrase: string, salt: Uint8Array): Promise<CryptoKey> {
+// THE ITERATION COUNT TRAVELS WITH THE ENVELOPE. `_kdf` used to be a fixed
+// label while decryption always used today's KDF_ITERATIONS, so raising the
+// constant — the ordinary hardening move as hardware gets faster — would have
+// made EVERY existing encrypted backup undecryptable, reported to the user as
+// a wrong passphrase. A mutation audit found it: changing the constant left
+// the whole suite green, because every test encrypted and decrypted with the
+// same code. Decryption now reads the count from the envelope's own label
+// (old envelopes say 600000, which is what they were made with) and accepts it
+// only within sane bounds, so a crafted envelope cannot ask for a billion
+// rounds and freeze the app. Locked by a known-answer fixture in
+// cryptoBackup.test.ts.
+var KDF_MIN = 100_000;
+var KDF_MAX = 5_000_000;
+export function kdfIterationsOf(env: any): number {
+  var m = env && typeof env._kdf === "string" ? /^PBKDF2-SHA256-(\d{1,8})$/.exec(env._kdf) : null;
+  if (!m) return KDF_ITERATIONS;
+  var n = parseInt(m[1]!, 10);
+  if (!(n >= KDF_MIN && n <= KDF_MAX)) throw new Error("decryptBackup: unsupported KDF cost");
+  return n;
+}
+
+async function deriveKey(passphrase: string, salt: Uint8Array, iterations: number = KDF_ITERATIONS): Promise<CryptoKey> {
   const baseKey = await crypto.subtle.importKey(
     "raw",
     new TextEncoder().encode(passphrase),
@@ -71,7 +94,7 @@ async function deriveKey(passphrase: string, salt: Uint8Array): Promise<CryptoKe
     ["deriveKey"],
   );
   return crypto.subtle.deriveKey(
-    { name: "PBKDF2", salt: salt as BufferSource, iterations: KDF_ITERATIONS, hash: "SHA-256" },
+    { name: "PBKDF2", salt: salt as BufferSource, iterations: iterations, hash: "SHA-256" },
     baseKey,
     { name: "AES-GCM", length: 256 },
     false,
@@ -94,7 +117,7 @@ export async function encryptBackup(plaintextJSON: string, passphrase: string): 
   );
   const envelope: EncryptedEnvelope = {
     _encrypted: ENCRYPTION_VERSION,
-    _kdf: "PBKDF2-SHA256-600000",
+    _kdf: "PBKDF2-SHA256-" + KDF_ITERATIONS,
     _cipher: "AES-GCM-256",
     salt: bufToB64(salt),
     iv: bufToB64(iv),
@@ -126,7 +149,7 @@ export async function decryptBackup(envelopeJSON: string, passphrase: string): P
   const salt = b64ToBuf(env.salt);
   const iv = b64ToBuf(env.iv);
   const ciphertext = b64ToBuf(env.ciphertext);
-  const key = await deriveKey(passphrase, salt);
+  const key = await deriveKey(passphrase, salt, kdfIterationsOf(env));
   const plaintext = await crypto.subtle.decrypt(
     { name: "AES-GCM", iv: iv as BufferSource },
     key,
