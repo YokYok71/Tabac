@@ -120,7 +120,10 @@ describe("detailAfterLotUndo", () => {
 
 describe("« Marquer éliminé » — one tap instead of an explanation", () => {
   it("is offered by the lot toast, and built on markLotDisposed", () => {
-    expect(APP_CODE).toMatch(/action:\s*function[\s\S]{0,400}markLotDisposed\(d, tobId, lotId\)/);
+    // `base` is the pre-delete snapshot `d` while nothing else was saved since
+    // the delete, else the CURRENT cellar with the delete undone
+    // (undoAfterForeignSave.test.tsx) — never a blind rollback.
+    expect(APP_CODE).toMatch(/action:\s*function[\s\S]{0,1600}markLotDisposed\(base, tobId, lotId\)/);
   });
 
   it("withUndo actually HANDS the action to the toast", () => {

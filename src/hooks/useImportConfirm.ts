@@ -14,7 +14,9 @@
 // modal (in SettingsModal) doesn't care which source produced it —
 // the UX is identical for JSON import and Drive restore.
 import { applySettings } from "../utils/appSettings.ts";
-import { lsSet } from "../utils/appStorage.ts";
+import { lsGet, lsSet } from "../utils/appStorage.ts";
+import { sanitizePurged, mergePurged, isPurgedStale } from "../utils/tombstones.ts";
+import { applyLotWeightDelta, reDeductRestoredSessions } from "../utils/lotUtils.ts";
 
 // One-shot marker so the "an imported API key replaced
 // yours" notice survives the reload the restore path performs. Written just
@@ -61,6 +63,9 @@ export interface MergeSummary {
   tobaccosMatched: number;  // Staged tabacs that MATCHED a local row (by uid or the brand|name fallback). The CSV recap used to recompute this by dupKey against live rows, which counted an ambiguity-refused row as "already present" while a full duplicate was created.
   lotsTrashedSkipped: number; // Imported LOTS left alone because the same tin (by uid, or by acquisition key for a legacy lot) is in this device's trash. Appending them was a silent duplication of a physical tin.
   trashedSkipped: number;   // Imported rows/sessions the merge left alone because the SAME entity (by uid) is in this device's trash. Not a conflict and not an addition; the row is already in the cellar, one tap from returning.
+  deletionsApplied?: number; // Rows trashed HERE because the other device deleted (or purged) them more recently than they were last edited here.
+  restoredFromTrash?: number; // Rows taken OUT of this device's trash because the other device edited them after they were deleted here.
+  purgedSkipped?: number;   // Staged rows/lots not re-imported because this device purged them and they were not edited since.
   singleTobId?: number;     // Set iff the merge touched EXACTLY one tobacco and nothing else
 }
 
@@ -176,6 +181,120 @@ var LWW_FILL_TOB = ["tastingNotes", "notes", "tags"];
 var LWW_FILL_PIPE = ["notes", "tags"];
 var LWW_FILL_ACC = ["notes", "tags"];
 var LWW_FILL_WISH = ["tastingNotes", "notes"];
+
+// DELETIONS CROSS THE MERGE, AND THE MORE RECENT DECISION WINS
+// (restoreNewerFromStaged + applyStagedDeletions below).
+//
+// `deletedAt` is LWW-protected (a stale backup must never silently trash a
+// live row), and for a long time that protection was the WHOLE rule: a row
+// deleted on one device stayed live on the other through any number of
+// merges, and the lineage check then told the deleting device that
+// « Remplacer » was lossless — which brought the row back there too. The
+// mirror case held as well: a row in this device's trash stayed trashed even
+// when the other device had edited it AFTER the deletion.
+//
+// The rule, set by the user: a deletion wins only when it is MORE RECENT than
+// the other copy's last modification (« suppression seulement si plus
+// récente »). So, per row matched by `uid` (the only identity reliable
+// enough to delete on):
+//   • live here, trashed there, `deletedAt` > our `updatedAt` → trash it here;
+//   • trashed here, live there, their `updatedAt` > our `deletedAt` → restore
+//     it here, refreshed from their newer copy;
+//   • live here, PURGED there (`purgedUids`) and not edited since → trash it.
+// A session follows its own accounting: trashing it credits its grams back to
+// its lot exactly as `deleteSession` does, restoring it re-debits them exactly
+// as the Trash does. Lots carry no `updatedAt`, so "more recent" cannot be
+// decided for them and their deletions do not cross — only a PURGED lot is
+// kept from coming back (see the staged filter in the merge).
+var _RECONCILE_KEYS = ["tobaccos", "pipes", "wishlist", "accessories", "sessions"];
+function _stagedByUid(staged: any, key: string): Record<string, any> {
+  var byUid: Record<string, any> = Object.create(null);
+  ((staged && Array.isArray(staged[key])) ? staged[key] : []).forEach(function (r: any) {
+    if (r && typeof r.uid === "string" && r.uid) byUid[r.uid] = r;
+  });
+  return byUid;
+}
+
+/**
+ * PRE-pass, run on the local cellar BEFORE matching: take out of the trash
+ * every row the other device edited AFTER it was deleted here. Done first —
+ * not after the merge — so the row then goes through the ordinary matched
+ * path (lot merge, last-write-wins) in the SAME merge. Restoring it afterwards
+ * left that work to the NEXT merge, which then changed the cellar again: the
+ * convergence property caught it as a merge that was not idempotent (a lot
+ * added on the other device arrived one merge late). `deletedAt` is cleared
+ * and nothing else is touched, so the newer copy's fields win through LWW.
+ */
+export function restoreNewerFromStaged(
+  have: any,
+  staged: any,
+  weightUnit: string,
+): { data: any; restored: number } {
+  var out: any = Object.assign({}, have);
+  var restored = 0;
+  var reDebit: string[] = [];
+  _RECONCILE_KEYS.forEach(function (key) {
+    var byUid = _stagedByUid(staged, key);
+    out[key] = (Array.isArray(out[key]) ? out[key] : []).map(function (local: any) {
+      if (!local || typeof local.deletedAt !== "string" || typeof local.uid !== "string" || !local.uid) return local;
+      var theirs = byUid[local.uid];
+      if (!theirs || theirs.deletedAt || typeof theirs.updatedAt !== "string" || !(theirs.updatedAt > local.deletedAt)) return local;
+      restored++;
+      var row: any = Object.assign({}, local);
+      delete row.deletedAt;
+      if (key === "sessions") reDebit.push(String(row.id));
+      return row;
+    });
+  });
+  // deleteSession credited the grams back; a restored session re-debits them —
+  // the Trash's own rule.
+  if (reDebit.length) out = reDeductRestoredSessions(out, reDebit, weightUnit);
+  return { data: out, restored: restored };
+}
+
+/**
+ * POST-pass, run on the merged cellar: trash every live row the other device
+ * deleted — or purged (`stagedPurged`) — MORE RECENTLY than we last edited it.
+ * A trashed session credits its grams back to its lot exactly as
+ * `deleteSession` does, including its guard (only onto a lot that exists).
+ */
+export function applyStagedDeletions(
+  next: any,
+  staged: any,
+  stagedPurged: Record<string, string> | null | undefined,
+  weightUnit: string,
+): { data: any; deleted: number } {
+  var out: any = Object.assign({}, next);
+  var deleted = 0;
+  var credit: any[] = [];
+  _RECONCILE_KEYS.forEach(function (key) {
+    var byUid = _stagedByUid(staged, key);
+    out[key] = (Array.isArray(out[key]) ? out[key] : []).map(function (local: any) {
+      if (!local || local.deletedAt || typeof local.uid !== "string" || !local.uid) return local;
+      var mine = typeof local.updatedAt === "string" ? local.updatedAt : "";
+      var theirs = byUid[local.uid];
+      var stamp: any = null;
+      if (theirs) {
+        if (typeof theirs.deletedAt === "string" && theirs.deletedAt > mine) stamp = theirs.deletedAt;
+      } else {
+        var purgedAt = stagedPurged ? stagedPurged[local.uid] : undefined;
+        if (typeof purgedAt === "string" && !(mine > purgedAt)) stamp = purgedAt;
+      }
+      if (!stamp) return local;
+      deleted++;
+      if (key === "sessions") credit.push(local);
+      return Object.assign({}, local, { deletedAt: stamp });
+    });
+  });
+  credit.forEach(function (sess: any) {
+    var w = parseFloat(String(sess && sess.weightG));
+    if (!(w > 0) || !sess.tobaccoId || !sess.lotId) return;
+    var tob = (out.tobaccos || []).find(function (t: any) { return t && String(t.id) === String(sess.tobaccoId); });
+    var lot = tob && Array.isArray(tob.lots) && tob.lots.find(function (l: any) { return l && String(l.id) === String(sess.lotId); });
+    if (lot) out = applyLotWeightDelta(out, sess.tobaccoId, sess.lotId, +w, weightUnit);
+  });
+  return { data: out, deleted: deleted };
+}
 
 // Tier 2: resolve which LOCAL entity an imported one is, for the
 // merge. A stable `uid` match is authoritative (idempotent across devices).
@@ -711,7 +830,9 @@ export function useImportConfirm({
         && (summary.identityConflicts || 0) <= 0 && (summary.trashedSkipped || 0) <= 0
         && (summary.lotsTrashedSkipped || 0) <= 0
         && (summary.sessionsDetached || 0) <= 0
-        && (summary.maintenanceAppended || 0) <= 0 && (summary.photosAppended || 0) <= 0) return;
+        && (summary.maintenanceAppended || 0) <= 0 && (summary.photosAppended || 0) <= 0
+        && (summary.deletionsApplied || 0) <= 0 && (summary.restoredFromTrash || 0) <= 0
+        && (summary.purgedSkipped || 0) <= 0) return;
     var lines: string[] = [];
     if (summary.lotsAppended > 0) {
       lines.push(String(t ? t("merge_recap_lots") : "{l} nouveau(x) lot(s) ajouté(s) à {m} tabac(s) déjà présent(s).")
@@ -769,6 +890,21 @@ export function useImportConfirm({
     if ((summary.trashedSkipped || 0) > 0) {
       lines.push(String(t ? t("merge_recap_trashed") : "{n} élément(s) sont déjà dans votre corbeille : rien n'a été ajouté. Restaurez-les depuis la corbeille si vous les voulez de nouveau.")
         .replace("{n}", String(summary.trashedSkipped)));
+    }
+    // Deletions now cross the merge (restoreNewerFromStaged + applyStagedDeletions). Each direction is
+    // named, because a row that disappears or reappears with no word is
+    // exactly the silent change this recap exists to prevent.
+    if ((summary.deletionsApplied || 0) > 0) {
+      lines.push(String(t ? t("merge_recap_deleted") : "{n} élément(s) supprimé(s) sur l'autre appareil ont été mis à la corbeille ici.")
+        .replace("{n}", String(summary.deletionsApplied)));
+    }
+    if ((summary.restoredFromTrash || 0) > 0) {
+      lines.push(String(t ? t("merge_recap_restored") : "{n} élément(s) de votre corbeille ont été restauré(s) : l'autre appareil les a modifiés après leur suppression.")
+        .replace("{n}", String(summary.restoredFromTrash)));
+    }
+    if ((summary.purgedSkipped || 0) > 0) {
+      lines.push(String(t ? t("merge_recap_purged") : "{n} élément(s) supprimé(s) définitivement sur cet appareil n'ont pas été réimportés.")
+        .replace("{n}", String(summary.purgedSkipped)));
     }
     var msg = lines.join("\n");
     // Deep-link the toast to the most affected list — inventory when
@@ -893,8 +1029,40 @@ export function useImportConfirm({
       settingsApplied = settings ? applySettings(settings) : 0;
     } else {
       var have: any = migrateData(Object.assign({}, INIT, data || {}));
+      var _wu = lsGet("cave-weight-unit") === "oz" ? "oz" : "g";
+      // See restoreNewerFromStaged: BEFORE any matching.
+      var pre = restoreNewerFromStaged(have, staged, _wu);
+      have = pre.data;
       try { fileCanon = stableStringify(migrateData(Object.assign({}, INIT, JSON.parse(JSON.stringify(staged))))); } catch (_e) { fileCanon = null; }
       next = Object.assign({}, have);
+      // Rows THIS device purged must not come back from a stale copy (see
+      // utils/tombstones.ts). Filtered out of the staged side before any
+      // matching, so they are neither added nor merged into anything; a copy
+      // edited after the purge is kept — the more recent decision wins.
+      var localPurged = sanitizePurged(have.purgedUids);
+      var stagedPurged = sanitizePurged(staged && staged.purgedUids);
+      var purgedSkipped = 0;
+      function _dropPurged(rows: any): any[] {
+        return (Array.isArray(rows) ? rows : []).filter(function (r: any) {
+          if (isPurgedStale(r, localPurged)) { purgedSkipped++; return false; }
+          return true;
+        });
+      }
+      staged = Object.assign({}, staged, {
+        tobaccos: _dropPurged(staged.tobaccos).map(function (t: any) {
+          if (!t || !Array.isArray(t.lots)) return t;
+          var keptLots = t.lots.filter(function (l: any) {
+            // A lot has no `updatedAt`: a purged tin never comes back.
+            if (l && typeof l.uid === "string" && l.uid && localPurged[l.uid] !== undefined) { purgedSkipped++; return false; }
+            return true;
+          });
+          return keptLots.length === t.lots.length ? t : Object.assign({}, t, { lots: keptLots });
+        }),
+        pipes: _dropPurged(staged.pipes),
+        wishlist: _dropPurged(staged.wishlist),
+        accessories: _dropPurged(staged.accessories),
+        sessions: _dropPurged(staged.sessions),
+      });
       var counters = {
         nxT: parseInt(have.nxT) || 1,
         nxW: parseInt(have.nxW) || 1,
@@ -1661,6 +1829,12 @@ export function useImportConfirm({
       });
       next.sessions = newSess;
 
+      var post = applyStagedDeletions(next, staged, stagedPurged, _wu);
+      next = post.data;
+      var allPurged = mergePurged(localPurged, stagedPurged);
+      if (Object.keys(allPurged).length) next.purgedUids = allPurged;
+      else delete next.purgedUids;
+
       next.nxT = counters.nxT;
       next.nxW = counters.nxW;
       next.nxP = counters.nxP;
@@ -1687,6 +1861,9 @@ export function useImportConfirm({
         sessionsUpdated: sessionsUpdatedCount,
         sessionsDetached: sessionsDetachedCount,
         entitiesUpdated: entitiesUpdatedCount,
+        deletionsApplied: post.deleted,
+        restoredFromTrash: pre.restored,
+        purgedSkipped: purgedSkipped,
         ...(singleTob != null && !isNaN(singleTob) ? { singleTobId: singleTob } : {}),
       };
     }

@@ -359,4 +359,7 @@ export interface AppData {
   nxP: number;
   nxA: number;
   nxJ: number;
+  /** uid → deletedAt of every PURGED row/lot, so a merge never re-adds a stale
+   *  copy (utils/tombstones.ts). Absent when empty. */
+  purgedUids?: Record<string, string>;
 }

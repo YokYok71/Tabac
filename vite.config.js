@@ -59,6 +59,10 @@ export default defineConfig({
     setupFiles: ['./src/__tests__/setup.ts'],
     globals: true,
     // Exclude Playwright e2e specs — different runner (playwright test).
-    exclude: ['node_modules/**', 'dist/**', 'e2e/**'],
+    // `.claude/**` holds the git worktrees audit agents work in: their copy of
+    // every test file was collected too, and a copy that reads `src/App.tsx`
+    // by relative path then tested THIS tree's code under the other tree's
+    // expectations — a red run caused by nothing in the repository.
+    exclude: ['node_modules/**', 'dist/**', 'e2e/**', '.claude/**'],
   },
 })

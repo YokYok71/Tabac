@@ -45,7 +45,7 @@
  * save() and `lotIdGlobalRepair.test.ts` are what cover it).
  */
 
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import fc from "fast-check";
 import { renderHook, act } from "@testing-library/react";
 
@@ -74,6 +74,7 @@ import { useTrashOps } from "../hooks/useTrashOps.ts";
 import { useImportConfirm, type MergeSummary } from "../hooks/useImportConfirm.ts";
 import { migrateData, _resetMonotonicIdForTests } from "../utils.ts";
 import { checkAllInvariants } from "../utils/lotInvariants.ts";
+import { recordPurged } from "../utils/tombstones.ts";
 import { mergeDuplicates, findDuplicateGroups } from "../utils/duplicates.ts";
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -114,9 +115,25 @@ interface Device {
   summaries: MergeSummary[];
 }
 
+// A VIRTUAL CLOCK, one second per operation and per merge. Deletions now
+// cross the merge by comparing `deletedAt` with the other copy's `updatedAt`
+// (the more recent decision wins), so outcomes DEPEND on timestamps — and on
+// the wall clock two replays of one schedule land on different milliseconds,
+// a tie in one and not in the other. The order-independence property compares
+// two replays, so it measured the clock, not the merge. Real devices do not
+// perform two decisions in the same millisecond; one tick per step models
+// that and makes every replay byte-identical in time.
+let CLOCK = 0;
+function tick(): void {
+  CLOCK += 1000;
+  vi.setSystemTime(new Date(CLOCK));
+}
+
 function makeDevice(name: string, initial: any): Device {
   const box = { data: migrateData(backupOf(initial)) };
-  const save = (d: any) => { box.data = d; };
+  // App's `save` also records purged rows (utils/tombstones.ts) — mirrored, so
+  // the purge memory is part of the simulation.
+  const save = (d: any) => { box.data = recordPurged(box.data, d); };
   const latestData = () => box.data;
   const fromWishRef = { current: null } as any;
 
@@ -141,6 +158,7 @@ function makeDevice(name: string, initial: any): Device {
 
 /** Run one mutation and refresh the hook closures. */
 function run(dev: Device, fn: (api: any) => void): void {
+  tick();
   act(() => { fn(dev.api()); });
   dev.rerender();
 }
@@ -255,6 +273,7 @@ function applyOp(dev: Device, op: Op): void {
 
 /** Merge `source`'s backup INTO `target`, through the real engine. */
 function mergeInto(target: Device, source: Device): MergeSummary {
+  tick();
   const payload = backupOf(source.box.data);
   let summary: MergeSummary | null = null;
   act(() => {
@@ -329,6 +348,9 @@ const scenarioArb: fc.Arbitrary<Scenario> = fc.record({
 });
 
 function playScenario(sc: Scenario) {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  CLOCK = Date.UTC(2026, 2, 1, 12, 0, 0);
+  vi.setSystemTime(new Date(CLOCK));
   const origin = makeDevice("origin", emptyCellar());
   sc.seed.forEach(op => applyOp(origin, op));
 
@@ -403,16 +425,22 @@ function unexplained(target: any, source: any): string[] {
   const tLot = lotUidStates(target);
   const sLot = lotUidStates(source);
   const out: string[] = [];
+  // A DOCUMENTED reason since the purge memory (utils/tombstones.ts): the
+  // target purged this row and the source copy was not edited since, so the
+  // merge refuses to bring it back — counted in `purgedSkipped`.
+  const purged: Record<string, string> = target.purgedUids || {};
 
   sTob.forEach((state, uid) => {
     if (state !== "live") return;
     if (tTob.has(uid)) return;
+    if (purged[uid]) return;
     out.push("tobacco:" + uid);
   });
 
   sLot.forEach((info, uid) => {
     if (info.state !== "live") return;
     if (tLot.has(uid)) return;
+    if (purged[uid] || (info.parent && purged[info.parent])) return;
     if (info.parent && tTob.get(info.parent) === "trashed") return;
     out.push("lot:" + uid);
   });
@@ -496,6 +524,7 @@ const RUNS = 120;
 const SEED = 424242;
 
 describe("multi-device convergence — properties", () => {
+  afterEach(() => { vi.useRealTimers(); });
   it("leaves every invariant satisfied, after a merge and after the round trip", () => {
     let merges = 0;
     let landed = 0;
@@ -616,10 +645,14 @@ describe("multi-device convergence — designed outcomes are reached and reporte
       trashedSkipped: 0,
       lotsTrashedSkipped: 0,
       sessionsDetached: 0,
+      deletionsApplied: 0,
+      purgedSkipped: 0,
     };
     fc.assert(fc.property(scenarioArb, sc => {
       const { A, B } = playScenario(sc);
       const s = mergeInto(A, B);
+      if ((s.deletionsApplied || 0) > 0) tally.deletionsApplied++;
+      if ((s.purgedSkipped || 0) > 0) tally.purgedSkipped++;
       if (s.identityConflicts > 0) tally.identityConflicts++;
       if (s.trashedSkipped > 0) tally.trashedSkipped++;
       if (s.lotsTrashedSkipped > 0) tally.lotsTrashedSkipped++;
@@ -641,6 +674,11 @@ describe("multi-device convergence — designed outcomes are reached and reporte
     expect(tally.trashedSkipped).toBeGreaterThan(0);
     expect(tally.lotsTrashedSkipped).toBeGreaterThan(0);
     expect(tally.sessionsDetached).toBeGreaterThan(0);
+    // The deletion rules (restoreNewerFromStaged / applyStagedDeletions and the
+    // purge memory) must be REACHED by the schedules too, or the properties
+    // above would pass without ever exercising them.
+    expect(tally.deletionsApplied).toBeGreaterThan(0);
+    expect(tally.purgedSkipped).toBeGreaterThan(0);
   });
 
   it("reports the trashed-row skip that costs the row its lots", () => {

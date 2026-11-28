@@ -83,6 +83,8 @@ import { compareByBrandThenName, sortByBrandThenName } from "./utils/sortBrandNa
 import { AppCtx } from "./AppContext.tsx";
 import { CuratorTermsGate } from "./views/curator/TermsGate.tsx";
 import { CuratorApp } from "./CuratorApp.tsx";
+import { recordPurged } from "./utils/tombstones.ts";
+import { undoDeleteOn, stampRestoredRow, restoreLotFrom } from "./utils/undoDelete.ts";
 
 var useState = React.useState,
   useEffect = React.useEffect,
@@ -782,6 +784,12 @@ function App() {
   // undo, otherwise a snapshot-driven restore handle. The wrapper that
   // populates this is defined further down (`withUndo`); the
   // auto-clear effect below dismisses the toast 8 s after `ts`.
+  // The cellar as the LAST delete left it — see withUndo. Read and written
+  // through stable callbacks: withUndo's wrappers are built during render, so
+  // a direct `.current` there reads as a render-time ref access to the linter.
+  var undoAfterRef = useRef<any>(null);
+  var setUndoAfter = useCallback(function (v: any) { undoAfterRef.current = v; }, []);
+  var getUndoAfter = useCallback(function () { return undoAfterRef.current; }, []);
   var _ut = useState<null | { kind: string; label: string; ts: number; restoreFn: () => void }>(null),
     undoToast = _ut[0],
     setUndoToast = _ut[1];
@@ -1168,6 +1176,11 @@ function App() {
     // just keeps the lot/session/balance invariants running on every persist.)
     assertLotInvariants(nd);
     var prevData = latestDataRef.current;
+    // Remember every row that just left the TRASH for good (emptied, purged,
+    // swept after 30 days) — the merge refuses to bring a stale copy of it
+    // back (utils/tombstones.ts). One place for every purge path, because a
+    // purge is "was in the trash, is gone now", whoever did it.
+    nd = recordPurged(prevData, nd);
     latestDataRef.current = nd;
     setData(nd);
     var json = JSON.stringify(nd);
@@ -3236,11 +3249,14 @@ function App() {
   // Undo-after-delete. Each call to `withUndo(deleteFn, kind,
   // labelFn)` returns a wrapper that snapshots the current data, runs
   // the delete, and stages an undo toast. Tapping "Annuler" within 8 s
-  // calls `save(snapshot)` to restore the entire dataset — simpler and
-  // safer than per-entity replay logic. If the user makes other edits
-  // during the 8 s window or triggers a second delete, those are
-  // overwritten by the undo; the toast is replaced on each new delete
-  // so only one undo slot is ever pending. The auto-clear timer fires
+  // restores the snapshot wholesale ONLY while the cellar is still exactly
+  // the one the delete produced; once anything else has been saved (a cloud
+  // merge, another tab's edit adopted here, a second change) it undoes that
+  // ONE delete on the current cellar instead (utils/undoDelete.ts). The
+  // wholesale restore used to run unconditionally and erased whatever had
+  // landed in the window — and the merge's ancestry claim survived it, so the
+  // other device then lost the same rows (sync audit, finding 1). The toast
+  // is replaced on each new delete so only one undo slot is ever pending. The auto-clear timer fires
   // from a useEffect anchored on `undoToast.ts` so it resets on
   // replacement too.
   // Two optional hooks, both absent for every delete that predates them:
@@ -3260,11 +3276,18 @@ function App() {
     },
   ) {
     return function (...args: A) {
-      var snapshot = JSON.parse(JSON.stringify(data));
+      // The stores delete on `fresh()` = latestDataRef, so the snapshot must
+      // be taken from the same source, not from this render's `data`.
+      var snapshot = JSON.parse(JSON.stringify(latestData() || data));
       var label = labelFn(snapshot, ...args);
       var hint = opts && opts.hint ? opts.hint(snapshot, ...args) : "";
       var action = opts && opts.action ? opts.action(snapshot, label, ...args) : null;
       deleteFn(...args);
+      // The cellar exactly as the delete left it (the stores save
+      // synchronously). Any later save replaces this object.
+      var afterDelete = latestData();
+      setUndoAfter(afterDelete);
+      var wu = weightUnit;
       setUndoToast({
         kind: kind,
         label: label,
@@ -3272,8 +3295,14 @@ function App() {
         ...(action ? { action: action } : {}),
         ts: Date.now(),
         restoreFn: function () {
-          save(snapshot);
-          if (opts && opts.afterRestore) opts.afterRestore(snapshot, ...args);
+          var now = new Date().toISOString();
+          if (latestData() === afterDelete) {
+            save(stampRestoredRow(snapshot, kind, args, now));
+          } else {
+            var nd = undoDeleteOn(latestData(), snapshot, kind, args, wu, now);
+            if (nd) save(nd);
+          }
+          if (opts && opts.afterRestore) opts.afterRestore(latestData(), ...args);
           setUndoToast(null);
         },
       });
@@ -3370,16 +3399,26 @@ function App() {
       return {
         label: String(t("btn_mark_disposed")),
         run: function () {
-          var next = markLotDisposed(d, tobId, lotId);
+          // Same rule as the plain undo: build on the pre-delete snapshot only
+          // while nothing else has been saved since the delete.
+          var cur = latestData();
+          var base = cur === getUndoAfter()
+            ? d
+            : (undoDeleteOn(cur, d, "lot", [tobId, lotId], weightUnit, new Date().toISOString()) || cur);
+          var next = markLotDisposed(base, tobId, lotId);
           save(next);
-          setDetail(function (cur: any) { return detailAfterLotUndo(cur, next, tobId); });
+          var afterMark = latestData();
+          setDetail(function (c: any) { return detailAfterLotUndo(c, next, tobId); });
           setUndoToast({
             kind: "lot_disposed",
             label: label,
             ts: Date.now(),
             restoreFn: function () {
-              save(d);
-              setDetail(function (cur: any) { return detailAfterLotUndo(cur, d, tobId); });
+              var restored = latestData() === afterMark
+                ? d
+                : (restoreLotFrom(latestData(), d, tobId, lotId) || latestData());
+              save(restored);
+              setDetail(function (c: any) { return detailAfterLotUndo(c, restored, tobId); });
               setUndoToast(null);
             },
           });

@@ -5,6 +5,7 @@ import { sanitizeTags as _sanitizeTags } from "./utils/tags.ts";
 import { lsGet, lsSet } from "./utils/appStorage.ts";
 import { PIPE_MAX_EXTRA_PHOTOS } from "./constants.ts";
 import { isLocalPhotoRef } from "./utils/imgCache.ts";
+import { sanitizePurged } from "./utils/tombstones.ts";
 
 // LOCAL calendar date, not UTC. The old
 // `toISOString().slice(0,10)` returned the UTC day, so a western-hemisphere
@@ -2107,6 +2108,15 @@ export function migrateData(d: any): any {
   _scrubAiMarkup(d);
   // Guard-rail — clear any legacy/imported external-URL imageUrl.
   _clearForeignImageRefs(d);
+  // The purge memory (utils/tombstones.ts): kept only as a clean, bounded
+  // `uid → ISO` map, and ABSENT rather than `{}` when empty — an empty object
+  // would make every cellar differ from its pre-feature copy and stamp a new
+  // revision for nothing.
+  if (d.purgedUids !== undefined) {
+    var _pu = sanitizePurged(d.purgedUids);
+    if (Object.keys(_pu).length) d.purgedUids = _pu;
+    else delete d.purgedUids;
+  }
   return d;
 }
 
