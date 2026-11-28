@@ -1614,6 +1614,18 @@ export function stripDangerousKeys(root: any): any {
   return root;
 }
 
+/** The pre-1.0 maintenance `type` → `{ kind, tasks }`. Module-level so the
+ *  merge can normalise a LEGACY backup's entries the same way before comparing
+ *  them (useImportConfirm.normaliseLegacyStaged). */
+export var MAINT_LEGACY_MAP: Record<string, { kind: string; tasks: string[] }> = {
+  "Nettoyage":    { kind: "light", tasks: [] },
+  "Alcool + sel": { kind: "full",  tasks: ["saltalcohol"] },
+  "Alésage":      { kind: "full",  tasks: ["ream"] },
+  "Cire":         { kind: "light", tasks: ["wax"] },
+  "Réparation":   { kind: "light", tasks: ["repair"] },
+  "Autre":        { kind: "light", tasks: [] },
+};
+
 export function migrateData(d: any): any {
   // Degrade to an empty cellar instead of
   // throwing when localStorage holds a non-object (a bare JSON number/string,
@@ -1786,6 +1798,18 @@ export function migrateData(d: any): any {
       if (Array.isArray(lots)) {
         for (var li2 = 0; li2 < lots.length; li2++) {
           _coerceStringFields(lots[li2], _LOT_STR_FIELDS);
+          // A DECIMAL COMMA in a stored number ("45,5") is read by parseFloat
+          // as 45 — the weight, the initial weight and the price all silently
+          // lost their fraction (old-backups audit, finding 4). The form has
+          // normalised the comma since 1.0, so only pre-1.0 data or a hand-
+          // edited file can carry one; fixed here, once, at the boundary.
+          var _lt = lots[li2];
+          if (_lt && typeof _lt === "object") {
+            ["weightG", "weightInitial", "price"].forEach(function (k) {
+              var v = _lt[k];
+              if (typeof v === "string" && /^\s*\d+,\d+\s*$/.test(v)) _lt[k] = String(v).trim().replace(",", ".");
+            });
+          }
         }
       }
     }
@@ -1822,14 +1846,7 @@ export function migrateData(d: any): any {
   // Reshape each entry from the old single `type` field to the new
   // { kind, tasks } model. The legacy map keeps every migrated entry on a
   // COUNTING kind (light/full) so no pipe becomes retroactively "overdue".
-  var _MAINT_LEGACY_MAP: Record<string, { kind: string; tasks: string[] }> = {
-    "Nettoyage":    { kind: "light", tasks: [] },
-    "Alcool + sel": { kind: "full",  tasks: ["saltalcohol"] },
-    "Alésage":      { kind: "full",  tasks: ["ream"] },
-    "Cire":         { kind: "light", tasks: ["wax"] },
-    "Réparation":   { kind: "light", tasks: ["repair"] },
-    "Autre":        { kind: "light", tasks: [] },
-  };
+  var _MAINT_LEGACY_MAP = MAINT_LEGACY_MAP;
   var _MAINT_TASK_KEYS = ["swab","bowl","ream","saltalcohol","stem","wax","repair","rest","other"];
   if (Array.isArray(d.pipes)) {
     for (var pmi = 0; pmi < d.pipes.length; pmi++) {
@@ -2065,7 +2082,13 @@ export function migrateData(d: any): any {
       if (s.deletedAt) return;
       var w = parseFloat(s.weightG);
       if (isNaN(w) || w <= 0) return;
-      smokedByLot[String(s.lotId)] = (smokedByLot[String(s.lotId)] || 0) + w;
+      // Keyed by TOBACCO + lot, not the lot id alone — a lot id is unique per
+      // tobacco, not globally, and the balance check already keys this way
+      // (lotRefKey). By id alone, two tobaccos holding lot 5 pooled their
+      // sessions and both back-filled the SAME inflated initial weight
+      // (old-backups audit: 60 and 70 g where 50 and 50 were right).
+      var _sk = lotRefKey(s.tobaccoId, s.lotId);
+      smokedByLot[_sk] = (smokedByLot[_sk] || 0) + w;
     });
   }
   if (Array.isArray(d.tobaccos)) {
@@ -2087,9 +2110,12 @@ export function migrateData(d: any): any {
           var cur = parseFloat(l.weightG);
           var idKey = l && l.id;
           var smoked = idKey !== undefined && idKey !== null && idKey !== ""
-            ? (smokedByLot[String(idKey)] || 0)
+            ? (smokedByLot[lotRefKey(tb.id, idKey)] || 0)
             : 0;
-          if (!isNaN(cur)) {
+          // An EMPTY legacy tin with no session on it has no known initial
+          // weight: "" (untracked), not "0" — a "0" tripped
+          // `weightInitial-positive` on every save for ever (old-backups audit).
+          if (!isNaN(cur) && cur + smoked > 0) {
             upd.weightInitial = String(Math.round((cur + smoked) * 10) / 10);
           } else {
             upd.weightInitial = "";

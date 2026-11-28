@@ -31,13 +31,15 @@ describe("TermsGate", () => {
       acceptTerms: vi.fn(),
       saveLang: vi.fn(),
     });
-    const card = Array.from(container.querySelectorAll("[role='button']"))
+    // A CHECKBOX carrying its state — it was a role=button with no
+    // aria-checked, so a screen reader could not tell whether consent was
+    // given (first-run audit).
+    const card = Array.from(container.querySelectorAll("[role='checkbox']"))
       .find(el => /accept|accepte|terms_agree/i.test(el.textContent || ""));
     expect(card).toBeTruthy();
-    // Click to agree
+    expect(card!.getAttribute("aria-checked")).toBe("false");
     fireEvent.click(card!);
-    // After click, the card visually changes; we don't snapshot, just confirm
-    // the click handler is wired.
+    expect(card!.getAttribute("aria-checked")).toBe("true");
   });
 
   it("Continue button calls acceptTerms after the user agrees", () => {
@@ -46,7 +48,7 @@ describe("TermsGate", () => {
       acceptTerms,
       saveLang: vi.fn(),
     });
-    const accept = Array.from(container.querySelectorAll("[role='button']"))
+    const accept = Array.from(container.querySelectorAll("[role='checkbox']"))
       .find(el => /accept|accepte|terms_agree/i.test(el.textContent || ""));
     fireEvent.click(accept!);
     const continueBtn = Array.from(container.querySelectorAll("[role='button']"))

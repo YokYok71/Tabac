@@ -27,7 +27,7 @@ export var APIKEY_REPLACED_KEY = "cave-apikey-replaced";
 import React from "react";
 import { INIT, PIPE_MAX_EXTRA_PHOTOS } from "../constants.ts";
 import { imgCache, imgMap } from "../utils/imgCache.ts";
-import { isPlausibleBackup, monotonicId, newUid, stableStringify, stripDangerousKeys } from "../utils.ts";
+import { isPlausibleBackup, monotonicId, newUid, stableStringify, stripDangerousKeys, lotRefKey, MAINT_LEGACY_MAP } from "../utils.ts";
 import { tobaccoDbCanonicalKey } from "../utils/tobaccoDb.ts";
 
 var useState = React.useState;
@@ -207,6 +207,70 @@ function _lotLww(lots: any[], imp: any): boolean {
   next.updatedAt = iu;
   lots[at] = next;
   return true;
+}
+/**
+ * A PRE-1.0 backup, shaped like the local cellar before comparison.
+ *
+ * In a merge only the LOCAL side goes through `migrateData`. A backup from
+ * before 1.0 has lots with no `weightInitial` and maintenance entries in the
+ * old `type` form, while the same cellar on this device was migrated long ago —
+ * so `lotMergeKey` (which includes weightInitial) and `maintMergeKey` (which
+ * reads kind/tasks) matched NOTHING, and merging the same cellar back copied
+ * every lot and every maintenance entry: 130 g of stock became 160 g, and the
+ * recap presented the copies as new tins (old-backups audit, finding 1).
+ *
+ * Only the two uid-FREE normalisations are applied, on a copy: the initial
+ * weight is back-filled exactly as migrateData does it (weightG + Σ this
+ * file's live sessions on that tobacco+lot), and a legacy maintenance `type`
+ * is mapped through the same table. NOT the full migrateData: it would mint
+ * random uids for the file's uid-less lots, which would then match nothing
+ * and be appended — the very duplication this prevents.
+ */
+export function normaliseLegacyStaged(staged: any): any {
+  if (!staged || typeof staged !== "object") return staged;
+  var smoked: Record<string, number> = Object.create(null);
+  (Array.isArray(staged.sessions) ? staged.sessions : []).forEach(function (s: any) {
+    if (!s || s.deletedAt || !s.lotId) return;
+    var w = parseFloat(String(s.weightG));
+    if (!(w > 0)) return;
+    var k = lotRefKey(s.tobaccoId, s.lotId);
+    smoked[k] = (smoked[k] || 0) + w;
+  });
+  var out: any = Object.assign({}, staged);
+  if (Array.isArray(staged.tobaccos)) {
+    out.tobaccos = staged.tobaccos.map(function (t: any) {
+      if (!t || !Array.isArray(t.lots)) return t;
+      var changed = false;
+      var lots = t.lots.map(function (l: any) {
+        if (!l || typeof l !== "object") return l;
+        if (l.weightInitial !== undefined && l.weightInitial !== null && l.weightInitial !== "") return l;
+        var cur = parseFloat(String(l.weightG));
+        var sm = (l.id !== undefined && l.id !== null && l.id !== "") ? (smoked[lotRefKey(t.id, l.id)] || 0) : 0;
+        if (isNaN(cur) || !(cur + sm > 0)) return l;
+        changed = true;
+        return Object.assign({}, l, { weightInitial: String(Math.round((cur + sm) * 10) / 10) });
+      });
+      return changed ? Object.assign({}, t, { lots: lots }) : t;
+    });
+  }
+  if (Array.isArray(staged.pipes)) {
+    out.pipes = staged.pipes.map(function (p: any) {
+      if (!p || !Array.isArray(p.maintenance)) return p;
+      var changed = false;
+      var list = p.maintenance.map(function (m: any) {
+        if (!m || typeof m !== "object" || m.kind !== undefined || typeof m.type !== "string") return m;
+        var mapped = Object.prototype.hasOwnProperty.call(MAINT_LEGACY_MAP, m.type)
+          ? MAINT_LEGACY_MAP[m.type]!
+          : { kind: "light", tasks: [] };
+        changed = true;
+        var c: any = Object.assign({}, m, { kind: mapped.kind, tasks: Array.isArray(m.tasks) ? m.tasks : mapped.tasks.slice() });
+        delete c.type;
+        return c;
+      });
+      return changed ? Object.assign({}, p, { maintenance: list }) : p;
+    });
+  }
+  return out;
 }
 function _protectFor(list: string[], byUid: boolean): string[] {
   return byUid ? list.filter(function (k) { return k !== "brand" && k !== "name"; }) : list;
@@ -1087,6 +1151,8 @@ export function useImportConfirm({
           return true;
         });
       }
+      // A pre-1.0 file, shaped like this (migrated) cellar before comparing.
+      staged = normaliseLegacyStaged(staged);
       staged = Object.assign({}, staged, {
         tobaccos: _dropPurged(staged.tobaccos).map(function (t: any) {
           if (!t || !Array.isArray(t.lots)) return t;

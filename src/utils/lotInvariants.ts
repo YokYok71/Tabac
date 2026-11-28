@@ -186,13 +186,25 @@ export function checkLotInvariants(data: any): InvariantViolation[] {
       if (l.status === "finished" && !l.dateFinished) {
         add("finished-has-dateFinished", "status=finished but dateFinished is empty");
       }
-      if (l.status === "jar" && !l.dateOpened) {
+      // A lot that STARTED as a jar (originalStatus "jar") never had an
+      // opening date to record — migrateData classifies exactly the legacy
+      // jars with no date that way. Flagging them fired on every save for
+      // ever on old cellars (old-backups audit, finding 3); a jar OPENED from
+      // the cellar without its date is still caught.
+      if (l.status === "jar" && !l.dateOpened && l.originalStatus !== "jar") {
         add("jar-has-dateOpened", "status=jar but dateOpened is empty");
       }
       if (l.status === "cellar" && l.originalStatus === "jar") {
         add("cellar-not-jar-origin", "status=cellar with originalStatus=jar (impossible transition)");
       }
-      if (!untracked && (isNaN(wi) || wi <= 0)) {
+      // An EMPTY weightInitial on an EMPTY tin (0 g) is unknown, not
+      // corruption: migrateData leaves it blank for a legacy lot that was
+      // empty with no session on it, because nothing tells what it weighed
+      // (old-backups audit, finding 3). Narrow on purpose — a tin that still
+      // HOLDS tobacco with no initial weight is still flagged.
+      var wiBlank = String(l.weightInitial == null ? "" : l.weightInitial).trim() === "";
+      var legacyEmpty = wiBlank && !isNaN(w) && w === 0;
+      if (!untracked && !legacyEmpty && (isNaN(wi) || wi <= 0)) {
         add("weightInitial-positive", "weightInitial=" + JSON.stringify(l.weightInitial));
       }
       if (l.originalStatus !== "cellar" && l.originalStatus !== "jar") {

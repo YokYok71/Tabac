@@ -6,10 +6,10 @@
 import { useState, useEffect } from "react";
 import { useAppCtx } from "../../AppContext.tsx";
 import { safeBgUrl } from "../../utils/imgCache.ts";
-import { lotAge, fmtDate, fmtNum, fmtLotWeight, fmtLotAge, plural, findById, effectiveAgingMax, safeSellerHref, nextBoxNumber, today, daysSince, sessionsForLot } from "../../utils.ts";
+import { lotAge, fmtDate, fmtNum, fmtLotWeight, fmtLotAge, plural, findById, effectiveAgingMax, safeSellerHref, nextBoxNumber, today, daysSince, sessionsForLot, isUntrackedWeight } from "../../utils.ts";
 import { MaturityChip } from "../../components/curator/MaturityChip.tsx";
 import { TagChipRow } from "../../components/curator/TagChipRow.tsx";
-import { makeLotDuplicate, isUsableLot } from "../../utils/lotUtils.ts";
+import { makeLotDuplicate, isUsableLot, untouchedStarterLot } from "../../utils/lotUtils.ts";
 import { scopeFromStatusFilter, scopedHeldWeight, scopedOldestAgeDays, scopeLabelKey, lotInScope, lotMaturityBucket } from "../../utils/cellarInsights.ts";
 import { topPairings, computeAromaProfile } from "../../utils/stats.ts";
 import { aromaLabelKey } from "../../utils/aromas.ts";
@@ -111,6 +111,10 @@ export function CuratorInventoryDetailView() {
   // scope-ok: this IS the scope route — every hero figure derives from it.
   const scopedLots = (tob.lots || []).filter(inScope);
   const heroLotCount = scopedLots.length;
+  // Every lot in view was saved WITHOUT a weight (a tobacco added from its
+  // form gets an unweighed starter lot): « 0 g » read as an empty tin. It is
+  // not empty, it is not weighed — say so (first-run audit, #4).
+  const noWeightKnown = scopedLots.length > 0 && scopedLots.every((l: any) => isUntrackedWeight(l.weightG));
   // "actif" (a un lot non-fini) ≠ "fumable en séance". Surface
   // a hint that reconciles the two by COMMUNICATION — no change to the
   // active/inactive predicate.
@@ -219,6 +223,13 @@ export function CuratorInventoryDetailView() {
     if (!lotForm) return;
     if (lotForm.lot !== undefined && lotForm.idx !== undefined) {
       updateLotInTobacco && updateLotInTobacco(tob.id, lotForm.lot.id, lot);
+    } else if (lotForm.replaceStarter && updateLotInTobacco) {
+      // The first « Ajouter un lot » on a tobacco saved without a weight: fill
+      // the starter lot (same id, same uid) and add only the EXTRA copies.
+      const st = lotForm.replaceStarter;
+      updateLotInTobacco(tob.id, st.id, Object.assign({}, lot, { uid: st.uid }));
+      const extra = Math.max(1, parseInt(String(count), 10) || 1) - 1;
+      if (extra > 0 && addLotToTobacco) addLotToTobacco(tob.id, lot, extra);
     } else {
       addLotToTobacco && addLotToTobacco(tob.id, lot, count,
         lotForm.fromWishId !== undefined ? { fromWishId: lotForm.fromWishId } : undefined);
@@ -396,9 +407,16 @@ export function CuratorInventoryDetailView() {
               fontFamily: F.display, fontSize: fs(56), color: C.ivory, lineHeight: 1,
               fontStyle: "italic", marginTop: 8, letterSpacing: -2,
             }}>
-              <AnimNum value={totalW} delay={150} duration={900} />
-              <span style={{ fontSize: fs(24), color: C.tx2, fontStyle: "normal", marginLeft: 4 }}>{weightUnit}</span>
+              {noWeightKnown ? "—" : (<>
+                <AnimNum value={totalW} delay={150} duration={900} />
+                <span style={{ fontSize: fs(24), color: C.tx2, fontStyle: "normal", marginLeft: 4 }}>{weightUnit}</span>
+              </>)}
             </div>
+            {noWeightKnown && (
+              <div style={{ fontFamily: F.body, fontSize: fs(12.5), color: C.tx2, marginTop: 6 }}>
+                {t("lbl_weight_not_entered")}
+              </div>
+            )}
           </div>
           <div style={{ width: 1, alignSelf: "stretch", background: C.rule, margin: "6px 0" }} />
           <div>
@@ -651,7 +669,10 @@ export function CuratorInventoryDetailView() {
             </PressCard>
           )}
           <PressCard
-            onClick={() => setLotForm({ tobacco: tob })}
+            onClick={() => {
+              const st = untouchedStarterLot(tob, ctx.data?.sessions as any[]);
+              setLotForm(st ? { tobacco: tob, replaceStarter: st } : { tobacco: tob });
+            }}
             style={{
               marginTop: 8, padding: "11px 14px", borderRadius: 8,
               border: `1px dashed ${C.rule2}`, color: C.brassHi,

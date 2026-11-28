@@ -210,6 +210,15 @@ export function caretToEnd(e: React.FocusEvent<HTMLInputElement>) {
   });
 }
 
+/** Select the whole value, deferred one frame like `caretToEnd` so it wins
+ *  over the browser's tap-driven caret placement. */
+export function selectAll(e: React.FocusEvent<HTMLInputElement>) {
+  const el = e.currentTarget;
+  requestAnimationFrame(() => {
+    try { el.select(); } catch { /* not selectable */ }
+  });
+}
+
 // ─────────────────────────────────────────────────────────────
 // TextField
 // ─────────────────────────────────────────────────────────────
@@ -225,10 +234,14 @@ export interface TextFieldProps {
   min?: string;
   max?: string;
   mono?: boolean;
+  /** The value is a SUGGESTION (the new lot's 50 g): focusing selects it so
+   *  typing replaces it. With the caret at the end, « 100 » typed over the
+   *  prefill saved 50100 g, with no warning (first-run audit). */
+  selectOnFocus?: boolean;
 }
 export function TextField({
   label, required, hint, value, onChange, placeholder, type = "text",
-  step, min, max, mono,
+  step, min, max, mono, selectOnFocus,
 }: TextFieldProps) {
   const id = React.useId();
   const ring = useFocusRing();
@@ -260,7 +273,7 @@ export function TextField({
         step={step} min={min} max={max}
         required={required}
         aria-label={label || placeholder}
-        onFocus={(e) => { ring.onFocus(); if (isNumeric) caretToEnd(e); }}
+        onFocus={(e) => { ring.onFocus(); if (selectOnFocus) selectAll(e); else if (isNumeric) caretToEnd(e); }}
         onBlur={ring.onBlur}
         style={{
           ...baseInput,
@@ -290,11 +303,14 @@ export function TextField({
 // TextAreaField
 // ─────────────────────────────────────────────────────────────
 export function TextAreaField({
-  label, hint, value, onChange, placeholder, minHeight = 80, italic,
+  label, hint, value, onChange, placeholder, minHeight = 80, italic, ariaLabel,
 }: {
   label?: string; hint?: string;
   value: string; onChange: (v: string) => void;
   placeholder?: string; minHeight?: number; italic?: boolean;
+  /** The accessible name when the field has no visible label of its own (its
+   *  FormSection title already names it on screen). */
+  ariaLabel?: string;
 }) {
   const id = React.useId();
   const ring = useFocusRing();
@@ -306,7 +322,7 @@ export function TextAreaField({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        aria-label={label || placeholder}
+        aria-label={label || ariaLabel || placeholder}
         onFocus={ring.onFocus}
         onBlur={ring.onBlur}
         style={{

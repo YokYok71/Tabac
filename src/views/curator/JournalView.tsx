@@ -6,7 +6,7 @@ import { ProgressiveMore } from "../../components/curator/ProgressiveMore.tsx";
 import { useAppCtx } from "../../AppContext.tsx";
 import { safeBgUrl } from "../../utils/imgCache.ts";
 import { alpha, fs, C, F, catColor, CARD_BG, CARD_ACCENTS, CARD_SHADOW } from "../../theme-curator.ts";
-import { fmtDate, fmtNum, sessionEntityLabel, today, compareSessionsRecent, nowTime } from "../../utils.ts";
+import { fmtDate, fmtNum, sessionEntityLabel, today, compareSessionsRecent, nowTime, plural } from "../../utils.ts";
 import { CATS_EN, SHAPES_EN, monthsShort } from "../../constants.ts";
 import { isValidCoords, osmEmbedUrl, osmLinkUrl, formatCoords, joinPlaceParts, countryNameToIso2 } from "../../utils/geo.ts";
 import { sanitizeAromas, aromaLabelKey } from "../../utils/aromas.ts";
@@ -427,7 +427,7 @@ export function CuratorJournalView() {
         <div style={{ padding: "0 12px 14px", marginTop: -8, fontSize: fs(15), color: C.tx2 }}>
           <span style={{ fontFamily: F.mono, color: C.sageHi }}>
             <AnimNum value={sessions.length} delay={150} />
-          </span> {t("lbl_sessions_word")} ·{" "}
+          </span> {plural(sessions.length, t("lbl_session_word"), t("lbl_sessions_word"), lang)} ·{" "}
           <span style={{ fontFamily: F.mono, color: C.sageHi }}>
             <AnimNum value={totalHours} delay={300} />h
           </span> {t("lbl_logged")}

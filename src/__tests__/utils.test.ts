@@ -737,7 +737,11 @@ describe("migrateData", () => {
     expect(lots[0].weightInitial).toBe("50");
     expect(lots[1].weightInitial).toBe("100"); // preserved
     expect(lots[2].weightInitial).toBe("25");
-    expect(lots[3].weightInitial).toBe("0");
+    // REVERSED (old-backups audit): an EMPTY legacy tin with no session used
+    // to get weightInitial "0", which the diagnostic then flagged as
+    // `weightInitial-positive` on every load — an invented value, raising an
+    // alarm about itself. Nothing is known about what that tin held: blank.
+    expect(lots[3].weightInitial).toBe("");
   });
 
   it("back-fills originalStatus with heuristic based on dateOpened", () => {

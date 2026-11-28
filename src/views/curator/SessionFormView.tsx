@@ -11,6 +11,7 @@ import { PressCard, Lbl } from "../../components/curator/primitives.tsx";
 import { Ico } from "../../components/curator/icons.tsx";
 import { Modal, ModalHeader } from "../../components/curator/Modal.tsx";
 import { Notice } from "../../components/curator/Notice.tsx";
+import { NoPipeNotice } from "../../components/curator/NoPipeNotice.tsx";
 import { alpha, fs, fsInput, C, F } from "../../theme-curator.ts";
 import { useFocusRing } from "../../components/curator/FormFields.tsx";
 import { safeBgUrl } from "../../utils/imgCache.ts";
@@ -462,10 +463,13 @@ export function CuratorSessionFormView() {
             {t ? t("session_cellar_save_notice") : "Ce lot est encore en cave (boîte fermée). À l'enregistrement, l'application proposera de l'ouvrir (passage en pot)."}
           </Notice>
         )}
-        <SelectField label={t ? t("lbl_pipe_sel") : "Pipe"}
+        {/* Required: canSave refuses without a pipe, and the field said so
+            nowhere (first-run audit). */}
+        <SelectField label={t ? t("lbl_pipe_sel") : "Pipe"} required
           value={form.pipeId ? String(form.pipeId) : ""}
           onChange={(v) => set({ pipeId: v })}
           options={pipeOptions} />
+        {pipeOptions.length === 0 && <NoPipeNotice />}
         {form.pipeId && (() => {
           const sp = (data?.pipes || []).find((p: any) => String(p.id) === String(form.pipeId));
           if (!sp) return null;

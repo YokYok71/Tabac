@@ -27,6 +27,7 @@ import { ModalAction } from "../../components/curator/ModalAction.tsx";
 import { Notice, statusToneFromMessage } from "../../components/curator/Notice.tsx";
 import { ScrollableChipRow } from "../../components/curator/FilterControls.tsx";
 import { AI_MODEL_OPTIONS } from "../../hooks/useAiAutoFill.ts";
+import { dbxRtGet, dbxTkGet } from "../../hooks/useDropboxAuth.ts";
 import { readOAuthEvent, clearOAuthEvent } from "../../utils/oauthDiag.ts";
 import { lsGet, lsSet, lsRemove } from "../../utils/appStorage.ts";
 import {
@@ -650,7 +651,9 @@ export function CuratorSettingsModal() {
             <SyncDiagView diag={syncDiag} t={t} lang={lang} onClose={dismissSyncDiag}
               onDeleteEntry={(id: string) => ctx.gdriveDeleteBackupById && ctx.gdriveDeleteBackupById(id)} />
           )}
-          {cloudProviderId === "dropbox" && (
+          {/* Only when there IS something to disconnect: the button showed on a
+              fresh switch to Dropbox, before any sign-in (first-run audit). */}
+          {cloudProviderId === "dropbox" && (dbxRtGet() || dbxTkGet()) && (
             <ActionBtn icon="close" label={t ? t("btn_dropbox_disconnect") : "Déconnecter Dropbox"}
               onClick={() => {
                 if (dropboxDisconnect) dropboxDisconnect();

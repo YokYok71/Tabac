@@ -113,7 +113,7 @@ export function CuratorAccessoryFormView() {
       </FormSection>
 
       <FormSection title={t ? t("lbl_notes") : "Notes"} accent={C.sage}>
-        <TextAreaField italic minHeight={160}
+        <TextAreaField italic minHeight={160} ariaLabel={t ? t("lbl_notes") : "Notes"}
           value={form.notes || ""} onChange={(v) => set({ notes: v })} />
       </FormSection>
 

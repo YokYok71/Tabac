@@ -1194,6 +1194,13 @@ export function useExportImport({
       reader.onload = function (ev) {
         try {
           var d = JSON.parse((ev.target as FileReader).result as string);
+          // An ENCRYPTED backup is a valid file this path cannot open — only
+          // the cloud restore decrypts. It used to be refused as « JSON
+          // invalide », which reads as a corrupt file (old-backups audit).
+          if (d && typeof d === "object" && typeof d._encrypted === "string") {
+            alert(t("alert_encrypted_file"));
+            return;
+          }
           if (!isPlausibleBackup(d)) {
             alert(t("alert_json_invalid"));
             return;

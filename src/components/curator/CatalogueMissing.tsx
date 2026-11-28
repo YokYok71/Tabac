@@ -42,10 +42,10 @@ export function CatalogueMissing({ compact }: CatalogueMissingProps) {
         <div style={{ marginBottom: 8 }}>
           {compact
             ? (t ? t("cat_missing_short") : "Aucun catalogue chargé — le catalogue est votre propre fichier.")
-            : (t ? t("cat_missing_hint") : "Aucun catalogue chargé. Le catalogue est votre propre fichier : téléchargez le modèle depuis Réglages → Données, remplissez-le, puis chargez-le.")}
+            : (t ? t("cat_missing_hint") : "Aucun catalogue chargé. Le catalogue est votre propre fichier : téléchargez le modèle depuis Paramètres → Données, remplissez-le, puis chargez-le.")}
         </div>
         <ModalAction variant="secondary" onClick={open}>
-          {t ? t("btn_cat_open_settings") : "Ouvrir Réglages → Données"}
+          {t ? t("btn_cat_open_settings") : "Ouvrir Paramètres → Données"}
         </ModalAction>
       </Notice>
     </div>

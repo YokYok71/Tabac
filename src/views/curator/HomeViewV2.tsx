@@ -148,6 +148,7 @@ function Tile({ value, label, accent, prefix, suffix, delay, onClick }: {
 export function CuratorHomeViewV2() {
   const ctx = useAppCtx();
   const {
+    BT, setForm, setEditId,
     view, t, xl, lang, nav, stats, data,
     tasting, tastingResume, tastingStart, sessDefaultWeight,
     setStatusFilter, setSearchOpen, setImportModal, setSettingsTab,
@@ -531,6 +532,14 @@ export function CuratorHomeViewV2() {
     : wtKg ? fmtNum(Math.round(wtRaw / 100) / 10, lang) : fmtNum(Math.round(wtRaw * 10) / 10, lang);
   const wtUnitLabel = weightUnit === "oz" ? "oz" : wtKg ? "kg" : "g";
   const soonCount = (s.lotsApproaching || 0) + (s.lotsOveraged || 0);
+  // `data` is the LIVE cellar (trash excluded).
+  const noTobaccoYet = !tastingRunning
+    && !((data?.tobaccos || []) as any[]).some((tb: any) => tb && !tb.deletedAt);
+  const openFirstTobacco = () => {
+    if (BT && setForm) setForm(Object.assign({}, BT));
+    if (setEditId) setEditId(null);
+    nav && nav("addT");
+  };
   const catCounts: any[] = Array.isArray(s.cats) ? s.cats : [];
   const catMax = catCounts.reduce((m, c) => Math.max(m, c[1] || 0), 1);
   const catTotal = catCounts.reduce((a, c) => a + (c[1] || 0), 0) || 1;
@@ -690,6 +699,27 @@ export function CuratorHomeViewV2() {
         {/* ══ ZONE 1 · AGIR ══ */}
         <ZoneHead title={t ? t("home_zone_act") : "Agir"} sub={t ? t("home_zone_act_sub") : "maintenant"} accent={C.ember} />
         <div style={{ padding: "0 12px 8px" }}>
+          {/* AN EMPTY CELLAR'S ONLY CALL TO ACTION COULD NOT SUCCEED. With no
+              tobacco the tasting setup has nothing to light, yet « Démarrer une
+              dégustation » was the one button on the Home — and nothing said
+              where to begin (first-run audit). Until the first tobacco exists
+              the zone offers that instead, through the same blank-form door as
+              the inventory's « + ». */}
+          {noTobaccoYet ? (
+          <PressCard onClick={openFirstTobacco}
+            style={{ background: `linear-gradient(135deg, ${C.ctaFrom}, ${C.ctaTo})`, borderRadius: 14, padding: "13px 15px", display: "flex", alignItems: "center", gap: 12, color: C.ctaInk, boxShadow: `0 8px 24px ${alpha(C.ctaFrom, "55")}` }}>
+            <div style={{ width: 40, height: 40, borderRadius: 11, background: "rgba(255,255,255,0.16)", display: "flex", alignItems: "center", justifyContent: "center" }}><Ico name="plus" size={19} sw={1.8} /></div>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontFamily: F.display, fontSize: fs(18), fontWeight: 600, fontStyle: "italic" }}>
+                {t ? t("home_first_tobacco") : "Ajouter mon premier tabac"}
+              </div>
+              <div style={{ fontSize: fs(13.5), marginTop: 1 }}>
+                {t ? t("home_first_tobacco_hint") : "Commencez ici : un tabac et ses lots, puis une pipe."}
+              </div>
+            </div>
+            <Ico name="chevron" size={18} sw={2.2} />
+          </PressCard>
+          ) : (
           <PressCard onClick={() => { if (tastingRunning) { tastingResume && tastingResume(); nav("tasting"); } else if (tastingStart) { tastingStart({ tobaccoId: "", pipeId: "", lotId: "", weightG: sessDefaultWeight || (weightUnit === "oz" ? "0.1" : "3") }); nav("tasting"); } }}
             style={{ background: `linear-gradient(135deg, ${C.ctaFrom}, ${C.ctaTo})`, borderRadius: 14, padding: "13px 15px", display: "flex", alignItems: "center", gap: 12, color: C.ctaInk, boxShadow: `0 8px 24px ${alpha(C.ctaFrom, "55")}` }}>
             <div style={{ width: 40, height: 40, borderRadius: 11, background: "rgba(255,255,255,0.16)", display: "flex", alignItems: "center", justifyContent: "center" }}><Ico name="flame" size={19} sw={1.8} /></div>
@@ -713,6 +743,7 @@ export function CuratorHomeViewV2() {
             </div>
             <Ico name="chevron" size={18} sw={2.2} />
           </PressCard>
+          )}
         </div>
 
         {/* ══ ZONE · CE SOIR ══ — the suggestion hero + its

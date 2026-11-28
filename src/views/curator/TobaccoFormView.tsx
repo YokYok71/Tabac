@@ -26,7 +26,7 @@ import { TagEditor } from "../../components/curator/TagEditor.tsx";
 export function CuratorTobaccoFormView() {
   const ctx = useAppCtx();
   const {
-    view, form, setForm, t, lang, xl, nav, BT, data,
+    view, form, setForm, t, lang, xl, nav, BT, data, getAcquiringWishId,
     addTobacco, updateTobacco,
     handlePhotoUpload, imgLocal, setImgLocal,
     apiKey, aiLoad, aiErr, aiAutoFill, aiScanLabel, aiProvider, aiSource,
@@ -91,7 +91,11 @@ export function CuratorTobaccoFormView() {
   const wishDup = useMemo(() => {
     if (!form) return null;
     if (view !== "addT") return null; // editing → no point
-    return findDuplicateEntry(data && data.wishlist, form.brand, form.name);
+    // « Acquérir » opens this form FROM the wish: the banner used to tell the
+    // user they were wishing for the very thing they were acquiring.
+    const acquiring = getAcquiringWishId ? getAcquiringWishId() : null;
+    const list = (data && data.wishlist ? data.wishlist : []).filter((w: any) => acquiring == null || w.id !== acquiring);
+    return findDuplicateEntry(list, form.brand, form.name);
     // dbReady IS a dep — see note on the previous memo. False positive.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [form, data, view, dbReady]);

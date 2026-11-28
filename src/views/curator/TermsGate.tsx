@@ -233,7 +233,7 @@ export function CuratorTermsGate() {
         </div>
 
         {/* Agree checkbox */}
-        <PressCard onClick={() => setAgreed(a => !a)} style={{
+        <PressCard onClick={() => setAgreed(a => !a)} ariaChecked={agreed} style={{
           padding: "12px 16px",
           background: agreed ? alpha(C.brass, "1f") : C.bg2,
           border: `1px solid ${agreed ? C.brass : C.rule}`,

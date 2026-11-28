@@ -22,6 +22,7 @@ import { computePipeGhostingRisk } from "../../utils/ghosting.ts";
 import { pipeHoursSinceLastSession, PIPE_REST_MIN_HOURS } from "../../utils/rotation.ts";
 import { CATS_EN } from "../../constants.ts";
 import { AromaPicker } from "../../components/curator/AromaPicker.tsx";
+import { NoPipeNotice } from "../../components/curator/NoPipeNotice.tsx";
 
 export function CuratorTastingView() {
   const ctx = useAppCtx();
@@ -29,7 +30,7 @@ export function CuratorTastingView() {
     view, t, xl, lang, dateFormat, data, weightUnit = "g", nav,
     pipeIsActive, imgLocal, crossOpenDetail,
     tasting, tastingStart, tastingSetupUpdate, tastingSetLocation, tastingIgnite,
-    tastingPause, tastingUnpause, tastingUpdate, tastingEnd, tastingCancel,
+    tastingPause, tastingUnpause, tastingUpdate, tastingEnd, tastingCancel, goBack,
     tastingElapsedMs, sessDefaultWeight,
     changeLotStatus,
     accountingEnabled = true,
@@ -260,7 +261,7 @@ export function CuratorTastingView() {
       }}>
         <div style={{ paddingBottom: 130 }}>
           <TopBar
-            leading={<IconBtn icon="back" onClick={tastingCancel} ariaLabel={t ? t("btn_cancel") : "Annuler"} color={C.cream} />}
+            leading={<IconBtn icon="back" onClick={() => (goBack ? goBack() : tastingCancel && tastingCancel())} ariaLabel={t ? t("nav_back") : "Retour"} color={C.cream} />}
             title={t ? t("ttl_prepare_session") : "Préparer une séance"}
             trailing={null}
           />
@@ -303,6 +304,12 @@ export function CuratorTastingView() {
                   }}>{t ? t("btn_see_tobaccos") : "Voir mes tabacs"}</PressCard>
                 </div>
               </Notice>
+            </div>
+          )}
+
+          {activePipes.length === 0 && (
+            <div style={{ margin: "0 12px 16px" }}>
+              <NoPipeNotice />
             </div>
           )}
 
@@ -682,6 +689,18 @@ export function CuratorTastingView() {
                 {/* The "Renseigne tabac + pipe avant d'allumer."
                     hint under the button was removed — redundant, the greyed
                     disabled "Allumer" button already signals it's not ready. */}
+                {/* The back chevron now KEEPS a setup with picks (like system
+                    back), so dropping one needs its own explicit control. */}
+                {(tasting.tobaccoId || tasting.pipeId) && (
+                  <PressCard onClick={() => tastingCancel && tastingCancel()}
+                    style={{
+                      marginTop: 12, padding: "10px 14px", borderRadius: 8, background: "transparent",
+                      border: `1px solid ${C.rule}`, color: C.tx2, textAlign: "center",
+                      fontFamily: F.body, fontSize: fs(14),
+                    }}>
+                    {t ? t("tasting_discard_setup") : "Abandonner cette préparation"}
+                  </PressCard>
+                )}
               </div>
             );
           })()}

@@ -518,6 +518,10 @@ export interface PressCardProps {
    *  greyed-out styling and the control stays focusable and announced as a
    *  disabled button (never the native `disabled`, which hides it entirely). */
   ariaDisabled?: boolean | undefined;
+  /** A pressable TOGGLE (the terms consent): set it and the card is announced
+   *  as a checkbox carrying its state, instead of a button that says nothing
+   *  about whether it is ticked. */
+  ariaChecked?: boolean | undefined;
 }
 // Swallow ONLY the leaked synthetic
 // click that fires AFTER our `onPointerUp` handler ran `onClick()`.
@@ -563,7 +567,7 @@ function swallowNextTrustedClick(x: number, y: number) {
   }, 250);
 }
 
-export function PressCard({ children, onClick, style, ariaLabel, ariaBusy, ariaDisabled }: PressCardProps) {
+export function PressCard({ children, onClick, style, ariaLabel, ariaBusy, ariaDisabled, ariaChecked }: PressCardProps) {
   const [pressed, setP] = useState(false);
   const [focused, setF] = useState(false);
   // Per-instance guard de-duplicates pointerUp + onClick on devices
@@ -615,7 +619,8 @@ export function PressCard({ children, onClick, style, ariaLabel, ariaBusy, ariaD
       // Fixed in the primitive rather than at the six call sites: the choke
       // point is one line and it covers every future consumer (the `safeBgUrl`
       // argument — many sources, one sink).
-      role={onClick || ariaDisabled || ariaBusy ? "button" : undefined}
+      role={onClick || ariaDisabled || ariaBusy ? (ariaChecked !== undefined ? "checkbox" : "button") : undefined}
+      aria-checked={ariaChecked}
       tabIndex={onClick || ariaDisabled || ariaBusy ? 0 : undefined}
       aria-label={ariaLabel}
       aria-busy={ariaBusy}

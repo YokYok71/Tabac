@@ -37,7 +37,7 @@ import type { Tobacco, WishlistItem } from "../../types.ts";
 export function CuratorInventoryListView() {
   const ctx = useAppCtx();
   const {
-    view, detail, data, t, nav, filtered,
+    view, detail, data, t, lang, nav, filtered,
     statusFilter, setStatusFilter,
     catFilter, setCatFilter, cutFilter, setCutFilter,
     brandFilter, setBrandFilter,
@@ -610,7 +610,7 @@ export function CuratorInventoryListView() {
             <>
               <span style={{ fontFamily: F.mono, color: C.oxbloodHi }}>
                 <AnimNum value={wishShown.length} delay={150} />
-              </span>{wishShown.length !== wishlist.length ? <> / {wishlist.length}</> : null} {t ? t("lbl_wishes") : "envies"} ·{" "}
+              </span>{wishShown.length !== wishlist.length ? <> / {wishlist.length}</> : null} {plural(wishlist.length, t ? t("lbl_wish_one") : "envie", t ? t("lbl_wishes") : "envies", lang)} ·{" "}
               <span style={{ fontFamily: F.mono, color: C.brassHi }}>
                 <AnimNum value={wishShown.filter(w => w.priority === "high").length} delay={250} />
               </span> {t ? t("lbl_at_high_priority") : "en haute priorité"}

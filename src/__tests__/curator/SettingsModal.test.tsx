@@ -514,8 +514,18 @@ describe("SettingsModal — cloud provider selector", () => {
     expect(saveCloudProviderId).toHaveBeenCalledWith("dropbox");
   });
 
+  it("in Dropbox mode with NO Dropbox sign-in, there is nothing to disconnect — no button", () => {
+    localStorage.removeItem("dropbox-rt");
+    localStorage.removeItem("dropbox-tk");
+    const { container } = renderWithCtx(<CuratorSettingsModal />, {
+      ...base, cloudProviderId: "dropbox", dropboxDisconnect: vi.fn(),
+    });
+    expect(container.textContent || "").not.toContain("btn_dropbox_disconnect");
+  });
+
   it("in Dropbox mode: save/restore labels switch, Google account button is replaced by Dropbox disconnect", () => {
     const dropboxDisconnect = vi.fn();
+    localStorage.setItem("dropbox-rt", "RT");
     const { container } = renderWithCtx(<CuratorSettingsModal />, {
       ...base,
       cloudProviderId: "dropbox",
@@ -531,6 +541,7 @@ describe("SettingsModal — cloud provider selector", () => {
     expect(btn).toBeTruthy();
     fireEvent.click(btn!);
     expect(dropboxDisconnect).toHaveBeenCalled();
+    localStorage.removeItem("dropbox-rt");
   });
 
   it("in Dropbox mode the expired-session Notice never renders (refresh token = no expiry UX)", () => {

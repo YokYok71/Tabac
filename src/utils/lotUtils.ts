@@ -618,3 +618,27 @@ export function makeLotDuplicate(lot: any, nextBox?: string): any {
   dup.boxNumber = (nextBox && String(nextBox)) || String(src.boxNumber || "");
   return dup;
 }
+
+/**
+ * The starter lot `addTobacco` creates for a tobacco saved from its form —
+ * never weighed, never touched — when it is still the tobacco's ONLY live lot.
+ * « Ajouter un lot » fills THAT lot instead of adding a second one beside it:
+ * the user saw two « Cave Nº 1 » for one physical tin (first-run audit, #5).
+ * Any trace of use (a weight, a price, a seller, an opening, a session — live
+ * or trashed) makes it the user's lot, and returns null.
+ */
+export function untouchedStarterLot(tob: any, sessions: any[] | null | undefined): any | null {
+  if (!tob || !Array.isArray(tob.lots)) return null;
+  var live = tob.lots.filter(function (l: any) { return l && !l.deletedAt; });
+  if (live.length !== 1) return null;
+  var l = live[0];
+  if (l.status !== "cellar") return null;
+  if (!isUntrackedWeight(l.weightG) || !isUntrackedWeight(l.weightInitial)) return null;
+  var blank = function (v: any) { return v === undefined || v === null || String(v).trim() === ""; };
+  if (!blank(l.price) || !blank(l.seller) || !blank(l.sellerUrl) || !blank(l.storageLocation)
+      || !blank(l.dateOpened) || !blank(l.dateFinished) || !blank(l.dateProduction)) return null;
+  var used = (Array.isArray(sessions) ? sessions : []).some(function (s: any) {
+    return s && String(s.tobaccoId) === String(tob.id) && s.lotId !== "" && s.lotId != null && String(s.lotId) === String(l.id);
+  });
+  return used ? null : l;
+}

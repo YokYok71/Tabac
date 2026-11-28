@@ -2030,6 +2030,7 @@ function App() {
   }
 
   var fromWishRef = useRef<any>(null);
+  var getAcquiringWishId = useCallback(function () { return fromWishRef.current; }, []);
   var scrollSaveRef = useRef<Record<string, any>>({});
   var scrollToTopRef = useRef(false);
   // Dynamic back-navigation history. `navHistoryRef` is the back
@@ -3660,6 +3661,12 @@ function App() {
     setEditSessId,
     delWish: delWishU,
     wishToInv,
+    // The wish « Acquérir » is turning into this tobacco: the add form's
+    // « already in your wishlist » banner must not point at it.
+    // The on-screen back chevrons that must behave EXACTLY like system back
+    // (the tasting setup's discarded the user's picks and landed on Journal).
+    goBack,
+    getAcquiringWishId,
     lotAgingStatus,
     pBrandFilter,
     resetAll,

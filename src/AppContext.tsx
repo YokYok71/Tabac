@@ -178,6 +178,8 @@ export interface AppCtxType {
   setEditSessId: (...args: any[]) => void;
   delWish: (id: any) => void;
   wishToInv: (w: any) => void;
+  getAcquiringWishId: () => any;
+  goBack: () => void;
   lotAgingStatus: (...args: any[]) => any;
   pBrandFilter: string;
   resetAll: (...args: any[]) => any;

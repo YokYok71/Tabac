@@ -23,6 +23,10 @@ export interface LotFormData {
   /** Add mode opened from « Acquérir » on a wish you already own: saving the
    *  lot also retires that wish (`addLotToTobacco`'s `fromWishId`). */
   fromWishId?: any;
+  /** Add mode that FILLS the tobacco's untouched starter lot instead of adding
+   *  a second one (`untouchedStarterLot`). The form still looks like a new
+   *  lot; it keeps that lot's box number and purchase date. */
+  replaceStarter?: Lot;
 }
 
 export interface LotFormModalProps {
@@ -70,7 +74,9 @@ export function CuratorLotFormModal({
         // doesn't number their boxes; the visible field then defaults to "1"
         // so they can start a sequence (they can always clear it).
         const nb = nextBoxNumber((ctx.data?.tobaccos as any[]) || []);
-        setForm(Object.assign({}, EMPTY_LOT, { boxNumber: nb || "1" }));
+        const st = data.replaceStarter;
+        setForm(Object.assign({}, EMPTY_LOT, { boxNumber: nb || "1" },
+          st ? { boxNumber: st.boxNumber || nb || "1", datePurchased: st.datePurchased || "" } : {}));
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -228,7 +234,7 @@ export function CuratorLotFormModal({
             track consumption (weightG) while still correcting the
             recorded initial weight if needed. */}
         <TextField label={`${t ? t("lbl_initial_weight") : "Poids initial"} (${weightUnit})`}
-          type="number" min="0" step="0.1" mono
+          type="number" min="0" step="0.1" mono selectOnFocus={!isEdit}
           value={form.weightInitial || ""}
           onChange={(v) => {
             // On creation, weight = initial weight. The current-weight

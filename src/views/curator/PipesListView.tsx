@@ -21,7 +21,7 @@ import { SHAPES_EN, SHAPE_FAMILIES, BOWL_MATS_EN, FILTERS_EN, CATS, CATS_EN } fr
 import { computePipeUsageProfile, buildPipeCategoryIndex } from "../../utils/ghosting.ts";
 import { computePipeRest, isPipeRested } from "../../utils/rotation.ts";
 import { computePipeMaintenanceReminders } from "../../utils/pipeMaint.ts";
-import { distinctSortedBrands, today } from "../../utils.ts";
+import { distinctSortedBrands, today, plural } from "../../utils.ts";
 import type { Pipe } from "../../types.ts";
 
 // Shared rest chip — shown on the list card and reused
@@ -48,7 +48,7 @@ export function PipeRestChip({ restDays, t }: {
 export function CuratorPipesListView() {
   const ctx = useAppCtx();
   const {
-    view, pipeDet, setPipeDet, data, t, xl, nav, filteredPipes,
+    view, pipeDet, setPipeDet, data, t, xl, lang, nav, filteredPipes,
     setSearchOpen, maintReminderThreshold, maintRemindersEnabled,
     showFinishedPipes, setShowFinishedPipes,
     BP, setPipeForm, setEditPipeId,
@@ -248,7 +248,7 @@ export function CuratorPipesListView() {
         <div style={{ padding: "0 12px 12px", marginTop: -8, fontSize: fs(15), color: C.tx2 }}>
           <span style={{ fontFamily: F.mono, color: C.oxbloodHi }}>
             <AnimNum value={pipes.length} delay={150} />
-          </span> {t ? String(t("stat_pipes_word")).toLowerCase() : "pipes"}
+          </span> {plural(pipes.length, t ? t("ent_pipe_s") : "pipe", t ? t("ent_pipe_p") : "pipes", lang)}
         </div>
 
         {/* Active filter pills */}
