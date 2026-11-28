@@ -70,7 +70,7 @@ tester.run("no-platform-breadcrumb-out-of-i18n", rule, {
     //    narrowing these were two permanent warnings plus two hand-written
     //    eslint-disable comments, one of which had grown a claim ("the
     //    fallback drops the breadcrumb") that the string itself contradicted.
-    { code: `const a = t ? t("ai_no_key_hint") : "Ajoute une clé API dans Paramètres → IA";`, filename: PROD },
+    { code: `const a = t ? t("ai_no_key_hint") : "Ajoutez une clé API dans Paramètres → IA";`, filename: PROD },
 
   ],
   invalid: [

@@ -575,7 +575,7 @@ export function CuratorInventoryDetailView() {
         {activeButUnusable && (
           <div style={{ padding: "0 12px 10px" }}>
             <Notice tone="info">
-              {t ? t("lot_no_weight_hint") : "Tous les lots actifs sont à zéro : ajoute du poids pour utiliser ce tabac dans une séance."}
+              {t ? t("lot_no_weight_hint") : "Tous les lots actifs sont à zéro : ajoutez du poids pour utiliser ce tabac dans une séance."}
             </Notice>
           </div>
         )}
@@ -919,12 +919,15 @@ function LotRow({
       // point of translating it) silently emptied the selection and the assertion
       // failed for a reason unrelated to what it checks.
       data-lot-row={String(lot.id)}
-      aria-label={`${statusTag} ${t ? t("lbl_box_short") : "Nº "}${lotNumber}`}
+      aria-label={`${statusTag} ${t ? t("lbl_box_short") : "Nº "}${lotNumber} · ${fmtLotWeight(lot.weightG, lang, weightUnit)}`}
       onClick={onOpen}
       // Keyboard-activable (was a bare <div onClick> — a11y gap).
-      // Kept as a focusable div (NOT role="button") on purpose: the row can
-      // contain a nested "Réactiver" <button> for finished lots, and a
-      // button-role wrapper around a button is a nested-interactive violation.
+      // role="button" ONLY when the row holds no nested « Réactiver » button
+      // (a button-role wrapper around a button is a nested-interactive
+      // violation). Without a role the row was read as plain text — not as a
+      // control — and two « Cave Nº 1 » were indistinguishable; the weight in
+      // the name tells them apart (accessibility audit, #6).
+      role={canReactivate && onReactivate ? undefined : "button"}
       onKeyDown={(ev) => {
         if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); onOpen(); }
       }}
@@ -1210,8 +1213,8 @@ function LotDetailModal({
             raises the question; the journal could be filtered by tobacco but
             never by LOT. Newest first, same order as the journal (they share
             one comparator). The row is a real button with an
-            accessible name — `aria_session_card`, the key the journal cards
-            already use, so the two doors to a session announce identically. */}
+            accessible name — `aria_session_named`, the key the journal cards
+            use too (date + what), so each row names ITS session. */}
         <div style={{ marginBottom: 10 }}>
           <div style={{
             display: "flex", alignItems: "baseline", justifyContent: "space-between",
@@ -1234,7 +1237,9 @@ function LotDetailModal({
             <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
               {sessions.map((s: any) => (
                 <PressCard key={s.id} onClick={() => onOpenSession(s)}
-                  ariaLabel={t("aria_session_card")}
+                  ariaLabel={String(t("aria_session_named"))
+                    .replace("{d}", fmtDate(s.date, dateFormat) + (s.time ? " " + s.time : ""))
+                    .replace("{what}", fmtLotWeight(s.weightG, lang, weightUnit))}
                   style={{
                     display: "flex", alignItems: "center", gap: 10,
                     padding: "9px 12px", minHeight: 44,

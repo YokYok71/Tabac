@@ -216,15 +216,15 @@ export function captureGeoLocation(opts: {
         });
       } else {
         opts.onStatus("error");
-        opts.onError(t ? t("geo_error") : "Position indisponible — réessaie.");
+        opts.onError(t ? t("geo_error") : "Position indisponible — réessayez.");
       }
     },
     function (err) {
       opts.onStatus("error");
       opts.onError(
         err && err.code === 1
-          ? (t ? t("geo_denied") : "Accès à la position refusé. Autorise-le dans les réglages pour l'utiliser.")
-          : (t ? t("geo_error") : "Position indisponible — réessaie."),
+          ? (t ? t("geo_denied") : "Accès à la position refusé. Autorisez-le dans les réglages pour l'utiliser.")
+          : (t ? t("geo_error") : "Position indisponible — réessayez."),
       );
     },
     { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 },

@@ -684,7 +684,7 @@ export function CuratorJournalView() {
               };
               return (
                 <div key={yr.year} style={{ marginBottom: 12 }}>
-                  <PressCard onClick={() => toggleSessGroup && toggleSessGroup(yr.yearKey)}
+                  <PressCard onClick={() => toggleSessGroup && toggleSessGroup(yr.yearKey)} ariaExpanded={!yrCollapsed}
                     style={{
                       display: "flex", alignItems: "center", gap: 10,
                       padding: "12px 14px", marginBottom: 6, borderRadius: 8,
@@ -710,7 +710,7 @@ export function CuratorJournalView() {
                     const collapsed = collapsedSessGroups?.[g.monthKey] !== false;
                     return (
                       <div key={g.monthKey} style={{ marginLeft: 12 }}>
-                        <PressCard onClick={() => toggleSessGroup && toggleSessGroup(g.monthKey)}
+                        <PressCard onClick={() => toggleSessGroup && toggleSessGroup(g.monthKey)} ariaExpanded={!collapsed}
                           style={{
                             display: "flex", alignItems: "center", gap: 8,
                             padding: "8px 12px", marginBottom: 6, borderRadius: 8,
@@ -848,7 +848,13 @@ function JournalEntry({
   return (
     <PressCard
       onClick={onOpen}
-      ariaLabel={t("aria_session_card")}
+      // Named by WHAT it is, not by what tapping does: every card used to be
+      // « Voir le détail de la séance », so a screen reader listed N identical
+      // buttons with the date, tobacco and pipe hidden behind the label
+      // (accessibility audit, #3).
+      ariaLabel={String(t("aria_session_named"))
+        .replace("{d}", s.date ? fmtDate(s.date, dateFormat) : "—")
+        .replace("{what}", [tobLabel, pipeLabel].filter(Boolean).join(" · "))}
       style={{
         background: CARD_BG, border: `1px solid ${C.rule}`,
         borderRadius: 8, marginBottom: 8, padding: "13px 15px",

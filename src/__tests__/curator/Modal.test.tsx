@@ -253,3 +253,45 @@ describe("Modal — focus trap (presence check)", () => {
     ).not.toThrow();
   });
 });
+
+// Accessibility audit, #1: Search, the unsaved-changes prompt, the aroma
+// filter and the update countdown are ALWAYS MOUNTED and only flip `open`;
+// their focus step ran before the dialog existed, so focus stayed behind.
+// HONEST LIMIT: under jsdom + act the re-render lands before the frame, so the
+// first case below passes against the OLD Modal too (measured). The defect was
+// reproduced and its fix verified in real Chromium against the built app —
+// old Modal: focus left on the trigger 3/3 opens; fixed: in the field 3/3.
+// The case stays as a guard on the behaviour, not as a lock on the defect.
+describe("Modal — an always-mounted modal that only flips `open`", () => {
+  const frame = () => act(async () => { await new Promise(r => requestAnimationFrame(() => r(null))); });
+  it("moves focus into the dialog when it opens", async () => {
+    const outside = document.createElement("button");
+    document.body.appendChild(outside);
+    outside.focus();
+    const ui = (open: boolean) => (
+      <Modal open={open} onClose={() => {}} ariaLabel="X"><input data-testid="q" /></Modal>
+    );
+    const { rerender } = render(ui(false));
+    rerender(ui(true));
+    await frame(); await frame();
+    expect(document.activeElement).toBe(screen.getByTestId("q"));
+    outside.remove();
+  });
+
+  it("pulls focus that is OUTSIDE the dialog back in on Tab", async () => {
+    const w = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetWidth");
+    Object.defineProperty(HTMLElement.prototype, "offsetWidth", { configurable: true, get: () => 10 });
+    try {
+      const outside = document.createElement("button");
+      document.body.appendChild(outside);
+      render(<Modal open={true} onClose={() => {}} ariaLabel="X"><button data-testid="in">in</button></Modal>);
+      await frame();
+      outside.focus();
+      fireEvent.keyDown(window, { key: "Tab" });
+      expect(document.activeElement).toBe(screen.getByTestId("in"));
+      outside.remove();
+    } finally {
+      if (w) Object.defineProperty(HTMLElement.prototype, "offsetWidth", w);
+    }
+  });
+});

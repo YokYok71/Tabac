@@ -20,6 +20,22 @@ const hi = C.ivory, bg3 = C.bg2, tx3 = C.tx3, green = C.sage, red = C.oxbloodHi;
 // through `fmtNum` and this did not), and it prints IEEE-754 accumulation
 // noise verbatim. It is OPTIONAL so the many existing callers — all of them
 // tests — degrade to the previous rendering instead of printing "undefined".
+// Keyboard + screen-reader access for a clickable chart element. The drill-
+// downs (tap a bar / slice / day to filter) had click handlers only: no role,
+// no tab stop, so a keyboard user could read every figure and act on none
+// (accessibility audit, #7). Returns {} for a non-clickable element.
+function pressable(fn, name) {
+  if (!fn) return {};
+  return {
+    role: "button",
+    tabIndex: 0,
+    "aria-label": name || undefined,
+    onKeyDown: function (e) {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fn(); }
+    },
+  };
+}
+
 export function hBars(items, _w, filterHint, fmt) {
   if (!items || !items.length) return null;
   var max = Math.max.apply(null, items.map(function (i) { return i.value; }));
@@ -31,6 +47,7 @@ export function hBars(items, _w, filterHint, fmt) {
           <div
             key={idx}
             onClick={item.onClick || undefined}
+            {...pressable(item.onClick, item.label + " · " + (fmt ? fmt(item.value) : String(item.value)) + (item.note ? " " + item.note : ""))}
             // Title attribute = subtle hint "tap to filter"
             // for clickable rows. Native tooltip surfaces on hover.
             title={item.onClick ? (item.label + (item.note ? " " + item.note : "") + (filterHint || "")) : undefined}
@@ -132,6 +149,7 @@ export function vBars(items, w, hh) {
           <g
             key={idx}
             onClick={item.onClick || undefined}
+            {...pressable(item.onClick, item.label + " · " + item.value)}
             style={item.onClick ? { cursor: "pointer" } : undefined}>
             {item.onClick ? (
               <rect
@@ -241,6 +259,7 @@ export function donutChart(items, size, weightUnit, totalLabel, fmt) {
         d={d}
         opacity="0.9"
         onClick={item.onClick || undefined}
+        {...pressable(item.onClick, item.label)}
         style={{ fill: item.color, cursor: item.onClick ? "pointer" : undefined }}
       />
     );
@@ -340,7 +359,10 @@ export function calendarHeatmap(byDay, today, monthLabels, onCellClick, palette)
           onCellClick
             ? function () { onCellClick(iso, count); }
             : undefined
-        }>
+        }
+        // Only the days WITH a session are tab stops: a year is 371 cells,
+        // and walking every empty day by Tab is no access at all.
+        {...pressable(onCellClick && count > 0 ? function () { onCellClick(iso, count); } : null, iso + " · " + count)}>
         <title>{iso + " · " + count}</title>
       </rect>
     );

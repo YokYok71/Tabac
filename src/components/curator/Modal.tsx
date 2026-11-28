@@ -103,10 +103,26 @@ export function Modal({
   useEffect(() => {
     if (!open) return;
     lastActive.current = document.activeElement;
-    // Move focus into the dialog so screen readers announce it.
-    requestAnimationFrame(() => {
+    return () => {
+      const prev = lastActive.current as HTMLElement | null;
+      if (prev && typeof prev.focus === "function") prev.focus({ preventScroll: true });
+    };
+  }, [open]);
+
+  // Move focus into the dialog so screen readers announce it — ONCE THE
+  // DIALOG EXISTS. This used to run on `open` alone, one frame later, which is
+  // right for a modal mounted fresh (Settings, Trash) but not for one that
+  // stays mounted and only flips `open`: its first render after the flip still
+  // has `shouldRender` false, the dialog is not in the DOM yet, the lookup
+  // found nothing and focus stayed behind it. Search, the unsaved-changes
+  // prompt, the aroma filter and the 10-second update countdown all opened
+  // unannounced, Tab walking the dimmed page (accessibility audit, #1).
+  useEffect(() => {
+    if (!open || !shouldRender) return;
+    const r = requestAnimationFrame(() => {
       const node = dialogRef.current;
       if (!node) return;
+      if (node.contains(document.activeElement)) return;
       // "container" mode focuses the panel itself (tabIndex=-1)
       // so a review modal doesn't pop the mobile keyboard by focusing its
       // first text field. a11y is still satisfied (role=dialog announced).
@@ -116,11 +132,8 @@ export function Modal({
       );
       (focusable || node).focus({ preventScroll: true });
     });
-    return () => {
-      const prev = lastActive.current as HTMLElement | null;
-      if (prev && typeof prev.focus === "function") prev.focus({ preventScroll: true });
-    };
-  }, [open]);
+    return () => cancelAnimationFrame(r);
+  }, [open, shouldRender, initialFocus]);
 
   useEffect(() => {
     if (!open) return;
@@ -134,8 +147,11 @@ export function Modal({
         if (isTopModalClose(myCloseRef.current)) onClose();
         return;
       }
-      // Focus trap: cycle Tab within the dialog.
+      // Focus trap: cycle Tab within the dialog. Only the TOP-most modal
+      // traps (as for Escape), and focus found OUTSIDE it is pulled in — the
+      // trap used to act only once focus was already inside.
       if (e.key !== "Tab") return;
+      if (!isTopModalClose(myCloseRef.current)) return;
       const node = dialogRef.current;
       if (!node) return;
       const focusables = Array.from(
@@ -147,7 +163,9 @@ export function Modal({
       const first = focusables[0];
       const last = focusables[focusables.length - 1];
       if (!first || !last) return;
-      if (e.shiftKey && document.activeElement === first) {
+      if (!node.contains(document.activeElement)) {
+        e.preventDefault(); (e.shiftKey ? last : first).focus({ preventScroll: true });
+      } else if (e.shiftKey && document.activeElement === first) {
         e.preventDefault(); last.focus({ preventScroll: true });
       } else if (!e.shiftKey && document.activeElement === last) {
         e.preventDefault(); first.focus({ preventScroll: true });

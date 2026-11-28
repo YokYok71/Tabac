@@ -176,7 +176,7 @@ export function CuratorTastingView() {
       setPendingPostOpenIgnite(null);
       const setSaveError = (ctx && ctx.setSaveError) as ((msg: string | null) => void) | undefined;
       if (setSaveError) {
-        setSaveError(t ? t("tasting_open_err") : "Impossible d'ouvrir le lot. La dégustation n'a pas démarré — réessaie.");
+        setSaveError(t ? t("tasting_open_err") : "Impossible d'ouvrir le lot. La dégustation n'a pas démarré — réessayez.");
       }
     }, 3000);
     return () => clearTimeout(timer);
@@ -266,7 +266,7 @@ export function CuratorTastingView() {
             trailing={null}
           />
           <div style={{ padding: "8px 16px 22px" }}>
-            <Lbl color={C.ember}>{t ? t("tasting_setup_hint") : "Choisis le tabac et la pipe, puis allume."}</Lbl>
+            <span id="tasting-setup-hint"><Lbl color={C.ember}>{t ? t("tasting_setup_hint") : "Choisissez le tabac et la pipe, puis allumez."}</Lbl></span>
             {/* An <h1>. The setup stage carries three
                 `SectionHead` h2s (Tabac / Pipe / Poids) and had no h1 above
                 them. The RUNNING stage deliberately gets none: its biggest
@@ -289,7 +289,7 @@ export function CuratorTastingView() {
           {usableTobs.length === 0 && (
             <div style={{ margin: "0 12px 16px" }}>
               <Notice tone="warn">
-                {t ? t("tasting_no_usable_tob") : "Aucun tabac avec un lot utilisable. Ajoute ou ouvre un lot avant."}
+                {t ? t("tasting_no_usable_tob") : "Aucun tabac avec un lot utilisable. Ajoutez ou ouvrez un lot avant."}
                 {/* The sentence gives an ORDER — "add or open a lot
                     first" — and the lots live on another screen entirely, with
                     the dock hidden on this view. Telling someone to go
@@ -668,6 +668,10 @@ export function CuratorTastingView() {
                   // `cursor: not-allowed` rather than the one-line
                   // `? undefined` pattern, which missed this multi-line ternary.
                   ariaDisabled={!canIgnite}
+                  // The reason a greyed « Allumer » is unavailable is the hint
+                  // at the top of the setup; a screen reader now hears it with
+                  // the button (accessibility audit, #11).
+                  ariaDescribedBy={canIgnite ? undefined : "tasting-setup-hint"}
                   style={{
                   background: canIgnite
                     ? `linear-gradient(135deg, ${C.ember}, ${C.amber})`
@@ -929,7 +933,9 @@ export function CuratorTastingView() {
         }}>
           <Lbl color={C.brassHi}>{t ? t("lbl_rating_lbl") : "Note"}</Lbl>
           <div style={{ marginTop: 8 }}>
-            <Stars n={tasting.rating || 0} size={18}
+            {/* Named « Note » — without it the radiogroup fell back to its
+                value and was read « 0/5 » (accessibility audit, #9). */}
+            <Stars n={tasting.rating || 0} size={18} ariaLabel={t ? t("lbl_rating_lbl") : "Note"}
               onChange={(v) => tastingUpdate && tastingUpdate({ rating: v })} />
           </div>
         </div>
@@ -1036,7 +1042,7 @@ export function CuratorTastingView() {
             fontSize: fs(13.5), color: C.tx3, lineHeight: 1.5, textAlign: "center",
             fontFamily: F.body,
           }}>
-            {t ? t("tasting_bg_hint") : "La séance continue en arrière-plan si tu changes de menu — un bandeau te ramène ici."}
+            {t ? t("tasting_bg_hint") : "La séance continue en arrière-plan si vous changez de menu — un bandeau vous ramène ici."}
           </div>
         </div>
       </div>

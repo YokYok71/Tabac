@@ -156,7 +156,7 @@ describe("JournalView — delete (no confirm)", () => {
     }
     const r = render(<Harness />);
     const row = r.getAllByRole("button").find(b =>
-      /aria_session_card/i.test(b.getAttribute("aria-label") || ""));
+      /aria_session_named/i.test(b.getAttribute("aria-label") || ""));
     expect(row, "the session row is no longer reachable").toBeTruthy();
     fireEvent.click(row!);
     return r;
@@ -220,7 +220,7 @@ describe("JournalView — session detail modal", () => {
     const { container, getAllByRole } = renderWithSessionState();
     // The row PressCard exposes a role=button with the detail aria-label.
     const row = getAllByRole("button").find(b =>
-      /aria_session_card/i.test(b.getAttribute("aria-label") || ""));
+      /aria_session_named/i.test(b.getAttribute("aria-label") || ""));
     expect(row).toBeTruthy();
     fireEvent.click(row!);
     // Modal content: the session notes text appears in the modal.
@@ -235,9 +235,9 @@ describe("JournalView — session detail modal", () => {
     const crossOpenDetail = vi.fn();
     const { getAllByRole } = renderWithSessionState({ crossOpenDetail });
     fireEvent.click(getAllByRole("button").find(b =>
-      /aria_session_card/i.test(b.getAttribute("aria-label") || ""))!);
+      /aria_session_named/i.test(b.getAttribute("aria-label") || ""))!);
     const tobBlock = getAllByRole("button").find(b =>
-      /Duskfall/.test(b.textContent || "") && !/aria_session_card/.test(b.getAttribute("aria-label") || ""));
+      /Duskfall/.test(b.textContent || "") && !/aria_session_named/.test(b.getAttribute("aria-label") || ""));
     expect(tobBlock).toBeTruthy();
     fireEvent.click(tobBlock!);
     expect(crossOpenDetail).toHaveBeenCalledWith({ view: "inv", kind: "tobacco", obj: tob });
@@ -247,9 +247,9 @@ describe("JournalView — session detail modal", () => {
     const crossOpenDetail = vi.fn();
     const { getAllByRole } = renderWithSessionState({ crossOpenDetail });
     fireEvent.click(getAllByRole("button").find(b =>
-      /aria_session_card/i.test(b.getAttribute("aria-label") || ""))!);
+      /aria_session_named/i.test(b.getAttribute("aria-label") || ""))!);
     const pipeBlock = getAllByRole("button").find(b =>
-      /Sherlock Holmes/.test(b.textContent || "") && !/aria_session_card/.test(b.getAttribute("aria-label") || ""));
+      /Sherlock Holmes/.test(b.textContent || "") && !/aria_session_named/.test(b.getAttribute("aria-label") || ""));
     expect(pipeBlock).toBeTruthy();
     fireEvent.click(pipeBlock!);
     expect(crossOpenDetail).toHaveBeenCalledWith({ view: "pipes", kind: "pipe", obj: pipe });
@@ -262,7 +262,7 @@ describe("JournalView — session detail modal", () => {
     const BJ = { date: "", tobaccoId: "", pipeId: "", weightG: "", duration: "", rating: 0, notes: "", lotId: "" };
     const { container, getAllByRole } = renderWithSessionState({ setSessForm, setEditSessId, BJ, nav });
     const row = getAllByRole("button").find(b =>
-      /aria_session_card/i.test(b.getAttribute("aria-label") || ""));
+      /aria_session_named/i.test(b.getAttribute("aria-label") || ""));
     fireEvent.click(row!);
     // The mock t() returns the i18n KEY name. The modal renders the edit
     // PressCard with text content == "btn_edit". Locate the role=button

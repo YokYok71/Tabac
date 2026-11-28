@@ -1768,6 +1768,9 @@ function FilterChip({
   return (
     <button type="button" {...handlers}
       aria-pressed={on}
+      // The visible count is zero-padded (« 04 ») and was read that way; the
+      // name carries the plain number and the padded one is hidden.
+      aria-label={f.n >= 0 ? `${f.label} ${f.n}` : undefined}
       onFocus={ring.onFocus}
       onBlur={ring.onBlur}
       onKeyDown={onKeyDown}
@@ -1793,7 +1796,7 @@ function FilterChip({
         <span style={{
           fontSize: fs(12), color: on ? accent : C.tx3,
           fontFamily: F.mono, letterSpacing: 0.5,
-        }}>{String(f.n).padStart(2, "0")}</span>
+        }} aria-hidden="true">{String(f.n).padStart(2, "0")}</span>
       )}
     </button>
   );

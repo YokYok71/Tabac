@@ -176,13 +176,13 @@ describe("the harness's navigation keys resolve in every language", () => {
     // deploy died on 4 October that way, with no defect in the build.
     const scr = (H.SCREENS as any[]).find((s) => s.name === "modal-session");
     const src = String(scr?.go);
-    expect(src).toContain('"aria_session_card"');
+    expect(src).toContain('"aria_session_named"');
     for (const t of H.DATA.tobaccos as any[]) {
       expect(src, `locator pinned to "${t.name}"`).not.toContain(t.name);
       expect(src, `locator pinned to "${t.brand}"`).not.toContain(t.brand);
     }
     for (const lang of LANGS) {
-      expect(H.readDict(lang).aria_session_card, lang).toBeTruthy();
+      expect(H.readDict(lang).aria_session_named, lang).toBeTruthy();
     }
   });
 

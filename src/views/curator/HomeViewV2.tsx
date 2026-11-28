@@ -1138,7 +1138,7 @@ export function CuratorHomeViewV2() {
                 return txt;
               })() : (
                 <Lbl color="inherit" size={10.5} weight={400} style={{ letterSpacing: 0.3 }}>
-                  <span style={{ color: C.brassHi }}>{heatmap.total}</span> {t ? t("home_activity_total") : "séances au total"} · {t ? t("hint_heatmap_tap") : "Touche une case pour voir le détail"}
+                  <span style={{ color: C.brassHi }}>{heatmap.total}</span> {t ? t("home_activity_total") : "séances au total"} · {t ? t("hint_heatmap_tap") : "Touchez une case pour voir le détail"}
                 </Lbl>
               )}
             </div>

@@ -1104,7 +1104,7 @@ export function CuratorSettingsModal() {
               background: alpha(C.amber, "1c"), border: `1px solid ${alpha(C.amber, "55")}`,
               borderRadius: 8, fontSize: fs(13.5), color: C.tx2, lineHeight: 1.45,
             }}>
-              {t ? t("accounting_off_long_notice") : "Les nouvelles séances sont enregistrées avec un grammage de 0 g. Pas de déduction de lot, pas de passage automatique en Terminé, et ces séances n'apparaissent pas dans les graphes de poids fumé. Le sélecteur de lot reste utile pour noter quel lot tu as fumé, et un lot en cave passe quand même en pot à l'enregistrement (réalité physique : la boîte est ouverte)."}
+              {t ? t("accounting_off_long_notice") : "Les nouvelles séances sont enregistrées avec un grammage de 0 g. Pas de déduction de lot, pas de passage automatique en Terminé, et ces séances n'apparaissent pas dans les graphes de poids fumé. Le sélecteur de lot reste utile pour noter quel lot vous avez fumé, et un lot en cave passe quand même en pot à l'enregistrement (réalité physique : la boîte est ouverte)."}
             </div>
           )}
           <Row label={(t ? t("lbl_sess_default_weight") : "Grammage par défaut (séances)") + ` (${weightUnit || "g"})`}
@@ -1291,7 +1291,7 @@ export function CuratorSettingsModal() {
               (Chrome won't re-fire for a while after dismissal). */}
           {canInstallApp && (
             <Row label={t ? t("lbl_install_app") : "Installer l'app"}
-                 sub={t ? t("install_app_sub") : "Ajoute l'app à ton écran d'accueil pour un usage natif."}>
+                 sub={t ? t("install_app_sub") : "Ajoutez l'app à votre écran d'accueil pour un usage natif."}>
               <SettingsButton variant="primary" accent={C.brassHi}
                 label={t ? t("btn_install") : "Installer"}
                 onClick={triggerInstall} />

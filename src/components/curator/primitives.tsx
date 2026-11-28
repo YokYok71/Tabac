@@ -35,6 +35,20 @@ export interface EnterOpts {
 // change. Disclosed rather than implied.
 export var ENTER_MAX_DELAY_MS = 700;
 
+/** The top-bar title truncates with an ellipsis instead of overflowing the
+ *  icons beside it. */
+const TOPBAR_TITLE_CLIP: React.CSSProperties = {
+  display: "block", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+};
+
+/** Visually hidden, still read by screen readers — for live announcements
+ *  that the screen already shows in another form (a countdown, a result
+ *  count). The standard clip pattern; `display:none` would silence it. */
+export const SR_ONLY: React.CSSProperties = {
+  position: "absolute", width: 1, height: 1, padding: 0, margin: -1,
+  overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap", border: 0,
+};
+
 export function useEnter(rawDelay = 0, opts: EnterOpts = {}): React.CSSProperties {
   const { fromY = 12, duration = 460, easing = "cubic-bezier(.2,.7,.3,1)" } = opts;
   const delay = Math.min(ENTER_MAX_DELAY_MS, Number(rawDelay) || 0);
@@ -522,6 +536,12 @@ export interface PressCardProps {
    *  as a checkbox carrying its state, instead of a button that says nothing
    *  about whether it is ticked. */
   ariaChecked?: boolean | undefined;
+  /** A disclosure header (journal year / month): announced as expanded or
+   *  collapsed — the chevron alone said it only to sighted users. */
+  ariaExpanded?: boolean | undefined;
+  /** Id of the visible text that explains the control — e.g. why a disabled
+   *  « Allumer » is not available yet. */
+  ariaDescribedBy?: string | undefined;
 }
 // Swallow ONLY the leaked synthetic
 // click that fires AFTER our `onPointerUp` handler ran `onClick()`.
@@ -567,7 +587,7 @@ function swallowNextTrustedClick(x: number, y: number) {
   }, 250);
 }
 
-export function PressCard({ children, onClick, style, ariaLabel, ariaBusy, ariaDisabled, ariaChecked }: PressCardProps) {
+export function PressCard({ children, onClick, style, ariaLabel, ariaBusy, ariaDisabled, ariaChecked, ariaExpanded, ariaDescribedBy }: PressCardProps) {
   const [pressed, setP] = useState(false);
   const [focused, setF] = useState(false);
   // Per-instance guard de-duplicates pointerUp + onClick on devices
@@ -621,6 +641,8 @@ export function PressCard({ children, onClick, style, ariaLabel, ariaBusy, ariaD
       // argument — many sources, one sink).
       role={onClick || ariaDisabled || ariaBusy ? (ariaChecked !== undefined ? "checkbox" : "button") : undefined}
       aria-checked={ariaChecked}
+      aria-expanded={ariaExpanded}
+      aria-describedby={ariaDescribedBy}
       tabIndex={onClick || ariaDisabled || ariaBusy ? 0 : undefined}
       aria-label={ariaLabel}
       aria-busy={ariaBusy}
@@ -811,19 +833,24 @@ export function TopBar({
                 flex: 1, minWidth: 0,
                 background: pressed ? `${alpha(C.brass, "1f")}` : "none",
                 border: "none", cursor: "pointer", borderRadius: 8,
-                padding: "14px 12px", margin: "-10px -8px",
+                // No NEGATIVE RIGHT margin: it pushed the button 8 px under
+                // the trailing icons (accessibility audit, #8).
+                padding: "14px 12px", margin: "-10px 0 -10px -8px",
                 minHeight: 44, textAlign: "left",
                 display: "inline-flex", alignItems: "center",
                 transition: "background 120ms",
               }}
             >
-              <Lbl color={C.tx2} size={11}>{title}</Lbl>
+              <span style={TOPBAR_TITLE_CLIP}><Lbl color={C.tx2} size={11}>{title}</Lbl></span>
             </button>
           )
-          : <Lbl color={C.tx2} size={11}>{title}</Lbl>
+          : <span style={TOPBAR_TITLE_CLIP}><Lbl color={C.tx2} size={11}>{title}</Lbl></span>
         )}
       </div>
-      <div style={{ display: "flex", gap: 6 }}>{trailing}</div>
+      {/* The trailing icons NEVER shrink: the title yields to them. With the
+          trash indicator showing, « CATALOGUE » used to run under it, and at
+          360 px the icon was hidden (accessibility audit, #8). */}
+      <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>{trailing}</div>
     </div>
   );
 }

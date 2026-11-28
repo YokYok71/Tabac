@@ -861,9 +861,13 @@ const SCREENS = [
       // that sat in the collapsed month, and both browser gates went red in
       // every palette.
       // That is how build 38's deploy died on 4 October with no defect in the
-      // build. `aria_session_card` is on every session card, whichever
-      // tobacco, whichever month.
-      const card = page.getByLabel(label(dict, "aria_session_card", lang), { exact: true }).first();
+      // build. `aria_session_named` is on every session card, whichever
+      // tobacco, whichever month — matched on its FIXED PREFIX (« Séance du »),
+      // the part before the date: the label now names the card's own date and
+      // tobacco (accessibility audit), so no exact string is the same twice.
+      const prefix = label(dict, "aria_session_named", lang).split("{d}")[0];
+      const esc = prefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const card = page.getByLabel(new RegExp("^" + esc)).first();
       await card.focus();
       await page.keyboard.press("Enter");
     },

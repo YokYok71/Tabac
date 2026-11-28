@@ -250,7 +250,11 @@ export function CuratorSearchModal() {
               textTransform: "uppercase", cursor: "pointer", padding: "2px 4px",
             }}>esc</button>
         </div>
-        <div style={{
+        {/* A polite live region: present from the first render (it starts on
+            the « 2 caractères » hint), so each new count is read out as the
+            user types — the results used to appear in silence
+            (accessibility audit, #10). */}
+        <div role="status" aria-live="polite" style={{
           marginTop: 10, fontSize: fs(14.5), color: C.tx3,
           fontFamily: F.mono, letterSpacing: 0.5,
         }}>

@@ -103,7 +103,7 @@ export function CuratorTastingBanner({ onHeight, topInset }: { onHeight?: (h: nu
         boxShadow: "0 4px 18px rgba(0,0,0,0.5)",
       }}>
         <span style={{ flex: 1, minWidth: 0, fontSize: fs(15), lineHeight: 1.35, fontWeight: 600 }}>
-          ⚠️ {t ? t("tasting_overtime_body") : "Ta séance dure depuis plus de 90 min — toujours en train de fumer ?"} {t ? t("tasting_overtime_auto_in") : "Clôture auto dans"} {formatMs(remaining)}
+          ⚠️ {t ? t("tasting_overtime_body") : "Votre séance dure depuis plus de 90 min — toujours en train de fumer ?"} {t ? t("tasting_overtime_auto_in") : "Clôture auto dans"} {formatMs(remaining)}
         </span>
         <button onClick={tastingPostponeOvertime}
           style={{

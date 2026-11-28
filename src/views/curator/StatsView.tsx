@@ -715,7 +715,7 @@ export function CuratorStatsView() {
                     {/* count can be exactly 1 (stats.ts gates on
                         `tpRated.length > 0`), and every dictionary hardcoded
                         the plural noun — "Moyenne sur 1 tabacs notés ≥4". */}
-                    {String(t ? t("stat_taste_profile_hint") : "Moyenne sur {n} {s} notés ≥4 — ton style préféré.")
+                    {String(t ? t("stat_taste_profile_hint") : "Moyenne sur {n} {s} notés ≥4 — votre style préféré.")
                       .replace("{n}", String(chartData.tasteProfile.count))
                       .replace("{s}", plural(chartData.tasteProfile.count,
                         t ? t("lbl_tobacco_word") : "tabac",
@@ -811,7 +811,7 @@ export function CuratorStatsView() {
                       );
                     }
                     return txt;
-                  })() : (t ? t("hint_heatmap_tap") : "Touche une case pour voir le détail")}
+                  })() : (t ? t("hint_heatmap_tap") : "Touchez une case pour voir le détail")}
                 </div>
               </Card>
             )}

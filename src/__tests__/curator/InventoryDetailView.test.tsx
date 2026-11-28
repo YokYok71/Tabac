@@ -721,9 +721,9 @@ describe("InventoryDetailView — sessions on the lot detail modal", () => {
 
   // The rows are selected by their accessible NAME, not by their text: the
   // An earlier release lesson is that a text selector silently retargets when a label
-  // moves, and `aria_session_card` is the stable contract for this row.
+  // moves, and `aria_session_named` is the stable contract for this row.
   const sessionRows = (c: HTMLElement) =>
-    Array.from(c.querySelectorAll('[aria-label="aria_session_card"]')) as HTMLElement[];
+    Array.from(c.querySelectorAll('[aria-label="aria_session_named"]')) as HTMLElement[];
 
   it("lists this lot's sessions, most recent first, and no other lot's", () => {
     const { container } = openModal();

@@ -9,7 +9,7 @@ import { pickTopBanner } from "../../utils/bannerStack.ts";
 import { pickBottomToast, BOTTOM_TOAST_OFFSET } from "../../utils/bottomToast";
 import { APP_BUILD , WELCOME_KEY} from "../../constants.ts";
 import { alpha, fs, C, F, CARD_BG, safeTop } from "../../theme-curator.ts";
-import { PressCard, Spinner } from "../../components/curator/primitives.tsx";
+import { PressCard, Spinner, SR_ONLY } from "../../components/curator/primitives.tsx";
 import { Ico } from "../../components/curator/icons.tsx";
 import { Modal } from "../../components/curator/Modal.tsx";
 import { ModalAction } from "../../components/curator/ModalAction.tsx";
@@ -241,7 +241,27 @@ export function CuratorAutoUpdateBanner() {
   const ctx = useAppCtx();
   const { autoUpdateCountdown, cancelAutoUpdate, dismissCountdown, doUpdate, newerBuild, t } = ctx;
   const active = autoUpdateCountdown !== null && autoUpdateCountdown !== undefined;
+  // Said ONCE when the countdown starts, never per tick — a screen reader
+  // reading « 9 », « 8 », « 7 » would drown the very choice it must convey.
+  // The region is mounted before the dialog and filled a beat later: content
+  // inserted together with its live region is often not announced at all.
+  // Until then the app restarted in 10 s without telling a blind user, nor that
+  // « Plus tard » existed (accessibility audit, #2).
+  const [announce, setAnnounce] = useState("");
+  const startN = active ? autoUpdateCountdown : null;
+  const countdownOn = startN !== null;
+  useEffect(() => {
+    if (startN === null) { setAnnounce(""); return; }
+    const tm = window.setTimeout(() => setAnnounce(
+      String(t ? t("upd_auto_announce") : "Nouvelle version disponible : l'application redémarre dans {n} secondes. « Plus tard » pour reporter.")
+        .replace("{n}", String(startN))), 150);
+    return () => window.clearTimeout(tm);
+    // Keyed on the START only (off ↔ on), not on every tick.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [countdownOn]);
   return (
+    <>
+    <div role="status" aria-live="polite" style={SR_ONLY}>{announce}</div>
     <Modal
       open={!!active}
       /* Audit: the backdrop / Escape / system-back dismiss the
@@ -291,6 +311,7 @@ export function CuratorAutoUpdateBanner() {
         </div>
       </div>
     </Modal>
+    </>
   );
 }
 
@@ -755,7 +776,7 @@ export function CuratorDriveExpiredBanner() {
           {t ? t("drive_expired_title") : "Session Drive expirée"}
         </strong>
         <div style={{ fontSize: fs(13.5), color: C.bg2, marginTop: 2 }}>
-          {t ? t("drive_expired_hint") : "L'auto-sauvegarde ne peut pas s'exécuter tant que tu ne reconnectes pas."}
+          {t ? t("drive_expired_hint") : "L'auto-sauvegarde ne peut pas s'exécuter tant que vous ne vous reconnectez pas."}
         </div>
       </div>
       <PressCard onClick={onReconnect} style={{

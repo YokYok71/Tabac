@@ -61,13 +61,13 @@ export function AICard({
   const fileRef = useRef<HTMLInputElement>(null);
   const hasKey = !!apiKey;
   const hint = hasKey
-    ? (t ? t("ai_hint") : "Remplis nom/marque")
+    ? (t ? t("ai_hint") : "Remplissez nom/marque")
     // The fallback carries the breadcrumb because doc:check gate (b.2) pins it
     // byte-identical to the fr value. (The comment here used to claim the
     // opposite — that the breadcrumb was dropped — while the string plainly
     // contained it; the lint rule was narrowed to stop flagging this
     // shape instead of pretending it had been handled.)
-    : (t ? t("ai_no_key_hint") : "Ajoute une clé API dans Paramètres → IA");
+    : (t ? t("ai_no_key_hint") : "Ajoutez une clé API dans Paramètres → IA");
   const search = t ? t("ai_search") : "🔍 Chercher";
   const title = t ? t("ai_title") : "Auto-compléter";
   // Human label for the source tag. The hook stores

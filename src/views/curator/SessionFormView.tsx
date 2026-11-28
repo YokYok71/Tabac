@@ -217,7 +217,7 @@ export function CuratorSessionFormView() {
       setPendingPostOpenSave(null);
       const setSaveError = (ctx && ctx.setSaveError) as ((msg: string | null) => void) | undefined;
       if (setSaveError) {
-        setSaveError(t ? t("session_open_err") : "Impossible d'ouvrir le lot avant l'enregistrement. La séance n'a pas été enregistrée — réessaie.");
+        setSaveError(t ? t("session_open_err") : "Impossible d'ouvrir le lot avant l'enregistrement. La séance n'a pas été enregistrée — réessayez.");
       }
     }, 3000);
     return () => clearTimeout(timer);
