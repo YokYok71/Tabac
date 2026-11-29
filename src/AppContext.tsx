@@ -403,6 +403,7 @@ export interface AppCtxType {
   saveDateFormat: (...args: any[]) => any;
   undoToast?: any;
   setUndoToast: (...args: any[]) => void;
+  setUndoHeld: (held: boolean) => void;
   exportReminder?: any;
   setExportReminder: (...args: any[]) => void;
   defaultListGrouped?: boolean;

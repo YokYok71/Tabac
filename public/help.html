@@ -744,7 +744,7 @@ Les deux formats n'ont ni les mêmes colonnes ni le même effet : charger l'un �
 <ul>
   <li><strong>Séances et tabac/pipe supprimés :</strong> les séances historiques sont conservées même quand leur tabac ou pipe est supprimé. Le journal affiche alors la photo et le nom <em>tels qu'ils étaient au moment de la suppression</em> (instantané figé). Recréer un tabac ou une pipe avec le même nom ne ré-attache pas automatiquement les anciennes séances (les identifiants internes restent uniques).</li>
   <li><strong>Lots supprimés :</strong> les séances qui pointent vers eux conservent leur lien tant que la corbeille n'est pas vidée. Restaurer le lot ré-attache les séances proprement.</li>
-  <li><strong>Annuler immédiatement :</strong> juste après chaque suppression, un toast en bas affiche un bouton <em>Annuler</em> pendant 8 secondes (filet de sécurité instantané, à côté du filet long terme qu'est la corbeille).</li>
+  <li><strong>Annuler immédiatement :</strong> juste après chaque suppression, un toast en bas affiche un bouton <em>Annuler</em> pendant 8 secondes (filet de sécurité instantané, à côté du filet long terme qu'est la corbeille). Au clavier, <strong>Ctrl+Z</strong> (<strong>⌘Z</strong> sur Mac) annule tant que le toast est affiché, hors d'un champ de saisie ; le toast reste ouvert tant que vous êtes dessus.</li>
 </ul>
 <div class="note">Les sauvegardes JSON et Drive incluent les éléments en corbeille — vous retrouvez donc ce filet de sécurité de 30 jours même après une réinstallation ou une restauration. L'export CSV, lui, est un instantané de l'inventaire vivant : il ne contient pas la corbeille.</div>
 
@@ -1434,7 +1434,7 @@ The two formats have neither the same columns nor the same effect: loading one i
 <ul>
   <li><strong>Sessions when a tobacco/pipe is deleted:</strong> historical sessions are kept even when their tobacco or pipe is deleted. The journal shows the photo and name <em>as they were at the moment of deletion</em> (frozen snapshot). Recreating a tobacco or pipe with the same name does NOT auto-re-attach old sessions (internal ids stay unique).</li>
   <li><strong>Deleted lots:</strong> sessions pointing to them keep their link as long as the trash isn't emptied. Restoring the lot reattaches the sessions cleanly.</li>
-  <li><strong>Undo immediately:</strong> right after each delete, a toast at the bottom shows an <em>Undo</em> button for 8 seconds (instant safety net, alongside the long-term net that is the trash).</li>
+  <li><strong>Undo immediately:</strong> right after each delete, a toast at the bottom shows an <em>Undo</em> button for 8 seconds (instant safety net, alongside the long-term net that is the trash). On a keyboard, <strong>Ctrl+Z</strong> (<strong>⌘Z</strong> on a Mac) undoes while the toast is shown, outside a text field; the toast stays open while you are on it.</li>
 </ul>
 <div class="note">JSON and Drive backups include trash items — you keep this 30-day safety net even after a reinstall or restore. The CSV export, however, is a snapshot of the live inventory: it does not include the trash.</div>
 
@@ -2120,7 +2120,7 @@ Los dos formatos no tienen ni las mismas columnas ni el mismo efecto: cargar uno
 <ul>
   <li><strong>Sesiones cuando se elimina un tabaco/pipa:</strong> las sesiones históricas se conservan incluso cuando se elimina su tabaco o pipa. El diario muestra la foto y el nombre <em>tal como estaban en el momento de la eliminación</em> (instantánea congelada). Recrear un tabaco o una pipa con el mismo nombre NO reasocia automáticamente las sesiones antiguas (los ids internos siguen siendo únicos).</li>
   <li><strong>Lotes eliminados:</strong> las sesiones que apuntan a ellos conservan su enlace mientras no se vacíe la papelera. Al restaurar el lote, las sesiones se reasocian limpiamente.</li>
-  <li><strong>Deshacer al instante:</strong> justo después de cada eliminación, un aviso en la parte inferior muestra un botón <em>Deshacer</em> durante 8 segundos (red de seguridad instantánea, junto a la red a largo plazo que es la papelera).</li>
+  <li><strong>Deshacer al instante:</strong> justo después de cada eliminación, un aviso en la parte inferior muestra un botón <em>Deshacer</em> durante 8 segundos (red de seguridad instantánea, junto a la red a largo plazo que es la papelera). Con teclado, <strong>Ctrl+Z</strong> (<strong>⌘Z</strong> en Mac) deshace mientras se muestra el aviso, fuera de un campo de texto; el aviso sigue abierto mientras estés en él.</li>
 </ul>
 <div class="note">Las copias JSON y de Drive incluyen los elementos de la papelera — conservas esta red de seguridad de 30 días incluso tras una reinstalación o restauración. La exportación CSV, en cambio, es una instantánea del inventario en vivo: no incluye la papelera.</div>
 
@@ -2805,7 +2805,7 @@ Die beiden Formate haben weder dieselben Spalten noch dieselbe Wirkung: das eine
 <ul>
   <li><strong>Sitzungen, wenn ein Tabak/eine Pfeife gelöscht wird:</strong> historische Sitzungen bleiben erhalten, auch wenn ihr Tabak oder ihre Pfeife gelöscht wird. Das Logbuch zeigt das Foto und den Namen <em>so, wie sie zum Zeitpunkt der Löschung waren</em> (eingefrorener Schnappschuss). Das Neuanlegen eines Tabaks oder einer Pfeife mit demselben Namen hängt alte Sitzungen NICHT automatisch wieder an (interne IDs bleiben eindeutig).</li>
   <li><strong>Gelöschte Lose:</strong> Sitzungen, die auf sie zeigen, behalten ihre Verknüpfung, solange der Papierkorb nicht geleert wird. Das Wiederherstellen des Loses hängt die Sitzungen sauber wieder an.</li>
-  <li><strong>Sofort rückgängig machen:</strong> direkt nach jedem Löschen zeigt ein Toast unten 8 Sekunden lang eine Schaltfläche <em>Rückgängig</em> (sofortiges Sicherheitsnetz, neben dem langfristigen Netz, das der Papierkorb ist).</li>
+  <li><strong>Sofort rückgängig machen:</strong> direkt nach jedem Löschen zeigt ein Toast unten 8 Sekunden lang eine Schaltfläche <em>Rückgängig</em> (sofortiges Sicherheitsnetz, neben dem langfristigen Netz, das der Papierkorb ist). Mit der Tastatur macht <strong>Strg+Z</strong> (<strong>⌘Z</strong> am Mac) es rückgängig, solange der Hinweis angezeigt wird, außerhalb eines Textfelds; der Hinweis bleibt offen, solange du darauf bist.</li>
 </ul>
 <div class="note">JSON- und Drive-Sicherungen enthalten Papierkorb-Elemente — du behältst dieses 30-Tage-Sicherheitsnetz auch nach einer Neuinstallation oder Wiederherstellung. Der CSV-Export ist jedoch ein Schnappschuss des aktiven Inventars: er enthält den Papierkorb nicht.</div>
 <h2 id="de-settings">18. Alle Einstellungen und was sie bewirken</h2>
@@ -3489,7 +3489,7 @@ I due formati non hanno né le stesse colonne né lo stesso effetto: caricare l'
 <ul>
   <li><strong>Sessioni quando un tabacco/una pipa viene eliminata:</strong> le sessioni storiche vengono conservate anche quando il loro tabacco o la loro pipa viene eliminata. Il diario mostra la foto e il nome <em>com'erano al momento dell'eliminazione</em> (istantanea congelata). Ricreare un tabacco o una pipa con lo stesso nome NON ri-collega automaticamente le vecchie sessioni (gli id interni restano univoci).</li>
   <li><strong>Lotti eliminati:</strong> le sessioni che vi puntano mantengono il loro collegamento finché il cestino non viene svuotato. Ripristinare il lotto ri-aggancia le sessioni in modo pulito.</li>
-  <li><strong>Annulla immediatamente:</strong> subito dopo ogni eliminazione, un toast in basso mostra un pulsante <em>Annulla</em> per 8 secondi (rete di sicurezza istantanea, accanto alla rete a lungo termine che è il cestino).</li>
+  <li><strong>Annulla immediatamente:</strong> subito dopo ogni eliminazione, un toast in basso mostra un pulsante <em>Annulla</em> per 8 secondi (rete di sicurezza istantanea, accanto alla rete a lungo termine che è il cestino). Da tastiera, <strong>Ctrl+Z</strong> (<strong>⌘Z</strong> su Mac) annulla finché l'avviso è visibile, fuori da un campo di testo; l'avviso resta aperto finché ci sei sopra.</li>
 </ul>
 <div class="note">I backup JSON e Drive includono gli elementi del cestino — mantieni questa rete di sicurezza di 30 giorni anche dopo una reinstallazione o un ripristino. L'esportazione CSV, invece, è un'istantanea dell'inventario attivo: non include il cestino.</div>
 
@@ -4173,7 +4173,7 @@ Os dois formatos não têm as mesmas colunas nem o mesmo efeito: carregar um em 
 <ul>
   <li><strong>Sessões quando um tabaco/cachimbo é eliminado:</strong> as sessões do histórico são mantidas mesmo quando o respetivo tabaco ou cachimbo é eliminado. O diário mostra a fotografia e o nome <em>tal como estavam no momento da eliminação</em> (instantâneo congelado). Recriar um tabaco ou um cachimbo com o mesmo nome NÃO volta a associar automaticamente as sessões antigas (os ids internos permanecem únicos).</li>
   <li><strong>Lotes eliminados:</strong> as sessões que lhes fazem referência mantêm a ligação enquanto a reciclagem não for esvaziada. Restaurar o lote volta a associar as sessões corretamente.</li>
-  <li><strong>Anular imediatamente:</strong> logo após cada eliminação, um aviso em baixo mostra um botão <em>Desfazer</em> durante 8 segundos (rede de segurança imediata, ao lado da rede de longo prazo que é a reciclagem).</li>
+  <li><strong>Anular imediatamente:</strong> logo após cada eliminação, um aviso em baixo mostra um botão <em>Desfazer</em> durante 8 segundos (rede de segurança imediata, ao lado da rede de longo prazo que é a reciclagem). Com teclado, <strong>Ctrl+Z</strong> (<strong>⌘Z</strong> no Mac) anula enquanto o aviso estiver visível, fora de um campo de texto; o aviso fica aberto enquanto estiver sobre ele.</li>
 </ul>
 <div class="note">As cópias de segurança JSON e no Drive incluem os itens da reciclagem — mantém esta rede de segurança de 30 dias mesmo após uma reinstalação ou um restauro. A exportação CSV, por seu lado, é um instantâneo do inventário ativo: não inclui a reciclagem.</div>
 

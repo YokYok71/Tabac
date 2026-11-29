@@ -3,7 +3,7 @@
 // update pill, "just updated" toast). Mirrors the side-effects that
 // live above all views.
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAppCtx } from "../../AppContext.tsx";
 import { pickTopBanner } from "../../utils/bannerStack.ts";
 import { pickBottomToast, BOTTOM_TOAST_OFFSET } from "../../utils/bottomToast";
@@ -435,11 +435,73 @@ const UNDO_KIND: Record<string, { kind: string; verb: string }> =
     catalogue: { kind: "kind_catalogue", verb: "lbl_updated" },
   });
 
+/** True when a key press belongs to a text field (its own undo), not to us. */
+function typingInField(el: Element | null): boolean {
+  if (!el) return false;
+  const tag = el.tagName;
+  if (tag === "TEXTAREA" || tag === "SELECT") return true;
+  if (tag === "INPUT") {
+    const type = String((el as HTMLInputElement).type || "text").toLowerCase();
+    return ["checkbox", "radio", "button", "submit", "reset", "range", "color", "file"].indexOf(type) === -1;
+  }
+  return !!(el as HTMLElement).isContentEditable;
+}
+
 export function CuratorUndoToast() {
   const ctx = useAppCtx();
-  const { undoToast, setUndoToast, t } = ctx;
+  const { undoToast, setUndoToast, setUndoHeld, t } = ctx;
   // Absent, or outranked by a more urgent bottom toast (utils/bottomToast).
-  if (!undoToast || pickBottomToast(ctx) !== "undo") return null;
+  const shown = !!undoToast && pickBottomToast(ctx) === "undo";
+  const undoRef = useRef<HTMLButtonElement | null>(null);
+  // Set while WE place focus on « Annuler »: that focus must not hold the
+  // toast, or it would never close — for a touch user too, whose focus was
+  // just as lost after the delete.
+  const autoFocusRef = useRef(false);
+
+  // « Annuler » was 24 Tab presses away from where focus landed after a
+  // delete, against an 8-second toast (accessibility audit, #12). Three ways
+  // to reach it now, none of which takes anything from a pointer user:
+  //
+  // (1) FOCUS — moved onto « Annuler » ONLY when it was lost: the row or the
+  //     fiche whose trash button held it has just been removed, so focus sits
+  //     on <body>. Focus that is still somewhere real (a field being typed in,
+  //     a dialog) is never taken.
+  useEffect(() => {
+    if (!shown) return;
+    const r = requestAnimationFrame(() => {
+      const a = document.activeElement;
+      const lost = !a || a === document.body || !a.isConnected;
+      if (lost && undoRef.current) {
+        autoFocusRef.current = true;
+        undoRef.current.focus({ preventScroll: true });
+        autoFocusRef.current = false;
+      }
+    });
+    return () => cancelAnimationFrame(r);
+  }, [shown, undoToast]);
+
+  // (2) SHORTCUT — Ctrl+Z / ⌘Z while the toast is up, except inside a text
+  //     field, whose own undo the browser keeps.
+  useEffect(() => {
+    if (!shown) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return;
+      if (String(e.key).toLowerCase() !== "z") return;
+      if (typingInField(document.activeElement)) return;
+      const fn = undoToast && undoToast.restoreFn;
+      if (!fn) return;
+      e.preventDefault();
+      fn();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [shown, undoToast]);
+
+  // (3) TIME — the 8 s countdown (App.tsx) pauses while the user has put
+  //     focus in the toast (Tab) or a mouse over it, and restarts when they
+  //     leave. NOT for the focus placed in (1), nor for touch: a tap on
+  //     « Annuler » closes the toast anyway.
+  if (!shown || !undoToast) return null;
   const meta = UNDO_KIND[String(undoToast.kind)];
   const overline = meta && t
     ? String(t(meta.kind)) + " · " + String(t(meta.verb))
@@ -453,7 +515,14 @@ export function CuratorUndoToast() {
     // quelque chose vient de disparaître, ni que la marche arrière existe.
     // `polite` : l'utilisateur vient d'agir délibérément, il attend un retour,
     // il n'a pas besoin qu'on lui coupe la parole.
-    <div role="status" aria-live="polite" style={{
+    <div role="status" aria-live="polite" data-undo-toast=""
+      onFocus={() => { if (!autoFocusRef.current && setUndoHeld) setUndoHeld(true); }}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setUndoHeld && setUndoHeld(false);
+      }}
+      onPointerEnter={(e) => { if (e.pointerType === "mouse") setUndoHeld && setUndoHeld(true); }}
+      onPointerLeave={(e) => { if (e.pointerType === "mouse") setUndoHeld && setUndoHeld(false); }}
+      style={{
       position: "fixed", bottom: BOTTOM_TOAST_OFFSET,
       left: "50%", transform: "translateX(-50%)",
       zIndex: 500,
@@ -507,8 +576,10 @@ export function CuratorUndoToast() {
         ) : null}
       </div>
       <button
+        ref={undoRef}
         type="button"
         onClick={() => undoToast.restoreFn && undoToast.restoreFn()}
+        aria-keyshortcuts="Control+Z Meta+Z"
         style={{
           background: alpha(C.brass, "22"), color: C.brassHi,
           border: `1px solid ${alpha(C.brass, "66")}`, borderRadius: 8,

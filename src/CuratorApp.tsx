@@ -104,7 +104,8 @@ export function CuratorApp() {
   // (accessibility audit, #4). On each change after the first: name the
   // document after the new screen's <h1>, and put focus on that heading
   // (tabindex -1, no scroll — the scroll restoration stays the router's). Not
-  // when a dialog holds focus: a modal opened by the same tap keeps it.
+  // when a dialog holds focus: a modal opened by the same tap keeps it; nor
+  // while the undo toast is up.
   const screenKey = [view, detail && detail.id, pipeDet && pipeDet.id, accDet && accDet.id].join("|");
   const firstScreenRef = useRef(true);
   useEffect(() => {
@@ -116,6 +117,10 @@ export function CuratorApp() {
       if (firstScreenRef.current) { firstScreenRef.current = false; return; }
       const active = document.activeElement;
       if (active && active.closest && active.closest('[role="dialog"]')) return;
+      // A delete that closes a fiche changes the screen AND raises the undo
+      // toast in the same tap: focus belongs to « Annuler » then, not to the
+      // new heading (the toast moves it there itself).
+      if (document.querySelector("[data-undo-toast]")) return;
       if (!h1) return;
       if (!h1.hasAttribute("tabindex")) h1.setAttribute("tabindex", "-1");
       h1.focus({ preventScroll: true });

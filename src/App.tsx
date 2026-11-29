@@ -793,6 +793,12 @@ function App() {
   var _ut = useState<null | { kind: string; label: string; ts: number; restoreFn: () => void }>(null),
     undoToast = _ut[0],
     setUndoToast = _ut[1];
+  // The toast is HELD while it has keyboard focus or a mouse over it: the 8 s
+  // countdown used to run on regardless, so a keyboard user still on their way
+  // to « Annuler » could watch it vanish (WCAG 2.2.1). Reset with every toast.
+  var _uh = useState(false),
+    undoHeld = _uh[0],
+    setUndoHeld = _uh[1];
   // Export-reminder banner. Raised when the user has data
   // and hasn't saved (Drive or local file) for > 30 days, OR has 5+
   // entries and has never exported. Dismissal is suppressed for 7
@@ -816,12 +822,14 @@ function App() {
   // main.jsx), never in a React effect that re-runs on every lang change.
 
   useEffect(function () {
-    if (!undoToast) return;
+    if (!undoToast) { setUndoHeld(false); return; }
+    // Held: no countdown. Released: a fresh 8 s from the moment the user left.
+    if (undoHeld) return;
     var id = setTimeout(function () { setUndoToast(null); }, 8000);
     return function () { clearTimeout(id); };
     // setUndoToast is a useState setter — stable, listed only to
     // silence react-hooks/exhaustive-deps.
-  }, [undoToast, setUndoToast]);
+  }, [undoToast, setUndoToast, undoHeld, setUndoHeld]);
 
   // Reflect the "Taille du texte" (S/M/L) preference onto the
   // <html> CSS variable that every fs()-based font-size multiplies by. No
@@ -3896,6 +3904,7 @@ function App() {
     saveDateFormat,
     undoToast,
     setUndoToast,
+    setUndoHeld,
     exportReminder,
     setExportReminder,
     defaultListGrouped,
