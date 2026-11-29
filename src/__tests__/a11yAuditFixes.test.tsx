@@ -7,6 +7,8 @@ import { render, fireEvent, act } from "@testing-library/react";
 import { AppCtx, type AppCtxType } from "../AppContext";
 import { renderWithCtx } from "./viewTestUtils";
 import { CuratorJournalView } from "../views/curator/JournalView";
+import { CuratorTobaccoFormView } from "../views/curator/TobaccoFormView";
+import { CuratorSessionFormView } from "../views/curator/SessionFormView";
 import { CuratorSearchModal } from "../views/curator/SearchModal";
 import { CuratorAutoUpdateBanner } from "../views/curator/Overlays";
 import { TopBar, PressCard } from "../components/curator/primitives";
@@ -118,5 +120,30 @@ describe("#8 — the top-bar title yields to its icons", () => {
     const clip = bar.querySelector("button span") as HTMLElement;
     expect(clip.style.textOverflow).toBe("ellipsis");
     expect(clip.style.overflow).toBe("hidden");
+  });
+});
+
+describe("#11 — a greyed save button says what is missing", () => {
+  const save = (c: HTMLElement) => Array.from(c.querySelectorAll("button")).find((b) => b.getAttribute("aria-disabled") !== null)!;
+  it("tobacco form: names the empty required fields, and only those", () => {
+    const { container: a } = renderWithCtx(<CuratorTobaccoFormView />, { view: "addT", form: { brand: "", name: "" }, setForm: vi.fn() });
+    expect(save(a).getAttribute("aria-label")).toBe("btn_add — form_missing lbl_brand_lbl, lbl_name_req");
+    const { container: b } = renderWithCtx(<CuratorTobaccoFormView />, { view: "addT", form: { brand: "Halvorsen", name: "" }, setForm: vi.fn() });
+    expect(save(b).getAttribute("aria-label")).toBe("btn_add — form_missing lbl_name_req");
+  });
+  it("once it can save, the button is named by its label alone", () => {
+    const { container } = renderWithCtx(<CuratorTobaccoFormView />, { view: "addT", form: { brand: "Halvorsen", name: "Duskfall" }, setForm: vi.fn() });
+    expect(save(container).getAttribute("aria-disabled")).toBe("false");
+    expect(save(container).hasAttribute("aria-label")).toBe(false);
+  });
+  it("session form: names the missing tobacco and pipe", () => {
+    const { container } = renderWithCtx(<CuratorSessionFormView />, {
+      view: "addJ", sessForm: { date: "2026-11-29", tobaccoId: "", pipeId: "", lotId: "", weightG: "3" }, setSessForm: vi.fn(),
+      accountingEnabled: true,
+    });
+    const label = save(container).getAttribute("aria-label") || "";
+    expect(label).toContain("lbl_tobacco_sel");
+    expect(label).toContain("lbl_pipe_sel");
+    expect(label).not.toContain("lbl_date");
   });
 });

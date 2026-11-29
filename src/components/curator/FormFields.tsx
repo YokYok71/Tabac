@@ -17,13 +17,19 @@ export interface FormScreenProps {
   onCancel: () => void;
   onSave: () => void;
   canSave?: boolean;
+  /** The required fields still empty, by their visible labels. While the save
+   *  button is greyed they are added to its accessible name (« Ajouter — à
+   *  remplir : Marque, Nom »): the button said it was unavailable, never why
+   *  (accessibility audit). In the NAME, not in visually-hidden text, whose
+   *  1 px box the layout check reads as clipped text. */
+  missing?: string[];
   saveLabel?: string;
   children: React.ReactNode;
   accent?: string;
 }
 export function FormScreen({
   overline, title, onCancel, onSave, canSave = true,
-  saveLabel = "Enregistrer", children, accent = C.brass,
+  saveLabel = "Enregistrer", children, accent = C.brass, missing,
 }: FormScreenProps) {
   const ctx = useAppCtx();
   const t = ctx?.t;
@@ -59,6 +65,9 @@ export function FormScreen({
         {overline && <Lbl color={accent} size={11}>{overline}</Lbl>}
         <button type="button" onClick={canSave ? onSave : undefined}
           aria-disabled={!canSave}
+          aria-label={!canSave && missing && missing.length
+            ? saveLabel + " — " + (t ? t("form_missing") : "à remplir :") + " " + missing.join(", ")
+            : undefined}
           style={{
             padding: "8px 14px", borderRadius: 8,
             border: "none",

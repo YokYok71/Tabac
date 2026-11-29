@@ -51,6 +51,8 @@ export function CuratorAccessoryFormView() {
       onCancel={cancel}
       onSave={submit}
       canSave={!!(form.brand || form.name)}
+      // Either one is enough here.
+      missing={[(t ? t("lbl_brand_lbl") : "Marque") + " / " + (t ? t("lbl_name_req") : "Nom")]}
       saveLabel={isEdit ? (t ? t("btn_save") : "Enregistrer") : (t ? t("btn_add") : "Ajouter")}
       accent={C.ember}
     >

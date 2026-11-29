@@ -85,9 +85,9 @@ describe("CatalogOffer placement", () => {
   ]) {
     it(`sits after BOTH identity fields in ${file.split("/").pop()}`, () => {
       const src = readFileSync(file, "utf8");
-      const brand = src.indexOf('t("lbl_brand_lbl")');
+      const brand = src.indexOf('label={t ? t("lbl_brand_lbl")');
       const offer = src.indexOf("<CatalogOffer");
-      const name = src.indexOf('t("lbl_name_req")');
+      const name = src.indexOf('label={t ? t("lbl_name_req")');
       const type = src.indexOf('t("lbl_type")');
       expect(brand).toBeGreaterThan(-1);
       expect(offer).toBeGreaterThan(-1);
@@ -134,6 +134,9 @@ describe("CatalogOffer placement", () => {
   // Tobacco and wishlist used to ask for the name first while pipes and
   // accessories asked for the brand — the same two fields in opposite orders
   // depending on the screen.
+  // The FIELDS are located by their `label={…}` prop, not by the first mention
+  // of the key: a form's save button now also names the empty fields
+  // (`missing`), and that list may sit above the fields in the source.
   it("every entry form asks for the brand before the name", () => {
     for (const file of [
       "src/views/curator/TobaccoFormView.tsx",
@@ -142,8 +145,8 @@ describe("CatalogOffer placement", () => {
       "src/views/curator/AccessoryFormView.tsx",
     ]) {
       const src = readFileSync(file, "utf8");
-      const brand = src.indexOf('t("lbl_brand_lbl")');
-      const name = src.indexOf('t("lbl_name_req")');
+      const brand = src.indexOf('label={t ? t("lbl_brand_lbl")');
+      const name = src.indexOf('label={t ? t("lbl_name_req")');
       expect(brand, file).toBeGreaterThan(-1);
       expect(name, file).toBeGreaterThan(-1);
       expect(brand, `${file}: brand must come first`).toBeLessThan(name);

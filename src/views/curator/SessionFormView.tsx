@@ -405,6 +405,12 @@ export function CuratorSessionFormView() {
         // effect above and the field is hidden — gating saves on it
         // would otherwise lock the user out.
         && (!accountingEnabled || (parseFloat(form.weightG) || 0) > 0))}
+      missing={[
+        !form.tobaccoId ? (t ? t("lbl_tobacco_sel") : "Tabac") : "",
+        !form.pipeId ? (t ? t("lbl_pipe_sel") : "Pipe") : "",
+        !form.date ? (t ? t("lbl_date") : "Date") : "",
+        accountingEnabled && !((parseFloat(form.weightG) || 0) > 0) ? (t ? t("lbl_weight_simple") : "Poids") : "",
+      ].filter(Boolean)}
       saveLabel={isEdit ? (t ? t("btn_save") : "Enregistrer") : (t ? t("btn_add") : "Ajouter")}
       accent={C.sage}
     >

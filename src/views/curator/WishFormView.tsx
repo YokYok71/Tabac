@@ -208,6 +208,7 @@ export function CuratorWishFormView() {
       onCancel={cancel}
       onSave={save}
       canSave={!!form.name}
+      missing={[t ? t("lbl_name_req") : "Nom"]}
       saveLabel={isEdit ? (t ? t("btn_save") : "Enregistrer") : (t ? t("btn_add") : "Ajouter")}
       accent={C.oxbloodHi}
     >

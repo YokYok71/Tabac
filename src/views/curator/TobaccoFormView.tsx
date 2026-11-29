@@ -192,6 +192,7 @@ export function CuratorTobaccoFormView() {
       onCancel={cancel}
       onSave={submit}
       canSave={!!(form.name && form.brand)}
+      missing={[!form.brand ? t ? t("lbl_brand_lbl") : "Marque" : "", !form.name ? t ? t("lbl_name_req") : "Nom" : ""].filter(Boolean)}
       saveLabel={isEdit ? (t ? t("btn_save") : "Enregistrer") : (t ? t("btn_add") : "Ajouter")}
       accent={C.brass}
     >
