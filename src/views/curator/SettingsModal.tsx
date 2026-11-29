@@ -794,7 +794,7 @@ export function CuratorSettingsModal() {
             because the page it feeds may not exist yet: the whole point is
             that a user with no catalogue has somewhere to go. */}
         {activeTab === "data" && (
-        <Section title={t ? t("sec_catalogue") : "Les blends documentés"} accent={C.steelHi}>
+        <Section title={t ? t("sec_catalogue") : "Base de référence"} accent={C.steelHi}>
           <CatalogueStatus
             t={t}
             meta={catalogueMeta}
@@ -1163,7 +1163,7 @@ export function CuratorSettingsModal() {
               loaded themselves first — instant, offline, no key needed. "ai"
               puts the configured provider first instead, and falls back to the
               catalogue when the call fails OR when no key is set.
-              The option is labelled "Les blends documentés", not "Base
+              The option is labelled "Catalogue", not "Base
               locale". The app used to ship a catalogue, so "local
               DB" described something the user neither chose nor owned; now
               there is nothing to consult but their own file, and calling it a
@@ -1173,7 +1173,7 @@ export function CuratorSettingsModal() {
             <Segmented value={autofillSource === "ai" ? "ai" : "local"}
               setValue={(v) => saveAutofillSource && saveAutofillSource(v as "local" | "ai")}
               options={[
-                ["local", t ? t("autofill_src_local") : "Les blends documentés"],
+                ["local", t ? t("autofill_src_local") : "Base de référence"],
                 ["ai", t ? t("autofill_src_ai") : "Agent IA"],
               ]} />
           </Row>
@@ -2639,7 +2639,7 @@ export function SyncDiagView({ diag, t, lang, onClose, onDeleteEntry }: {
       {diag.rows && diag.rows.length > 0 && (() => {
         const rows = diag.rows as any[];
         const n = (k: string) => rows.filter((r) => r.kind === k).length;
-        const nAuto = n("auto"), nManual = n("manual"), nCat = n("base de référence");
+        const nAuto = n("auto"), nManual = n("manual"), nCat = n("catalogue");
         const bytes = rows.reduce((acc: number, r: any) => acc + (parseInt(r.size || "0", 10) || 0), 0);
         const manW = plural(nManual, t("bak_word_manual"), t("bak_word_manual_p"), lang);
         return (
@@ -2696,7 +2696,7 @@ export function SyncDiagView({ diag, t, lang, onClose, onDeleteEntry }: {
                     // labelled « Fichiers hérités » — reported by screenshot,
                     // under a heading that reads PAR APPAREIL, about the one
                     // file no device wrote. It is named for what it is.
-                    : d.kind === "base de référence" ? t("sync_diag_catalogue_file")
+                    : d.kind === "catalogue" ? t("sync_diag_catalogue_file")
                     : (d.kind === "manual" ? t("sync_diag_manual_files") : t("sync_diag_legacy_files"));
               const count = String(t("sync_diag_files")).replace("{n}", String(d.count));
               return (
@@ -2723,7 +2723,7 @@ export function SyncDiagView({ diag, t, lang, onClose, onDeleteEntry }: {
               <span style={{ width: 8, height: 8, borderRadius: 4, marginTop: 4, flexShrink: 0, background: dotColor(r.status) }} />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontFamily: F.mono, fontSize: fs(12), color: C.tx2, wordBreak: "break-all" }}>
-                  {r.kind === "auto" ? "🔄 " : r.kind === "manual" ? "💾 " : r.kind === "base de référence" ? "📖 " : r.kind === "photos" ? "🖼 " : ""}
+                  {r.kind === "auto" ? "🔄 " : r.kind === "manual" ? "💾 " : r.kind === "catalogue" ? "📖 " : r.kind === "photos" ? "🖼 " : ""}
                   {r.name}
                 </div>
                 <div style={{

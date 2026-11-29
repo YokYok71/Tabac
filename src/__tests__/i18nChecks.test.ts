@@ -86,7 +86,7 @@ describe("identicalAllowed — per-language precision", () => {
 
   it("silences only the language the match was verified in", () => {
     expect(C.identicalAllowed(allow, "catalog_title", "en")).toBe(true);
-    // A future Italian left as "Les blends documentés" must STILL warn — under the flat
+    // A future Italian left as "Catalogue" must STILL warn — under the flat
     // allowlist it did not, which is why the shape changed.
     expect(C.identicalAllowed(allow, "catalog_title", "it")).toBe(false);
     expect(C.identicalAllowed(allow, "catalog_title", "de")).toBe(false);

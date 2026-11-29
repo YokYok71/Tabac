@@ -52,7 +52,7 @@ function rejoue(positions: number[], page = LONGUE, depart?: ChromeScrollState):
 /** Les identifiants de vue RÉELS, extraits des vues elles-mêmes.
  *
  *  ÉCRIT APRÈS UN TEST CREUX, ET C'EST LA RAISON DE CETTE DÉRIVATION. La
- *  première version de ce fichier assertait `canAutoHideChrome("base de référence")`
+ *  première version de ce fichier assertait `canAutoHideChrome("catalogue")`
  *  — or la vue s'appelle `catalog`. Le cas passait donc pour une mauvaise
  *  raison : il mesurait une chaîne qui n'existe NULLE PART dans l'application,
  *  et il serait resté vert même si le vrai `catalog` avait été ajouté au

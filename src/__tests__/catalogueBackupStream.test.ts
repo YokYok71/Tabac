@@ -33,7 +33,7 @@ const MANUAL = GDRIVE_FILE_PREFIX + "20260811-120000-t1-p1-w0-a0-j0.json";
 
 describe("classification", () => {
   it("recognises the three streams", () => {
-    expect(classifyBackup(CAT)).toBe("base de référence");
+    expect(classifyBackup(CAT)).toBe("catalogue");
     expect(classifyBackup(AUTO)).toBe("auto");
     expect(classifyBackup(MANUAL)).toBe("manual");
   });
@@ -147,8 +147,8 @@ describe("the multi-device guard must never OFFER it", () => {
     );
     expect(rows).toHaveLength(1);
     expect(rows[0]!.status).toBe("ignored");
-    expect(rows[0]!.reason).toBe("base de référence");
-    expect(rows[0]!.kind).toBe("base de référence");
+    expect(rows[0]!.reason).toBe("catalogue");
+    expect(rows[0]!.kind).toBe("catalogue");
   });
 
   it("summariseCloudDevices tolerates the new kind", () => {

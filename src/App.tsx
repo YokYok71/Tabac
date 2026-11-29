@@ -3493,7 +3493,7 @@ function App() {
     var next = applyCataloguePlan(data, plan, new Date().toISOString());
     save(next);
     setUndoToast({
-      kind: "base de référence",
+      kind: "catalogue",
       label: String(t("cat_apply_undo_label"))
         .replace("{n}", String(plan.tobaccosChanged + plan.wishesChanged)),
       ts: Date.now(),

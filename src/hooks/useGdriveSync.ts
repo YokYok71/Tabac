@@ -3723,7 +3723,7 @@ export function useGdriveSync({
                 .then(function (resp: any) { return resp.json(); })
                 .then(function (list: any) {
                   var files = (list && list.files) || [];
-                  return pruneByType(files, "base de référence", 1, token, cloud.remove);
+                  return pruneByType(files, "catalogue", 1, token, cloud.remove);
                 })
                 .catch(function () { /* the save itself succeeded */ })
                 .then(function () {
@@ -3766,7 +3766,7 @@ export function useGdriveSync({
               throw new Error(refusalMessage(list.error) || "list failed");
             }
             var cats = ((list && list.files) || []).filter(function (f: any) {
-              return classifyBackup(f && f.name) === "base de référence";
+              return classifyBackup(f && f.name) === "catalogue";
             });
             cats.sort(function (a: any, b: any) {
               var da = a.modifiedTime ? new Date(a.modifiedTime).getTime() : 0;

@@ -35,7 +35,7 @@ import { pickLang } from "./docPage.ts";
 /** How many columns fit before the layout stops being readable at 390 px. */
 export const COMPARE_MAX = 3;
 
-export type CompareSource = "cellar" | "base de référence" | "wish";
+export type CompareSource = "cellar" | "catalogue" | "wish";
 
 export interface CompareItem {
   /** Stable pick id: "<source>:<id-or-key>". */
@@ -153,7 +153,7 @@ export function compareItemFromCatalogue(
 ): CompareItem {
   return {
     key: "catalogue:" + String(blendKey),
-    source: "base de référence",
+    source: "catalogue",
     brand: String(brandDisplay || (entry && entry.brandDisplay) || String(blendKey).split("|")[0] || ""),
     name: String((entry && entry.name) || ""),
     category: str(entry && entry.category),

@@ -58,8 +58,8 @@ import { GDRIVE_CATALOGUE_PREFIX, GDRIVE_FILE_PREFIX, GDRIVE_AUTO_PREFIX } from 
 
 describe("makeCatalogueName", () => {
   it("is recognised by classifyBackup — the exclusions all key on that", () => {
-    expect(classifyBackup(makeCatalogueName("mon-catalogue.csv"))).toBe("base de référence");
-    expect(classifyBackup(makeCatalogueName())).toBe("base de référence");
+    expect(classifyBackup(makeCatalogueName("mon-catalogue.csv"))).toBe("catalogue");
+    expect(classifyBackup(makeCatalogueName())).toBe("catalogue");
   });
 
   it("carries NO device id, because a catalogue is per-account", () => {
@@ -102,7 +102,7 @@ describe("the catalogue sweep keeps exactly one, and only its own", () => {
   it("deletes the older catalogue files and NOTHING else", async () => {
     const removed: string[] = [];
     const remove = vi.fn(async (_t: string, id: string) => { removed.push(id); });
-    await pruneByType([cat(1), cat(2), cat(3), manual, auto], "base de référence", 1, "tok", remove);
+    await pruneByType([cat(1), cat(2), cat(3), manual, auto], "catalogue", 1, "tok", remove);
     // Newest kept (createdTime desc), the two older ones swept.
     expect(removed.sort()).toEqual(["c1", "c2"]);
     expect(removed, "a catalogue save must never delete a cellar backup").not.toContain("m1");
@@ -111,7 +111,7 @@ describe("the catalogue sweep keeps exactly one, and only its own", () => {
 
   it("is a no-op when there is only the one just written", async () => {
     const removed: string[] = [];
-    await pruneByType([cat(3), manual], "base de référence", 1, "tok",
+    await pruneByType([cat(3), manual], "catalogue", 1, "tok",
       async (_t: string, id: string) => { removed.push(id); });
     expect(removed).toEqual([]);
   });
@@ -172,7 +172,7 @@ describe("catalogueCloudSave (the hook)", () => {
     expect(ok).toBe(true);
     const fd = mockFetch.mock.calls[0]![1].body as FormData;
     const meta = JSON.parse(await (fd.get("metadata") as Blob).text());
-    expect(classifyBackup(meta.name), "the prefix is what every exclusion keys on").toBe("base de référence");
+    expect(classifyBackup(meta.name), "the prefix is what every exclusion keys on").toBe("catalogue");
     expect(meta.name.endsWith(".csv")).toBe(true);
   });
 

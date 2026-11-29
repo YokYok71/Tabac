@@ -46,7 +46,7 @@ describe("CatalogView — visibility", () => {
       addWish: vi.fn(),
       nav: vi.fn(),
     });
-    // catalog_title or "Les blends documentés" should render in the TopBar.
+    // catalog_title or "Catalogue" should render in the TopBar.
     await waitFor(() => {
       expect(container.textContent || "").toMatch(/catalog_title|Catalogue/i);
     });

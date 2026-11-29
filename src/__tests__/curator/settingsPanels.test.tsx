@@ -136,7 +136,7 @@ describe("SyncDiagView — every file in the total is in a count", () => {
   it("THE DEFECT: a catalogue file is counted, not only charged", () => {
     const { container } = renderRows([
       f("a", "auto", "1000"),
-      f("c", "base de référence", "3770000", "cave-tabac-catalogue-20260101.csv"),
+      f("c", "catalogue", "3770000", "cave-tabac-catalogue-20260101.csv"),
     ]);
     const txt = container.textContent || "";
     expect(txt, "the catalogue count").toContain("1 bak_word_catalogue");
@@ -151,7 +151,7 @@ describe("SyncDiagView — every file in the total is in a count", () => {
   it("the row is identifiable rather than anonymous", () => {
     // It used to fall through to the `unknown` styling with no icon at all,
     // beside a delete button.
-    const { container } = renderRows([f("c", "base de référence", "10", "cave-tabac-catalogue-x.csv")]);
+    const { container } = renderRows([f("c", "catalogue", "10", "cave-tabac-catalogue-x.csv")]);
     expect(container.textContent || "").toContain("📖");
   });
 

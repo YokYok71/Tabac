@@ -385,7 +385,7 @@ export function CuratorTobaccoFormView() {
       {/* Only when there is a base to be overwritten FROM — or when this entry
           already carries the lock, so it can still be taken off. */}
       {(catalogueMeta || form.catalogueLock) ? (
-      <FormSection title={t ? t("sec_catalogue_lock") : "Les blends documentés"} accent={C.steelHi}>
+      <FormSection title={t ? t("sec_catalogue_lock") : "Base de référence"} accent={C.steelHi}>
         <CheckboxField
           label={t ? t("lbl_catalogue_lock") : "Ne jamais écraser depuis la base de référence"}
           hint={t ? t("catalogue_lock_hint") : "La mise à jour groupée ignorera cette fiche. La synchronisation manuelle depuis la fiche reste possible."}

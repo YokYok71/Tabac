@@ -136,7 +136,7 @@ export function CuratorCompareModal({
         out.push({
           key: "catalogue:" + k,
           brand: db.brands?.[bk]?.displayName || bk,
-          name: String(e.name || ""), src: "base de référence",
+          name: String(e.name || ""), src: "catalogue",
         });
         n++;
       }

@@ -293,10 +293,10 @@ export function CuratorCatalogView() {
           leading={
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
               <IconBtn icon="back" onClick={() => nav && nav("inv")} ariaLabel={t ? t("btn_back") : "Retour"} />
-              <IconBtn icon="book" ariaLabel={t ? t("ttl_catalogue") : "Les blends documentés"} color={C.brassHi} />
+              <IconBtn icon="book" ariaLabel={t ? t("ttl_catalogue") : "Base de référence"} color={C.brassHi} />
             </div>
           }
-          title={t ? t("catalog_title") : "Les blends documentés"}
+          title={t ? t("catalog_title") : "Base de référence"}
         />
         {noCatalogue ? (
           <div style={{ padding: 24 }}>
@@ -443,10 +443,10 @@ export function CuratorCatalogView() {
           leading={
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
               <IconBtn icon="back" onClick={() => nav && nav("inv")} ariaLabel={t ? t("btn_back") : "Retour"} />
-              <IconBtn icon="book" ariaLabel={t ? t("ttl_catalogue") : "Les blends documentés"} color={C.brassHi} />
+              <IconBtn icon="book" ariaLabel={t ? t("ttl_catalogue") : "Base de référence"} color={C.brassHi} />
             </div>
           }
-          title={t ? t("catalog_title") : "Les blends documentés"}
+          title={t ? t("catalog_title") : "Base de référence"}
           trailing={
             <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
               <IconBtn

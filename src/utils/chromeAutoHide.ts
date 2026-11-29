@@ -35,7 +35,7 @@ export type ChromeGate = DockGate;
  *
  *  CE QUE LA DUPLICATION A COÛTÉ, ET POURQUOI ELLE DISPARAÎT. J'ai d'abord
  *  tenu un `AUTO_HIDE_VIEWS` à la main, en parallèle de `NO_DOCK_VIEWS`. En
- *  trois commits, il a produit TROIS chaînes fantômes — `"base de référence"` (la vue
+ *  trois commits, il a produit TROIS chaînes fantômes — `"catalogue"` (la vue
  *  s'appelle `catalog`), puis `"detail"`, `"pipeDet"`, `"accDet"` (des
  *  sous-états, pas des vues) — dont la dernière a livré le défaut même que le
  *  périmètre existait pour empêcher. Une liste d'identifiants recopiée

@@ -322,7 +322,7 @@ function AiCompareDiff({
       {diffs.map((d) => (
         <div key={d.field} style={{ display: "flex", gap: 6, marginBottom: 2 }}>
           <span style={{ color: C.tx3, minWidth: 80, flexShrink: 0 }}>{FIELD_LABELS[d.field]}</span>
-          <span style={{ color: C.sageHi }}>{t ? t("lbl_src_db") : "Les blends documentés"} {showVal(d.field, d.db)}</span>
+          <span style={{ color: C.sageHi }}>{t ? t("lbl_src_db") : "Base de référence"} {showVal(d.field, d.db)}</span>
           <span style={{ color: C.tx3 }}>→</span>
           <span style={{ color: C.brassHi }}>{t ? t("lbl_src_ai") : "IA"} {showVal(d.field, d.ai)}</span>
         </div>

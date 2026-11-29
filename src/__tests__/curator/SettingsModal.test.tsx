@@ -975,7 +975,7 @@ describe("SettingsModal — per-device roll-up names the other device", () => {
     // PAR APPAREIL, about the one file no device wrote. Reported by
     // screenshot.
     const { container } = withDevices([
-      { deviceId: null, deviceName: "", isOwn: false, kind: "base de référence", count: 1, latestTs: 1 },
+      { deviceId: null, deviceName: "", isOwn: false, kind: "catalogue", count: 1, latestTs: 1 },
     ]);
     const txt = container.textContent || "";
     expect(txt).toContain("sync_diag_catalogue_file");

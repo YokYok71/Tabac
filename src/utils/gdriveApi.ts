@@ -365,7 +365,7 @@ export function parseBackupCounts(name: string): null | {
 /**
  * Which STREAM a cloud file belongs to.
  *
- * The `"base de référence"` case is load-bearing rather
+ * The `"catalogue"` case is load-bearing rather
  * than descriptive. Before it, this function returned `"manual"` for anything
  * not starting with the auto prefix — so a catalogue file would have been
  * swept by `pruneByType(files, "manual", …)`, i.e. **the user's catalogue
@@ -377,7 +377,7 @@ export function parseBackupCounts(name: string): null | {
  *  stream, or the auto-save's photo pack. */
 export function isSideStream(name: string): boolean {
   var k = classifyBackup(name);
-  return k === "base de référence" || k === "photos";
+  return k === "catalogue" || k === "photos";
 }
 
 /**
@@ -478,9 +478,9 @@ export function photoPackFingerprint(images: Record<string, any>, encrypted: boo
   return (encrypted ? "e1|" : "e0|") + parts.join("|");
 }
 
-export function classifyBackup(name: string): "auto" | "manual" | "base de référence" | "photos" {
+export function classifyBackup(name: string): "auto" | "manual" | "catalogue" | "photos" {
   if (!name) return "manual";
-  if (name.indexOf(GDRIVE_CATALOGUE_PREFIX) === 0) return "base de référence";
+  if (name.indexOf(GDRIVE_CATALOGUE_PREFIX) === 0) return "catalogue";
   if (name.indexOf(GDRIVE_PHOTOS_PREFIX) === 0) return "photos";
   if (name === GDRIVE_AUTO_FILENAME) return "auto";
   if (name.indexOf(GDRIVE_AUTO_PREFIX) === 0) return "auto";
@@ -621,7 +621,7 @@ export function findNewerCloudBackup(
     // whole cellar. `stageImport` would refuse the payload, so the
     // user would get a banner that cannot do what it says — which is why this
     // is an exclusion here rather than a rejection downstream.
-    if (classifyBackup(f.name) === "base de référence") return;
+    if (classifyBackup(f.name) === "catalogue") return;
     // Nor the auto-save's photo pack (build 54): photos, not a cellar.
     if (classifyBackup(f.name) === "photos") return;
     // Never flag this device's own stamped file (auto, or manual since -d).
@@ -671,9 +671,9 @@ export interface CloudBackupDiag {
   deviceId: string | null;    // autoFileDeviceId(name)
   // The human-readable slug from the filename tail, "" when absent.
   deviceName: string;
-  // "base de référence" is the user's own reference catalogue,
+  // "catalogue" is the user's own reference catalogue,
   // a separate stream that the cellar guard must ignore.
-  kind: "auto" | "manual" | "base de référence" | "photos";
+  kind: "auto" | "manual" | "catalogue" | "photos";
   /** Byte count as the provider reported it, "" when it reported none. */
   size: string;
   counts: ReturnType<typeof parseBackupCounts>;
@@ -698,7 +698,7 @@ export interface CloudDeviceSummary {
   // name reaches this one — the name is device-local and never in the payload.
   deviceName: string;
   isOwn: boolean;
-  kind: "auto" | "manual" | "base de référence" | "photos" | "mixed";
+  kind: "auto" | "manual" | "catalogue" | "photos" | "mixed";
   count: number;
   latestTs: number;          // 0 when no parseable date
 }
@@ -840,7 +840,7 @@ export function explainCloudBackups(
     // Mirror findNewerCloudBackup's catalogue exclusion. The whole
     // value of this diagnostic is that it reproduces that ladder exactly; a
     // rung missing here would explain a decision the guard did not make.
-    if (kind === "base de référence") { rows.push(mk("ignored", "base de référence")); return; }
+    if (kind === "catalogue") { rows.push(mk("ignored", "catalogue")); return; }
     if (kind === "photos") { rows.push(mk("ignored", "photos")); return; }
     if (ownDeviceId && did === ownDeviceId) { rows.push(mk("ignored", "own_device")); return; }
     if (isOwnRev(name, ownRevs)) { rows.push(mk("ignored", "own_rev")); return; }
@@ -889,7 +889,7 @@ export function explainCloudBackups(
 // sweep after it.
 export function pruneByType(
   files: any[],
-  keepType: "auto" | "manual" | "base de référence",
+  keepType: "auto" | "manual" | "catalogue",
   keep: number,
   token: string,
   remove: (token: string, id: string) => Promise<any>,
