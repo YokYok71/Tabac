@@ -150,13 +150,13 @@ npm run size:check  # bundle-size guard (run after build) — asserts the eager 
 #                     catalogue now is the in-app report (Réglages → Données →
 #                     « Vérifier mon catalogue »). See the tombstone section in `docs/integrations.md`.
 npm run i18n:layout # OPT-IN cross-language layout check — renders the built
-                    #   app across EVERY registry language × 36 screens × 2 text sizes (M + "L") × 2 widths
+                    #   app across EVERY registry language × 35 screens × 2 text sizes (M + "L") × 2 widths
                     #   (360/820px) and fails on horizontal overflow / clipped text / text painted PAST a
                     #   clipping ancestor / a screen it could not reach. **The language axis is DERIVED from LANGUAGES** — it was the literal
                     #   "fr,en,es,de,it", so a default run silently skipped Portuguese in the very script whose
                     #   job includes "run it when you add a language". Narrow an axis while iterating with
                     #   `-- --langs pt --scales l --widths 360` (the I18N_LAYOUT_* env vars still
-                    #   work, a flag wins). Six languages over 36 screens is 864 renders.
+                    #   work, a flag wins). Six languages over 35 screens is 840 renders.
                     #   **IT FANS OUT — one process per language over one SHARED preview server**
                     #   (`scripts/parallelRun.cjs`), MEASURED at **~10 min against the ~55 it took in
                     #   series**; `theme:contrast` shards the same way, one process per palette, ~2 min
@@ -187,8 +187,9 @@ npm run i18n:layout # OPT-IN cross-language layout check — renders the built
                     #   degraded at once. `setCatalogue(page, csv)` now writes the fixture
                     #   (`src/__tests__/fixtures/catalogue-excerpt.csv`) into the `cave-catalogue`
                     #   IndexedDB before each screen, with `parserVersion: 0` so the app RE-PARSES it
-                    #   rather than trusting a cache the harness would have to keep in step; the new
-                    #   `catalog-empty` screen clears it and measures the missing-catalogue notice.
+                    #   rather than trusting a cache the harness would have to keep in step; the
+                    #   `catalog-empty` screen cleared it and measured the missing-base notice — REMOVED in
+                    #   build 79: with no base loaded, no navigation reaches that page any more.
                     #   **Because `tobaccoDb.ts` caches for the whole session, the run re-navigates
                     #   whenever the catalogue state changes** — a screen that inherits the previous
                     #   screen's module memory measures the wrong state and says nothing about it.

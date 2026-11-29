@@ -147,11 +147,11 @@ jobs:
       # rapporte les deux classes. Le contraste d'abord : c'est la moins chère,
       # donc une régression de palette sort en ~3 min au lieu d'attendre
       # derrière la matrice de mise en page.
-      - name: Contrast — 6 palettes × 36 screens
+      - name: Contrast — 6 palettes × 35 screens
         if: ${{ !cancelled() }}
         run: npm run theme:contrast
 
-      - name: Layout — 6 languages × 36 screens × 2 text sizes × 2 widths
+      - name: Layout — 6 languages × 35 screens × 2 text sizes × 2 widths
         if: ${{ !cancelled() }}
         run: npm run i18n:layout
 

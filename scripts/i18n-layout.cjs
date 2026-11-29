@@ -29,7 +29,7 @@
  *
  *   PRE-RELEASE (the default): the whole matrix — EVERY language in the
  *   LANGUAGES registry (not a literal list: see registryLangs) × every screen ×
- *   2 text sizes × 2 widths. Six languages over 36 screens is 864 renders.
+ *   2 text sizes × 2 widths. Six languages over 35 screens is 840 renders.
  *   It FANS OUT, one process per language over one shared preview server
  *   (`parallelRun.cjs`): MEASURED at ~10 min, against the ~55 it took in
  *   series. That is the difference between a check run before a release and one
@@ -907,19 +907,11 @@ const SCREENS = [
       await page.getByLabel(label(dict, "catalog_open_aria", lang), { exact: false }).first().click({ force: true });
     },
   },
-  {
-    // The catalogue page with NO catalogue, which is what every new user
-    // sees the first time they open it.
-    // `noCatalogue` makes the runner clear the store before this screen and
-    // re-seed after, so the state is covered permanently rather than measured
-    // once and written down. Its marker is the notice itself, not a TopBar
-    // string: the page title renders in both states, so keying on it would
-    // report the screen reached while measuring the populated list.
-    name: "catalog-empty", dock: 1, expect: "cat_missing_hint", noCatalogue: true,
-    async go(page, dict, lang) {
-      await page.getByLabel(label(dict, "catalog_open_aria", lang), { exact: false }).first().click({ force: true });
-    },
-  },
+  // `catalog-empty` — the base page with NO base loaded — is GONE (build 79).
+  // Since the base's surfaces appear only once one is loaded (user decision),
+  // no navigation reaches that page without a base: the book icon is not
+  // there. The screen clicked that icon, and timed out in all six languages.
+  // The `noCatalogue` seed axis stays in the runner for any future screen.
   {
     // The global search modal. Its group headers only render once there are
     // RESULTS, so the query is part of reaching the screen — which is right:

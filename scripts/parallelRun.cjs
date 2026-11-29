@@ -3,8 +3,8 @@
  * FAN OUT THE TWO BROWSER CHECKS ACROSS PROCESSES.
  *
  * WHY. Both checks render a matrix in ONE browser, screen after screen:
- * `i18n:layout` is 6 languages × 36 screens × 2 text sizes × 2 widths (864
- * renders, measured at ~55 min) and `theme:contrast` is 6 palettes × 36 screens
+ * `i18n:layout` is 6 languages × 35 screens × 2 text sizes × 2 widths (840
+ * renders; 864 over 36 screens measured at ~55 min) and `theme:contrast` is 6 palettes × 35 screens
  * (~45 min). That cost is what makes them opt-in, and opt-in is what let `prune`
  * sit red for nine releases — a check nobody runs is documentation. Worse, it
  * distorts the work around them: validating a WIDENED checker means a full

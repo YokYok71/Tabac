@@ -300,11 +300,11 @@ jobs:
           npm i --no-save playwright-core
           npx playwright-core install --with-deps chromium
 
-      - name: Contrast — 6 palettes × 36 screens
+      - name: Contrast — 6 palettes × 35 screens
         if: ${{ matrix.shard.check == 'theme:contrast' }}
         run: npm run theme:contrast
 
-      - name: Layout — one language × one width × 36 screens × 2 text sizes
+      - name: Layout — one language × one width × 35 screens × 2 text sizes
         if: ${{ matrix.shard.check == 'i18n:layout' }}
         env:
           I18N_LAYOUT_LANGS: ${{ matrix.shard.langs }}
