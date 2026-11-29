@@ -37,7 +37,7 @@ import type { Tobacco, WishlistItem } from "../../types.ts";
 export function CuratorInventoryListView() {
   const ctx = useAppCtx();
   const {
-    view, detail, data, t, lang, nav, filtered,
+    view, detail, data, t, lang, nav, filtered, catalogueMeta,
     statusFilter, setStatusFilter,
     catFilter, setCatFilter, cutFilter, setCutFilter,
     brandFilter, setBrandFilter,
@@ -524,15 +524,20 @@ export function CuratorInventoryListView() {
 
         <TopBar
           leading={<IconBtn icon="leaf" ariaLabel={t ? t("nav_tobaccos") : "Tabacs"} color={wishVisible ? C.oxbloodHi : C.brass} />}
-          title={wishVisible ? (t ? t("ttl_wanted") : "À chasser") : (t ? t("ttl_catalogue") : "Catalogue")}
-          onTitleClick={wishVisible ? undefined : () => nav && nav("catalog")}
-          titleAriaLabel={t ? t("catalog_open_aria") : "Parcourir le catalogue"}
+          // « Inventaire », not « Catalogue »: this list is the user's OWN
+          // tobaccos. The title used to read « Catalogue » and open the
+          // reference base when tapped — on a fresh install, an empty screen
+          // saying none was loaded (first-run audit). The base is reached by
+          // the book icon below, shown only once one is loaded.
+          title={wishVisible ? (t ? t("ttl_wanted") : "À chasser") : (t ? t("ttl_inventory") : "Inventaire")}
           trailing={<>
             <CuratorTrashIndicator />
             {shopCount > 0 && (
               <IconBtn icon="cart" color={C.sage} onClick={() => setShoppingOpen && setShoppingOpen(true)} ariaLabel={t ? t("shopping_title") : "Liste de courses"} />
             )}
-            <IconBtn icon="book" onClick={() => nav && nav("catalog")} ariaLabel={t ? t("catalog_open_aria") : "Parcourir le catalogue"} />
+            {catalogueMeta ? (
+              <IconBtn icon="book" onClick={() => nav && nav("catalog")} ariaLabel={t ? t("catalog_open_aria") : "Parcourir la base de référence"} />
+            ) : null}
             <IconBtn icon="search" onClick={() => setSearchOpen && setSearchOpen(true)} ariaLabel={t ? t("btn_search") : "Rechercher"} />
             <IconBtn
               icon="plus"

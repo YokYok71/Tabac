@@ -293,10 +293,10 @@ export function CuratorCatalogView() {
           leading={
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
               <IconBtn icon="back" onClick={() => nav && nav("inv")} ariaLabel={t ? t("btn_back") : "Retour"} />
-              <IconBtn icon="book" ariaLabel={t ? t("ttl_catalogue") : "Catalogue"} color={C.brassHi} />
+              <IconBtn icon="book" ariaLabel={t ? t("ttl_catalogue") : "Les blends documentés"} color={C.brassHi} />
             </div>
           }
-          title={t ? t("catalog_title") : "Catalogue"}
+          title={t ? t("catalog_title") : "Les blends documentés"}
         />
         {noCatalogue ? (
           <div style={{ padding: 24 }}>
@@ -443,10 +443,10 @@ export function CuratorCatalogView() {
           leading={
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
               <IconBtn icon="back" onClick={() => nav && nav("inv")} ariaLabel={t ? t("btn_back") : "Retour"} />
-              <IconBtn icon="book" ariaLabel={t ? t("ttl_catalogue") : "Catalogue"} color={C.brassHi} />
+              <IconBtn icon="book" ariaLabel={t ? t("ttl_catalogue") : "Les blends documentés"} color={C.brassHi} />
             </div>
           }
-          title={t ? t("catalog_title") : "Catalogue"}
+          title={t ? t("catalog_title") : "Les blends documentés"}
           trailing={
             <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
               <IconBtn
@@ -457,7 +457,7 @@ export function CuratorCatalogView() {
               <IconBtn
                 icon="copy"
                 onClick={ctx.startCatalogueApply}
-                ariaLabel={t ? t("cat_apply_btn") : "Appliquer les données du catalogue"}
+                ariaLabel={t ? t("cat_apply_btn") : "Appliquer les données de la base de référence"}
                 color={C.steelHi} />
             </div>
           }
@@ -496,7 +496,7 @@ export function CuratorCatalogView() {
         <div style={{ padding: "0 12px 8px" }}>
           <PageTitle>
             <span style={{ fontStyle: "italic", color: C.brassHi }}>
-              {t ? t("catalog_subtitle") : "Base de référence"}
+              {t ? t("catalog_subtitle") : "Les blends documentés"}
             </span>
           </PageTitle>
         </div>
@@ -544,7 +544,7 @@ export function CuratorCatalogView() {
             onChange={(e) => setSearch(e.target.value)}
             onFocus={searchRing.onFocus}
             onBlur={searchRing.onBlur}
-            aria-label={t ? t("catalog_search_aria") : "Recherche catalogue"}
+            aria-label={t ? t("catalog_search_aria") : "Recherche dans la base de référence"}
             style={{
               width: "100%", padding: "10px 14px", background: CARD_BG, color: C.ivory,
               border: `1px solid ${C.rule}`, borderRadius: 8,
@@ -674,7 +674,7 @@ export function CuratorCatalogView() {
 
         {/* Detail modal */}
         {selected && (
-          <Modal open={true} onClose={() => setSelected(null)} capHeight ariaLabel={t ? t("catalog_fiche_aria") : "Fiche catalogue"}>
+          <Modal open={true} onClose={() => setSelected(null)} capHeight ariaLabel={t ? t("catalog_fiche_aria") : "Fiche de la base de référence"}>
             <CatalogDetailContent
               entry={selected.entry}
               brandDisplay={(db.brands[String(selected.key).split("|")[0]!] && db.brands[String(selected.key).split("|")[0]!]!.displayName) || String(selected.key).split("|")[0]!}

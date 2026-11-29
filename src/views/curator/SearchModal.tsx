@@ -210,7 +210,7 @@ export function CuratorSearchModal() {
       items: hits.filter(h => h.kind === "acc") },
     { kind: "session", label: t ? t("search_grp_session") : "Séances",     icon: "book",  color: C.sage,
       items: hits.filter(h => h.kind === "session") },
-    { kind: "catalog", label: t ? t("search_grp_catalog") : "Catalogue",   icon: "book",  color: C.brassHi,
+    { kind: "catalog", label: t ? t("search_grp_catalog") : "Les blends documentés",   icon: "book",  color: C.brassHi,
       items: catHits },
   ];
 

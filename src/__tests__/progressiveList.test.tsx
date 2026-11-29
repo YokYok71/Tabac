@@ -168,7 +168,7 @@ describe("les branches GROUPÉES sont câblées dessus", () => {
   // groupées partagent le défaut — mesuré, un seul groupe déplié rend 140 000 à
   // 200 000 nœuds — donc les cinq doivent être câblées.
   const VIEWS: Array<[string, string]> = [
-    ["src/views/curator/CatalogView.tsx", "catalogue"],
+    ["src/views/curator/CatalogView.tsx", "base de référence"],
     ["src/views/curator/JournalView.tsx", "journal"],
     ["src/views/curator/InventoryListView.tsx", "inventaire + wishlist"],
     ["src/views/curator/PipesListView.tsx", "pipes"],
@@ -285,7 +285,7 @@ describe("the flat branches are wired to it", () => {
   // view's whole ctx plus thousands of rows to tell a capped list from a short
   // one.
   const VIEWS: Array<[string, string]> = [
-    ["src/views/curator/CatalogView.tsx", "catalogue"],
+    ["src/views/curator/CatalogView.tsx", "base de référence"],
     ["src/views/curator/JournalView.tsx", "journal"],
     ["src/views/curator/InventoryListView.tsx", "inventory + wishlist"],
     ["src/views/curator/PipesListView.tsx", "pipes"],

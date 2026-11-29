@@ -435,7 +435,7 @@ describe("WishFormView — catalogue lock", () => {
 
   it("renders a real checkbox that announces its state", () => {
     const { container } = renderWithCtx(<CuratorWishFormView />, {
-      showWishForm: true, editWishId: null, wishForm: emptyWish, setWishForm: vi.fn(),
+      showWishForm: true, editWishId: null, catalogueMeta: { blends: 1 }, wishForm: emptyWish, setWishForm: vi.fn(),
     });
     const box = findLock(container);
     expect(box, "the catalogue-lock checkbox is missing from the wishlist form").toBeTruthy();
@@ -445,7 +445,7 @@ describe("WishFormView — catalogue lock", () => {
 
   it("reflects a wish that is already locked", () => {
     const { container } = renderWithCtx(<CuratorWishFormView />, {
-      showWishForm: true, editWishId: null,
+      showWishForm: true, editWishId: null, catalogueMeta: { blends: 1 },
       wishForm: { ...emptyWish, catalogueLock: true }, setWishForm: vi.fn(),
     });
     expect(findLock(container)!.getAttribute("aria-checked")).toBe("true");
@@ -454,7 +454,7 @@ describe("WishFormView — catalogue lock", () => {
   it("writes catalogueLock through to the form on tap", () => {
     const set = vi.fn();
     const { container } = renderWithCtx(<CuratorWishFormView />, {
-      showWishForm: true, editWishId: null, wishForm: emptyWish, setWishForm: set,
+      showWishForm: true, editWishId: null, catalogueMeta: { blends: 1 }, wishForm: emptyWish, setWishForm: set,
     });
     fireEvent.click(findLock(container)!);
     expect(set).toHaveBeenCalled();

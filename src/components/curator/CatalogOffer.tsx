@@ -55,7 +55,7 @@ export function CatalogOffer({ show, busy, error, onApply, t }: CatalogOfferProp
     <div style={{ marginBottom: 14 }}>
       <Notice tone="success">
         <div style={{ marginBottom: 8 }}>
-          {t ? t("ai_db_hint") : "Ce blend est dans votre catalogue — remplissez la fiche en un tap, sans connexion."}
+          {t ? t("ai_db_hint") : "Ce blend est dans votre base de référence — remplissez la fiche en un tap, sans connexion."}
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <PressCard

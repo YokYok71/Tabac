@@ -794,7 +794,7 @@ export function CuratorSettingsModal() {
             because the page it feeds may not exist yet: the whole point is
             that a user with no catalogue has somewhere to go. */}
         {activeTab === "data" && (
-        <Section title={t ? t("sec_catalogue") : "Catalogue de référence"} accent={C.steelHi}>
+        <Section title={t ? t("sec_catalogue") : "Les blends documentés"} accent={C.steelHi}>
           <CatalogueStatus
             t={t}
             meta={catalogueMeta}
@@ -804,10 +804,10 @@ export function CuratorSettingsModal() {
           />
           <ActionBtn icon="book" label={t ? t("btn_cat_template") : "Télécharger le modèle"}
             onClick={downloadCatalogueTemplate} accent={C.tx2} />
-          <ActionBtn icon="plus" label={t ? t("btn_cat_load") : "Charger un catalogue (.csv)"}
+          <ActionBtn icon="plus" label={t ? t("btn_cat_load") : "Charger une base de référence (.csv)"}
             onClick={loadCatalogueFile} disabled={!!catalogueBusy} accent={C.sage} />
           {catalogueMeta && (
-            <ActionBtn icon="box" label={t ? t("btn_cat_export") : "Exporter mon catalogue"}
+            <ActionBtn icon="box" label={t ? t("btn_cat_export") : "Exporter ma base de référence"}
               onClick={exportCatalogueCsv} accent={C.brassHi} />
           )}
           {/* « Vérifier mon catalogue ».
@@ -820,7 +820,7 @@ export function CuratorSettingsModal() {
               Gated on a catalogue being loaded — there is nothing to check
               otherwise, and the panel right above already says so. */}
           {catalogueMeta && (
-            <ActionBtn icon="check" label={t ? t("cat_audit_btn") : "Vérifier mon catalogue"}
+            <ActionBtn icon="check" label={t ? t("cat_audit_btn") : "Vérifier ma base de référence"}
               onClick={auditCatalogue} disabled={!!catalogueAuditBusy} accent={C.sageHi} />
           )}
           {catalogueMeta && catalogueAuditBusy && (
@@ -867,13 +867,13 @@ export function CuratorSettingsModal() {
             fontFamily: F.body, fontSize: fs(12), color: C.tx3,
             margin: "10px 2px 6px", lineHeight: 1.45,
           }}>
-            {t ? t("cat_cloud_hint") : "Le catalogue voyage dans son propre fichier, séparé de vos sauvegardes de cave : il n'est envoyé que quand vous le demandez."}
+            {t ? t("cat_cloud_hint") : "La base de référence voyage dans son propre fichier, séparé de vos sauvegardes de cave : elle n'est envoyée que quand vous le demandez."}
           </div>
           {catalogueMeta && (
-            <ActionBtn icon="cloud" label={t ? t("cat_cloud_save") : "Sauvegarder le catalogue dans le cloud"}
+            <ActionBtn icon="cloud" label={t ? t("cat_cloud_save") : "Sauvegarder la base de référence dans le cloud"}
               onClick={catalogueCloudSave} accent={C.steelHi} />
           )}
-          <ActionBtn icon="restore" label={t ? t("cat_cloud_restore") : "Récupérer le catalogue du cloud"}
+          <ActionBtn icon="restore" label={t ? t("cat_cloud_restore") : "Récupérer la base de référence du cloud"}
             onClick={catalogueCloudRestore} accent={C.steelHi} />
           {catalogueCloudStatus && (
             <div style={{ margin: "8px 0 2px" }}>
@@ -881,10 +881,10 @@ export function CuratorSettingsModal() {
             </div>
           )}
           {catalogueMeta && (
-            <ActionBtn icon="close" label={t ? t("btn_cat_remove") : "Retirer le catalogue"}
+            <ActionBtn icon="close" label={t ? t("btn_cat_remove") : "Retirer la base de référence"}
               disabled={!!catalogueBusy}
               onClick={() => {
-                if (window.confirm(t ? t("cat_confirm_remove") : "Retirer le catalogue ? Votre cave n'est pas touchée. Vous pourrez le recharger depuis votre fichier.")) {
+                if (window.confirm(t ? t("cat_confirm_remove") : "Retirer la base de référence ? Votre cave n'est pas touchée. Vous pourrez la recharger depuis votre fichier.")) {
                   clearCatalogue && clearCatalogue();
                 }
               }}
@@ -1163,17 +1163,17 @@ export function CuratorSettingsModal() {
               loaded themselves first — instant, offline, no key needed. "ai"
               puts the configured provider first instead, and falls back to the
               catalogue when the call fails OR when no key is set.
-              The option is labelled "Catalogue", not "Base
+              The option is labelled "Les blends documentés", not "Base
               locale". The app used to ship a catalogue, so "local
               DB" described something the user neither chose nor owned; now
               there is nothing to consult but their own file, and calling it a
               free built-in base states the opposite of what the app now does. */}
           <Row label={t ? t("lbl_autofill_source") : "Source prioritaire"}
-               sub={t ? t("autofill_source_sub") : "Votre catalogue répond instantanément, hors-ligne et sans clé — s'il contient le blend. L'agent IA peut produire des données plus récentes ou détaillées, mais consomme du quota et nécessite une connexion."}>
+               sub={t ? t("autofill_source_sub") : "Votre base de référence répond instantanément, hors-ligne et sans clé — si elle contient le blend. L'agent IA peut produire des données plus récentes ou détaillées, mais consomme du quota et nécessite une connexion."}>
             <Segmented value={autofillSource === "ai" ? "ai" : "local"}
               setValue={(v) => saveAutofillSource && saveAutofillSource(v as "local" | "ai")}
               options={[
-                ["local", t ? t("autofill_src_local") : "Catalogue"],
+                ["local", t ? t("autofill_src_local") : "Les blends documentés"],
                 ["ai", t ? t("autofill_src_ai") : "Agent IA"],
               ]} />
           </Row>
@@ -2639,7 +2639,7 @@ export function SyncDiagView({ diag, t, lang, onClose, onDeleteEntry }: {
       {diag.rows && diag.rows.length > 0 && (() => {
         const rows = diag.rows as any[];
         const n = (k: string) => rows.filter((r) => r.kind === k).length;
-        const nAuto = n("auto"), nManual = n("manual"), nCat = n("catalogue");
+        const nAuto = n("auto"), nManual = n("manual"), nCat = n("base de référence");
         const bytes = rows.reduce((acc: number, r: any) => acc + (parseInt(r.size || "0", 10) || 0), 0);
         const manW = plural(nManual, t("bak_word_manual"), t("bak_word_manual_p"), lang);
         return (
@@ -2696,7 +2696,7 @@ export function SyncDiagView({ diag, t, lang, onClose, onDeleteEntry }: {
                     // labelled « Fichiers hérités » — reported by screenshot,
                     // under a heading that reads PAR APPAREIL, about the one
                     // file no device wrote. It is named for what it is.
-                    : d.kind === "catalogue" ? t("sync_diag_catalogue_file")
+                    : d.kind === "base de référence" ? t("sync_diag_catalogue_file")
                     : (d.kind === "manual" ? t("sync_diag_manual_files") : t("sync_diag_legacy_files"));
               const count = String(t("sync_diag_files")).replace("{n}", String(d.count));
               return (
@@ -2723,7 +2723,7 @@ export function SyncDiagView({ diag, t, lang, onClose, onDeleteEntry }: {
               <span style={{ width: 8, height: 8, borderRadius: 4, marginTop: 4, flexShrink: 0, background: dotColor(r.status) }} />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontFamily: F.mono, fontSize: fs(12), color: C.tx2, wordBreak: "break-all" }}>
-                  {r.kind === "auto" ? "🔄 " : r.kind === "manual" ? "💾 " : r.kind === "catalogue" ? "📖 " : r.kind === "photos" ? "🖼 " : ""}
+                  {r.kind === "auto" ? "🔄 " : r.kind === "manual" ? "💾 " : r.kind === "base de référence" ? "📖 " : r.kind === "photos" ? "🖼 " : ""}
                   {r.name}
                 </div>
                 <div style={{
@@ -2815,14 +2815,14 @@ function CatalogueStatus({
     return <Notice tone="error">{tr("cat_err_parse", "Fichier illisible : aucune fiche trouvée. Vérifiez que les colonnes brand_key et blend_name sont présentes.")}</Notice>;
   }
   if (outcome && outcome.kind === "write") {
-    return <Notice tone="error">{tr("cat_err_write", "Impossible d'enregistrer le catalogue (stockage plein ou navigation privée).")}</Notice>;
+    return <Notice tone="error">{tr("cat_err_write", "Impossible d'enregistrer la base de référence (stockage plein ou navigation privée).")}</Notice>;
   }
   if (outcome && outcome.kind === "read") {
     return <Notice tone="error">{tr("cat_err_read", "Impossible de lire le fichier.")}</Notice>;
   }
   // Still reading: say nothing rather than "none".
   if (meta === undefined) return null;
-  if (!meta) return <Notice tone="info">{tr("cat_none_hint", "Aucun catalogue chargé. Téléchargez le modèle, remplissez-le, puis chargez-le ici : il alimentera l'auto-remplissage, la recherche, les comparaisons et la page Catalogue.")}</Notice>;
+  if (!meta) return <Notice tone="info">{tr("cat_none_hint", "Aucune base de référence chargée. Téléchargez le modèle, remplissez-le, puis chargez-le ici : ce fichier alimentera l'auto-remplissage, la recherche, les comparaisons et la page Base de référence.")}</Notice>;
 
   var unknown = ([] as string[])
     .concat(meta.unknownCategories || [], meta.unknownCuts || [])

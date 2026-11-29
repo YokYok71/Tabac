@@ -318,15 +318,15 @@ describe("Lbl", () => {
 
 describe("TopBar", () => {
   it("renders the title as plain text (not a button) with no onTitleClick", () => {
-    render(<TopBar title="Catalogue" />);
-    expect(screen.getByText("Catalogue")).toBeTruthy();
+    render(<TopBar title="Les blends documentés" />);
+    expect(screen.getByText("Les blends documentés")).toBeTruthy();
     expect(screen.queryByRole("button")).toBeNull();
   });
 
   it("renders the title as an accessible button and fires onTitleClick", () => {
     const onTitleClick = vi.fn();
-    render(<TopBar title="Catalogue" onTitleClick={onTitleClick} titleAriaLabel="Parcourir le catalogue" />);
-    const btn = screen.getByRole("button", { name: "Parcourir le catalogue" });
+    render(<TopBar title="Les blends documentés" onTitleClick={onTitleClick} titleAriaLabel="Parcourir la base de référence" />);
+    const btn = screen.getByRole("button", { name: "Parcourir la base de référence" });
     expect(btn).toBeTruthy();
     fireEvent.click(btn);
     expect(onTitleClick).toHaveBeenCalledTimes(1);
@@ -360,7 +360,7 @@ describe("TopBar", () => {
      * mesurés, +1 sur exactement 35 écrans, le 36e (`help`) n'ayant pas de
      * TopBar.
      */
-    const { container } = render(<TopBar title="Catalogue" />);
+    const { container } = render(<TopBar title="Les blends documentés" />);
     const bar = container.firstChild as HTMLElement;
     expect(bar.style.position).toBe("sticky");
     expect(bar.style.top).toBe("0px");

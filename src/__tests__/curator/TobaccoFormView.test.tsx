@@ -553,6 +553,8 @@ describe("TobaccoFormView — tag editor", () => {
 // engine has its own suite, and a control that renders but never reaches
 // setForm looks perfectly healthy on screen.
 describe("TobaccoFormView — catalogue lock", () => {
+  // A base is loaded in these cases: without one the section is hidden
+  // (unless the entry is already locked) — see catalogueMissing.test.tsx.
   const findLock = (c: HTMLElement) =>
     Array.from(c.querySelectorAll('[role="checkbox"]'))
       .find((el) => (el.textContent || "").indexOf("lbl_catalogue_lock") !== -1) as HTMLElement | undefined;
@@ -560,7 +562,7 @@ describe("TobaccoFormView — catalogue lock", () => {
   it("renders a real checkbox that announces its state", () => {
     // role + aria-checked, not colour: the lesson. mockT returns
     // the key, so the label is asserted by key rather than by wording.
-    const { container } = renderWithCtx(<CuratorTobaccoFormView />, { view: "addT", form: emptyForm, setForm: vi.fn() });
+    const { container } = renderWithCtx(<CuratorTobaccoFormView />, { view: "addT", form: emptyForm, setForm: vi.fn(), catalogueMeta: { blends: 1 } });
     const box = findLock(container);
     expect(box, "the catalogue-lock checkbox is missing from the form").toBeTruthy();
     expect(box!.getAttribute("aria-checked")).toBe("false");
@@ -574,7 +576,7 @@ describe("TobaccoFormView — catalogue lock", () => {
 
   it("writes catalogueLock through to the form on tap", () => {
     const set = vi.fn();
-    const { container } = renderWithCtx(<CuratorTobaccoFormView />, { view: "addT", form: emptyForm, setForm: set });
+    const { container } = renderWithCtx(<CuratorTobaccoFormView />, { view: "addT", form: emptyForm, setForm: set, catalogueMeta: { blends: 1 } });
     fireEvent.click(findLock(container)!);
     expect(set).toHaveBeenCalled();
     const arg = set.mock.calls[0]![0];

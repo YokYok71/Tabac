@@ -73,7 +73,7 @@ export function AICard({
   // Human label for the source tag. The hook stores
   // "local" / provider id; here we expand to a short display label.
   const sourceLabel = aiSource === "local"
-    ? (t ? t("ai_src_local") : "catalogue")
+    ? (t ? t("ai_src_local") : "base de référence")
     : (aiSource || "");
 
   return (
@@ -236,7 +236,7 @@ export function AICard({
       {aiCompare && !aiLoad && (
         <Notice tone="info" style={{ marginTop: 8 }}>
           <div style={{ fontWeight: 600, marginBottom: 6 }}>
-            {t ? t("ai_compare_title") : "Comparaison catalogue / IA"}
+            {t ? t("ai_compare_title") : "Comparaison base de référence / IA"}
           </div>
           <AiCompareDiff db={aiCompare.db} ai={aiCompare.ai} {...(t ? { t } : {})} {...(xl ? { xl } : {})} />
           <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
@@ -258,7 +258,7 @@ export function AICard({
                 border: `1px solid ${alpha(C.sage, "55")}`, color: C.sageHi,
                 fontFamily: F.body, fontSize: fs(14.5), fontWeight: 600,
               }}>
-              {t ? t("ai_compare_keep_db") : "Garder le catalogue"}
+              {t ? t("ai_compare_keep_db") : "Garder la base de référence"}
             </PressCard>
           </div>
         </Notice>
@@ -313,7 +313,7 @@ function AiCompareDiff({
   if (diffs.length === 0) {
     return (
       <div style={{ fontSize: fs(13.5), color: C.tx2 }}>
-        {t ? t("ai_compare_identical") : "L'IA renvoie les mêmes valeurs que le catalogue."}
+        {t ? t("ai_compare_identical") : "L'IA renvoie les mêmes valeurs que la base de référence."}
       </div>
     );
   }
@@ -322,7 +322,7 @@ function AiCompareDiff({
       {diffs.map((d) => (
         <div key={d.field} style={{ display: "flex", gap: 6, marginBottom: 2 }}>
           <span style={{ color: C.tx3, minWidth: 80, flexShrink: 0 }}>{FIELD_LABELS[d.field]}</span>
-          <span style={{ color: C.sageHi }}>{t ? t("lbl_src_db") : "Catalogue"} {showVal(d.field, d.db)}</span>
+          <span style={{ color: C.sageHi }}>{t ? t("lbl_src_db") : "Les blends documentés"} {showVal(d.field, d.db)}</span>
           <span style={{ color: C.tx3 }}>→</span>
           <span style={{ color: C.brassHi }}>{t ? t("lbl_src_ai") : "IA"} {showVal(d.field, d.ai)}</span>
         </div>

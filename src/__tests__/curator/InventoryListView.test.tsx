@@ -1542,3 +1542,22 @@ describe("InventoryListView — Acquérir with several owned matches", () => {
     expect(wishToInv).not.toHaveBeenCalled();
   });
 });
+
+// The list is the user's OWN tobaccos: its top bar reads « Inventaire », and
+// the reference base is offered only once one is loaded (user decision, after
+// the first-run audit met « Catalogue » and an empty base on every new install).
+describe("CuratorInventoryListView — the reference base only when loaded", () => {
+  const book = (c: HTMLElement) => c.querySelector('[aria-label="catalog_open_aria"]');
+  it("the title is « Inventaire » and is not a door to the base", () => {
+    const { container } = renderWith({ ...baseCtx, catalogueMeta: null });
+    const bar = container.querySelector("[data-topbar]")!;
+    expect(bar.textContent).toContain("ttl_inventory");
+    expect(bar.textContent).not.toContain("ttl_catalogue");
+  });
+  it("no book icon without a base; the icon once one is loaded", () => {
+    const { container: none } = renderWith({ ...baseCtx, catalogueMeta: null });
+    expect(book(none)).toBeNull();
+    const { container: loaded } = renderWith({ ...baseCtx, catalogueMeta: { blends: 3 } });
+    expect(book(loaded)).toBeTruthy();
+  });
+});

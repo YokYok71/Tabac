@@ -71,33 +71,48 @@ describe("CatalogueMissing", () => {
     expect(container.textContent || "").not.toContain(t("lang_offline_reload"));
   });
 
-  it("has a compact form for the forms, which still names the remedy", () => {
-    const { container } = renderWithCtx(<CatalogueMissing compact />, { t });
-    expect(container.textContent).toContain(t("cat_missing_short"));
-    expect(screen.getByRole("button", { name: t("btn_cat_open_settings") })).toBeTruthy();
-  });
 });
 
-describe("the surfaces that need a catalogue say so", () => {
-  it("the catalogue page, instead of spinning for ever", async () => {
+describe("the base's own page says so — the forms no longer do", () => {
+  it("the reference-base page, instead of spinning for ever", async () => {
     const { container } = renderWithCtx(<CuratorCatalogView />, {
       view: "catalog", lang: "fr", t, data: { tobaccos: [], wishlist: [] }, nav: vi.fn(),
     });
     await waitFor(() => expect(container.textContent).toContain(t("cat_missing_hint")));
   });
 
-  it("the tobacco form, where the one-tap fill offer would have been", async () => {
+  // REVERSED, on the user's decision (« fais les modifications »): these two
+  // cases asserted that the tobacco and wish forms SHOW the « aucun catalogue
+  // chargé » notice. On a fresh install every newcomer met it, in « Identité »,
+  // for a feature they had not set up (first-run audit). Without a base the
+  // forms now carry nothing about it — neither the notice nor the lock section.
+  it("the tobacco form shows no notice and no lock section without a base", async () => {
     const { container } = renderWithCtx(<CuratorTobaccoFormView />, {
-      view: "addT", form: blank, lang: "fr", t,
+      view: "addT", form: blank, lang: "fr", t, catalogueMeta: null,
     });
-    await waitFor(() => expect(container.textContent).toContain(t("cat_missing_short")));
+    await new Promise((r) => setTimeout(r, 30));
+    expect(container.textContent).not.toContain(t("cat_missing_hint"));
+    expect(container.textContent).not.toContain(t("lbl_catalogue_lock"));
   });
 
   it("the wishlist form, which must not diverge from the tobacco form", async () => {
     const { container } = renderWithCtx(<CuratorWishFormView />, {
-      showWishForm: true, wishForm: blank, lang: "fr", t,
+      showWishForm: true, wishForm: blank, lang: "fr", t, catalogueMeta: null,
     });
-    await waitFor(() => expect(container.textContent).toContain(t("cat_missing_short")));
+    await new Promise((r) => setTimeout(r, 30));
+    expect(container.textContent).not.toContain(t("cat_missing_hint"));
+    expect(container.textContent).not.toContain(t("lbl_catalogue_lock"));
+  });
+
+  it("the lock section is back once a base is loaded — or while the entry is already locked", () => {
+    const { container: loaded } = renderWithCtx(<CuratorTobaccoFormView />, {
+      view: "addT", form: blank, lang: "fr", t, catalogueMeta: { blends: 12 },
+    });
+    expect(loaded.textContent).toContain(t("lbl_catalogue_lock"));
+    const { container: locked } = renderWithCtx(<CuratorWishFormView />, {
+      showWishForm: true, wishForm: { ...blank, catalogueLock: true }, lang: "fr", t, catalogueMeta: null,
+    });
+    expect(locked.textContent, "a lock already set can still be taken off").toContain(t("lbl_catalogue_lock"));
   });
 });
 
@@ -105,7 +120,7 @@ describe("every string resolves in every language", () => {
   it("and is not the raw key", async () => {
     for (const { code } of LANGUAGES) {
       await ensureLang(code);
-      for (const k of ["cat_missing_hint", "cat_missing_short", "btn_cat_open_settings", "ai_err_no_catalogue"]) {
+      for (const k of ["cat_missing_hint", "btn_cat_open_settings", "ai_err_no_catalogue"]) {
         const s = translate(code, k);
         expect(s, `${code}.${k}`).not.toBe(k);
         expect(String(s).length, `${code}.${k}`).toBeGreaterThan(5);

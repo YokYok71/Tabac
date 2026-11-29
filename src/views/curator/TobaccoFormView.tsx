@@ -12,7 +12,6 @@ import {
 } from "../../components/curator/FormFields.tsx";
 import { AICard } from "../../components/curator/AICard.tsx";
 import { CatalogOffer } from "../../components/curator/CatalogOffer.tsx";
-import { CatalogueMissing } from "../../components/curator/CatalogueMissing.tsx";
 import { Notice } from "../../components/curator/Notice.tsx";
 import { PressCard } from "../../components/curator/primitives.tsx";
 import { DbSyncDiff } from "../../components/curator/DbSyncDiff.tsx";
@@ -26,7 +25,7 @@ import { TagEditor } from "../../components/curator/TagEditor.tsx";
 export function CuratorTobaccoFormView() {
   const ctx = useAppCtx();
   const {
-    view, form, setForm, t, lang, xl, nav, BT, data, getAcquiringWishId,
+    view, form, setForm, t, lang, xl, nav, BT, data, getAcquiringWishId, catalogueMeta,
     addTobacco, updateTobacco,
     handlePhotoUpload, imgLocal, setImgLocal,
     apiKey, aiLoad, aiErr, aiAutoFill, aiScanLabel, aiProvider, aiSource,
@@ -50,18 +49,12 @@ export function CuratorTobaccoFormView() {
   // so `dbReady` means "the whole catalogue is usable" and the sync offer can
   // never be computed from a half-loaded one.
   const [dbReady, setDbReady] = useState(false);
-  // A form that marks itself ready whether a catalogue
-  // is present or not looks IDENTICAL to 'this blend is not catalogued'. It
-  // used to mean the download had failed; it now means the user has not
-  // loaded a catalogue at all, which is the state of every fresh install.
-  const [dbMissing, setDbMissing] = useState(false);
   useEffect(() => {
     if (view !== "addT" && view !== "editT") return;
     let mounted = true;
     setDbReady(false);
-    loadTobaccoDb().then((d) => {
+    loadTobaccoDb().then(() => {
       if (!mounted) return;
-      setDbMissing(!d);
       setDbReady(true);
     });
     return () => { mounted = false; };
@@ -219,7 +212,7 @@ export function CuratorTobaccoFormView() {
         <div style={{ margin: "0 12px 14px" }}>
           <Notice tone="info">
             <div style={{ fontWeight: 600, marginBottom: 6 }}>
-              {t ? t("db_sync_title") : "Mise à jour disponible depuis le catalogue"}
+              {t ? t("db_sync_title") : "Mise à jour disponible depuis la base de référence"}
             </div>
             <div style={{ fontSize: fs(13.5), color: C.tx2, marginBottom: 8 }}>
               {t
@@ -302,7 +295,9 @@ export function CuratorTobaccoFormView() {
             blend went unnoticed). Brand FIRST then name, matching
             the pipe and accessory forms; the offer follows the SECOND field
             because the match needs both. */}
-        {dbMissing && <CatalogueMissing compact />}
+        {/* No « Aucun catalogue chargé » notice here any more: a form is no place
+            to advertise a feature the user has not set up. The base is offered
+            in Paramètres → Données, and its surfaces appear once one is loaded. */}
         <CatalogOffer show={dbHinted} busy={!!aiLoad} error={aiErr || ""}
           onApply={() => aiAutoFill("tobacco")} t={t} />
         <SelectField label={t ? t("lbl_type") : "Type"}
@@ -346,7 +341,7 @@ export function CuratorTobaccoFormView() {
         />
         <CheckboxField
           label={t ? t("lbl_discontinued_q") : "Plus disponible à l'achat"}
-          hint={t ? t("discontinued_hint") : "Il ne figurera plus dans la liste de courses ni dans les rappels de stock bas. Le catalogue ne modifie jamais ce choix."}
+          hint={t ? t("discontinued_hint") : "Il ne figurera plus dans la liste de courses ni dans les rappels de stock bas. La base de référence ne modifie jamais ce choix."}
           checked={!!form.discontinued}
           // Ticking it also clears a hand-added shopping-list entry, as
           // setTobaccoDiscontinued does — the hint above promises it.
@@ -387,15 +382,19 @@ export function CuratorTobaccoFormView() {
         />
       </FormSection>
 
-      <FormSection title={t ? t("sec_catalogue_lock") : "Catalogue"} accent={C.steelHi}>
+      {/* Only when there is a base to be overwritten FROM — or when this entry
+          already carries the lock, so it can still be taken off. */}
+      {(catalogueMeta || form.catalogueLock) ? (
+      <FormSection title={t ? t("sec_catalogue_lock") : "Les blends documentés"} accent={C.steelHi}>
         <CheckboxField
-          label={t ? t("lbl_catalogue_lock") : "Ne jamais écraser depuis le catalogue"}
+          label={t ? t("lbl_catalogue_lock") : "Ne jamais écraser depuis la base de référence"}
           hint={t ? t("catalogue_lock_hint") : "La mise à jour groupée ignorera cette fiche. La synchronisation manuelle depuis la fiche reste possible."}
           checked={!!form.catalogueLock}
           onChange={(v: boolean) => set({ catalogueLock: v })}
           accent={C.steelHi}
         />
       </FormSection>
+      ) : null}
     </FormScreen>
   );
 }

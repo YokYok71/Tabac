@@ -404,26 +404,26 @@ describe("UndoToast", () => {
 
   it("names an UPDATE as updated, not deleted", () => {
     const { container } = renderWithCtx(<CuratorUndoToast />, {
-      undoToast: { kind: "catalogue", label: "29 fiche(s)", ts: Date.now(), restoreFn: vi.fn() },
+      undoToast: { kind: "base de référence", label: "29 fiche(s)", ts: Date.now(), restoreFn: vi.fn() },
       setUndoToast: vi.fn(),
       lang: "fr", t: realT("fr"),
     });
     const text = container.textContent || "";
-    expect(text).toContain("Catalogue");
+    expect(text).toContain("Les blends documentés");
     expect(text).toContain("mis à jour");
     expect(text).not.toContain("supprimé");
   });
 
   it("resolves the kind KEY, in every shipped language", () => {
     // French alone would pass on the raw-key fallback too, since the internal
-    // kind name "catalogue" happens to be a French word — that accident is
+    // kind name "base de référence" happens to be a French word — that accident is
     // what hid the second half of the defect. German proves the key resolves.
-    const CASES = [["en", "Catalogue", "updated"], ["de", "Katalog", "aktualisiert"],
+    const CASES = [["en", "Les blends documentés", "updated"], ["de", "Katalog", "aktualisiert"],
                    ["es", "Catálogo", "actualizado"], ["it", "Catalogo", "aggiornato"],
                    ["pt", "Catálogo", "atualizado"]] as const;
     for (const [lang, kind, verb] of CASES) {
       const { container, unmount } = renderWithCtx(<CuratorUndoToast />, {
-        undoToast: { kind: "catalogue", label: "29", ts: Date.now(), restoreFn: vi.fn() },
+        undoToast: { kind: "base de référence", label: "29", ts: Date.now(), restoreFn: vi.fn() },
         setUndoToast: vi.fn(),
         lang, t: realT(lang),
       });
@@ -466,7 +466,7 @@ describe("UndoToast", () => {
   });
 
   it("keeps the undo affordance for every kind, known or not", () => {
-    for (const kind of ["tobacco", "catalogue", "quelquechose"]) {
+    for (const kind of ["tobacco", "base de référence", "quelquechose"]) {
       const restoreFn = vi.fn();
       const { container, unmount } = renderWithCtx(<CuratorUndoToast />, {
         undoToast: { kind, label: "X", ts: Date.now(), restoreFn },

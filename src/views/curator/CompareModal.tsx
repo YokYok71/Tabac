@@ -136,7 +136,7 @@ export function CuratorCompareModal({
         out.push({
           key: "catalogue:" + k,
           brand: db.brands?.[bk]?.displayName || bk,
-          name: String(e.name || ""), src: "catalogue",
+          name: String(e.name || ""), src: "base de référence",
         });
         n++;
       }
@@ -235,7 +235,7 @@ export function CuratorCompareModal({
                 {!options.length && (
                   <div style={{ fontFamily: F.body, fontSize: fs(13), color: C.tx3, padding: "8px 2px" }}>
                     {String(q).trim().length < 2
-                      ? tr("cmp_search_hint", "Tapez au moins 2 lettres pour chercher dans le catalogue.")
+                      ? tr("cmp_search_hint", "Tapez au moins 2 lettres pour chercher dans la base de référence.")
                       : tr("cmp_no_match", "Aucun résultat.")}
                   </div>
                 )}

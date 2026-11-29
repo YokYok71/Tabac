@@ -749,7 +749,7 @@ export function TopBar({
   leading?: React.ReactNode; trailing?: React.ReactNode; title?: string;
   // When provided, the title label becomes a real tappable
   // button (keyboard-activable) — used by the inventory TopBar so the
-  // "Catalogue" label opens the reference catalog, mirroring the book
+  // "Les blends documentés" label opens the reference catalog, mirroring the book
   // icon. Absent everywhere else, so the label stays plain text.
   onTitleClick?: (() => void) | undefined;
   titleAriaLabel?: string | undefined;
