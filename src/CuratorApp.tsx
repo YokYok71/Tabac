@@ -1,7 +1,7 @@
 // CuratorApp — top-level shell. App.tsx wires hooks + ctx and renders
 // this component unconditionally once the user has accepted the terms gate.
 
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useAppCtx } from "./AppContext.tsx";
 import { C, F, DOCK_ACCENT, fs } from "./theme-curator.ts";
@@ -98,36 +98,13 @@ export function CuratorApp() {
   // headless cannot reproduce.
   const [topBannerH, setTopBannerH] = useState(0);
 
-  // A screen change used to leave focus on <body> — the button that was
-  // pressed is gone — and the page title read « Ma Cave à Tabac » on every
-  // screen, so nothing told a screen-reader user where they had landed
-  // (accessibility audit, #4). On each change after the first: name the
-  // document after the new screen's <h1>, and put focus on that heading
-  // (tabindex -1, no scroll — the scroll restoration stays the router's). Not
-  // when a dialog holds focus: a modal opened by the same tap keeps it; nor
-  // while the undo toast is up.
-  const screenKey = [view, detail && detail.id, pipeDet && pipeDet.id, accDet && accDet.id].join("|");
-  const firstScreenRef = useRef(true);
-  useEffect(() => {
-    const appName = t ? String(t("app_name")) : "Ma Cave à Tabac";
-    const r = requestAnimationFrame(() => {
-      const h1 = document.querySelector<HTMLElement>("h1");
-      const name = h1 ? String(h1.textContent || "").replace(/\s+/g, " ").trim() : "";
-      document.title = name && name !== appName ? name + " · " + appName : appName;
-      if (firstScreenRef.current) { firstScreenRef.current = false; return; }
-      const active = document.activeElement;
-      if (active && active.closest && active.closest('[role="dialog"]')) return;
-      // A delete that closes a fiche changes the screen AND raises the undo
-      // toast in the same tap: focus belongs to « Annuler » then, not to the
-      // new heading (the toast moves it there itself).
-      if (document.querySelector("[data-undo-toast]")) return;
-      if (!h1) return;
-      if (!h1.hasAttribute("tabindex")) h1.setAttribute("tabindex", "-1");
-      h1.focus({ preventScroll: true });
-    });
-    return () => cancelAnimationFrame(r);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [screenKey]);
+  // NO focus move on a screen change. Build 75 put focus on the new screen's
+  // <h1> (accessibility audit, #4); the browser then drew its focus frame
+  // around every page title — reported from the iPhone as « tu as changé tout
+  // le layout des titres », with a screenshot of the boxed « Bibliothèque ».
+  // Rolled back on the user's instruction. Do not re-add a programmatic focus
+  // on a heading without first making its focus ring invisible for a
+  // non-keyboard user, and asking.
 
   const dockId = (() => {
     if (VALID_DOCK_IDS.indexOf(view) !== -1) return view;
