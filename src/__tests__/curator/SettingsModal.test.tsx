@@ -1430,7 +1430,7 @@ describe("SettingsModal — « Vérifier mon catalogue »", () => {
   it("the button reaches auditCatalogue", () => {
     const auditCatalogue = vi.fn();
     const { getAllByRole } = renderWithCtx(<CuratorSettingsModal />, base({ auditCatalogue }));
-    const btn = getAllByRole("button").find((b) => /Vérifier mon catalogue/i.test(b.textContent || ""));
+    const btn = getAllByRole("button").find((b) => /Vérifier ma base de référence/i.test(b.textContent || ""));
     expect(btn, "no audit button").toBeTruthy();
     fireEvent.click(btn!);
     expect(auditCatalogue).toHaveBeenCalled();
