@@ -2108,7 +2108,7 @@ export function migrateData(d: any): any {
                   || l.weightInitial === null
                   || l.weightInitial === "")) {
           var cur = parseFloat(l.weightG);
-          var idKey = l && l.id;
+          var idKey = l.id;
           var smoked = idKey !== undefined && idKey !== null && idKey !== ""
             ? (smokedByLot[lotRefKey(tb.id, idKey)] || 0)
             : 0;

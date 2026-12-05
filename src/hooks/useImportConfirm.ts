@@ -1467,7 +1467,7 @@ export function useImportConfirm({
           // preserved). Runs AFTER the lot merge so the merged `lots` survive.
           for (var tli = 0; tli < newTobs.length; tli++) {
             if (newTobs[tli] && String(newTobs[tli].id) === String(localTobId)) {
-              var tres = applyEntityLww(newTobs[tli], tb, _protectFor(LWW_PROTECT_TOB, !!(tobMatch && tobMatch.byUid)), LWW_FILL_TOB, LWW_STICKY_TOB);
+              var tres = applyEntityLww(newTobs[tli], tb, _protectFor(LWW_PROTECT_TOB, !!tobMatch.byUid), LWW_FILL_TOB, LWW_STICKY_TOB);
               if (tres.changed) { newTobs[tli] = tres.row; entitiesUpdatedCount++; affectedTobIds[String(localTobId)] = true; }
               break;
             }
@@ -1635,7 +1635,7 @@ export function useImportConfirm({
           // Entity LWW for a dup pipe (maintenance/photos/identity preserved).
           for (var pi = 0; pi < newPipes.length; pi++) {
             if (newPipes[pi] && String(newPipes[pi].id) === String(localPipeId)) {
-              var pres = applyEntityLww(newPipes[pi], p, _protectFor(LWW_PROTECT_PIPE, !!(pipeMatch && pipeMatch.byUid)), LWW_FILL_PIPE);
+              var pres = applyEntityLww(newPipes[pi], p, _protectFor(LWW_PROTECT_PIPE, !!pipeMatch.byUid), LWW_FILL_PIPE);
               if (pres.changed) { newPipes[pi] = pres.row; entitiesUpdatedCount++; otherChanged = true; }
               break;
             }
@@ -1674,7 +1674,7 @@ export function useImportConfirm({
           // Entity LWW for a dup wishlist item.
           for (var wi = 0; wi < newWish.length; wi++) {
             if (newWish[wi] && String(newWish[wi].id) === String(localWishId)) {
-              var wres = applyEntityLww(newWish[wi], w, _protectFor(LWW_PROTECT_WISH, !!(wishMatch && wishMatch.byUid)), LWW_FILL_WISH, LWW_STICKY_WISH);
+              var wres = applyEntityLww(newWish[wi], w, _protectFor(LWW_PROTECT_WISH, !!wishMatch.byUid), LWW_FILL_WISH, LWW_STICKY_WISH);
               if (wres.changed) { newWish[wi] = wres.row; entitiesUpdatedCount++; otherChanged = true; }
               break;
             }
@@ -1707,7 +1707,7 @@ export function useImportConfirm({
           // Entity LWW for a dup accessory.
           for (var ai = 0; ai < newAcc.length; ai++) {
             if (newAcc[ai] && String(newAcc[ai].id) === String(localAccId)) {
-              var ares = applyEntityLww(newAcc[ai], a, _protectFor(LWW_PROTECT_ACC, !!(accMatch && accMatch.byUid)), LWW_FILL_ACC);
+              var ares = applyEntityLww(newAcc[ai], a, _protectFor(LWW_PROTECT_ACC, !!accMatch.byUid), LWW_FILL_ACC);
               if (ares.changed) { newAcc[ai] = ares.row; entitiesUpdatedCount++; otherChanged = true; }
               break;
             }
