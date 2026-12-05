@@ -470,7 +470,7 @@ async function main() {
     }
   }
   await browser.close();
-  stop();
+  await stop();
 
   if (totalMeasured === 0) {
     die("measured 0 text elements — the seed or the selectors drifted, so a pass\n" +

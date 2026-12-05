@@ -1423,7 +1423,7 @@ async function main() {
       unreached.slice(0, 8).join(", ") + (unreached.length > 8 ? " …" : ""));
   }
   await browser.close();
-  stop();
+  await stop();
 
   if (totalCards === 0) {
     die("measured 0 cards — the seed or the selectors drifted, so a pass here would\n" +

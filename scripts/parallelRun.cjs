@@ -49,17 +49,35 @@ const SHARD_ENV = "TABAC_CHECK_SHARD";
  */
 async function startPreview(port, url) {
   try {
-    if ((await fetch(url)).ok) return { stop: () => {}, adopted: true };
+    if ((await fetch(url)).ok) return { stop: async () => {}, adopted: true };
   } catch { /* nothing listening — start one */ }
-  const server = spawn("npx", ["vite", "preview", "--port", String(port), "--strictPort"],
+  // `node vite.js`, NOT `npx vite`: `server.kill()` signals the process WE
+  // spawned, and through npx that is npx — the vite underneath survived as an
+  // orphan, still serving. Harmless for years (each check used its own port),
+  // until vite 8.4 added a per-project command lock: the orphan left by
+  // `theme:contrast` made the next `i18n:layout` refuse to start (« Found
+  // another Vite preview process »), and the browser job went red on the
+  // Dependabot PR that brought 8.4.
+  const server = spawn(process.execPath,
+    [path.join(ROOT, "node_modules", "vite", "bin", "vite.js"), "preview", "--port", String(port), "--strictPort"],
     { cwd: ROOT, stdio: "ignore" });
-  const stop = () => { try { server.kill(); } catch { /* already gone */ } };
-  process.on("exit", stop);
+  const exited = new Promise((r) => {
+    if (server.exitCode !== null || server.signalCode !== null) r(); else server.once("exit", () => r());
+  });
+  const kill = () => { try { server.kill(); } catch { /* already gone */ } };
+  // AWAIT the exit, do not just signal it. Killing and returning raced the
+  // next check: `theme:contrast` signalled vite and exited, `i18n:layout`
+  // started its own a few ms later while the old PID was still alive, and the
+  // 8.4 lock refused it. MEASURED: that sequence failed with the kill fixed
+  // and nothing else changed. The `exit` handler stays a bare signal — it is
+  // synchronous and cannot wait.
+  const stop = async () => { kill(); await exited; };
+  process.on("exit", kill);
   for (let i = 0; i < 40; i++) {
     await new Promise((r) => setTimeout(r, 250));
     try { if ((await fetch(url)).ok) return { stop, adopted: false }; } catch { /* not yet */ }
   }
-  stop();
+  await stop();
   return { stop, failed: true };
 }
 
@@ -118,7 +136,7 @@ async function maybeFanOut(o) {
     });
   })));
 
-  pre.stop();
+  await pre.stop();
   for (const r of results) {
     if (!r.out.trim()) continue;
     console.log(`\n${DIM}── ${r.shard} ${"─".repeat(Math.max(0, 60 - r.shard.length))}${OFF}`);

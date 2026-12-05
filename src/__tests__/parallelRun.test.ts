@@ -68,6 +68,27 @@ describe("le serveur d'aperçu est PARTAGÉ, pas dupliqué", () => {
       "la sonde n'a pas été faite").toBeGreaterThan(0);
   });
 
+  it("le serveur lancé meurt VRAIMENT, et l'arrêt attend sa mort", () => {
+    // vite 8.4 a ajouté un verrou par projet : un second `vite preview` refuse
+    // de démarrer tant qu'un premier est VIVANT. Deux défauts du lanceur, sans
+    // conséquence jusque-là, ont alors rougi le job navigateur de la PR
+    // Dependabot qui l'apportait : (1) lancé via `npx`, `kill()` tuait npx et
+    // laissait vite orphelin ; (2) même tué, l'arrêt rendait la main avant la
+    // mort du processus, et `i18n:layout` démarrait pendant que l'ancien PID
+    // de `theme:contrast` vivait encore. MESURÉ : chacun seul suffit à rougir
+    // la séquence contraste → mise en page.
+    const src = strip("scripts/parallelRun.cjs");
+    expect(src, "vite est encore lancé via npx — kill() n'atteindra que npx")
+      .not.toMatch(/spawn\(\s*["']npx["']/);
+    expect(src, "vite n'est pas lancé directement par node")
+      .toMatch(/spawn\(process\.execPath,\s*\[path\.join\(ROOT,\s*"node_modules",\s*"vite",\s*"bin",\s*"vite\.js"\)/);
+    expect(src, "stop() rend la main sans attendre la sortie du processus")
+      .toMatch(/const stop = async \(\) => \{\s*kill\(\);\s*await exited;\s*\}/);
+    expect(src, "le parent n'attend pas l'arrêt du serveur").toMatch(/await pre\.stop\(\)/);
+    for (const f of ["scripts/i18n-layout.cjs", "scripts/theme-contrast.cjs"])
+      expect(strip(f), f + " n'attend pas l'arrêt du serveur").toMatch(/await stop\(\)/);
+  });
+
   it("le port du parent est transmis aux shards", () => {
     // Sans `portVar`, chaque enfant retomberait sur le port par défaut et
     // relancerait un serveur — l'adoption ci-dessus ne servirait à rien.
