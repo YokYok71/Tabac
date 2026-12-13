@@ -16,13 +16,27 @@ import {
   GDRIVE_AUTO_PREFIX,
   GDRIVE_CATALOGUE_PREFIX,
   GDRIVE_PHOTOS_PREFIX,
+  LEGACY_BACKUP_PREFIX,
 } from "../constants.ts";
+
+/**
+ * A cloud file name in the CURRENT format: an old `cave-tabac-…` name (written
+ * before the app became t-cellar.app, or by a device not yet updated) becomes
+ * `t-cellar-…`, the rest of the name untouched. Every parser below starts
+ * here, so old and new backups are typed, attributed to their device, dated
+ * and rotated by one set of rules. Display and API calls keep the REAL name
+ * and id — this is only ever a parsing view.
+ */
+export function canonBackupName(name: string): string {
+  var s = String(name || "");
+  return s.indexOf(LEGACY_BACKUP_PREFIX) === 0 ? GDRIVE_FILE_PREFIX + s.slice(LEGACY_BACKUP_PREFIX.length) : s;
+}
 
 // Encode top-level data counts directly in the filename so the picker
 // can show them WITHOUT downloading the file. Format:
-//   manual: cave-tabac-YYYYMMDD-HHMMSS-t12-p5-w3-a4-j87.json
-//   auto:   cave-tabac-auto-YYYYMMDD-HHMMSS-t12-p5-w3-a4-j87.json   (legacy, no device id)
-//   auto:   cave-tabac-auto-<deviceId>-YYYYMMDD-HHMMSS-t12-…-j87.json
+//   manual: t-cellar-YYYYMMDD-HHMMSS-t12-p5-w3-a4-j87.json
+//   auto:   t-cellar-auto-YYYYMMDD-HHMMSS-t12-p5-w3-a4-j87.json   (legacy, no device id)
+//   auto:   t-cellar-auto-<deviceId>-YYYYMMDD-HHMMSS-t12-…-j87.json
 // Letters: t=tobaccos, p=pipes, w=wishlist, a=accessories, j=journal/sessions.
 //
 // The optional `deviceId` (lowercase alphanumeric token,
@@ -134,7 +148,7 @@ export function backupDeviceId(name: string): string | null {
   var a = autoFileDeviceId(name);
   if (a) return a;
   // The auto-save's photo pack names its device right after the prefix.
-  var pk = String(name || "").match(/^cave-tabac-photos-([0-9a-z]+)-\d{8}-\d{6}/);
+  var pk = String(canonBackupName(name)).match(/^t-cellar-photos-([0-9a-z]+)-\d{8}-\d{6}/);
   if (pk && pk[1]) return pk[1];
   var m = String(name || "").match(/-d([0-9a-z]+)-t\d+-p\d+-w\d+-a\d+-j\d+/);
   return m && m[1] ? m[1] : null;
@@ -177,7 +191,7 @@ function isSuperseded(name: string, newest: Record<string, string>): boolean {
 /**
  * The name of a CATALOGUE file in the cloud.
  *
- * `cave-tabac-catalogue-YYYYMMDD-HHMMSS[-slug].csv`, and every part of that is
+ * `t-cellar-catalogue-YYYYMMDD-HHMMSS[-slug].csv`, and every part of that is
  * a decision:
  *
  *  • the PREFIX is what `classifyBackup` keys on, so the file is excluded from
@@ -216,6 +230,7 @@ export function makeCatalogueName(fileName?: string): string {
 // auto file (or any non-auto / malformed name). The launch-time
 // multi-device guard and the auto-file sweep both branch on this.
 export function autoFileDeviceId(name: string): string | null {
+  name = canonBackupName(name);
   if (!name || name.indexOf(GDRIVE_AUTO_PREFIX) !== 0) return null;
   var rest = name.slice(GDRIVE_AUTO_PREFIX.length);
   // Legacy: the timestamp (YYYYMMDD-HHMMSS) follows the prefix directly.
@@ -320,7 +335,7 @@ export function isForeignStamped(name: string, ownDeviceId?: string | null): boo
 export function backupDeviceName(name: string): string {
   if (!name) return "";
   // The photo pack carries the same name slug after its timestamp (build 54).
-  var pk = String(name).match(/^cave-tabac-photos-[0-9a-z]+-\d{8}-\d{6}-([a-z0-9]+)(?: \(\d+\))?\.json$/);
+  var pk = String(canonBackupName(name)).match(/^t-cellar-photos-[0-9a-z]+-\d{8}-\d{6}-([a-z0-9]+)(?: \(\d+\))?\.json$/);
   if (pk && pk[1]) return pk[1];
   var m = String(name).match(/-t\d+-p\d+-w\d+-a\d+-j\d+-([a-z0-9]+)(?: \(\d+\))?\.json$/);
   return m && m[1] ? m[1] : "";
@@ -346,7 +361,7 @@ export function parseBackupCounts(name: string): null | {
   var m = String(name).match(/-t(\d+)-p(\d+)-w(\d+)-a(\d+)-j(\d+)(?:-[a-z0-9]+)?(?: \(\d+\))?\.json$/);
   if (!m) return null;
   // Cap each count at 1M. A forged filename like
-  // `cave-tabac-t99999999999999999999-p0-…` would otherwise round
+  // `t-cellar-t99999999999999999999-p0-…` would otherwise round
   // through Number → `Infinity` and break the picker UI. The cap
   // is well above any realistic inventory (a maxed-out user has
   // ≤ a few thousand of any kind).
@@ -404,7 +419,7 @@ export function photoPackName(deviceId: string, nowMs: number, deviceName?: stri
 /** Is `name` a photo pack written by `deviceId`? */
 export function isOwnPhotoPack(name: string, deviceId: string | null | undefined): boolean {
   return !!deviceId && typeof name === "string"
-    && name.indexOf(GDRIVE_PHOTOS_PREFIX + deviceId + "-") === 0;
+    && canonBackupName(name).indexOf(GDRIVE_PHOTOS_PREFIX + deviceId + "-") === 0;
 }
 /** Every `local-photo-*` key a cellar references — entity photos, extra pipe
  *  photos and session snapshots. The SAME walk the backup has always used to
@@ -480,6 +495,7 @@ export function photoPackFingerprint(images: Record<string, any>, encrypted: boo
 
 export function classifyBackup(name: string): "auto" | "manual" | "catalogue" | "photos" {
   if (!name) return "manual";
+  name = canonBackupName(name);
   if (name.indexOf(GDRIVE_CATALOGUE_PREFIX) === 0) return "catalogue";
   if (name.indexOf(GDRIVE_PHOTOS_PREFIX) === 0) return "photos";
   if (name === GDRIVE_AUTO_FILENAME) return "auto";

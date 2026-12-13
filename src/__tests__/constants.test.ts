@@ -381,14 +381,14 @@ describe("CAT_COLORS", () => {
 // ── Google Drive config ───────────────────────────────────────────────────────
 
 describe("GDRIVE_FILE_PREFIX", () => {
-  it("starts with cave-tabac-", () => {
-    expect(GDRIVE_FILE_PREFIX).toBe("cave-tabac-");
+  it("starts with t-cellar- (the app's name since 1.2.0)", () => {
+    expect(GDRIVE_FILE_PREFIX).toBe("t-cellar-");
   });
 });
 
 describe("GDRIVE_AUTO_FILENAME", () => {
   it("starts with the file prefix and ends with .json", () => {
-    expect(GDRIVE_AUTO_FILENAME).toMatch(/^cave-tabac-.*\.json$/);
+    expect(GDRIVE_AUTO_FILENAME).toMatch(/^t-cellar-.*\.json$/);
   });
   it("is distinct from any timestamped backup name (no date segment)", () => {
     expect(GDRIVE_AUTO_FILENAME).not.toMatch(/\d{8}-\d{6}/);

@@ -18,7 +18,7 @@
 //     ("createdTime+desc") so the built URLs stay byte-identical with
 //     the inline versions this replaced.
 
-import { GDRIVE_FILE_PREFIX } from "../constants.ts";
+import { GDRIVE_FILE_PREFIX, LEGACY_BACKUP_PREFIX } from "../constants.ts";
 import { fetchWithTimeout, fetchRetry } from "./gdriveApi.ts";
 
 // The minimal response surface the orchestration layer
@@ -90,9 +90,14 @@ export var gdriveProvider: CloudProvider = {
 
   list: function (token, opts) {
     var url =
-      "https://www.googleapis.com/drive/v3/files?q=name+contains+%27" +
+      // BOTH prefixes: the new one, and the one every backup made before the
+      // app became t-cellar.app carries (see LEGACY_BACKUP_PREFIX). Asking for
+      // the new one alone would hide every older backup from the restore list.
+      "https://www.googleapis.com/drive/v3/files?q=%28name+contains+%27" +
       GDRIVE_FILE_PREFIX +
-      "%27&spaces=appDataFolder&fields=" + opts.fields +
+      "%27+or+name+contains+%27" +
+      LEGACY_BACKUP_PREFIX +
+      "%27%29&spaces=appDataFolder&fields=" + opts.fields +
       "&orderBy=" + opts.orderBy;
     var init = { headers: { Authorization: "Bearer " + token } };
     return (opts.retries && opts.retries > 0)
@@ -247,7 +252,7 @@ function dbxUpload(
           // (makeBackupName is granular to the second; two manual saves
           // within < 1 s would otherwise return path/conflict and the
           // user thought they'd saved). With autorename:true the second
-          // upload lands as `cave-tabac-…(1).json` — visible in the
+          // upload lands as `t-cellar-…(1).json` — visible in the
           // backup list, restorable, no silent failure.
           autorename: true,
           mute: true,
@@ -291,7 +296,8 @@ export var dropboxProvider: CloudProvider = {
           .filter(function (e: any) {
             return e[".tag"] === "file" &&
               typeof e.name === "string" &&
-              e.name.indexOf(GDRIVE_FILE_PREFIX) === 0;
+              (e.name.indexOf(GDRIVE_FILE_PREFIX) === 0 ||
+               e.name.indexOf(LEGACY_BACKUP_PREFIX) === 0);
           })
           .map(function (e: any) {
             return {

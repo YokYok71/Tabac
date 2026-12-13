@@ -75,7 +75,7 @@ describe("makeCatalogueName", () => {
     // smuggle a dash or a dot into the timestamp.
     const n = makeCatalogueName("Mon Catalogue Été #2.csv");
     expect(n.indexOf(GDRIVE_CATALOGUE_PREFIX)).toBe(0);
-    expect(n).toMatch(/^cave-tabac-catalogue-\d{8}-\d{6}-[a-z0-9]+\.csv$/);
+    expect(n).toMatch(/^t-cellar-catalogue-\d{8}-\d{6}-[a-z0-9]+\.csv$/);
     expect(n, "accents folded, punctuation dropped").toContain("moncatalogue");
   });
 
@@ -87,7 +87,7 @@ describe("makeCatalogueName", () => {
 
   it("survives a hostile file name without corrupting the shape", () => {
     const n = makeCatalogueName("../../etc/passwd-\u0000-" + "x".repeat(500));
-    expect(n).toMatch(/^cave-tabac-catalogue-\d{8}-\d{6}(-[a-z0-9]{1,16})?\.csv$/);
+    expect(n).toMatch(/^t-cellar-catalogue-\d{8}-\d{6}(-[a-z0-9]{1,16})?\.csv$/);
   });
 });
 

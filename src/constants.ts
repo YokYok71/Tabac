@@ -17,7 +17,7 @@ export var WELCOME_KEY = "cave-curator-welcomed";
 export var SCHEMA_VERSION = "v6";
 import { langAssets } from "./i18n/languages.ts";
 
-export var APP_VERSION = "1.1";
+export var APP_VERSION = "1.2";
 
 /**
  * The UPDATE EPOCH, and the only thing that survives a
@@ -53,7 +53,7 @@ export var APP_VERSION = "1.1";
  * about to move backwards or restart.
  */
 export var APP_GENERATION = 2;
-export var APP_BUILD = "84";
+export var APP_BUILD = "0";
 
 export var CATS = ["Américain","Anglais","Anglais aromatique","Aromatique","Balkan","Burley","Cavendish","Cigare","Dark Fired","Écossais","Lakeland","Latakia","Oriental","Perique","Turkish","VaPer","Virginia","Virginia/Burley","Virginia/Latakia","Autre"] as const;
 export var CATS_EN: Record<string, string> = {"Américain":"American",Anglais:"English","Anglais aromatique":"English aromatic",Aromatique:"Aromatic",Balkan:"Balkan",Burley:"Burley",Cavendish:"Cavendish",Cigare:"Cigar","Dark Fired":"Dark Fired","Écossais":"Scottish",Lakeland:"Lakeland",Latakia:"Latakia",Oriental:"Oriental",Perique:"Perique",Turkish:"Turkish",VaPer:"VaPer",Virginia:"Virginia","Virginia/Burley":"Virginia/Burley","Virginia/Latakia":"Virginia/Latakia",Autre:"Other"};
@@ -501,11 +501,20 @@ export var INIT: AppData = {tobaccos:[],wishlist:[],pipes:[],accessories:[],sess
 export var DROPBOX_APP_KEY = "y8uj8qi0nhx46wa";
 export var GDRIVE_CLIENT_ID = "890611313186-qadhr6pqp2vk5toh0rkrpgi3qcd1e4ji.apps.googleusercontent.com";
 export var GDRIVE_SCOPE = "https://www.googleapis.com/auth/drive.appdata";
-export var GDRIVE_FILE_PREFIX = "cave-tabac-";
+// THE APP WAS RENAMED t-cellar.app (version 1.2.0), and its cloud files with
+// it: everything this build WRITES starts with `t-cellar-`. Everything it
+// READS may still start with the old `cave-tabac-` — backups made before the
+// update, or by a device not yet updated. `canonBackupName` (gdriveApi.ts)
+// maps an old name onto its new equivalent before any parsing, so the type,
+// device, stamp and rotation logic sees ONE format, and both listings ask the
+// provider for both prefixes. Never drop the legacy prefix from the READ
+// side: an old backup the app cannot see is a backup it cannot restore.
+export var LEGACY_BACKUP_PREFIX = "cave-tabac-";
+export var GDRIVE_FILE_PREFIX = "t-cellar-";
 // Legacy fixed-name auto file kept for migration / backward compat — new
 // auto saves use timestamped names starting with GDRIVE_AUTO_PREFIX.
-export var GDRIVE_AUTO_FILENAME = "cave-tabac-auto.json";
-export var GDRIVE_AUTO_PREFIX = "cave-tabac-auto-";
+export var GDRIVE_AUTO_FILENAME = "t-cellar-auto.json";
+export var GDRIVE_AUTO_PREFIX = "t-cellar-auto-";
 // Manual saves rotate over GDRIVE_MAX_MANUAL timestamped files.
 // Auto-saves overwrite a single file in place — no separate
 // cap. The obsolete GDRIVE_MAX_AUTO and the legacy GDRIVE_MAX_BACKUPS alias
@@ -528,7 +537,7 @@ export var GDRIVE_MAX_MANUAL = 3;
 // three. The multi-device guard had no type filter either, so it would have
 // offered a CSV as a cellar backup to restore. Both are excluded explicitly
 // and asserted — this is the area three separate releases were each spent on.
-export var GDRIVE_CATALOGUE_PREFIX = "cave-tabac-catalogue-";
+export var GDRIVE_CATALOGUE_PREFIX = "t-cellar-catalogue-";
 
 // THE PHOTO PACK of the auto-save (build 54). The auto file used to carry every
 // photo (~10 MB on the user's cellar) and re-sent all of it on each change, so
@@ -537,7 +546,7 @@ export var GDRIVE_CATALOGUE_PREFIX = "cave-tabac-catalogue-";
 // re-sent only when the photo set changes; the auto file names the pack it
 // needs. Like the catalogue, it is a side stream: `classifyBackup` returns
 // "photos" for it, and every cellar-backup consumer excludes it.
-export var GDRIVE_PHOTOS_PREFIX = "cave-tabac-photos-";
+export var GDRIVE_PHOTOS_PREFIX = "t-cellar-photos-";
 
 // How long a soft-deleted entity stays in the Trash before
 // the startup cleanup hard-removes it.

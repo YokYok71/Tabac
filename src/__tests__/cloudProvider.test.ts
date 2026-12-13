@@ -12,7 +12,7 @@
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { gdriveProvider } from "../utils/cloudProvider";
-import { GDRIVE_FILE_PREFIX } from "../constants";
+import { GDRIVE_FILE_PREFIX, LEGACY_BACKUP_PREFIX } from "../constants";
 
 let fetchSpy: ReturnType<typeof vi.fn>;
 beforeEach(() => {
@@ -31,9 +31,11 @@ describe("gdriveProvider.list", () => {
     });
     const [url, init] = fetchSpy.mock.calls[0]!;
     expect(String(url)).toBe(
-      "https://www.googleapis.com/drive/v3/files?q=name+contains+%27" +
+      "https://www.googleapis.com/drive/v3/files?q=%28name+contains+%27" +
       GDRIVE_FILE_PREFIX +
-      "%27&spaces=appDataFolder&fields=files(id,name,createdTime)&orderBy=createdTime+desc",
+      "%27+or+name+contains+%27" +
+      LEGACY_BACKUP_PREFIX +
+      "%27%29&spaces=appDataFolder&fields=files(id,name,createdTime)&orderBy=createdTime+desc",
     );
     expect(init.headers.Authorization).toBe("Bearer tok");
     expect(init.method).toBeUndefined(); // GET

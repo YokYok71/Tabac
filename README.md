@@ -1,7 +1,7 @@
 # t-cellar.app
 
 Application web pour gérer une cave à tabac à pipe et une collection de pipes.
-**[t-cellar.app](https://t-cellar.app)**
+**[t-cellar.app](https://t-cellar.app)** — anciennement « Ma Cave à Tabac ».
 
 Pas de compte, pas de serveur : tout est stocké dans le navigateur. L'application
 s'installe sur l'écran d'accueil (PWA) et fonctionne hors ligne.
@@ -24,11 +24,11 @@ Disponible en français, anglais, espagnol, allemand, italien et portugais.
   gustatif, calendrier des séances.
 - **Envies, accessoires, liste de courses, corbeille 30 jours.**
 
-## Le catalogue est le vôtre
+## La base de référence est la vôtre
 
-L'application **ne fournit aucun catalogue de référence**. Chacun charge son
-propre fichier CSV depuis Réglages → Données, à partir du modèle téléchargeable,
-et peut le vérifier, l'exporter ou le retirer. Un catalogue chargé sert à
+L'application **ne fournit aucune base de référence**. Chacun charge son propre
+fichier CSV depuis Paramètres → Données, à partir du modèle téléchargeable, et
+peut le vérifier, l'exporter ou le retirer. Une base de référence chargée sert à
 pré-remplir une fiche, à comparer des mélanges et à parcourir ce qu'on ne possède
 pas encore.
 
@@ -44,6 +44,8 @@ photos). Rien n'est envoyé nulle part sans une action explicite de votre part :
   (Anthropic, OpenAI ou Google) que si vous avez saisi votre propre clé API.
 - **Lieu d'une séance** — la géolocalisation et le nom du lieu ne sont demandés
   qu'au moment où vous les capturez.
+- **Hébergement** — le site est servi par GitHub Pages, à travers Cloudflare.
+  Aucun cookie ni script de mesure n'est ajouté à l'application.
 
 Le détail est dans la [politique de confidentialité](public/privacy.html), et la
 [politique de sécurité](SECURITY.md) explique comment signaler une vulnérabilité.

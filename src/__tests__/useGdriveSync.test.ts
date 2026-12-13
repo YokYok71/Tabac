@@ -627,7 +627,7 @@ describe("gdriveSave — Drive API calls, backup metadata, and state updates", (
     const metaText = await metaBlob.text();
     // Since build 45 a manual name carries -d<deviceId> (and -r<rev> once a
     // revision exists) between the timestamp and the counts.
-    expect(metaText).toMatch(/cave-tabac-\d{8}-\d{6}(?:-r[0-9a-z]+)?(?:-d[0-9a-z]+)?-t2-p1-w3-a0-j5\.json/);
+    expect(metaText).toMatch(/t-cellar-\d{8}-\d{6}(?:-r[0-9a-z]+)?(?:-d[0-9a-z]+)?-t2-p1-w3-a0-j5\.json/);
   });
 
   // ── the two mid-flight guards of the manual save ────────────────────────
@@ -878,7 +878,7 @@ describe("gdriveSaveQuiet — auto-save mode (POST + rotate)", () => {
     const metaText = await metaBlob.text();
     // Name must use the auto prefix + device id + timestamp + counts
     // suffix (wove the [0-9a-z]+ device id after the prefix).
-    expect(metaText).toMatch(/cave-tabac-auto-[0-9a-z]+-\d{8}-\d{6}-t\d+-p\d+-w\d+-a\d+-j\d+\.json/);
+    expect(metaText).toMatch(/t-cellar-auto-[0-9a-z]+-\d{8}-\d{6}-t\d+-p\d+-w\d+-a\d+-j\d+\.json/);
   });
 
   // The last-save timestamp is per-provider. A successful
@@ -911,7 +911,7 @@ describe("gdriveSaveQuiet — auto-save mode (POST + rotate)", () => {
     const [, uploadOpts] = mockFetch.mock.calls[1]!;
     const fd: FormData = (uploadOpts as any).body;
     const metaText = await (fd.get("metadata") as Blob).text();
-    expect(metaText).toMatch(/cave-tabac-auto-[0-9a-z]+-\d{8}-\d{6}-t3-p2-w0-a1-j4\.json/);
+    expect(metaText).toMatch(/t-cellar-auto-[0-9a-z]+-\d{8}-\d{6}-t3-p2-w0-a1-j4\.json/);
   });
 
   it("sets _saveType: 'auto' in the uploaded body", async () => {

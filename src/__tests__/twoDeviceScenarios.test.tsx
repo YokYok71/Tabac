@@ -113,7 +113,7 @@ async function fakeFetch(url: any, init: any = {}) {
   }
   if (u.includes("/2/files/upload")) {
     const content = await bodyText(init.body);
-    if (failPackUploads && String(arg.path).indexOf("/cave-tabac-photos-") === 0) {
+    if (failPackUploads && String(arg.path).indexOf("/t-cellar-photos-") === 0) {
       fetchLog.push("upload-failed " + String(arg.path).replace(/^\//, ""));
       return wire(500, { error_summary: "internal_error/" });
     }
@@ -304,7 +304,7 @@ async function restoreOffered(mode: "replace" | "merge") {
 function offered(): string | null { return CTX.cloudNewerBackup ? CTX.cloudNewerBackup.name : null; }
 function cloudNames(): string[] { return [...cloud.values()].map((f) => f.name).sort(); }
 function autoFileOf(devId: string): CloudFile | undefined {
-  return [...cloud.values()].find((f) => f.name.indexOf("cave-tabac-auto-" + devId + "-") === 0);
+  return [...cloud.values()].find((f) => f.name.indexOf("t-cellar-auto-" + devId + "-") === 0);
 }
 function contentOf(f: CloudFile | undefined): any { return f ? JSON.parse(f.content) : null; }
 
@@ -407,7 +407,7 @@ async function bSavesBetaByHand(B: Device) {
   await advance(5000);
   await close();
   wait(5 * 60000);
-  return [...cloud.values()].find((f) => f.name.indexOf("cave-tabac-auto-") !== 0)!;
+  return [...cloud.values()].find((f) => f.name.indexOf("t-cellar-auto-") !== 0)!;
 }
 
 /** B's auto-save is uploading (held) when B REPLACE-restores A's file; the
@@ -732,7 +732,7 @@ describe("13 — switching destination", () => {
     await act(async () => { CTX.gdriveSave(); });
     await advance(5000);
     expect(uploads().length, "the cellar went up").toBeGreaterThan(before);
-    expect(uploads().some((u) => /^upload cave-tabac-\d{8}/.test(u)), "a manual backup of this device").toBe(true);
+    expect(uploads().some((u) => /^upload t-cellar-\d{8}/.test(u)), "a manual backup of this device").toBe(true);
     expect(localStorage.getItem("cave-saved-rev-dropbox"), "…and the offer's condition is gone").toBe(localStorage.getItem("cave-cellar-rev"));
     await close();
   });
@@ -775,7 +775,7 @@ describe("14 — a session logged through the form on A, merged on B", () => {
 // away, and the session reached the cloud only at the next opening. A new
 // session's auto-save now skips the 1.2 s debounce; other edits keep it.
 describe("15 — a new session goes to the cloud at once", () => {
-  const uploadsOf = (dev: string) => fetchLog.filter((l) => l.indexOf("upload cave-tabac-auto-" + dev + "-") === 0).length;
+  const uploadsOf = (dev: string) => fetchLog.filter((l) => l.indexOf("upload t-cellar-auto-" + dev + "-") === 0).length;
   it("15 the session's upload starts with no debounce", async () => {
     const { A } = await pairedDevices();
     await launch(A);
@@ -813,8 +813,8 @@ describe("15 — a new session goes to the cloud at once", () => {
 // per-device pack does, re-sent only when the photo set changes.
 describe("16 — the auto-save's photo pack", () => {
   const PHOTO = (k: string) => "data:image/jpeg;base64," + Buffer.from("img-" + k).toString("base64");
-  const packs = () => [...cloud.values()].filter((f) => f.name.indexOf("cave-tabac-photos-") === 0);
-  const packUploads = () => fetchLog.filter((l) => l.indexOf("upload cave-tabac-photos-") === 0).length;
+  const packs = () => [...cloud.values()].filter((f) => f.name.indexOf("t-cellar-photos-") === 0);
+  const packUploads = () => fetchLog.filter((l) => l.indexOf("upload t-cellar-photos-") === 0).length;
   /** A, open: put a photo in A's store and on the first tobacco, then save. */
   async function aSetsPhoto(key: string) {
     (globalThis as any).__PHOTOS.set(key, PHOTO(key));
@@ -840,7 +840,7 @@ describe("16 — the auto-save's photo pack", () => {
     expect(pk.length).toBe(1);
     expect(auto._photoPack.name).toBe(pk[0]!.name);
     expect(JSON.parse(pk[0]!.content).images["local-photo-a1"]).toBe(PHOTO("local-photo-a1"));
-    expect(pk[0]!.name, "named after the device, like the auto file").toMatch(/^cave-tabac-photos-iphone1-\d{8}-\d{6}-iphone\.json$/);
+    expect(pk[0]!.name, "named after the device, like the auto file").toMatch(/^t-cellar-photos-iphone1-\d{8}-\d{6}-iphone\.json$/);
   });
 
   it("16b a session or an edit without a photo change does NOT re-send the pack", async () => {
@@ -875,19 +875,19 @@ describe("16 — the auto-save's photo pack", () => {
     const { A, B } = await aWithPhoto();
     expect(B.photos.size).toBe(0);
     await launch(B);
-    expect(offered(), "the auto file is offered, never the pack").toMatch(/^cave-tabac-auto-iphone1-/);
+    expect(offered(), "the auto file is offered, never the pack").toMatch(/^t-cellar-auto-iphone1-/);
     await restoreOffered("replace");
     await close();
     expect(B.photos.get("local-photo-a1"), "the photo came over").toBe(PHOTO("local-photo-a1"));
     // Second round: A edits (no photo change); B already holds the photo.
     wait(5 * 60000);
     await launch(A); await addTobacco("Epsilon"); await close(); wait(5 * 60000);
-    const downloadsBefore = fetchLog.filter((l) => l.indexOf("download cave-tabac-photos-") === 0).length;
+    const downloadsBefore = fetchLog.filter((l) => l.indexOf("download t-cellar-photos-") === 0).length;
     await launch(B);
     await restoreOffered("replace");
     await close();
     expect(tobNames(storedOf(B))).toContain("Epsilon");
-    expect(fetchLog.filter((l) => l.indexOf("download cave-tabac-photos-") === 0).length, "pack not downloaded").toBe(downloadsBefore);
+    expect(fetchLog.filter((l) => l.indexOf("download t-cellar-photos-") === 0).length, "pack not downloaded").toBe(downloadsBefore);
   });
 
   it("16e a pack deleted from the cloud is sent again at the next save", async () => {
@@ -909,7 +909,7 @@ describe("16 — the auto-save's photo pack", () => {
     await launch(A);
     failPackUploads = true;
     await aSetsPhoto("local-photo-a1");
-    expect(fetchLog.some((l) => l.indexOf("upload-failed cave-tabac-photos-") === 0), "the pack was tried").toBe(true);
+    expect(fetchLog.some((l) => l.indexOf("upload-failed t-cellar-photos-") === 0), "the pack was tried").toBe(true);
     expect(autoFileOf("iphone1")!.name, "no auto file naming a pack that is not there").toBe(autoBefore);
     expect(localStorage.getItem("cave-pending-sync")).toBe("1");
     failPackUploads = false;
@@ -1017,6 +1017,8 @@ describe("5 — a backup written before revisions existed (no -r in the name)", 
     content.tobaccos.push({ id: content.nxT, uid: "tob-legacy", brand: "Test", name: "Legacy", lots: [] });
     content.nxT += 1;
     for (const f of [...cloud.values()]) if (f.name.indexOf("iphone1") >= 0) cloud.delete(f.id);
+    // An OLD-NAME file on purpose: written before the app became t-cellar.app,
+    // it must still be read, offered and restored like a current one.
     const name = "cave-tabac-auto-iphone1-20261004-093000-t3-p1-w0-a0-j0-iphone.json";
     cloud.set("id:legacy", { id: "id:legacy", name, content: JSON.stringify(content), server_modified: isoNow() });
     wait(5 * 60000);
@@ -1105,7 +1107,7 @@ describe("8 — auto-save off on one device, manual saves", () => {
     await act(async () => { CTX.gdriveSave(); });
     await advance(5000);
     await close();
-    const manual = [...cloud.values()].find((f) => f.name.indexOf("cave-tabac-auto-") !== 0)!;
+    const manual = [...cloud.values()].find((f) => f.name.indexOf("t-cellar-auto-") !== 0)!;
     expect(manual, "B's manual backup is in the cloud").toBeDefined();
     wait(5 * 60000);
     await launch(A);
@@ -1345,5 +1347,42 @@ describe("was FAILING, fixed in build 45 — manual backups and preferences", ()
     const autosave = localStorage.getItem("cave-autosave");
     await close();
     expect(autosave, "A's auto-save must stay on").toBe("1");
+  });
+});
+
+describe("1.2.0 — the app was renamed: a cloud that holds only old-name backups", () => {
+  // Every backup made before the update is `cave-tabac-…`. Modelled by
+  // renaming every file of a real paired cloud: same content, same ids, the
+  // old name — exactly what a user finds on the first launch of 1.2.0.
+  async function oldNamesOnly() {
+    const { A, B } = await pairedDevices();
+    for (const f of [...cloud.values()]) f.name = f.name.replace(/^t-cellar-/, "cave-tabac-");
+    expect(cloudNames().every((n) => n.indexOf("cave-tabac-") === 0), "only old names left").toBe(true);
+    wait(5 * 60000);
+    return { A, B };
+  }
+
+  it("old names only: nothing is offered by mistake, and the next backup takes the new name", async () => {
+    const { A } = await oldNamesOnly();
+    await launch(A);
+    expect(offered(), "this device's own old-name files are still recognised as its own").toBeNull();
+    await act(async () => { CTX.gdriveSave(); });
+    await advance(5000);
+    expect(cloudNames().some((n) => /^t-cellar-\d{8}/.test(n)), "the new backup carries the new name").toBe(true);
+    await close();
+  });
+
+  it("the other device's OLD-NAME edit is still offered and restored", async () => {
+    const { A, B } = await pairedDevices();
+    await launch(A); await addTobacco("Gamma"); await close();
+    // A's newest upload, as an older build would have named it.
+    const aFile = autoFileOf("iphone1")!;
+    aFile.name = aFile.name.replace(/^t-cellar-/, "cave-tabac-");
+    wait(5 * 60000);
+    await launch(B);
+    expect(offered(), "B is offered A's old-name edit").toBe(aFile.name);
+    await restoreOffered("merge");
+    expect(tobNames(stored())).toContain("Gamma");
+    await close();
   });
 });

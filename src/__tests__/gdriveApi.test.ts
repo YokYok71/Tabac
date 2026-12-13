@@ -61,7 +61,7 @@ describe("makeBackupName", () => {
     const name = makeBackupName(data, "manual");
     expect(name.startsWith(GDRIVE_FILE_PREFIX)).toBe(true);
     expect(name.startsWith(GDRIVE_AUTO_PREFIX)).toBe(false);
-    expect(name).toMatch(/^cave-tabac-\d{8}-\d{6}-t2-p1-w0-a3-j12\.json$/);
+    expect(name).toMatch(/^t-cellar-\d{8}-\d{6}-t2-p1-w0-a3-j12\.json$/);
   });
 
   it("uses the auto prefix for type auto", () => {
@@ -811,7 +811,7 @@ describe("backup names carry the cellar revision", () => {
 
   it("sits between the timestamp and the counts, and reads back", () => {
     const n = makeBackupName(data, "auto", "dev1", "iPad", "k3x9q2a");
-    expect(n).toMatch(/^cave-tabac-auto-dev1-\d{8}-\d{6}-rk3x9q2a-t2-p1-w0-a0-j3-ipad\.json$/);
+    expect(n).toMatch(/^t-cellar-auto-dev1-\d{8}-\d{6}-rk3x9q2a-t2-p1-w0-a0-j3-ipad\.json$/);
     expect(backupRev(n)).toBe("k3x9q2a");
     const m = makeBackupName(data, "manual", undefined, "iPhone", "abc");
     expect(backupRev(m)).toBe("abc");
@@ -887,7 +887,7 @@ describe("the photo pack", () => {
 
   it("is named per device and per moment, so a new one never collides with the old", () => {
     const n1 = photoPackName("iphone1", new Date(2026, 9, 8, 10, 15, 0).getTime());
-    expect(n1).toBe("cave-tabac-photos-iphone1-20261008-101500.json");
+    expect(n1).toBe("t-cellar-photos-iphone1-20261008-101500.json");
     expect(photoPackName("iphone1", new Date(2026, 9, 8, 10, 15, 1).getTime())).not.toBe(n1);
     expect(isOwnPhotoPack(n1, "iphone1")).toBe(true);
     expect(isOwnPhotoPack(n1, "ipad1")).toBe(false);
@@ -898,7 +898,7 @@ describe("the photo pack", () => {
     // Reported: the panel listed the pack with only the opaque id, where the
     // auto file beside it read « …-iphone.json ».
     const n = photoPackName("iphone1", new Date(2026, 9, 8, 10, 15, 0).getTime(), "iPhone de Rémy");
-    expect(n).toBe("cave-tabac-photos-iphone1-20261008-101500-iphonederemy.json");
+    expect(n).toBe("t-cellar-photos-iphone1-20261008-101500-iphonederemy.json");
     expect(backupDeviceId(n)).toBe("iphone1");
     expect(backupDeviceName(n)).toBe("iphonederemy");
     expect(backupDeviceName("cave-tabac-photos-iphone1-20261008-101500-iphone (1).json"), "a Dropbox autorename").toBe("iphone");
