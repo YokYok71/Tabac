@@ -53,7 +53,7 @@ export var APP_VERSION = "1.2";
  * about to move backwards or restart.
  */
 export var APP_GENERATION = 2;
-export var APP_BUILD = "0";
+export var APP_BUILD = "1";
 
 export var CATS = ["Américain","Anglais","Anglais aromatique","Aromatique","Balkan","Burley","Cavendish","Cigare","Dark Fired","Écossais","Lakeland","Latakia","Oriental","Perique","Turkish","VaPer","Virginia","Virginia/Burley","Virginia/Latakia","Autre"] as const;
 export var CATS_EN: Record<string, string> = {"Américain":"American",Anglais:"English","Anglais aromatique":"English aromatic",Aromatique:"Aromatic",Balkan:"Balkan",Burley:"Burley",Cavendish:"Cavendish",Cigare:"Cigar","Dark Fired":"Dark Fired","Écossais":"Scottish",Lakeland:"Lakeland",Latakia:"Latakia",Oriental:"Oriental",Perique:"Perique",Turkish:"Turkish",VaPer:"VaPer",Virginia:"Virginia","Virginia/Burley":"Virginia/Burley","Virginia/Latakia":"Virginia/Latakia",Autre:"Other"};
@@ -497,7 +497,8 @@ export var INIT: AppData = {tobaccos:[],wishlist:[],pipes:[],accessories:[],sess
 // Dropbox app key (public client id — same exposure
 // class as GDRIVE_CLIENT_ID; PKCE means no secret exists client-side).
 // App type: Scoped access / App folder — Dropbox confines the app to
-// /Applications/Ma Cave a Tabac, the appDataFolder equivalent.
+// Apps/T-cellar (renamed by Dropbox from "Ma Cave à Tabac" after the app
+// rename), the appDataFolder equivalent.
 export var DROPBOX_APP_KEY = "y8uj8qi0nhx46wa";
 export var GDRIVE_CLIENT_ID = "890611313186-qadhr6pqp2vk5toh0rkrpgi3qcd1e4ji.apps.googleusercontent.com";
 export var GDRIVE_SCOPE = "https://www.googleapis.com/auth/drive.appdata";

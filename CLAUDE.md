@@ -19,7 +19,7 @@
 
 ## Project Overview
 
-**Tabac** (**t-cellar.app**, called « Ma Cave à Tabac » until 13 Dec 2026 — renamed on the user's decision in every language, docs and changelog history included; cloud files are WRITTEN `t-cellar-*` and old `cave-tabac-*` ones are still READ, see `canonBackupName` and `docs/integrations.md`; the service-worker cache name `cave-tabac-v1-0-2` is an identifier and stays) is a Progressive Web App (PWA) — Single-Page Application (SPA) architecture — for managing a personal pipe tobacco collection and pipe inventory. It is a French-language application built with Vite + React 19 + TypeScript. `App.tsx` is the root component and state owner; business logic lives in `src/hooks/`.
+**Tabac** (**t-cellar.app**, called « Ma Cave à Tabac » until 13 Dec 2026 — renamed on the user's decision in every language, docs and changelog history included; cloud files are WRITTEN `t-cellar-*` and old `cave-tabac-*` ones are still READ, see `canonBackupName` and `docs/integrations.md`; the service-worker cache name `cave-tabac-v1-0-3` keeps its `cave-tabac-` prefix — an identifier, it stays) is a Progressive Web App (PWA) — Single-Page Application (SPA) architecture — for managing a personal pipe tobacco collection and pipe inventory. It is a French-language application built with Vite + React 19 + TypeScript. `App.tsx` is the root component and state owner; business logic lives in `src/hooks/`.
 
 The Curator UI (`src/CuratorApp.tsx` + `src/views/curator/` + `src/components/curator/`) is the only renderer. `App.tsx` owns global state + hooks and renders `<CuratorApp />` (or `<CuratorTermsGate />` before the user accepts terms).
 
@@ -35,7 +35,7 @@ The Curator UI (`src/CuratorApp.tsx` + `src/views/curator/` + `src/components/cu
 | State | React Hooks (`useState`, `useEffect`, `useCallback`, `useMemo`) |
 | Context | `AppCtx` / `useAppCtx()` — views receive all state via context |
 | Persistence | `localStorage` (primary), IndexedDB (image cache), `sessionStorage` (OAuth token, non-iOS) |
-| Offline | Service Worker (`public/sw.js`, current cache name `cave-tabac-v1-0-2`) |
+| Offline | Service Worker (`public/sw.js`, current cache name `cave-tabac-v1-0-3`) |
 | Auth | Google Sign-In (OAuth 2.0) |
 | Cloud backup | Google Drive API v3 |
 | AI | Anthropic / OpenAI / Google Gemini (multi-provider) |
@@ -146,7 +146,7 @@ The pending OAuth action (`gdrive-pending`) is validated against a whitelist (`"
 
 ## Service Worker Notes
 
-- Cache name: `cave-tabac-v1-0-2` (current). In `public/sw.js`. See bumping rules below.
+- Cache name: `cave-tabac-v1-0-3` (current — bumped from `v1-0-2` in 1.2 build 1 for the renamed icons). In `public/sw.js`. See bumping rules below.
 - **Offline launch — two defects fixed together (CACHE_NAME bumped to `v1-0-2` for them).** Reported from the iPhone: offline, the app did not start; closed and reopened, it did. Both reproduced in Chromium against a `no-store` server (the state more than GitHub Pages' 10-minute `max-age` after a visit) — and Playwright's offline switch does NOT reach the service worker (17 requests landed during a « offline » run), so offline is simulated at the server. **(1) A connection that is up but never answers held the HTML page for ever** — network-first had no deadline: not started after 45 s. HTML now waits `NAV_TIMEOUT_MS` (4 s) and then serves the cached copy; the network request carries on and still refreshes the cache. Without a cached copy it keeps waiting. Measured: started in 4.4 s. **(2) After every update the next offline launch could not start.** `doUpdate()` purges every cache and reloads, and the reloaded page is not controlled (the worker never claims open pages, below), so the hashed scripts it loads bypass the worker and are never cached — stuck on « Chargement… », twice in a row. The page now hands the worker what it loaded (`primeOfflineShell`, `src/utils/offlineShell.ts`, 3 s after `load`) and the worker's `CACHE_URLS` handler stores it: same-origin, no query string, never HTML, at most 200, past the same origin gate as `SKIP_WAITING`. Measured: started offline in 0.36 s; with the call disabled, stuck again. Locked by `serviceWorker.test.ts` and `offlineShell.test.ts`; six probes, each red. **And replayed in a real browser before every deploy** by `npm run offline:check` (`scripts/offline-launch.cjs`, a shard of the deploy's browser matrix and a step of `browser.yml`) — see `docs/checks.md`.
 - Cached assets: the root `./`, `index.html`, `help.html`, `reset.html`, `changelog.html`, `privacy.html`, `manifest.json`, `icon-192.png`, `icon-512.png`, `icon-512-maskable.png`. `licenses.html` is NOT pre-cached (served network-first like every other page). No CDN scripts — React 19 is bundled by Vite. Self-hosted woff2 fonts are fetched once and served from the SW cache on subsequent loads (cache-first per the default fetch handler).
 - **Never cached** (always fetched from network): `api.anthropic.com`, `api.github.com`, `api.openai.com`, `corsproxy.io`, `allorigins.win`, `googleapis.com`, `accounts.google.com`, `gstatic.com`, `dropboxapi.com`, `dropbox.com`, `nominatim.openstreetmap.org` (the `BYPASS_HOSTS` list in `public/sw.js`). Bypass check parses the URL hostname and matches exact host or `*.host` suffix — the previous `indexOf` form was flagged by CodeQL as an incomplete URL substring sanitization.
