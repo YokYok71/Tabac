@@ -271,6 +271,7 @@
     ├── icon-512-maskable.png # PWA maskable icon — required by serviceWorker.test.ts
     ├── notice.json         # Broadcast message read at mount by useStartupNotice (one slot per LANGUAGES code)
     ├── robots.txt          # Crawler policy for the published site
+    ├── .well-known/security.txt # RFC 9116: how to report a flaw (GitHub private advisory); Expires renewed yearly — securityTxt.test.ts reddens 30 days before
     ├── CNAME               # GitHub Pages custom domain
     └── fonts/              # Self-hosted webfonts (see the Font hosting section in `docs/ui.md`)
         ├── dm-sans-var.woff2
