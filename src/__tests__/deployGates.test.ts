@@ -82,6 +82,27 @@ const GATES = [
 // push or pass having examined nothing — the vacuous pass this file is written
 // against.
 
+describe("deploy.yml — dot-files reach the site", () => {
+  // `public/.well-known/security.txt` was built into dist/, carried by the run
+  // artifact, and answered 404 online: `upload-pages-artifact` tars with
+  // `--exclude=.[^/]*` unless told otherwise, and only the run artifact had
+  // been told. BOTH steps that carry dist/ must keep hidden files.
+  it("there is a dot-directory to protect (non-vacuity)", () => {
+    expect(readFileSync(resolve(ROOT, "public/.well-known/security.txt"), "utf8")).toMatch(/^Contact:/m);
+  });
+  it("the Pages upload keeps hidden files", () => {
+    const at = deploy.indexOf(UPLOAD);
+    const step = deploy.slice(at, deploy.indexOf("- uses:", at + 1));
+    expect(step, "upload-pages-artifact drops .well-known/ without this").toMatch(/^\s+include-hidden-files: true\s*$/m);
+  });
+  it("the run artifact that carries dist/ keeps hidden files", () => {
+    const at = deploy.indexOf("actions/upload-artifact@");
+    const step = deploy.slice(at, deploy.indexOf("\n\n", at));
+    expect(step).toMatch(/name: dist/);
+    expect(step).toMatch(/^\s+include-hidden-files: true\s*$/m);
+  });
+});
+
 describe("deploy.yml — the gates gate the deploy", () => {
   it("uploads the Pages artifact exactly once (the anchor these assertions need)", () => {
     // Non-vacuity: if the upload step were renamed or removed, every

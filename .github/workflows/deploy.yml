@@ -358,6 +358,14 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
+          # LE MÊME PIÈGE QUE L'ARTEFACT DU RUN, À L'ÉTAPE QUI PUBLIE VRAIMENT.
+          # Sans cette ligne, son `tar` passe `--exclude=.[^/]*` : tout dossier
+          # qui commence par un point est retiré du site. Le jour où
+          # `.well-known/security.txt` est arrivé, il était dans dist/, dans
+          # l'artefact du run (qui avait reçu l'option, voir plus haut) — et
+          # le site répondait 404 : lu dans le journal du déploiement, pas
+          # deviné. Les deux étapes sont gardées par deployGates.test.ts.
+          include-hidden-files: true
 
       - uses: actions/deploy-pages@v5
         id: deployment
