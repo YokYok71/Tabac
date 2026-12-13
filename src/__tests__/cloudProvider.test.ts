@@ -24,21 +24,47 @@ afterEach(() => {
 });
 
 describe("gdriveProvider.list", () => {
-  it("builds the appDataFolder prefix query with the requested fields and orderBy", async () => {
+  it("lists the app's private folder with no name query, the requested fields and orderBy", async () => {
+    // NO `q=name contains …` since 1.2.0: Drive's word-prefix matching of the
+    // new `t-cellar-` prefix was never verified against the real API, and a
+    // wrong guess would hide every new backup. The filter is client-side now.
     await gdriveProvider.list("tok", {
       fields: "files(id,name,createdTime)",
       orderBy: "createdTime+desc",
     });
     const [url, init] = fetchSpy.mock.calls[0]!;
     expect(String(url)).toBe(
-      "https://www.googleapis.com/drive/v3/files?q=%28name+contains+%27" +
-      GDRIVE_FILE_PREFIX +
-      "%27+or+name+contains+%27" +
-      LEGACY_BACKUP_PREFIX +
-      "%27%29&spaces=appDataFolder&fields=files(id,name,createdTime)&orderBy=createdTime+desc",
+      "https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&fields=files(id,name,createdTime)&orderBy=createdTime+desc",
     );
+    expect(String(url)).not.toContain("q=");
     expect(init.headers.Authorization).toBe("Bearer tok");
     expect(init.method).toBeUndefined(); // GET
+  });
+
+  it("keeps the app's files under BOTH prefixes and drops anything else, keeping ok/status", async () => {
+    fetchSpy.mockResolvedValueOnce({
+      ok: true, status: 200,
+      json: () => Promise.resolve({ files: [
+        { id: "n", name: GDRIVE_FILE_PREFIX + "auto-x-20261214-100000-t1-p0-w0-a0-j0.json" },
+        { id: "o", name: LEGACY_BACKUP_PREFIX + "auto-x-20261004-100000-t1-p0-w0-a0-j0.json" },
+        { id: "z", name: "something-else.json" },
+        { id: "q" },
+      ] }),
+    });
+    const r = await gdriveProvider.list("tok", { fields: "files(id,name)", orderBy: "createdTime+desc" });
+    expect(r.ok).toBe(true);
+    expect(r.status).toBe(200);
+    expect((await r.json()).files.map((f: any) => f.id)).toEqual(["n", "o"]);
+  });
+
+  it("passes a Drive error body through untouched", async () => {
+    fetchSpy.mockResolvedValueOnce({
+      ok: false, status: 401,
+      json: () => Promise.resolve({ error: { code: 401, message: "Invalid Credentials" } }),
+    });
+    const r = await gdriveProvider.list("tok", { fields: "files(id,name)", orderBy: "createdTime+desc" });
+    expect(r.ok).toBe(false);
+    expect((await r.json()).error.code).toBe(401);
   });
 
   it("retries on network failure when retries > 0", async () => {

@@ -1544,7 +1544,9 @@ describe("gdriveLoadOptionPayload — wedge guard", () => {
       json: () =>
         Promise.resolve({
           files: [
-            { id: "", name: "malformed.json", modifiedTime: "2026-05-17T12:00:00Z" },
+            // Prefixed: since 1.2.0 the Drive listing keeps only this app's own
+            // file names client-side, so an unprefixed name would never reach the picker.
+            { id: "", name: "t-cellar-malformed.json", modifiedTime: "2026-05-17T12:00:00Z" },
           ],
         }),
     });

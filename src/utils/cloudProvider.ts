@@ -89,20 +89,28 @@ export var gdriveProvider: CloudProvider = {
   id: "gdrive",
 
   list: function (token, opts) {
+    // NO name query, and the filter moved HERE (1.2.0). It used to be
+    // `q=name contains 'cave-tabac-'`; the rename needs BOTH prefixes, and
+    // Drive's `contains` is word-prefix matching whose tokenising of a
+    // one-letter word (`t-cellar-`) was never checked against the real API —
+    // a wrong guess would have hidden every new backup from every Drive user.
+    // `appDataFolder` is private to this app, so listing it whole returns only
+    // our own files; keeping the two prefixes client-side is exactly what the
+    // Dropbox adapter below already does.
     var url =
-      // BOTH prefixes: the new one, and the one every backup made before the
-      // app became t-cellar.app carries (see LEGACY_BACKUP_PREFIX). Asking for
-      // the new one alone would hide every older backup from the restore list.
-      "https://www.googleapis.com/drive/v3/files?q=%28name+contains+%27" +
-      GDRIVE_FILE_PREFIX +
-      "%27+or+name+contains+%27" +
-      LEGACY_BACKUP_PREFIX +
-      "%27%29&spaces=appDataFolder&fields=" + opts.fields +
+      "https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&fields=" + opts.fields +
       "&orderBy=" + opts.orderBy;
     var init = { headers: { Authorization: "Bearer " + token } };
-    return (opts.retries && opts.retries > 0)
+    var req: Promise<any> = (opts.retries && opts.retries > 0)
       ? fetchRetry(url, init, opts.retries)
       : fetchWithTimeout(url, init);
+    return req.then(function (r: any) {
+      if (!r || typeof r.json !== "function") return r;
+      return r.json().then(function (body: any) {
+        if (body && Array.isArray(body.files)) body.files = body.files.filter(isOurCloudFile);
+        return dbxWire(!!r.ok, r.status, body);
+      });
+    });
   },
 
   uploadNew: function (token, name, content) {
@@ -180,6 +188,13 @@ export var gdriveProvider: CloudProvider = {
 //     never collide), then best-effort delete the old fileId. If the
 //     delete loses a race, deleteLegacyAutos sweeps the leftover on the
 //     next quiet save — same convergence guarantee as Drive.
+
+/** A file this app wrote: the current prefix, or the one used before the
+ *  app became t-cellar.app. Both providers keep exactly these. */
+function isOurCloudFile(e: any): boolean {
+  return !!e && typeof e.name === "string" &&
+    (e.name.indexOf(GDRIVE_FILE_PREFIX) === 0 || e.name.indexOf(LEGACY_BACKUP_PREFIX) === 0);
+}
 
 function dbxWire(ok: boolean, status: number, payload: any): WireResponse {
   return {
@@ -294,10 +309,7 @@ export var dropboxProvider: CloudProvider = {
         }
         var files = ((res.body && res.body.entries) || [])
           .filter(function (e: any) {
-            return e[".tag"] === "file" &&
-              typeof e.name === "string" &&
-              (e.name.indexOf(GDRIVE_FILE_PREFIX) === 0 ||
-               e.name.indexOf(LEGACY_BACKUP_PREFIX) === 0);
+            return e[".tag"] === "file" && isOurCloudFile(e);
           })
           .map(function (e: any) {
             return {
