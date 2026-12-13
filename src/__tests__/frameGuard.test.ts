@@ -4,7 +4,9 @@
 // `index.html` carries `frame-ancestors 'none'` in a <meta http-equiv> CSP and
 // CLAUDE.md claimed it "prevents clickjacking via iframes". CSP Level 3 §3.3
 // requires a user agent to REMOVE that directive from a meta-delivered policy,
-// so it has never done anything, and GitHub Pages cannot send the header form.
+// so it has never done anything. The header form is sent by Cloudflare since
+// 13 Dec 2026 (a dashboard rule, outside this repository) — this guard is the
+// defence that does not depend on it.
 //
 // THE DEFENCE IS "DO NOT RENDER", NOT "BUST OUT" — a cross-origin frame is
 // blocked from navigating the top window without user activation, so the
@@ -142,9 +144,10 @@ describe("the guard is WIRED, and the inert directive is labelled", () => {
   });
 
   it("index.html still carries the directive AND says it is inert", () => {
-    // Kept on purpose — it is the correct directive the day this is served
-    // behind something that can send headers. Labelled so no reader mistakes
-    // it for live protection and deletes the guard that actually works.
+    // Kept on purpose — the meta form stays inert even now that Cloudflare
+    // sends the header (13 Dec 2026). Labelled, and the label names the guard
+    // within reach, so no reader mistakes the meta line for live protection
+    // and deletes the one defence that lives in this repository.
     const html = readFileSync("index.html", "utf8");
     expect(html).toContain("frame-ancestors 'none'");
     expect(html).toMatch(/INERT[\s\S]{0,600}frameGuard\.ts/);

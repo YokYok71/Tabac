@@ -7,9 +7,15 @@
 // with `report-uri` and `sandbox`) from a policy delivered by a meta element,
 // so every browser silently drops it. The directive has never done anything.
 //
-// The header would work, and the app cannot send one: GitHub Pages serves
-// static files with no header customisation, and there is no `_headers` /
-// `netlify.toml` / reverse proxy in front of `t-cellar.app`.
+// The header form works, and GitHub Pages cannot send it (static files, no
+// header customisation, no `_headers` / `netlify.toml`). SINCE 13 DEC 2026
+// CLOUDFLARE SENDS IT: the site is proxied, and a Response Header Transform
+// Rule (« Anti-framing », in the Cloudflare dashboard) adds
+// `Content-Security-Policy: frame-ancestors 'none'` and `X-Frame-Options:
+// DENY`. A compliant browser then never loads a framed copy at all. THIS
+// MODULE STAYS: the rule lives outside the repository, nothing here can see
+// or test it, and dropping the proxy or the rule removes it without a commit.
+// This is the defence that cannot be switched off from a dashboard.
 //
 // WHAT THE RISK ACTUALLY IS, since "clickjacking" is often waved around: an
 // attacker cannot READ a cross-origin frame, so nothing leaks. What they can

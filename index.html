@@ -2,16 +2,17 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<!-- `frame-ancestors 'none'` below is INERT and is kept
-     deliberately. CSP Level 3 §3.3 requires a user agent to DROP that
-     directive (with report-uri and sandbox) from a policy delivered by a
-     <meta> element, so no browser has ever honoured it here; the header would
-     work and GitHub Pages cannot send one. It stays because it is the correct
-     directive the day this is served behind something that can, and because
-     deleting it invites the next reader to "add clickjacking protection" and
-     put it straight back. THE REAL DEFENCE IS src/utils/frameGuard.ts, which
-     refuses to render a framed document — do not remove it believing this
-     line covers you. -->
+<!-- `frame-ancestors 'none'` below is INERT in this <meta> and is kept
+     deliberately: CSP Level 3 §3.3 makes a user agent DROP that directive
+     from a <meta>-delivered policy. Two defences actually work.
+     src/utils/frameGuard.ts refuses to render a framed document — the only
+     one that lives in this repository; do not remove it. And since 13 Dec
+     2026 Cloudflare, which proxies t-cellar.app, sends the HEADER form: a
+     Response Header Transform Rule (« Anti-framing », in the Cloudflare
+     dashboard, NOT in this repository) adds `Content-Security-Policy:
+     frame-ancestors 'none'` and `X-Frame-Options: DENY`. Drop the proxy or
+     the rule and that header is gone without a commit. This line stays
+     because deleting it invites the next reader to put it back. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.2/jszip.min.js https://accounts.google.com https://apis.google.com; connect-src 'self' https://api.anthropic.com https://api.openai.com https://generativelanguage.googleapis.com https://www.googleapis.com https://accounts.google.com https://oauth2.googleapis.com https://api.dropboxapi.com https://content.dropboxapi.com https://nominatim.openstreetmap.org; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self'; object-src 'none'; base-uri 'self'; worker-src 'self'; form-action 'self' https://accounts.google.com; frame-src https://www.openstreetmap.org; frame-ancestors 'none'; upgrade-insecure-requests;">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
