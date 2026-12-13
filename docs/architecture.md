@@ -258,7 +258,7 @@
 │       └── *.test.tsx / *.test.ts
 │
 └── public/                 # Static assets (copied as-is to dist/)
-    ├── sw.js               # Service Worker (current cache name `cave-tabac-v1-0-2`)
+    ├── sw.js               # Service Worker (current cache name `cave-tabac-v1-0-3`)
     ├── manifest.json       # PWA manifest
     ├── version.json        # {"version":"1.1","build":"23","generation":2} — used by checkVersion()
     ├── help.html           # User guide (one `sec-<code>` block + `<code>-…` h2 anchors per UI language — fr/en/es/de/it/pt). Its in-page toggle DERIVES the code list from the `[id^="sec-"]` blocks actually present (`codes()` in the inline script), so authoring the section is all a new language needs here.
