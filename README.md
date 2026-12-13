@@ -1,59 +1,57 @@
 # t-cellar.app
 
-Application web pour gérer une cave à tabac à pipe et une collection de pipes.
-**[t-cellar.app](https://t-cellar.app)** — anciennement « Ma Cave à Tabac ».
+A web app to manage a pipe-tobacco cellar and a pipe collection.
+**[t-cellar.app](https://t-cellar.app)** — formerly « Ma Cave à Tabac ».
 
-Pas de compte, pas de serveur : tout est stocké dans le navigateur. L'application
-s'installe sur l'écran d'accueil (PWA) et fonctionne hors ligne.
+No account, no server: everything is stored in the browser. The app installs
+on the home screen (PWA) and works offline.
 
-Disponible en français, anglais, espagnol, allemand, italien et portugais.
+Available in French, English, Spanish, German, Italian and Portuguese.
 
-## Ce qu'elle fait
+## What it does
 
-- **Tabacs et lots** — chaque tabac contient un ou plusieurs lots (une boîte, un
-  pot), avec leur poids, leur prix, leur emplacement et leurs dates. Le cycle est
-  cave → pot → fini, et le poids fumé se déduit tout seul.
-- **Maturité** — chaque lot en cave affiche sa bande de vieillissement (jeune,
-  optimal, proche du pic, trop vieux) à partir de sa famille ou de la durée que
-  vous indiquez.
-- **Pipes** — fiches détaillées, carnet d'entretien, rappel d'entretien basé sur
-  le nombre de séances, temps de repos.
-- **Journal et dégustation** — une séance se saisit après coup ou se chronomètre
-  en direct, avec la roue des arômes, la note et le lieu.
-- **Statistiques** — consommation, dépenses, note par âge du tabac, profil
-  gustatif, calendrier des séances.
-- **Envies, accessoires, liste de courses, corbeille 30 jours.**
+- **Tobaccos and lots** — each tobacco holds one or more lots (a tin, a jar),
+  with their weight, price, location and dates. The cycle is cellar → jar →
+  finished, and the weight smoked is deducted automatically.
+- **Maturity** — each cellar lot shows its ageing band (young, optimal, near
+  its peak, too old), based on its family or on the duration you set.
+- **Pipes** — detailed records, a maintenance log, maintenance reminders based
+  on the number of sessions, resting time.
+- **Journal and tasting** — a session is logged afterwards or timed live, with
+  the aroma wheel, the rating and the place.
+- **Statistics** — consumption, spending, rating by tobacco age, taste profile,
+  session calendar.
+- **Wishlist, accessories, shopping list, 30-day trash.**
 
-## La base de référence est la vôtre
+## The reference base is yours
 
-L'application **ne fournit aucune base de référence**. Chacun charge son propre
-fichier CSV depuis Paramètres → Données, à partir du modèle téléchargeable, et
-peut le vérifier, l'exporter ou le retirer. Une base de référence chargée sert à
-pré-remplir une fiche, à comparer des mélanges et à parcourir ce qu'on ne possède
-pas encore.
+The app **ships no reference base**. Everyone loads their own CSV file from
+Settings → Data, starting from the downloadable template, and can check it,
+export it or remove it. A loaded reference base is used to pre-fill a record,
+compare blends and browse what you do not own yet.
 
-## Vos données
+## Your data
 
-Elles restent sur l'appareil (`localStorage` pour la cave, IndexedDB pour les
-photos). Rien n'est envoyé nulle part sans une action explicite de votre part :
+It stays on the device (`localStorage` for the cellar, IndexedDB for photos).
+Nothing is sent anywhere without an explicit action on your part:
 
-- **Sauvegarde** — export JSON / CSV / ZIP, ou sauvegarde vers **Google Drive**
-  ou **Dropbox** si vous connectez un compte. Le chiffrement des sauvegardes
-  cloud (AES-GCM, phrase de passe) est facultatif.
-- **Assistant IA** — l'auto-remplissage d'une fiche n'appelle un fournisseur
-  (Anthropic, OpenAI ou Google) que si vous avez saisi votre propre clé API.
-- **Lieu d'une séance** — la géolocalisation et le nom du lieu ne sont demandés
-  qu'au moment où vous les capturez.
-- **Hébergement** — le site est servi par GitHub Pages, à travers Cloudflare.
-  Aucun cookie ni script de mesure n'est ajouté à l'application.
+- **Backup** — JSON / CSV / ZIP export, or backup to **Google Drive** or
+  **Dropbox** if you connect an account. Encrypting cloud backups (AES-GCM,
+  passphrase) is optional.
+- **AI assistant** — auto-filling a record calls a provider (Anthropic, OpenAI
+  or Google) only if you have entered your own API key.
+- **Session location** — geolocation and the place name are requested only
+  when you capture them.
+- **Hosting** — the site is served by GitHub Pages, through Cloudflare. No
+  cookie or measurement script is added to the app.
 
-Le détail est dans la [politique de confidentialité](public/privacy.html), et la
-[politique de sécurité](SECURITY.md) explique comment signaler une vulnérabilité.
+Details are in the [privacy policy](public/privacy.html), and the
+[security policy](SECURITY.md) explains how to report a vulnerability.
 
-## Développement
+## Development
 
-Vite 8 (Rolldown) · React 19 · TypeScript 6 en mode strict. Aucune dépendance
-d'exécution en dehors de React.
+Vite 8 (Rolldown) · React 19 · TypeScript 6 in strict mode. No runtime
+dependency other than React.
 
 ```bash
 npm install
@@ -61,29 +59,28 @@ npm run dev        # http://localhost:5173
 npm run build      # → dist/
 ```
 
-Les garde-fous, tous exécutés à chaque build et avant le déploiement :
+The safeguards, all run on every build and before deployment:
 
 ```bash
 npm run typecheck  # tsc --noEmit (strict)
-npm run lint       # eslint (dont les règles maison tabac-local/*)
+npm run lint       # eslint (including the in-house tabac-local/* rules)
 npm test           # vitest
-npm run prune      # knip — code mort
-npm run doc:check  # versions, i18n, contrats de libellés, documentation
-npm run size:check # budget de chargement initial (après build)
+npm run prune      # knip — dead code
+npm run doc:check  # versions, i18n, label contracts, documentation
+npm run size:check # initial-load budget (after build)
 ```
 
-Trois vérifications nécessitent un navigateur
-(`npm i --no-save playwright-core`) : `npm run i18n:layout` rend l'application
-dans chaque langue pour détecter les débordements de texte,
-`npm run theme:contrast` mesure les contrastes des six palettes, et
-`npm run offline:check` vérifie que l'application démarre hors ligne. Elles
-tournent aussi dans les jobs navigateur du déploiement
-(`.github/workflows/deploy.yml`) et le bloquent en cas d'échec.
+Three checks need a browser (`npm i --no-save playwright-core`):
+`npm run i18n:layout` renders the app in every language to catch text
+overflow, `npm run theme:contrast` measures the contrast of the six palettes,
+and `npm run offline:check` verifies that the app starts offline. They also
+run in the deployment's browser jobs (`.github/workflows/deploy.yml`) and
+block it if they fail.
 
-`CLAUDE.md` documente l'architecture, les invariants et les décisions de
-conception.
+`CLAUDE.md` documents the architecture, the invariants and the design
+decisions.
 
-## Licence
+## License
 
-MIT — voir [LICENSE](LICENSE), qui reprend aussi les licences des bibliothèques
-et polices tierces redistribuées.
+MIT — see [LICENSE](LICENSE), which also carries the licenses of the
+redistributed third-party libraries and fonts.
