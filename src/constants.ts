@@ -506,8 +506,9 @@ export var GDRIVE_SCOPE = "https://www.googleapis.com/auth/drive.appdata";
 // READS may still start with the old `cave-tabac-` — backups made before the
 // update, or by a device not yet updated. `canonBackupName` (gdriveApi.ts)
 // maps an old name onto its new equivalent before any parsing, so the type,
-// device, stamp and rotation logic sees ONE format, and both listings ask the
-// provider for both prefixes. Never drop the legacy prefix from the READ
+// device, stamp and rotation logic sees ONE format, and both listings keep
+// both prefixes (client-side, isOurCloudFile in cloudProvider.ts — the Drive
+// listing sends no name query at all). Never drop the legacy prefix from the READ
 // side: an old backup the app cannot see is a backup it cannot restore.
 export var LEGACY_BACKUP_PREFIX = "cave-tabac-";
 export var GDRIVE_FILE_PREFIX = "t-cellar-";

@@ -7,24 +7,25 @@
 // behind its own auth (step 3b).
 //
 // Contract decisions (deliberate, to keep the 3a migration mechanical):
-//   - Methods return the RAW `Response`. The orchestration layer
-//     (useGdriveSync) keeps its existing `.json()` / `.text()` parsing
-//     and its 401/403 → tkClear → retry handling byte-identical. A
-//     parsed/typed contract can come later once Dropbox forces the
-//     error shapes to converge.
+//   - Methods return a `WireResponse` (ok / status / json() / text()). Most
+//     Drive methods hand back the raw fetch `Response`, which satisfies it;
+//     `list` returns an adapter since 1.2.0, because it keeps only this
+//     app's file names client-side (isOurCloudFile). The orchestration layer
+//     (useGdriveSync) keeps its `.json()` parsing and its 401/403 → tkClear
+//     → retry handling unchanged: error bodies pass through untouched.
 //   - Auth is NOT part of this interface. Tokens are produced by the
 //     provider-specific auth hook (useGdriveAuth today) and passed in.
 //   - `orderBy` strings are passed in their pre-encoded form
-//     ("createdTime+desc") so the built URLs stay byte-identical with
-//     the inline versions this replaced.
+//     ("createdTime+desc"). The Drive listing URL no longer carries a
+//     `q=name contains …` query (1.2.0): see gdriveProvider.list.
 
 import { GDRIVE_FILE_PREFIX, LEGACY_BACKUP_PREFIX } from "../constants.ts";
 import { fetchWithTimeout, fetchRetry } from "./gdriveApi.ts";
 
 // The minimal response surface the orchestration layer
 // actually consumes (r.ok / r.status / r.json() / r.text()). A native
-// fetch Response satisfies it structurally — gdriveProvider keeps
-// returning raw Responses — while dropboxProvider returns lightweight
+// fetch Response satisfies it structurally — gdriveProvider returns raw
+// Responses except from `list` (an adapter, see above) — while dropboxProvider returns lightweight
 // adapters that NORMALISE Dropbox's wire shapes into the Drive-flavoured
 // JSON the hook already parses ({files:[...]}, {error:{code,message}},
 // {id,name}). The Drive shape is the de-facto interface contract.
