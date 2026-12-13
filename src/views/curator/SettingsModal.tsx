@@ -1509,7 +1509,7 @@ export function CuratorSettingsModal() {
               X returns to THIS Settings modal, not Home. */}
           <ExtLink icon="book" label={t ? t("btn_help") : "Mode d'emploi"}
             onClick={() => { if (openDocFromSettings) openDocFromSettings("help"); else if (nav) nav("help"); }} />
-          <ExtLink icon="more"      href="mailto:macaveatabac@gmail.com"
+          <ExtLink icon="more"      href="mailto:contact@t-cellar.app"
                                                             label={t ? t("btn_contact") : "Contact"} />
           <ExtLink icon="chart"     label={t ? t("btn_whats_new") : "Nouveautés"}
             onClick={() => { if (openDocFromSettings) openDocFromSettings("changelog"); else if (nav) nav("changelog"); }} />
