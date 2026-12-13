@@ -188,7 +188,7 @@ export function CuratorDocPageView() {
               </a>
             )}
             <Lbl color={C.tx3}>
-              {(t ? t("app_name") : "Ma Cave à Tabac") + " · "}<a href="https://t-cellar.app" target="_blank" rel="noopener noreferrer" style={{ color: C.brass, textDecoration: "none" }}>t-cellar.app</a>
+              <a href="https://t-cellar.app" target="_blank" rel="noopener noreferrer" style={{ color: C.brass, textDecoration: "none" }}>t-cellar.app</a>
             </Lbl>
           </div>
         )}

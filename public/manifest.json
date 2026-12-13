@@ -1,7 +1,7 @@
 {
-  "name": "Ma Cave à Tabac",
+  "name": "t-cellar.app",
   "lang": "fr",
-  "short_name": "Cave Tabac",
+  "short_name": "t-cellar.app",
   "description": "Gestion de cave à tabac à pipe — inventaire, dégustation, vieillissement",
   "start_url": "./index.html",
   "display": "standalone",

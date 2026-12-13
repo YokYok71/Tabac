@@ -188,7 +188,7 @@ export function useExportImport({
         // reached the user — a dismissed share sheet is not an export.
         return dlFile(
           JSON.stringify(exp, null, 2),
-          "cave-tabac-export.json",
+          "t-cellar-export.json",
           "application/json",
         ).then(function (ok: boolean) {
           // Bump the "last export" clock so the reminder
@@ -540,7 +540,7 @@ export function useExportImport({
     var lines = buildCsvLines();
     dlFile(
       "﻿" + lines.join("\r\n"),
-      "cave-tabac-export.csv",
+      "t-cellar-export.csv",
       "text/csv;charset=utf-8",
     ).then(function (ok: boolean) { if (ok && markExported) markExported(); });
   }
@@ -581,7 +581,7 @@ export function useExportImport({
       items: t ? t("report_items") : "articles",
       itemsOne: t ? t("report_items_one") : "article",
       subtotal: t ? t("report_subtotal") : "Sous-total",
-      disclaimer: t ? t("report_disclaimer") : "Valeurs basées sur les prix d'achat saisis. Document généré localement par Ma Cave à Tabac.",
+      disclaimer: t ? t("report_disclaimer") : "Valeurs basées sur les prix d'achat saisis. Document généré localement par t-cellar.app.",
     };
     var html = buildCollectionReport(data, {
       currencySymbol: currencySymbol, weightUnit: weightUnit, dateStr: human, labels: labels,
@@ -604,7 +604,7 @@ export function useExportImport({
       // `lang="constructor"` sur `public/reset.html`.
       lang: lang,
     });
-    dlFile(html, "cave-tabac-rapport-" + compact + ".html", "text/html;charset=utf-8")
+    dlFile(html, "t-cellar-rapport-" + compact + ".html", "text/html;charset=utf-8")
       .then(function (ok: boolean) { if (ok && markExported) markExported(); });
   }
 
@@ -693,7 +693,7 @@ export function useExportImport({
     var lines = [headers, ex1, ex2].map(function (row) {
       return row.map(csvEsc).join(CSV_DELIM);
     });
-    dlFile("﻿" + lines.join("\r\n"), "cave-tabac-modele.csv", "text/csv;charset=utf-8");
+    dlFile("﻿" + lines.join("\r\n"), "t-cellar-modele.csv", "text/csv;charset=utf-8");
   }
 
   // Import tobaccos + lots from a CSV file. Parsed by the pure
@@ -960,9 +960,9 @@ export function useExportImport({
           _schemaVersion: SCHEMA_VERSION,
           _settings: collectSettings(),
         });
-        zip.file("cave-tabac-data.json", JSON.stringify(stamped, null, 2));
+        zip.file("t-cellar-data.json", JSON.stringify(stamped, null, 2));
         zip.file(
-          "cave-tabac-export.csv",
+          "t-cellar-export.csv",
           "﻿" + buildCsvLines().join("\r\n"),
         );
         var imgF = zip.folder("images-tabacs"),
@@ -1023,7 +1023,7 @@ export function useExportImport({
         // rather than a copy of the same three lines in each.
         function emitZip() {
           zip.generateAsync({ type: "blob" }).then(function (c: any) {
-            return dlFile(c, "cave-tabac-export.zip", "application/zip").then(function (ok: boolean) {
+            return dlFile(c, "t-cellar-export.zip", "application/zip").then(function (ok: boolean) {
               // A dismissed share sheet is not a backup — neither
               // the reminder nor the "✓ OK" status may claim one happened.
               if (!ok) { setBackupStatus(null); return; }

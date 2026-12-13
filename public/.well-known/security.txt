@@ -1,4 +1,4 @@
-# Ma Cave à Tabac (t-cellar.app) — how to report a security issue.
+# t-cellar.app — how to report a security issue.
 # RFC 9116. The policy and the private reporting channel live on GitHub.
 Contact: https://github.com/YokYok71/Tabac/security/advisories/new
 Policy: https://github.com/YokYok71/Tabac/blob/main/SECURITY.md

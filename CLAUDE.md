@@ -19,7 +19,7 @@
 
 ## Project Overview
 
-**Tabac** ("Ma Cave à Tabac") is a Progressive Web App (PWA) — Single-Page Application (SPA) architecture — for managing a personal pipe tobacco collection and pipe inventory. It is a French-language application built with Vite + React 19 + TypeScript. `App.tsx` is the root component and state owner; business logic lives in `src/hooks/`.
+**Tabac** (**t-cellar.app**, called « Ma Cave à Tabac » until 13 Dec 2026 — renamed on the user's decision in every language, docs and changelog history included; the cloud backup prefixes `cave-tabac-*` are identifiers, not the name) is a Progressive Web App (PWA) — Single-Page Application (SPA) architecture — for managing a personal pipe tobacco collection and pipe inventory. It is a French-language application built with Vite + React 19 + TypeScript. `App.tsx` is the root component and state owner; business logic lives in `src/hooks/`.
 
 The Curator UI (`src/CuratorApp.tsx` + `src/views/curator/` + `src/components/curator/`) is the only renderer. `App.tsx` owns global state + hooks and renders `<CuratorApp />` (or `<CuratorTermsGate />` before the user accepts terms).
 

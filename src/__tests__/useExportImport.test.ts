@@ -244,7 +244,7 @@ describe("doCollectionReport", () => {
   // `markExported` now waits for the download to actually
   // happen, so this case awaits a microtask. A dismissed share sheet must not
   // disarm the 30-day backup reminder — see the block at the end.
-  it("downloads an HTML report named cave-tabac-rapport-* and marks exported", async () => {
+  it("downloads an HTML report named t-cellar-rapport-* and marks exported", async () => {
     // Capture the anchor download name + the blob passed to createObjectURL.
     let blob: any = null;
     (globalThis as any).URL.createObjectURL = vi.fn().mockImplementation((b: any) => { blob = b; return "blob:fake"; });
@@ -268,7 +268,7 @@ describe("doCollectionReport", () => {
     expect(blob).toBeTruthy();
     expect(blob.type).toContain("text/html");
     const a = created[created.length - 1];
-    expect(a.download).toMatch(/^cave-tabac-rapport-\d{8}\.html$/);
+    expect(a.download).toMatch(/^t-cellar-rapport-\d{8}\.html$/);
   });
 
   // THE WIRING, which is what rots. `collectionReport.ts` is
@@ -329,7 +329,7 @@ describe("doCollectionReport", () => {
 
 // ── CSV template + import ────────────────────────────────────────
 describe("doDownloadCsvTemplate", () => {
-  it("downloads cave-tabac-modele.csv with a header + example rows", () => {
+  it("downloads t-cellar-modele.csv with a header + example rows", () => {
     let blob: any = null;
     (globalThis as any).URL.createObjectURL = vi.fn().mockImplementation((b: any) => { blob = b; return "blob:fake"; });
     const created: any[] = [];
@@ -345,7 +345,7 @@ describe("doDownloadCsvTemplate", () => {
     expect(blob).toBeTruthy();
     expect(blob.type).toContain("text/csv");
     const a = created[created.length - 1];
-    expect(a.download).toBe("cave-tabac-modele.csv");
+    expect(a.download).toBe("t-cellar-modele.csv");
   });
 
   // ──────────────────────────────────────────────────────────────────────

@@ -115,17 +115,17 @@ try {
   // release was once spent removing.
   const BOOT = {
     fr: ['Chargement…', "Rien ne se passe ? Réparer l'application →",
-      "Ma Cave à Tabac ne s'affiche pas à l'intérieur d'un autre site, pour votre sécurité.", "Ouvrir l'application →"],
+      "t-cellar.app ne s'affiche pas à l'intérieur d'un autre site, pour votre sécurité.", "Ouvrir l'application →"],
     en: ['Loading…', 'Nothing happening? Repair the app →',
-      'Ma Cave à Tabac does not run inside another site, for your safety.', 'Open the app →'],
+      't-cellar.app does not run inside another site, for your safety.', 'Open the app →'],
     es: ['Cargando…', '¿No pasa nada? Reparar la aplicación →',
-      'Ma Cave à Tabac no se muestra dentro de otro sitio, por su seguridad.', 'Abrir la aplicación →'],
+      't-cellar.app no se muestra dentro de otro sitio, por su seguridad.', 'Abrir la aplicación →'],
     de: ['Wird geladen…', 'Nichts passiert? App reparieren →',
-      'Ma Cave à Tabac läuft zu deiner Sicherheit nicht innerhalb einer anderen Website.', 'App öffnen →'],
+      't-cellar.app läuft zu deiner Sicherheit nicht innerhalb einer anderen Website.', 'App öffnen →'],
     it: ['Caricamento…', 'Non succede nulla? Ripara l\'app →',
-      'Ma Cave à Tabac non viene mostrata all\'interno di un altro sito, per la tua sicurezza.', 'Apri l\'applicazione →'],
+      't-cellar.app non viene mostrata all\'interno di un altro sito, per la tua sicurezza.', 'Apri l\'applicazione →'],
     pt: ['A carregar…', 'Nada acontece? Reparar a aplicação →',
-      'A Ma Cave à Tabac não é apresentada dentro de outro site, para sua segurança.', 'Abrir a aplicação →'],
+      'A aplicação t-cellar.app não é apresentada dentro de outro site, para sua segurança.', 'Abrir a aplicação →'],
   }
   const pair = BOOT[bootLng] || BOOT.en
   if (FRAMED) {

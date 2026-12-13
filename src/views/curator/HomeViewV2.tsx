@@ -603,7 +603,7 @@ export function CuratorHomeViewV2() {
         <div style={{ paddingTop: headerTop(), paddingLeft: 18, paddingRight: 14, paddingBottom: 8, display: "flex", justifyContent: "space-between", alignItems: "center", position: "sticky", top: 0, zIndex: 20, background: C.bg, transform: "var(--chrome-shift, none)", transition: "transform var(--chrome-ms, 220ms) cubic-bezier(0.22, 1, 0.36, 1)" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 9 }}>
             <Orn color={C.brass} />
-            <span style={{ fontFamily: F.display, fontStyle: "italic", fontSize: fs(17), color: C.title, letterSpacing: 0.2 }}>{t ? t("app_name") : "Ma Cave à Tabac"}</span>
+            <span style={{ fontFamily: F.display, fontStyle: "italic", fontSize: fs(17), color: C.title, letterSpacing: 0.2 }}>{t ? t("app_name") : "t-cellar.app"}</span>
           </div>
           <div style={{ display: "flex", gap: 6 }}>
             <CuratorTrashIndicator />

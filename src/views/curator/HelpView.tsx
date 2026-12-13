@@ -254,7 +254,7 @@ export function CuratorHelpView() {
           <p style={{ color: C.tx3, fontSize: fs(14.5), marginTop: -8, marginBottom: 14 }}>
             {/* Interpolate the live APP_VERSION so the subtitle
                 never goes stale again (it was hand-frozen at v1.2 then v1.3). */}
-            {String(t ? t("help_subtitle") : "Ma Cave à Tabac v{version} · Guide complet").replace("{version}", APP_VERSION)}
+            {String(t ? t("help_subtitle") : "t-cellar.app v{version} · Guide complet").replace("{version}", APP_VERSION)}
           </p>
         </div>
 
@@ -408,7 +408,7 @@ export function CuratorHelpView() {
             textAlign: "center",
           }}>
             <Lbl color={C.tx3}>
-              {(t ? t("app_name") : "Ma Cave à Tabac") + " · "}<a href="https://t-cellar.app" target="_blank" rel="noopener noreferrer" style={{ color: C.brass, textDecoration: "none" }}>t-cellar.app</a>
+              <a href="https://t-cellar.app" target="_blank" rel="noopener noreferrer" style={{ color: C.brass, textDecoration: "none" }}>t-cellar.app</a>
             </Lbl>
           </div>
         )}

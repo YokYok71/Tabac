@@ -174,13 +174,13 @@ export function useUserCatalogue(opts: {
   function downloadCatalogueTemplate() {
     // BOM first, like the inventory template: without it a spreadsheet opens
     // the accented French prose as mojibake.
-    dlFile("﻿" + buildCatalogueTemplateCsv(), "cave-tabac-catalogue-modele.csv", "text/csv;charset=utf-8");
+    dlFile("﻿" + buildCatalogueTemplateCsv(), "t-cellar-catalogue-modele.csv", "text/csv;charset=utf-8");
   }
 
   function exportCatalogueCsv() {
     catalogueGetCsv().then(function (csv) {
       if (!csv) { setOutcome({ kind: "read" }); return; }
-      var name = (meta && meta.name) || "cave-tabac-catalogue.csv";
+      var name = (meta && meta.name) || "t-cellar-catalogue.csv";
       dlFile("﻿" + csv, name, "text/csv;charset=utf-8");
     });
   }

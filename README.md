@@ -1,4 +1,4 @@
-# Ma Cave à Tabac
+# t-cellar.app
 
 Application web pour gérer une cave à tabac à pipe et une collection de pipes.
 **[t-cellar.app](https://t-cellar.app)**

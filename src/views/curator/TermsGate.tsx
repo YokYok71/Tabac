@@ -133,7 +133,7 @@ export function CuratorTermsGate() {
             <span style={{
               fontFamily: F.display, fontStyle: "italic", fontSize: fs(17),
               color: C.brassHi, letterSpacing: 0.2,
-            }}>{t ? t("app_name") : "Ma Cave à Tabac"}</span>
+            }}>{t ? t("app_name") : "t-cellar.app"}</span>
             <Orn color={C.brass} />
           </div>
           <h1 style={{

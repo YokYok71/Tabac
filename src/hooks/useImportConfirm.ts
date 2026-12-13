@@ -767,7 +767,7 @@ export function useImportConfirm({
       // file (a Drive `{error}` body, random JSON, a truthy-but-non-array
       // `tobaccos`) closed the picker and did nothing at all — indistinguishable,
       // from the outside, from an import that worked.
-      try { window.alert(t ? t("err_import_invalid") : "Fichier invalide : ce n'est pas une sauvegarde de Ma Cave à Tabac."); } catch (_e) { /* noop */ }
+      try { window.alert(t ? t("err_import_invalid") : "Fichier invalide : ce n'est pas une sauvegarde de t-cellar.app."); } catch (_e) { /* noop */ }
       return;
     }
     // Strip `__proto__` / `constructor` / `prototype` keys HERE, at the door,

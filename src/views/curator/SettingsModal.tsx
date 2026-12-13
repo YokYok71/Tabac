@@ -1344,7 +1344,7 @@ export function CuratorSettingsModal() {
             }
             return null;
           })()}
-          <Row label={(t ? t("app_name") : "Ma Cave à Tabac") + ` v${APP_VERSION} (${APP_BUILD})`}>
+          <Row label={(t ? t("app_name") : "t-cellar.app") + ` v${APP_VERSION} (${APP_BUILD})`}>
             <SettingsButton variant="ghost"
               label={t ? t("btn_check_update") : "Vérifier les mises à jour"}
               onClick={checkUpdate}
@@ -1535,7 +1535,7 @@ export function CuratorSettingsModal() {
           <div style={{
             fontFamily: F.display, fontStyle: "italic", fontSize: fs(20),
             color: C.brassHi, letterSpacing: 0.2,
-          }}>{t ? t("app_name") : "Ma Cave à Tabac"}</div>
+          }}>{t ? t("app_name") : "t-cellar.app"}</div>
           {/* eslint-disable-next-line tabac-local/no-hardcoded-jsx-text -- "v … · build N" is a version identifier, not translatable copy; matches the app's "vX.Y · Build N" changelog convention. */}
           <Lbl color={C.tx3} size={9.5}>v {APP_VERSION} · build {APP_BUILD}</Lbl>
         </div>
