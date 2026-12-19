@@ -38,7 +38,7 @@
 │   ├── commentLanguage.cjs # Finds French prose in code comments — read by englishComments.test.ts
 │   ├── identifierLanguage.cjs # Finds French words in declared names — read by englishIdentifiers.test.ts
 │   ├── commitTitle.cjs  # "Build N: " title rule — run by .githooks/commit-msg, re-checked by commitTitles.test.ts
-│   ├── prePush.cjs      # Refuses a push to main while a deploy runs — run by .githooks/pre-push, tested by prePush.test.ts
+│   ├── prePush.cjs      # Refuses a push to main while a deploy runs or after it failed — run by .githooks/pre-push, tested by prePush.test.ts
 │   └── data-only-release.cjs # Writes public/version.json for a runtime-neutral release
 │
 ├── .github/

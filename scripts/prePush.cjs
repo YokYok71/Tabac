@@ -13,7 +13,15 @@
 //      has completed — every push to main starts one, so "no run yet" means it
 //      is still being created, which is exactly the double-push race;
 //   2. no deploy.yml run, on any branch, is still running — the concurrency
-//      group is the whole workflow, so a branch dry run is cancelled too.
+//      group is the whole workflow, so a branch dry run is cancelled too;
+//   3. main's own deploy SUCCEEDED (set by the user: fix before stacking more
+//      on top). A failed, cancelled or timed-out deploy means the site serves
+//      an older build than main says, and the next push would bury the cause.
+//      The way out depends on why: a flaky run is re-run (Actions → Re-run
+//      failed jobs, or `gh run rerun <id> --failed`); a real failure needs a
+//      fix pushed to main, which this check would block — so the fix is pushed
+//      with FIX_FAILED_DEPLOY=1, which lifts THIS refusal only. It is narrower
+//      than --no-verify on purpose: the push still waits for running deploys.
 // It FAILS CLOSED: when the state cannot be read, the push is refused, since an
 // unchecked push is the thing the rule forbids. `git push --no-verify` is the
 // deliberate override.
@@ -43,8 +51,9 @@ function repoSlug(url) {
 
 // Why this push must wait, or null when it may go. `runs` are deploy.yml runs
 // as the API returns them (newest first); `mainTip` is remote main's sha
-// before the push (all zeros when main does not exist yet).
-function deployBlocker(runs, mainTip) {
+// before the push (all zeros when main does not exist yet); `fixingFailed`
+// lifts check 3 only (FIX_FAILED_DEPLOY=1).
+function deployBlocker(runs, mainTip, fixingFailed = false) {
   const list = Array.isArray(runs) ? runs : [];
   const running = list.find((r) => r && r.status !== "completed");
   if (running) {
@@ -56,6 +65,13 @@ function deployBlocker(runs, mainTip) {
     if (!own) {
       return "no deploy found yet for main's tip " + mainTip.slice(0, 7)
         + " — it may still be starting; wait for it to appear and finish";
+    }
+    // The newest run for that sha: a re-run updates the same run, and if two
+    // were ever created for one sha, the latest is the one that counts.
+    if (own.conclusion !== "success" && !fixingFailed) {
+      return "main's last deploy (run " + own.id + ", " + mainTip.slice(0, 7) + ") ended " + own.conclusion
+        + " — the site is not serving main. If it was flaky, re-run it (gh run rerun " + own.id
+        + " --failed); if main is broken, push the fix with FIX_FAILED_DEPLOY=1 git push …";
     }
   }
   return null;
@@ -104,7 +120,7 @@ if (require.main === module) {
   if (!slug) refuse("cannot tell which GitHub repository " + JSON.stringify(remoteUrl) + " is");
   const runs = fetchRuns(slug);
   if (!runs) refuse("could not read the deploy runs of " + slug + " (no gh, no curl, or no network)");
-  const blocker = deployBlocker(runs, toMain[0].remoteSha);
+  const blocker = deployBlocker(runs, toMain[0].remoteSha, process.env.FIX_FAILED_DEPLOY === "1");
   if (blocker) refuse(blocker);
 }
 

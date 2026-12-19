@@ -296,7 +296,13 @@ After every significant task (bug fix, feature, security change, release), alway
   the other hooks by `npm install`): a push to `main` is refused while any
   `deploy.yml` run is unfinished, on any branch (a dry run shares the
   concurrency group), and while main's current tip has no deploy yet (the
-  double-push race — every push to `main` starts one). It FAILS CLOSED: no
+  double-push race — every push to `main` starts one). **It also refuses while
+  main's own last deploy did not SUCCEED** (failed, cancelled, timed out) —
+  set by the user, standing: fix before stacking more on top, since the site
+  is then not serving `main`. A flaky run is re-run (`gh run rerun <id>
+  --failed`); a real failure needs its fix pushed, so `FIX_FAILED_DEPLOY=1 git
+  push …` lifts THAT refusal only and still waits for a running deploy —
+  narrower than `--no-verify`, which skips everything. It FAILS CLOSED: no
   `gh`, no `curl` or no network means refused. `git push --no-verify` is the
   deliberate override.
 - **NO DRY RUN UNLESS IT IS NEEDED.** A dry run is `deploy.yml` dispatched by
