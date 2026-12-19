@@ -118,7 +118,7 @@ export function CuratorSettingsModal() {
   const dnRing = useFocusRing();
   const [dupOpen, setDupOpen] = useState(false);
   const [dupMsg, setDupMsg] = useState<string | null>(null);
-  // « Écrire un message » (ContactModal), stacked over this modal.
+  // « Contacter le développeur » (ContactModal), stacked over this modal.
   const [contactOpen, setContactOpen] = useState(false);
 
   // Active tab. Prefers the ctx-driven state set in
@@ -1512,13 +1512,12 @@ export function CuratorSettingsModal() {
               X returns to THIS Settings modal, not Home. */}
           <ExtLink icon="book" label={t ? t("btn_help") : "Mode d'emploi"}
             onClick={() => { if (openDocFromSettings) openDocFromSettings("help"); else if (nav) nav("help"); }} />
-          {/* The contact FORM first, the mailto beside it — both on the
-              user's decision: the form takes no attachment and some people
-              prefer their own mail app. */}
-          <ExtLink icon="more"      label={t ? t("btn_contact_form") : "Écrire un message"}
+          {/* The contact form is the ONE way to write from the app: the
+              mailto « Contact par e-mail » beside it was removed on the
+              user's decision (19 Dec 2026). The address still appears in
+              the form's « unavailable » error, as the fallback. */}
+          <ExtLink icon="more"      label={t ? t("btn_contact_form") : "Contacter le développeur"}
             onClick={() => setContactOpen(true)} />
-          <ExtLink icon="more"      href="mailto:contact@t-cellar.app"
-                                                            label={t ? t("btn_contact") : "Contact par e-mail"} />
           <ExtLink icon="chart"     label={t ? t("btn_whats_new") : "Nouveautés"}
             onClick={() => { if (openDocFromSettings) openDocFromSettings("changelog"); else if (nav) nav("changelog"); }} />
           <ExtLink icon="check"     label={t ? t("btn_privacy") : "Confidentialité"}
