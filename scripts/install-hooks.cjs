@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Runs as npm's `prepare` script, so every `npm install` / `npm ci` points git
-// at the versioned hooks in .githooks/ (today: commit-msg, which enforces the
-// "Build N: " title rule — see scripts/commitTitle.cjs). Without it the hook
+// at the versioned hooks in .githooks/: commit-msg (the "Build N: " title
+// rule, scripts/commitTitle.cjs) and pre-push (no push to main while a deploy
+// runs, scripts/prePush.cjs). Without it the hooks
 // existed only in clones where someone remembered `git config core.hooksPath
 // .githooks`, and a fresh cloud session never did.
 //

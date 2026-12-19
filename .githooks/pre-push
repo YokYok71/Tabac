@@ -1,0 +1,4 @@
+#!/bin/sh
+# Refuse a push to main while a deploy is still running (scripts/prePush.cjs).
+# Enabled with the other repo hooks by `npm install` (core.hooksPath .githooks).
+exec node scripts/prePush.cjs "$1" "$2"

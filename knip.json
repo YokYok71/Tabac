@@ -3,7 +3,8 @@
   "entry": [
     "scripts/commentLanguage.cjs",
     "scripts/identifierLanguage.cjs",
-    "scripts/commitTitle.cjs"
+    "scripts/commitTitle.cjs",
+    "scripts/prePush.cjs"
   ],
   "project": [
     "src/**/*.{ts,tsx,js,jsx}",
