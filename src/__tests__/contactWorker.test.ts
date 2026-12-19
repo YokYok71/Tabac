@@ -3,7 +3,7 @@
 // Cloudflare, not in the app bundle, so it is exercised here through the
 // standard Request/Response classes with a fake `send_email` binding.
 import { describe, it, expect, vi } from "vitest";
-import worker, { validate, buildEmail, oneLine, isEmail } from "../../workers/contact/src/index.js";
+import worker, { validate, buildEmail, oneLine, isEmail, rateKey, readBody } from "../../workers/contact/src/index.js";
 
 const ORIGIN = "https://t-cellar.app";
 const URL_OK = "https://t-cellar.app/api/contact";
@@ -130,6 +130,46 @@ describe("contact worker — sending", () => {
     expect((await call(post(GOOD), env))).toMatchObject({ status: 502, body: { error: "send_failed" } });
     err.mockRestore();
   });
+
+  it("logs the error NAME only — a send error's message can quote the addresses", async () => {
+    const { env, send } = makeEnv();
+    send.mockRejectedValueOnce(new TypeError("cannot deliver to owner@example.test from jean@example.test"));
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    await call(post(GOOD), env);
+    const logged = JSON.stringify(err.mock.calls);
+    err.mockRestore();
+    expect(logged).toContain("TypeError");
+    expect(logged).not.toContain("@");
+  });
+
+  it("counts IPv6 clients per /64, so rotating inside one line does not reset the limit", async () => {
+    const { env, limit } = makeEnv();
+    const req = (ip: string) => new Request(URL_OK, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Origin: ORIGIN, "CF-Connecting-IP": ip },
+      body: JSON.stringify(GOOD),
+    });
+    await call(req("2001:db8:1:2:aaaa::1"), env);
+    await call(req("2001:0db8:0001:0002:ffff:ffff:ffff:ffff"), env);
+    expect(limit.mock.calls.map((c) => c[0].key)).toEqual(["2001:db8:1:2::/64", "2001:db8:1:2::/64"]);
+  });
+
+  it("stops reading a body with no Content-Length once it passes the cap", async () => {
+    let pulled = 0;
+    const chunk = new Uint8Array(4096).fill(0x61);
+    const stream = new ReadableStream<Uint8Array>({
+      pull(ctrl) { pulled++; if (pulled > 1000) ctrl.close(); else ctrl.enqueue(chunk); },
+    });
+    const r = await readBody({ headers: new Headers(), body: stream } as unknown as Request);
+    expect(r).toEqual({ tooLarge: true });
+    // 16 KiB is five 4 KiB chunks; the reader must not have drained the 4 MB.
+    expect(pulled).toBeLessThan(10);
+  });
+
+  it("still reads a normal body intact, multi-byte characters included", async () => {
+    const r = await readBody(new Request(URL_OK, { method: "POST", body: JSON.stringify({ message: "Grüße — 日本" }) }));
+    expect(JSON.parse(r.text!).message).toBe("Grüße — 日本");
+  });
 });
 
 describe("contact worker — validation (pure)", () => {
@@ -167,5 +207,29 @@ describe("contact worker — validation (pure)", () => {
     expect(isEmail("x@y.zz")).toBe(true);
     expect(isEmail("x@y")).toBe(false);
     expect(isEmail("x y@z.test")).toBe(false);
+  });
+
+  it("removes control and bidi characters from header-bound fields", () => {
+    expect(oneLine("a\u0000b\u0007c")).toBe("abc");
+    expect(oneLine("a\u0085b\vc\fd")).toBe("a b c d");
+    expect(oneLine("Jean\u202egnp.exe")).toBe("Jeangnp.exe");
+    expect(oneLine("x\u200by")).toBe("xy");
+    const mail = buildEmail(validate({ message: "m\u202ex", name: "\u202eEve\u0000" }).value!, { CONTACT_TO: "o@example.test" });
+    expect(mail.subject).toBe("[t-cellar.app] Message de Eve");
+    expect(mail.text.includes("\u0000") || mail.text.includes("\u202e")).toBe(false);
+  });
+
+  it("accepts printable ASCII addresses only", () => {
+    expect(isEmail("x@\u0430pple.com")).toBe(false); // Cyrillic « а »
+    expect(isEmail("x\u0000@y.zz")).toBe(false);
+    expect(isEmail("first.last+tag@sub.example.org")).toBe(true);
+  });
+
+  it("rateKey keeps IPv4 whole and reduces IPv6 to its /64", () => {
+    expect(rateKey("203.0.113.7")).toBe("203.0.113.7");
+    expect(rateKey(null)).toBe("unknown");
+    expect(rateKey("2001:db8::1")).toBe("2001:db8:0:0::/64");
+    expect(rateKey("::1")).toBe("0:0:0:0::/64");
+    expect(rateKey("2001:DB8:AB:CD:1:2:3:4")).toBe("2001:db8:ab:cd::/64");
   });
 });

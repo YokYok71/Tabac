@@ -15,8 +15,10 @@
 // Cloudflare dashboard. The visitor's address only ever goes into Reply-To.
 //
 // API (the app's side): POST JSON { name?, email?, message, lang?, build?,
-// website? } with the page's own Origin. `website` is a honeypot — a field the
-// form hides from humans; a bot that fills it gets a 200 and nothing is sent.
+// website? } with the page's own Origin. `website` is a honeypot accepted for
+// any future client — the app's own form sends NONE (an autofill could fill a
+// hidden field and the message would vanish silently). A request that fills
+// it gets a 200 and nothing is sent.
 // Answers are JSON: { ok: true } or { ok: false, error: "<code>" }.
 
 const DEFAULT_ALLOWED_ORIGIN = "https://t-cellar.app";
@@ -35,23 +37,55 @@ function json(status, body, extraHeaders) {
   });
 }
 
+// Bidi controls (LRE…RLO, LRI…PDI): U+202E in a subject displays the rest of
+// the line backwards, which is how a sender name is made to read as something
+// else in the owner's mail client.
+const BIDI = /[\u202a-\u202e\u2066-\u2069]/g;
+
 // Header-bound values (name in the subject, the Reply-To address) must stay on
-// one line: a CR/LF there is the classic header-injection vector.
+// one line: a CR/LF there is the classic header-injection vector. Line breaks
+// become a space; every OTHER control or format character (NUL, BEL, \v, \f,
+// U+0085, zero-width and bidi marks — Unicode Cc and Cf) is removed outright.
 export function oneLine(value) {
-  return String(value).replace(/[\r\n\u2028\u2029\t]+/g, " ").replace(/\s{2,}/g, " ").trim();
+  return String(value)
+    .replace(/[\r\n\u0085\u2028\u2029\t\v\f]+/g, " ")
+    .replace(/[\p{Cc}\p{Cf}]/gu, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
 }
 
-// Body text keeps its line breaks but loses every other control character.
+// Body text keeps its line breaks but loses every other control character,
+// and the bidi controls (see BIDI).
 export function cleanText(value) {
   return String(value)
     .replace(/\r\n?/g, "\n")
     // eslint-disable-next-line no-control-regex -- stripping control characters is the point
     .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "")
+    .replace(BIDI, "")
     .trim();
 }
 
+// Printable ASCII only ([!-~]): the address goes into Reply-To, and a non-ASCII
+// look-alike (a Cyrillic « а » in « аpple.com ») or a control character there
+// is a spoof, not a correspondent. The app's isContactEmail is the same test.
 export function isEmail(value) {
-  return /^[^\s@<>"(),;:[\]\\]+@[^\s@<>"(),;:[\]\\]+\.[^\s@<>"(),;:[\]\\]{2,}$/.test(value);
+  return /^[!-~]+$/.test(value) && /^[^\s@<>"(),;:[\]\\]+@[^\s@<>"(),;:[\]\\]+\.[^\s@<>"(),;:[\]\\]{2,}$/.test(value);
+}
+
+// The rate-limit key. IPv4 is counted per address. IPv6 is counted per /64:
+// one subscriber line routinely holds a whole /64, so keying on the full
+// address let a single client change address on every request and never meet
+// the limit.
+export function rateKey(ip) {
+  const raw = String(ip || "");
+  if (raw.indexOf(":") === -1) return raw || "unknown";
+  const halves = raw.toLowerCase().split("::");
+  if (halves.length > 2) return raw;
+  const head = halves[0] ? String(halves[0]).split(":") : [];
+  const tail = halves.length === 2 && halves[1] ? String(halves[1]).split(":") : [];
+  const fill = halves.length === 2 ? Math.max(0, 8 - head.length - tail.length) : 0;
+  const groups = head.concat(new Array(fill).fill("0"), tail);
+  return groups.slice(0, 4).map((g) => String(g).replace(/^0+(?=.)/, "")).join(":") + "::/64";
 }
 
 function field(input, key) {
@@ -111,12 +145,30 @@ export function buildEmail(value, env) {
   return mail;
 }
 
-async function readBody(request) {
+// Reads at most MAX_BODY_BYTES. The size is counted WHILE reading: a chunked
+// request carries no Content-Length, and request.text() would have buffered
+// the whole upload (tens of MB) before the size check ever ran.
+export async function readBody(request) {
   const declared = Number(request.headers.get("Content-Length") || "0");
   if (declared > MAX_BODY_BYTES) return { tooLarge: true };
-  const text = await request.text();
-  if (new TextEncoder().encode(text).length > MAX_BODY_BYTES) return { tooLarge: true };
-  return { text };
+  if (!request.body) return { text: "" };
+  const reader = request.body.getReader();
+  const chunks = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > MAX_BODY_BYTES) {
+      try { await reader.cancel(); } catch { /* the stream is abandoned either way */ }
+      return { tooLarge: true };
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const c of chunks) { bytes.set(c, offset); offset += c.byteLength; }
+  return { text: new TextDecoder().decode(bytes) };
 }
 
 export default {
@@ -136,8 +188,7 @@ export default {
     // Counted before validation, so a flood of junk is throttled too. The
     // binding is optional: without it the Worker still runs, unthrottled.
     if (env.CONTACT_LIMITER) {
-      const ip = request.headers.get("CF-Connecting-IP") || "unknown";
-      const { success } = await env.CONTACT_LIMITER.limit({ key: ip });
+      const { success } = await env.CONTACT_LIMITER.limit({ key: rateKey(request.headers.get("CF-Connecting-IP")) });
       if (!success) return json(429, { ok: false, error: "rate_limited" }, { "Retry-After": "60" });
     }
 
@@ -154,7 +205,10 @@ export default {
     try {
       await env.SEND_EMAIL.send(buildEmail(checked.value, env));
     } catch (err) {
-      console.error("contact: send failed", err && err.message ? err.message : err);
+      // The error NAME only. A send error's message can quote the addresses it
+      // was given — the owner's (the CONTACT_TO secret) and the visitor's — and
+      // these logs are persisted.
+      console.error("contact: send failed", err && err.name ? String(err.name) : "unknown");
       return json(502, { ok: false, error: "send_failed" });
     }
     return json(200, { ok: true });

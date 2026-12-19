@@ -24,7 +24,7 @@ export interface ContactDraft { name: string; email: string; message: string }
 export type ContactResult = { ok: true } | { ok: false; error: ContactError };
 
 export function isContactEmail(value: string): boolean {
-  return /^[^\s@<>"(),;:[\]\\]+@[^\s@<>"(),;:[\]\\]+\.[^\s@<>"(),;:[\]\\]{2,}$/.test(value);
+  return /^[!-~]+$/.test(value) && /^[^\s@<>"(),;:[\]\\]+@[^\s@<>"(),;:[\]\\]+\.[^\s@<>"(),;:[\]\\]{2,}$/.test(value);
 }
 
 // The checks the Worker would refuse with a 400, in the order it applies them.
