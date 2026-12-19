@@ -39,6 +39,7 @@
     "err_dropbox_expired"
   ],
   "identical": {
+    "contact_lbl_message": ["en"],
     "app_name": ["en", "es", "de", "it", "pt"],
     "terms_pill_cloud": [
       "pt"

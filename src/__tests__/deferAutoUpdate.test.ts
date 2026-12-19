@@ -109,6 +109,17 @@ describe("deferAutoUpdate covers every surface holding unsaved input", () => {
     expect(PIPES).toMatch(/return function \(\) \{[^}]*setMaintFormOpen\(false\)/);
   });
 
+  it("defers for a message being written in the CONTACT form", () => {
+    // ContactModal is local to Settings, so it reports a typed, unsent message
+    // through ctx.setContactFormOpen. The BEHAVIOUR (reports only while on
+    // screen with text, clears on unmount) is driven in contactModal.test.tsx;
+    // this locks the wiring.
+    expect(DEFER).toContain("contactFormOpen");
+    const CM = readFileSync("src/views/curator/ContactModal.tsx", "utf8");
+    expect(CM).toContain("setContactFormOpen(hasDraft)");
+    expect(CM).toMatch(/return function \(\) \{[^}]*setContactFormOpen\(false\)/);
+  });
+
   it("the hook call sits AFTER useWishStore, which is what makes this possible", () => {
     // Guards the move: putting useAppUpdate back above useWishStore would make
     // showWishForm a ReferenceError rather than a silent gap, but a future
@@ -207,9 +218,9 @@ describe("only ON-SCREEN state may block the update", () => {
     expect(DEFER).toContain("showWishForm || editWishId");
   });
 
-  it("Settings can name each of the five sources", () => {
+  it("Settings can name each of the six sources", () => {
     const SET = readFileSync("src/views/curator/SettingsModal.tsx", "utf8");
-    ["tasting", "maint", "wish", "lot", "form"].forEach((k) =>
+    ["tasting", "maint", "wish", "lot", "form", "contact"].forEach((k) =>
       expect(SET).toContain("upd_why_deferred_" + k));
   });
 });

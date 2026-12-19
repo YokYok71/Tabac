@@ -24,6 +24,7 @@ import { Lbl, PressCard, Spinner } from "../../components/curator/primitives.tsx
 import { Ico, IcoName } from "../../components/curator/icons.tsx";
 import { Modal, ModalHeader } from "../../components/curator/Modal.tsx";
 import { ModalAction } from "../../components/curator/ModalAction.tsx";
+import { CuratorContactModal } from "./ContactModal.tsx";
 import { Notice, statusToneFromMessage } from "../../components/curator/Notice.tsx";
 import { ScrollableChipRow } from "../../components/curator/FilterControls.tsx";
 import { AI_MODEL_OPTIONS } from "../../hooks/useAiAutoFill.ts";
@@ -117,6 +118,8 @@ export function CuratorSettingsModal() {
   const dnRing = useFocusRing();
   const [dupOpen, setDupOpen] = useState(false);
   const [dupMsg, setDupMsg] = useState<string | null>(null);
+  // « Écrire un message » (ContactModal), stacked over this modal.
+  const [contactOpen, setContactOpen] = useState(false);
 
   // Active tab. Prefers the ctx-driven state set in
   // App.tsx (so the update pill / export reminder banner can pre-
@@ -1408,7 +1411,7 @@ export function CuratorSettingsModal() {
                 var DEFER_KEY: Record<string, string> = {
                   tasting: "upd_why_deferred_tasting", maint: "upd_why_deferred_maint",
                   wish: "upd_why_deferred_wish", lot: "upd_why_deferred_lot",
-                  form: "upd_why_deferred_form",
+                  form: "upd_why_deferred_form", contact: "upd_why_deferred_contact",
                 };
                 var key = { deferred: DEFER_KEY[String(deferReason)] || "upd_why_deferred_form",
                   declined: "upd_why_declined",
@@ -1509,8 +1512,13 @@ export function CuratorSettingsModal() {
               X returns to THIS Settings modal, not Home. */}
           <ExtLink icon="book" label={t ? t("btn_help") : "Mode d'emploi"}
             onClick={() => { if (openDocFromSettings) openDocFromSettings("help"); else if (nav) nav("help"); }} />
+          {/* The contact FORM first, the mailto beside it — both on the
+              user's decision: the form takes no attachment and some people
+              prefer their own mail app. */}
+          <ExtLink icon="more"      label={t ? t("btn_contact_form") : "Écrire un message"}
+            onClick={() => setContactOpen(true)} />
           <ExtLink icon="more"      href="mailto:contact@t-cellar.app"
-                                                            label={t ? t("btn_contact") : "Contact"} />
+                                                            label={t ? t("btn_contact") : "Contact par e-mail"} />
           <ExtLink icon="chart"     label={t ? t("btn_whats_new") : "Nouveautés"}
             onClick={() => { if (openDocFromSettings) openDocFromSettings("changelog"); else if (nav) nav("changelog"); }} />
           <ExtLink icon="check"     label={t ? t("btn_privacy") : "Confidentialité"}
@@ -1541,6 +1549,12 @@ export function CuratorSettingsModal() {
         </div>
       </div>
     </Modal>
+    {/* Stacked over Settings like the import picker below. Mounted while
+        Settings is OPEN only, so its draft-reporting effect clears the
+        moment Settings closes (deferAutoUpdate describes what is on screen). */}
+    {!!importModal && (
+      <CuratorContactModal open={contactOpen} onClose={() => setContactOpen(false)} />
+    )}
     {/* Import-confirm picker renders AFTER the Settings modal
         so it stacks visually on top (same z-index, later DOM order wins).
         Lives outside the Settings Modal so closing Settings doesn't

@@ -448,6 +448,8 @@ export interface AppCtxType {
   // PipesDetailView reports its maintenance modal so the
   // auto-update can defer to unsaved input it cannot otherwise see.
   setMaintFormOpen: (open: boolean) => void;
+  /** ContactModal reports a typed, unsent message (deferAutoUpdate). */
+  setContactFormOpen: (open: boolean) => void;
   /** The LOT add/edit modal reporting itself, so `deferAutoUpdate` can see it.
    *  Its state is LOCAL to InventoryDetailView (and shadows the store's
    *  `lotForm`, which is never falsy). Cleared on unmount. */
