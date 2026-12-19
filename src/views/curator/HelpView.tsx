@@ -14,7 +14,7 @@ import {
 } from "../../components/curator/primitives.tsx";
 import { Ico, Orn } from "../../components/curator/icons.tsx";
 import { pickLang } from "../../utils/docPage.ts";
-import { APP_VERSION } from "../../constants.ts";
+import { APP_VERSION, SITE_URL } from "../../constants.ts";
 
 // Per-section language → h2-anchor-id map. help.html carries a localized
 // id per language (the suffix isn't uniform — "fr-tabac" vs "en-tobacco"),
@@ -408,7 +408,7 @@ export function CuratorHelpView() {
             textAlign: "center",
           }}>
             <Lbl color={C.tx3}>
-              <a href="https://t-cellar.app" target="_blank" rel="noopener noreferrer" style={{ color: C.brass, textDecoration: "none" }}>t-cellar.app</a>
+              <a href={SITE_URL} target="_blank" rel="noopener noreferrer" style={{ color: C.brass, textDecoration: "none" }}>{SITE_URL.replace(/^https?:\/\//, "")}</a>
             </Lbl>
           </div>
         )}

@@ -27,3 +27,8 @@ db_temp*
 # local values such as CONTACT_TO — never commit it.
 .wrangler/
 .dev.vars
+
+# Vite env: .env is COMMITTED (public, owner-specific config — see its header);
+# local overrides stay out.
+.env.local
+.env.*.local
