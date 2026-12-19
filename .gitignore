@@ -22,3 +22,8 @@ i18n-layout-shots/
 # each user loads their own CSV (Réglages → Données). These files were tracked
 # and public for a long time before anyone noticed; keep them out for good.
 db_temp*
+
+# Cloudflare Worker local runs (wrangler dev / --dry-run). .dev.vars holds
+# local values such as CONTACT_TO — never commit it.
+.wrangler/
+.dev.vars

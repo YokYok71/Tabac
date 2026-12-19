@@ -200,3 +200,24 @@ Users who want their Drive backups unreadable to a third party (e.g. a Google ac
 - JSON / CSV / ZIP local exports — currently plaintext, regardless of the Drive encryption flag.
 - "Change passphrase" flow.
 - Persistent "session unlocked" indicator outside Settings (currently visible only when the user opens the modal).
+
+## Contact form (Cloudflare Worker)
+
+**Status: the Worker is written, tested and documented; it is NOT deployed and the app does not call it yet.** The form in the app comes in a second step, once a real message has reached the owner through the deployed Worker.
+
+**Why a Worker and not a form service or SMTP from the browser.** The app is static with no backend, so mailing from the page would mean shipping an SMTP password or an API key in the bundle. The Worker (`workers/contact/`) holds **no credential**: the right to send comes from a `send_email` binding attached to it in the Cloudflare account, and that binding can only deliver to an address **verified in Email Routing**. A stranger who finds the endpoint can at worst write to the owner — never to anyone else. A form service (Web3Forms, Formspree…) was the alternative; it was set aside because it adds a third party that reads every message and a new host in `connect-src`, whereas the Worker sits on the app's own domain (`connect-src 'self'` already covers it — no CSP change).
+
+**What is deliberately NOT in the repository**: the owner's address. The repo is public; `CONTACT_TO` is a **secret** set in the dashboard (Worker → Settings → Variables and Secrets). `.dev.vars` (local runs) is git-ignored for the same reason.
+
+**The request contract** — `POST https://t-cellar.app/api/contact`, JSON `{ name?, email?, message, lang?, build?, website? }`:
+- **Origin must be `https://t-cellar.app`** (`ALLOWED_ORIGIN` overrides it). A browser always sends Origin on a POST fetch; a missing one means a script.
+- **`website` is a honeypot**: the form hides it, a bot fills it, and gets a 200 with nothing sent — telling it would teach it.
+- **Rate limit**: 3 per minute per IP through the `CONTACT_LIMITER` binding, counted BEFORE the body is read so junk is throttled too. The binding is optional in the code — whether the Workers Free plan provides it was not confirmed from documentation; if a deploy refuses it, drop the `ratelimits` block and the Worker runs unthrottled.
+- **Header injection**: name and address pass through `oneLine` (CR/LF/tab folded); the mail uses the binding's builder form (`{from, to, subject, text, replyTo}`), so no header line is ever assembled by hand. The visitor's address goes ONLY into Reply-To.
+- **Answers**: `{ok:true}` or `{ok:false, error}` with 400 / 403 / 405 / 413 / 415 / 429 / 500 `not_configured` / 502 `send_failed`.
+
+**The app side, when it comes**: call it with `cache: "no-store"` — `public/sw.js` returns early on that, so the service worker never touches the POST (without it the request falls into the cache-first branch, which would still pass a POST through, but by accident rather than by rule).
+
+**How the API was established** (the documentation site was unreachable from the session that wrote it): the `SendEmail` / `EmailMessageBuilder` types in `@cloudflare/workers-types` 5.20261217.1, the `send_email` / `ratelimits` keys in `wrangler`'s `config-schema.json` (4.176.0), then `wrangler deploy --dry-run` (config accepted, both bindings listed) and `wrangler dev` against the real runtime: a good message produced the mail (`From: "t-cellar.app" <formulaire@t-cellar.app>`), a foreign Origin got 403, GET 405, the third message in a minute 429. Locked by `src/__tests__/contactWorker.test.ts` (15 cases); four probes (origin check, CR/LF folding, honeypot, Reply-To) each redden it — the CR/LF probe survived the first version because only `"\r\n"` was tested, which the whitespace collapse also folds; a lone `"\n"` is what proves the rule.
+
+**Two things only a real deploy can tell**: Cloudflare now presents sending from a domain that only has Email Routing as a legacy path and may ask for its sending service to be enabled; and a strict DMARC record (`p=reject`) on t-cellar.app could refuse the mail if it is not aligned. Test with one real message before wiring the form.

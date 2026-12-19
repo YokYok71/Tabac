@@ -1,0 +1,27 @@
+// Cloudflare Worker behind the app's contact form. Deployed by Cloudflare
+// itself (Workers Builds, connected to this repository with root directory
+// `workers/contact`), never by this repository's GitHub Actions.
+//
+// NOT IN HERE, ON PURPOSE (the repository is public):
+//   CONTACT_TO — the owner's address. A SECRET set in the dashboard
+//                (Worker → Settings → Variables and Secrets). It must be a
+//                destination address VERIFIED in Email Routing.
+// Optional, also from the dashboard: CONTACT_FROM (default
+// formulaire@t-cellar.app), ALLOWED_ORIGIN (default https://t-cellar.app).
+{
+  "name": "t-cellar-contact",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "routes": [
+    { "pattern": "t-cellar.app/api/contact", "zone_name": "t-cellar.app" }
+  ],
+  // Only this sender may be used, whatever the code says.
+  "send_email": [
+    { "name": "SEND_EMAIL", "allowed_sender_addresses": ["formulaire@t-cellar.app"] }
+  ],
+  // 3 messages per minute per IP, counted per Cloudflare location.
+  "ratelimits": [
+    { "name": "CONTACT_LIMITER", "namespace_id": "1001", "simple": { "limit": 3, "period": 60 } }
+  ]
+}
