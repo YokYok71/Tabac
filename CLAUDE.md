@@ -255,6 +255,12 @@ After every significant task (bug fix, feature, security change, release), alway
 ### Git conventions
 - **Always push to `main`** — all commits go directly to the `main` branch.
 - Commits: brief English messages describing what changed.
+- **A commit that bumps `APP_BUILD` STARTS its title with the build: `Build 12: <what changed>`.**
+  Not at the end — builds 3 to 11 wrote « …; build 11 » there, and the
+  GitHub mobile app cuts titles at ~40 characters, so the one thing the
+  user scans the list for was never visible. A commit that does not bump
+  the build carries no number (a bare title means « no new build »).
+  Set by the user, standing (19 Dec 2026).
 - Main branch: `main`
 - **NEVER put a `Claude-Session:` URL in a commit message.** The default
   convention appends one; on this repo it must be dropped. It is a link into a
