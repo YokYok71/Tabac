@@ -14,7 +14,7 @@
  */
 
 import { describe, it, expect } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import {
   computeStats,
   refreshSnapshotsForRemoval,
@@ -225,8 +225,8 @@ describe("dupKey — DoS resistance", () => {
     expect(k.length).toBeGreaterThan(0);
   });
 
-  it("property: 10KB random brand+name pairs always return a string in finite time", () => {
-    fc.assert(
+  it("property: 10KB random brand+name pairs always return a string in finite time", async () => {
+    await fc.assert(
       fc.property(
         fc.string({ minLength: 0, maxLength: 10_000 }),
         fc.string({ minLength: 0, maxLength: 10_000 }),

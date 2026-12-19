@@ -23,7 +23,7 @@
  */
 
 import { describe, it, expect } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { isUntrackedWeight } from "../utils.ts";
 import {
   pickJarLot,
@@ -133,8 +133,8 @@ function asWeightOk(lot: any, label: string, input?: any) {
 // ── pickJarLot ───────────────────────────────────────────────────────────────
 
 describe("pickJarLot — fuzz", () => {
-  it("never throws on garbage tobaccos / weightUnit", () => {
-    fc.assert(
+  it("never throws on garbage tobaccos / weightUnit", async () => {
+    await fc.assert(
       fc.property(arbTobacco(), arbWeightUnit(), (tob, wu) => {
         expect(() => pickJarLot(tob, wu as any)).not.toThrow();
       }),
@@ -142,8 +142,8 @@ describe("pickJarLot — fuzz", () => {
     );
   });
 
-  it("returns null or a valid {lot, idx} pointing inside tob.lots", () => {
-    fc.assert(
+  it("returns null or a valid {lot, idx} pointing inside tob.lots", async () => {
+    await fc.assert(
       fc.property(arbTobacco(), arbWeightUnit(), (tob, wu) => {
         const out = pickJarLot(tob, wu as any);
         if (out === null) return;
@@ -164,8 +164,8 @@ describe("pickJarLot — fuzz", () => {
 // ── applyLifecycleDates ─────────────────────────────────────────────────────
 
 describe("applyLifecycleDates — fuzz", () => {
-  it("never throws on any lot / status / mode combination", () => {
-    fc.assert(
+  it("never throws on any lot / status / mode combination", async () => {
+    await fc.assert(
       fc.property(arbLot(), arbStatusName(), arbMode(), (lot, ns, mode) => {
         expect(() => applyLifecycleDates(lot, ns, mode)).not.toThrow();
       }),
@@ -173,8 +173,8 @@ describe("applyLifecycleDates — fuzz", () => {
     );
   });
 
-  it("sets `status` to exactly the requested nextStatus", () => {
-    fc.assert(
+  it("sets `status` to exactly the requested nextStatus", async () => {
+    await fc.assert(
       fc.property(arbLot(), arbStatusName(), arbMode(), (lot, ns, mode) => {
         const out = applyLifecycleDates(lot, ns, mode);
         expect(out.status).toBe(ns);
@@ -183,8 +183,8 @@ describe("applyLifecycleDates — fuzz", () => {
     );
   });
 
-  it("`jar` ⟹ dateOpened is non-empty (lifecycle invariant)", () => {
-    fc.assert(
+  it("`jar` ⟹ dateOpened is non-empty (lifecycle invariant)", async () => {
+    await fc.assert(
       fc.property(arbLot(), arbMode(), (lot, mode) => {
         const out = applyLifecycleDates(lot, "jar", mode);
         expect(out.status).toBe("jar");
@@ -196,8 +196,8 @@ describe("applyLifecycleDates — fuzz", () => {
     );
   });
 
-  it("`finished` ⟹ dateFinished is non-empty", () => {
-    fc.assert(
+  it("`finished` ⟹ dateFinished is non-empty", async () => {
+    await fc.assert(
       fc.property(arbLot(), arbMode(), (lot, mode) => {
         const out = applyLifecycleDates(lot, "finished", mode);
         expect(out.status).toBe("finished");
@@ -208,8 +208,8 @@ describe("applyLifecycleDates — fuzz", () => {
     );
   });
 
-  it("`cellar` + `manual` mode clears dateOpened AND dateFinished AND resets disposed", () => {
-    fc.assert(
+  it("`cellar` + `manual` mode clears dateOpened AND dateFinished AND resets disposed", async () => {
+    await fc.assert(
       fc.property(arbLot(), (lot) => {
         const out = applyLifecycleDates(lot, "cellar", "manual");
         expect(out.status).toBe("cellar");
@@ -221,8 +221,8 @@ describe("applyLifecycleDates — fuzz", () => {
     );
   });
 
-  it("does not mutate the input lot reference", () => {
-    fc.assert(
+  it("does not mutate the input lot reference", async () => {
+    await fc.assert(
       fc.property(arbLot(), arbStatusName(), (lot, ns) => {
         const snapshot = JSON.stringify(lot);
         applyLifecycleDates(lot, ns, "manual");
@@ -236,8 +236,8 @@ describe("applyLifecycleDates — fuzz", () => {
 // ── locateLotIdx ────────────────────────────────────────────────────────────
 
 describe("locateLotIdx — fuzz", () => {
-  it("never throws on any tob / lotId / delta / weightUnit combination", () => {
-    fc.assert(
+  it("never throws on any tob / lotId / delta / weightUnit combination", async () => {
+    await fc.assert(
       fc.property(arbTobacco(), arbGarbage(), arbDelta(), arbWeightUnit(),
         (tob, lotId, delta, wu) => {
           expect(() => locateLotIdx(tob, lotId, delta as any, wu as any)).not.toThrow();
@@ -247,8 +247,8 @@ describe("locateLotIdx — fuzz", () => {
     );
   });
 
-  it("returns -1 or an integer that's a valid index in tob.lots", () => {
-    fc.assert(
+  it("returns -1 or an integer that's a valid index in tob.lots", async () => {
+    await fc.assert(
       fc.property(arbTobacco(), arbGarbage(), arbDelta(), arbWeightUnit(),
         (tob, lotId, delta, wu) => {
           const idx = locateLotIdx(tob, lotId, delta as any, wu as any);
@@ -271,8 +271,8 @@ describe("locateLotIdx — fuzz", () => {
 // ── stepApplyDelta ──────────────────────────────────────────────────────────
 
 describe("stepApplyDelta — fuzz", () => {
-  it("never throws and yields a finite, non-negative weightG string", () => {
-    fc.assert(
+  it("never throws and yields a finite, non-negative weightG string", async () => {
+    await fc.assert(
       fc.property(arbLot(), arbDelta(), (lot, delta) => {
         let out: any;
         expect(() => { out = stepApplyDelta(lot, delta as any); }).not.toThrow();
@@ -282,8 +282,8 @@ describe("stepApplyDelta — fuzz", () => {
     );
   });
 
-  it("does not mutate the input lot", () => {
-    fc.assert(
+  it("does not mutate the input lot", async () => {
+    await fc.assert(
       fc.property(arbLot(), arbDelta(), (lot, delta) => {
         const snap = JSON.stringify(lot);
         stepApplyDelta(lot, delta as any);
@@ -293,8 +293,8 @@ describe("stepApplyDelta — fuzz", () => {
     );
   });
 
-  it("applies any string- or number-parseable delta to weightG", () => {
-    fc.assert(
+  it("applies any string- or number-parseable delta to weightG", async () => {
+    await fc.assert(
       fc.property(arbLot(), arbDelta(), (lot, delta) => {
         const out = stepApplyDelta(lot, delta as any);
         // An unweighed lot has no balance to move, so the
@@ -321,8 +321,8 @@ describe("stepApplyDelta — fuzz", () => {
 // ── stepAutoFinish ──────────────────────────────────────────────────────────
 
 describe("stepAutoFinish — fuzz", () => {
-  it("never throws on garbage lots", () => {
-    fc.assert(
+  it("never throws on garbage lots", async () => {
+    await fc.assert(
       fc.property(arbLot(), (lot) => {
         expect(() => stepAutoFinish(lot)).not.toThrow();
       }),
@@ -330,8 +330,8 @@ describe("stepAutoFinish — fuzz", () => {
     );
   });
 
-  it("only changes status when weightG === 0 AND status === 'jar'", () => {
-    fc.assert(
+  it("only changes status when weightG === 0 AND status === 'jar'", async () => {
+    await fc.assert(
       fc.property(arbLot(), (lot) => {
         const out = stepAutoFinish(lot);
         // stepAutoFinish now reads weight through `safeW`
@@ -366,8 +366,8 @@ describe("stepAutoFinish — fuzz", () => {
 // ── stepAutoReactivate ──────────────────────────────────────────────────────
 
 describe("stepAutoReactivate — fuzz", () => {
-  it("never throws on garbage lots / delta", () => {
-    fc.assert(
+  it("never throws on garbage lots / delta", async () => {
+    await fc.assert(
       fc.property(arbLot(), arbDelta(), (lot, delta) => {
         expect(() => stepAutoReactivate(lot, delta as any)).not.toThrow();
       }),
@@ -378,8 +378,8 @@ describe("stepAutoReactivate — fuzz", () => {
   // The flip also requires !lot.disposed — a disposed lot never
   // auto-reactivates, so it keeps its finished
   // status even with a positive weight-restoring delta.
-  it("only flips to 'jar' when delta > 0 AND weightG > 0 AND status === 'finished' AND not disposed", () => {
-    fc.assert(
+  it("only flips to 'jar' when delta > 0 AND weightG > 0 AND status === 'finished' AND not disposed", async () => {
+    await fc.assert(
       fc.property(arbLot(), arbDelta(), (lot, delta) => {
         const out = stepAutoReactivate(lot, delta as any);
         const d = parseFloat(String(delta)) || 0;
@@ -411,8 +411,8 @@ const arbData = () => fc.record({
 });
 
 describe("reDeductRestoredSessions — fuzz", () => {
-  it("never throws on garbage data / ids / weightUnit", () => {
-    fc.assert(
+  it("never throws on garbage data / ids / weightUnit", async () => {
+    await fc.assert(
       fc.property(arbData(), fc.array(fc.string({ maxLength: 4 }), { maxLength: 5 }), arbWeightUnit(),
         (data, ids, wu) => {
           expect(() => reDeductRestoredSessions(data, ids, wu as any)).not.toThrow();
@@ -422,8 +422,8 @@ describe("reDeductRestoredSessions — fuzz", () => {
     );
   });
 
-  it("returns data with the same number of top-level sessions", () => {
-    fc.assert(
+  it("returns data with the same number of top-level sessions", async () => {
+    await fc.assert(
       fc.property(arbData(), fc.array(fc.string({ maxLength: 4 }), { maxLength: 5 }), arbWeightUnit(),
         (data, ids, wu) => {
           const out = reDeductRestoredSessions(data, ids, wu as any);
@@ -435,8 +435,8 @@ describe("reDeductRestoredSessions — fuzz", () => {
     );
   });
 
-  it("returns identical reference when no ids match", () => {
-    fc.assert(
+  it("returns identical reference when no ids match", async () => {
+    await fc.assert(
       fc.property(arbData(), arbWeightUnit(), (data, wu) => {
         const out = reDeductRestoredSessions(data, [], wu as any);
         expect(out).toBe(data);

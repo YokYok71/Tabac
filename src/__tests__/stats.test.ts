@@ -15,7 +15,7 @@
  */
 
 import { describe, it, expect } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import {
   safeNonNeg,
   computeTopTobaccos,
@@ -107,8 +107,8 @@ describe("safeNonNeg", () => {
     expect(safeNonNeg({})).toBe(0);
   });
 
-  it("property: result is ALWAYS a finite non-negative number", () => {
-    fc.assert(
+  it("property: result is ALWAYS a finite non-negative number", async () => {
+    await fc.assert(
       fc.property(arbGarbage(), function (v) {
         var n = safeNonNeg(v);
         expect(Number.isFinite(n)).toBe(true);
@@ -170,8 +170,8 @@ describe("computeTopTobaccos", () => {
     expect(out[0]!.id).toBe("2"); // heavier wins
   });
 
-  it("property: every output has finite non-negative numeric fields", () => {
-    fc.assert(
+  it("property: every output has finite non-negative numeric fields", async () => {
+    await fc.assert(
       fc.property(
         fc.array(arbTobacco(), { minLength: 0, maxLength: 5 }),
         fc.array(arbSession(), { minLength: 0, maxLength: 10 }),
@@ -219,8 +219,8 @@ describe("computeTopPipes", () => {
     expect(out[1]!.sessions).toBe(1);
   });
 
-  it("property: every output has finite non-negative numeric fields", () => {
-    fc.assert(
+  it("property: every output has finite non-negative numeric fields", async () => {
+    await fc.assert(
       fc.property(
         fc.array(arbPipe(), { minLength: 0, maxLength: 5 }),
         fc.array(arbSession(), { minLength: 0, maxLength: 10 }),
@@ -343,8 +343,8 @@ describe("computeChartStats", () => {
     expect(out.tasteProfile!.taste).toBe(3); // (4+2)/2
   });
 
-  it("property: every numeric output is finite and non-negative", () => {
-    fc.assert(
+  it("property: every numeric output is finite and non-negative", async () => {
+    await fc.assert(
       fc.property(
         fc.array(arbTobacco(), { minLength: 0, maxLength: 5 }),
         fc.array(arbPipe(), { minLength: 0, maxLength: 5 }),
@@ -383,8 +383,8 @@ describe("computeChartStats", () => {
     );
   });
 
-  it("property: never throws on arbitrary garbage", () => {
-    fc.assert(
+  it("property: never throws on arbitrary garbage", async () => {
+    await fc.assert(
       fc.property(
         fc.array(fc.anything(), { maxLength: 5 }),
         fc.array(fc.anything(), { maxLength: 5 }),

@@ -11,7 +11,7 @@
  */
 
 import { describe, it, expect } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { parseBackupCounts, classifyBackup } from "../utils/gdriveApi";
 
 describe("parseBackupCounts", () => {
@@ -53,8 +53,8 @@ describe("parseBackupCounts", () => {
     expect(Number.isFinite(out!.tobaccos)).toBe(true);
   });
 
-  it("property: every count is a finite non-negative integer ≤ 1M", () => {
-    fc.assert(
+  it("property: every count is a finite non-negative integer ≤ 1M", async () => {
+    await fc.assert(
       fc.property(
         fc.tuple(
           fc.integer({ min: 0, max: 999 }),
@@ -80,8 +80,8 @@ describe("parseBackupCounts", () => {
     );
   });
 
-  it("property: never throws on arbitrary string input", () => {
-    fc.assert(
+  it("property: never throws on arbitrary string input", async () => {
+    await fc.assert(
       fc.property(
         fc.string({ maxLength: 200 }),
         function (s) {
@@ -123,8 +123,8 @@ describe("classifyBackup", () => {
     expect(classifyBackup("backup.json")).toBe("manual");
   });
 
-  it("property: returns exactly 'auto' or 'manual' on any input", () => {
-    fc.assert(
+  it("property: returns exactly 'auto' or 'manual' on any input", async () => {
+    await fc.assert(
       fc.property(
         fc.string({ maxLength: 200 }),
         function (s) {

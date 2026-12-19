@@ -15,7 +15,7 @@
  */
 
 import { describe, it, expect } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { dupKey } from "../hooks/useImportConfirm";
 
 describe("dupKey", () => {
@@ -65,8 +65,8 @@ describe("dupKey", () => {
       .toBe(dupKey({ brand: "42", name: "7" }));
   });
 
-  it("property: invariant under upper/lower casing + whitespace padding", () => {
-    fc.assert(
+  it("property: invariant under upper/lower casing + whitespace padding", async () => {
+    await fc.assert(
       fc.property(
         fc.string({ minLength: 0, maxLength: 20 }),
         fc.string({ minLength: 0, maxLength: 20 }),
@@ -84,8 +84,8 @@ describe("dupKey", () => {
     );
   });
 
-  it("property: never throws on arbitrary garbage objects", () => {
-    fc.assert(
+  it("property: never throws on arbitrary garbage objects", async () => {
+    await fc.assert(
       fc.property(
         fc.anything(),
         function (anything) {
@@ -96,8 +96,8 @@ describe("dupKey", () => {
     );
   });
 
-  it("property: result is always a string with exactly one '|' separator", () => {
-    fc.assert(
+  it("property: result is always a string with exactly one '|' separator", async () => {
+    await fc.assert(
       fc.property(
         fc.oneof(
           fc.constant(undefined),

@@ -15,7 +15,7 @@
 import { readFileSync } from "node:fs";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, waitFor } from "@testing-library/react";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import {
   DROPBOX_OAUTH_ACTIONS,
   isValidDropboxAction,
@@ -125,8 +125,8 @@ describe("processDropboxReturn", () => {
     }
   });
 
-  it("property: no non-whitelisted action ever passes (500 runs + near-misses)", () => {
-    fc.assert(
+  it("property: no non-whitelisted action ever passes (500 runs + near-misses)", async () => {
+    await fc.assert(
       fc.property(fc.string(), (ac) => {
         if ((DROPBOX_OAUTH_ACTIONS as readonly string[]).indexOf(ac) >= 0) return true;
         seedReturn({ "dropbox-pending": ac });

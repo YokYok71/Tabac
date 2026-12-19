@@ -28,7 +28,7 @@
  */
 
 import { describe, it, expect } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { isUntrackedWeight } from "../utils.ts";
 import { applyLotWeightDelta } from "../utils/lotUtils";
 
@@ -97,8 +97,8 @@ function pickTarget(d: any, seed: number): { tobId: any; lotId: any } | null {
 // ── tests ────────────────────────────────────────────────────────────────────
 
 describe("applyLotWeightDelta — property: garbage input never crashes", () => {
-  it("never throws on any combination of garbage data + delta", () => {
-    fc.assert(
+  it("never throws on any combination of garbage data + delta", async () => {
+    await fc.assert(
       fc.property(arbData(), arbDelta(), fc.integer({ min: 0, max: 100 }), fc.constantFrom("g", "oz"),
         (d, delta, seed, weightUnit) => {
           const target = pickTarget(d, seed);
@@ -113,8 +113,8 @@ describe("applyLotWeightDelta — property: garbage input never crashes", () => 
     );
   });
 
-  it("preserves the data shape: result is a fresh object with same-length tobaccos array", () => {
-    fc.assert(
+  it("preserves the data shape: result is a fresh object with same-length tobaccos array", async () => {
+    await fc.assert(
       fc.property(arbData(), arbDelta(), fc.integer({ min: 0, max: 100 }),
         (d, delta, seed) => {
           const target = pickTarget(d, seed);
@@ -130,8 +130,8 @@ describe("applyLotWeightDelta — property: garbage input never crashes", () => 
     );
   });
 
-  it("targeted lot weightG ends up as a parseable numeric string (never NaN, never negative)", () => {
-    fc.assert(
+  it("targeted lot weightG ends up as a parseable numeric string (never NaN, never negative)", async () => {
+    await fc.assert(
       fc.property(arbData(), arbDelta(), fc.integer({ min: 0, max: 100 }), fc.constantFrom("g", "oz"),
         (d, delta, seed, weightUnit) => {
           const target = pickTarget(d, seed);
@@ -164,7 +164,7 @@ describe("applyLotWeightDelta — property: garbage input never crashes", () => 
     );
   });
 
-  it("non-numeric / zero delta leaves the lot's weight numerically unchanged", () => {
+  it("non-numeric / zero delta leaves the lot's weight numerically unchanged", async () => {
     // applyLotWeightDelta normalises the delta via parseFloat(String(delta)) || 0.
     // A garbage delta (null, undefined, "abc", NaN, etc.) folds to 0,
     // so applying it must NOT alter the lot's weight numerically.
@@ -176,7 +176,7 @@ describe("applyLotWeightDelta — property: garbage input never crashes", () => 
       fc.constant(""),
       fc.constantFrom("abc", "not-a-number", "NaN"),
     );
-    fc.assert(
+    await fc.assert(
       fc.property(arbData(), noopDeltaArb, fc.integer({ min: 0, max: 100 }), fc.constantFrom("g", "oz"),
         (d, noopDelta, seed, weightUnit) => {
           const target = pickTarget(d, seed);
@@ -200,8 +200,8 @@ describe("applyLotWeightDelta — property: garbage input never crashes", () => 
     );
   });
 
-  it("negative delta never drives the weight below zero", () => {
-    fc.assert(
+  it("negative delta never drives the weight below zero", async () => {
+    await fc.assert(
       fc.property(arbData(), fc.integer({ min: -500, max: -1 }), fc.integer({ min: 0, max: 100 }), fc.constantFrom("g", "oz"),
         (d, negDelta, seed, weightUnit) => {
           const target = pickTarget(d, seed);

@@ -24,7 +24,7 @@
  */
 
 import { describe, it, expect } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { migrateData } from "../utils";
 
 // ── arbitraries ──────────────────────────────────────────────────────────────
@@ -205,8 +205,8 @@ const WISH_FIELDS = ["name","brand","category","blend","cut","tastingNotes","des
 // ── tests ────────────────────────────────────────────────────────────────────
 
 describe("migrateData — property: shape post-conditions on garbage input", () => {
-  it("every documented string field is a string (or undefined/null) after migrateData", () => {
-    fc.assert(
+  it("every documented string field is a string (or undefined/null) after migrateData", async () => {
+    await fc.assert(
       fc.property(arbGarbageData(), (d) => {
         migrateData(d as any);
         for (const t of d.tobaccos) {
@@ -222,8 +222,8 @@ describe("migrateData — property: shape post-conditions on garbage input", () 
     );
   });
 
-  it("counters are clamped to integers >= 1", () => {
-    fc.assert(
+  it("counters are clamped to integers >= 1", async () => {
+    await fc.assert(
       fc.property(arbGarbageData(), (d) => {
         migrateData(d as any);
         for (const k of ["nxT","nxW","nxP","nxA","nxJ"] as const) {
@@ -237,8 +237,8 @@ describe("migrateData — property: shape post-conditions on garbage input", () 
     );
   });
 
-  it("top-level arrays remain arrays", () => {
-    fc.assert(
+  it("top-level arrays remain arrays", async () => {
+    await fc.assert(
       fc.property(arbGarbageData(), (d) => {
         migrateData(d as any);
         expect(Array.isArray(d.tobaccos)).toBe(true);
@@ -251,8 +251,8 @@ describe("migrateData — property: shape post-conditions on garbage input", () 
     );
   });
 
-  it("idempotent: migrateData(migrateData(d)) deep-equals migrateData(d)", () => {
-    fc.assert(
+  it("idempotent: migrateData(migrateData(d)) deep-equals migrateData(d)", async () => {
+    await fc.assert(
       fc.property(arbGarbageData(), (d) => {
         // migrateData mints a random uid for uid-less entities, so
         // it isn't deterministic across two independent copies. Idempotency —
@@ -277,8 +277,8 @@ describe("migrateData — property: shape post-conditions on garbage input", () 
   // vs. transforms, and the invariants the rest of the codebase
   // relies on at every load.
 
-  it("entity counts are preserved (migrateData never silently drops a row)", () => {
-    fc.assert(
+  it("entity counts are preserved (migrateData never silently drops a row)", async () => {
+    await fc.assert(
       fc.property(arbGarbageData(), (d) => {
         const before = {
           tobaccos: d.tobaccos.length,
@@ -309,7 +309,7 @@ describe("migrateData — property: shape post-conditions on garbage input", () 
     );
   });
 
-  it("counters strictly exceed every existing id (next-id contract)", () => {
+  it("counters strictly exceed every existing id (next-id contract)", async () => {
     // The CRUD stores read `data.nxT` / `nxP` / `nxA` / `nxJ` / `nxW`
     // and use the value as the id for the NEXT inserted row. If the
     // counter is ≤ an existing id, the next insert collides. Loaded
@@ -321,7 +321,7 @@ describe("migrateData — property: shape post-conditions on garbage input", () 
     // contract its title always promised (it previously only checked ≥ 1,
     // documenting the earlier gap). Regression lock: reverting
     // bumpCounterPastMaxId fails here on the very first shrunk counterexample.
-    fc.assert(
+    await fc.assert(
       fc.property(arbGarbageData(), (d) => {
         // Stamp clean numeric ids so the assertion is meaningful — the
         // arbitrary's garbage ids would otherwise dominate the test.
@@ -351,13 +351,13 @@ describe("migrateData — property: shape post-conditions on garbage input", () 
     );
   });
 
-  it("weightInitial is back-filled on every lot (used by the LotRow '/ Xg initial' annotation)", () => {
+  it("weightInitial is back-filled on every lot (used by the LotRow '/ Xg initial' annotation)", async () => {
     // An earlier release invariant: every lot must carry a `weightInitial`
     // after migrateData. Legacy lots without the field inherit
     // weightG; lots that already have it are left alone. The
     // LotRow display + the cellar/jar age recap both depend on
     // this field being populated.
-    fc.assert(
+    await fc.assert(
       fc.property(arbGarbageData(), (d) => {
         migrateData(d as any);
         for (const t of d.tobaccos) {
@@ -377,11 +377,11 @@ describe("migrateData — property: shape post-conditions on garbage input", () 
     );
   });
 
-  it("originalStatus is back-filled on every lot", () => {
+  it("originalStatus is back-filled on every lot", async () => {
     // Same as weightInitial — every lot must carry an `originalStatus`
     // post-migration, inferred from status + dateOpened on legacy
     // rows.
-    fc.assert(
+    await fc.assert(
       fc.property(arbGarbageData(), (d) => {
         migrateData(d as any);
         for (const t of d.tobaccos) {
@@ -394,10 +394,10 @@ describe("migrateData — property: shape post-conditions on garbage input", () 
     );
   });
 
-  it("disposed is always boolean after migration (false by default)", () => {
+  it("disposed is always boolean after migration (false by default)", async () => {
     // The 'Lots finis' counter relies on `!l.disposed` and a
     // non-boolean (truthy non-undefined) would skew the count.
-    fc.assert(
+    await fc.assert(
       fc.property(arbGarbageData(), (d) => {
         migrateData(d as any);
         for (const t of d.tobaccos) {
@@ -417,7 +417,7 @@ describe("migrateData — property: shape post-conditions on garbage input", () 
     );
   });
 
-  it(".localeCompare can be called safely on every coerced string field", () => {
+  it(".localeCompare can be called safely on every coerced string field", async () => {
     // Smoke: after migrateData, calling .localeCompare on every string
     // field of every entity must NOT throw. Catches any field that
     // slips through the coercion list. This is THE test that proves
@@ -428,7 +428,7 @@ describe("migrateData — property: shape post-conditions on garbage input", () 
     // succeed PRECISELY because migrateData has already coerced the
     // field. Wrapping in String() would defeat the assertion. The
     // custom rule is disabled on the two specific lines.
-    fc.assert(
+    await fc.assert(
       fc.property(arbGarbageData(), (d) => {
         migrateData(d as any);
         for (const t of d.tobaccos) {
