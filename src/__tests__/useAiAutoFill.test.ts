@@ -521,7 +521,7 @@ describe("useAiAutoFill — output validation", () => {
     expect(next.name).toBe("Duskfall");
   });
 
-  it("ignores AI refusal phrases in French (Désolé, Je ne peux pas)", async () => {
+  it("ignores AI refusal phrases in French (« Désolé », « Je ne peux pas »)", async () => {
     setupOpenAi({ description: "Désolé, je n'ai pas d'informations sur ce blend." });
     const setForm = vi.fn();
     const { result } = renderHook(() =>
