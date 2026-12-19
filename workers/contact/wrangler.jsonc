@@ -23,5 +23,12 @@
   // 3 messages per minute per IP, counted per Cloudflare location.
   "ratelimits": [
     { "name": "CONTACT_LIMITER", "namespace_id": "1001", "simple": { "limit": 3, "period": 60 } }
-  ]
+  ],
+  // Logs on, as set in the dashboard (Cloudflare asks for it to be mirrored
+  // here, or a deploy from the repo would reset it). The Worker itself logs
+  // only a failed send's error text, never a visitor's message.
+  "observability": {
+    "logs": { "enabled": true, "head_sampling_rate": 1, "invocation_logs": true, "persist": true },
+    "traces": { "enabled": false, "head_sampling_rate": 1, "persist": true }
+  }
 }
