@@ -35,6 +35,7 @@
 │   ├── offline-launch.cjs # `npm run offline:check` — replays the two offline-launch failures against the built app (deploy shard)
 │   ├── browserScope.cjs  # Decides whether a deploy needs the browser shards (diff vs last DEPLOYED commit) and derives the shard list
 │   ├── parallelRun.cjs   # Shared runner for the two campaigns (they must NEVER run at once)
+│   ├── commentLanguage.cjs # Finds French prose in code comments — read by englishComments.test.ts
 │   └── data-only-release.cjs # Writes public/version.json for a runtime-neutral release
 │
 ├── .github/

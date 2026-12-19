@@ -24,7 +24,7 @@
  */
 
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { processOAuthReturn } from "../utils/oauthReturn.ts";
 import { OAUTH_DIAG_KEY } from "../utils/oauthDiag.ts";
 
@@ -55,8 +55,8 @@ afterEach(() => {
 });
 
 describe("OAuth whitelist enforcement — implicit grant path", () => {
-  it("only the 5 canonical actions make __PENDING_GDRIVE_ACTION__ set", () => {
-    fc.assert(
+  it("only the 5 canonical actions make __PENDING_GDRIVE_ACTION__ set", async () => {
+    await fc.assert(
       fc.property(fc.string(), (raw) => {
         window.localStorage.clear();
         window.localStorage.setItem("gdrive-pending", raw);
@@ -82,8 +82,8 @@ describe("OAuth whitelist enforcement — implicit grant path", () => {
     );
   });
 
-  it("near-miss variants of canonical names are rejected", () => {
-    fc.assert(
+  it("near-miss variants of canonical names are rejected", async () => {
+    await fc.assert(
       fc.property(
         fc.constantFrom(...CANONICAL),
         fc.constantFrom(
@@ -124,8 +124,8 @@ describe("OAuth whitelist enforcement — implicit grant path", () => {
 });
 
 describe("OAuth whitelist enforcement — PKCE path", () => {
-  it("only the 5 canonical actions make __PENDING_GDRIVE_ACTION__ set", () => {
-    fc.assert(
+  it("only the 5 canonical actions make __PENDING_GDRIVE_ACTION__ set", async () => {
+    await fc.assert(
       fc.property(fc.string(), (raw) => {
         window.localStorage.clear();
         window.localStorage.setItem("gdrive-pending", raw);
@@ -149,8 +149,8 @@ describe("OAuth whitelist enforcement — PKCE path", () => {
 });
 
 describe("OAuth whitelist enforcement — token discarded with non-canonical action", () => {
-  it("a fresh token is NOT persisted when the action is not whitelisted", () => {
-    fc.assert(
+  it("a fresh token is NOT persisted when the action is not whitelisted", async () => {
+    await fc.assert(
       fc.property(
         fc.string().filter((s) => !isCanonical(s)),
         (badAction) => {

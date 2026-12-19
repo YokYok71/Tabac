@@ -1,4 +1,4 @@
-// THE Home layout (3 zones: Agir / Tableau de bord / Les séances). Sole Home
+// THE Home layout (3 zones: act / dashboard / sessions). Sole Home
 // layout — the classic HomeView was removed. Name kept as "V2" (there
 // is no V1 in the app). Every value is real — derived from the live
 // tobaccos/sessions/stats the app already holds; this only restructures the

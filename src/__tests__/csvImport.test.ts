@@ -214,7 +214,7 @@ describe("parseTobaccoCsv", () => {
 });
 
 // row cap (defence-in-depth) + property-based robustness fuzz.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { MAX_ROWS } from "../utils/csvImport";
 
 describe("parseTobaccoCsv — row cap", () => {
@@ -234,8 +234,8 @@ describe("parseTobaccoCsv — row cap", () => {
 });
 
 describe("parseTobaccoCsv — property fuzz", () => {
-  it("never throws and always returns a well-typed result on arbitrary strings", () => {
-    fc.assert(fc.property(fc.string(), (s) => {
+  it("never throws and always returns a well-typed result on arbitrary strings", async () => {
+    await fc.assert(fc.property(fc.string(), (s) => {
       const r = parseTobaccoCsv(s);
       expect(Array.isArray(r.tobaccos)).toBe(true);
       expect(typeof r.rows).toBe("number");
@@ -252,7 +252,7 @@ describe("parseTobaccoCsv — property fuzz", () => {
     }), { numRuns: 400 });
   });
 
-  it("never throws on CSV-shaped fuzz (delimiters, quotes, markers, proto keys)", () => {
+  it("never throws on CSV-shaped fuzz (delimiters, quotes, markers, proto keys)", async () => {
     const cell = fc.oneof(
       fc.string(),
       fc.constantFrom("", '"', ";", ",", "\t", "\n", "===", "=== PIPES ===",
@@ -261,7 +261,7 @@ describe("parseTobaccoCsv — property fuzz", () => {
     );
     const line = fc.array(cell, { maxLength: 10 }).map((a) => a.join(";"));
     const doc = fc.array(line, { maxLength: 30 }).map((a) => a.join("\n"));
-    fc.assert(fc.property(doc, (body) => {
+    await fc.assert(fc.property(doc, (body) => {
       expect(() => parseTobaccoCsv("Marque;Nom;Statut;Poids (g)\n" + body)).not.toThrow();
     }), { numRuns: 300 });
   });

@@ -12,7 +12,7 @@
  */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import {
   parseAgingMax,
   lotAgingStatus,
@@ -36,8 +36,8 @@ const arbGarbage = (): fc.Arbitrary<unknown> => fc.oneof(
 // ── parseAgingMax ────────────────────────────────────────────────────────────
 
 describe("parseAgingMax — fuzz", () => {
-  it("never throws on any input", () => {
-    fc.assert(
+  it("never throws on any input", async () => {
+    await fc.assert(
       fc.property(arbGarbage(), (v) => {
         expect(() => parseAgingMax(v)).not.toThrow();
       }),
@@ -45,8 +45,8 @@ describe("parseAgingMax — fuzz", () => {
     );
   });
 
-  it("always returns { min: number, max: number } with min <= max", () => {
-    fc.assert(
+  it("always returns { min: number, max: number } with min <= max", async () => {
+    await fc.assert(
       fc.property(arbGarbage(), (v) => {
         const out = parseAgingMax(v);
         expect(typeof out).toBe("object");
@@ -66,8 +66,8 @@ describe("parseAgingMax — fuzz", () => {
     }
   });
 
-  it("range strings 'a-b' / 'a–b' / 'a—b' return {min, max} with min<=max regardless of order", () => {
-    fc.assert(
+  it("range strings 'a-b' / 'a–b' / 'a—b' return {min, max} with min<=max regardless of order", async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 0, max: 50 }), fc.integer({ min: 0, max: 50 }),
         // em-dash (—, U+2014) is now an accepted range separator.
         fc.constantFrom("-", "–", "—"),
@@ -81,8 +81,8 @@ describe("parseAgingMax — fuzz", () => {
     );
   });
 
-  it("single positive integer string returns {n, n}", () => {
-    fc.assert(
+  it("single positive integer string returns {n, n}", async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 1, max: 100 }), (n) => {
         const out = parseAgingMax(String(n));
         expect(out).toEqual({ min: n, max: n });
@@ -111,8 +111,8 @@ const arbLot = () => fc.record({
 });
 
 describe("lotAgingStatus — fuzz", () => {
-  it("never throws on any combination of garbage lot / agingMax", () => {
-    fc.assert(
+  it("never throws on any combination of garbage lot / agingMax", async () => {
+    await fc.assert(
       fc.property(arbLot(), arbGarbage(), (lot, agingMax) => {
         expect(() => lotAgingStatus(lot as any, agingMax)).not.toThrow();
       }),
@@ -120,8 +120,8 @@ describe("lotAgingStatus — fuzz", () => {
     );
   });
 
-  it("returns only 'overaged', 'approaching', or null", () => {
-    fc.assert(
+  it("returns only 'overaged', 'approaching', or null", async () => {
+    await fc.assert(
       fc.property(arbLot(), arbGarbage(), (lot, agingMax) => {
         const out = lotAgingStatus(lot as any, agingMax);
         expect([null, "overaged", "approaching"]).toContain(out);
@@ -130,8 +130,8 @@ describe("lotAgingStatus — fuzz", () => {
     );
   });
 
-  it("returns null when lot is finished, regardless of agingMax", () => {
-    fc.assert(
+  it("returns null when lot is finished, regardless of agingMax", async () => {
+    await fc.assert(
       fc.property(arbLot(), arbGarbage(), (lot, agingMax) => {
         const finishedLot = Object.assign({}, lot, { status: "finished" as const });
         expect(lotAgingStatus(finishedLot as any, agingMax)).toBeNull();
@@ -140,8 +140,8 @@ describe("lotAgingStatus — fuzz", () => {
     );
   });
 
-  it("returns null when agingMax parses to 0", () => {
-    fc.assert(
+  it("returns null when agingMax parses to 0", async () => {
+    await fc.assert(
       fc.property(arbLot(), fc.oneof(fc.constant(undefined), fc.constant(null), fc.constant(""), fc.constant(0)),
         (lot, agingMax) => {
           expect(lotAgingStatus(lot as any, agingMax)).toBeNull();
@@ -151,8 +151,8 @@ describe("lotAgingStatus — fuzz", () => {
     );
   });
 
-  it("returns null when the lot has no parseable date", () => {
-    fc.assert(
+  it("returns null when the lot has no parseable date", async () => {
+    await fc.assert(
       fc.property(arbLot(), fc.integer({ min: 1, max: 30 }), (lot, max) => {
         // Force-clear date fields so lotAge returns null.
         const noDateLot = Object.assign({}, lot, {
@@ -171,8 +171,8 @@ describe("lotAgingStatus — fuzz", () => {
 // ── stripMarkupFromString ────────────────────────────────────────────────────
 
 describe("stripMarkupFromString — fuzz", () => {
-  it("never throws on any input", () => {
-    fc.assert(
+  it("never throws on any input", async () => {
+    await fc.assert(
       fc.property(arbGarbage(), (v) => {
         expect(() => stripMarkupFromString(v)).not.toThrow();
       }),
@@ -180,8 +180,8 @@ describe("stripMarkupFromString — fuzz", () => {
     );
   });
 
-  it("returns the input unchanged if it's not a string", () => {
-    fc.assert(
+  it("returns the input unchanged if it's not a string", async () => {
+    await fc.assert(
       fc.property(fc.oneof(
         fc.integer(), fc.boolean(), fc.constant(null), fc.constant(undefined),
       ), (v) => {
@@ -191,8 +191,8 @@ describe("stripMarkupFromString — fuzz", () => {
     );
   });
 
-  it("returns a string when the input is a string", () => {
-    fc.assert(
+  it("returns a string when the input is a string", async () => {
+    await fc.assert(
       fc.property(fc.string({ maxLength: 200 }), (s) => {
         expect(typeof stripMarkupFromString(s)).toBe("string");
       }),
@@ -200,8 +200,8 @@ describe("stripMarkupFromString — fuzz", () => {
     );
   });
 
-  it("idempotent: scrubbing twice equals scrubbing once", () => {
-    fc.assert(
+  it("idempotent: scrubbing twice equals scrubbing once", async () => {
+    await fc.assert(
       fc.property(fc.string({ maxLength: 200 }), (s) => {
         const once = stripMarkupFromString(s);
         const twice = stripMarkupFromString(once);
@@ -211,7 +211,7 @@ describe("stripMarkupFromString — fuzz", () => {
     );
   });
 
-  it("output contains no HTML-like tags `<tag...>` or `</tag>`", () => {
+  it("output contains no HTML-like tags `<tag...>` or `</tag>`", async () => {
     // Synthesise dirty input that's likely to contain tags.
     const arbDirty = fc.oneof(
       fc.string({ maxLength: 50 }),
@@ -221,7 +221,7 @@ describe("stripMarkupFromString — fuzz", () => {
         fc.string({ maxLength: 30 }),
       ).map(([a, t, b]) => a + t + b),
     );
-    fc.assert(
+    await fc.assert(
       fc.property(arbDirty, (s) => {
         const out = stripMarkupFromString(s);
         // The function strips `</?[a-z][^>]*>` style tags. Verify the
@@ -330,8 +330,8 @@ describe("restoreScrollY — fuzz", () => {
     }
   }
 
-  it("never throws on any targetY / maxAttempts combination", () => {
-    fc.assert(
+  it("never throws on any targetY / maxAttempts combination", async () => {
+    await fc.assert(
       fc.property(
         fc.oneof(
           fc.integer({ min: -100, max: 10000 }),
@@ -354,8 +354,8 @@ describe("restoreScrollY — fuzz", () => {
     );
   });
 
-  it("targetY <= 0 is a no-op (no scrollTo, no rAF)", () => {
-    fc.assert(
+  it("targetY <= 0 is a no-op (no scrollTo, no rAF)", async () => {
+    await fc.assert(
       fc.property(fc.oneof(fc.integer({ min: -100, max: 0 }), fc.constant(NaN), fc.constant(-Infinity)),
         (targetY) => {
           scrollToCalls = [];
@@ -369,8 +369,8 @@ describe("restoreScrollY — fuzz", () => {
     );
   });
 
-  it("targetY > 0 eventually calls scrollTo at most once (when document is tall enough)", () => {
-    fc.assert(
+  it("targetY > 0 eventually calls scrollTo at most once (when document is tall enough)", async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 1, max: 2000 }), (targetY) => {
         scrollToCalls = [];
         rafCallbacks = [];
@@ -467,8 +467,8 @@ function checkPair([_k, v]: [string, unknown]): void {
 }
 
 describe("computeStats — fuzz", () => {
-  it("never throws on arbitrary garbage data", () => {
-    fc.assert(
+  it("never throws on arbitrary garbage data", async () => {
+    await fc.assert(
       fc.property(fc.anything(), (anything) => {
         expect(() => computeStats(anything)).not.toThrow();
       }),
@@ -476,8 +476,8 @@ describe("computeStats — fuzz", () => {
     );
   });
 
-  it("every numeric output is finite and non-negative", () => {
-    fc.assert(
+  it("every numeric output is finite and non-negative", async () => {
+    await fc.assert(
       fc.property(arbDataForStats(), (data) => {
         const s = computeStats(data) as Record<string, unknown>;
         // Plain-number aggregates.
@@ -514,12 +514,12 @@ describe("computeStats — fuzz", () => {
     );
   });
 
-  it("regression: a tobacco/pipe whose key field is 'toString' (or similar reserved name) does not poison the aggregate", () => {
+  it("regression: a tobacco/pipe whose key field is 'toString' (or similar reserved name) does not poison the aggregate", async () => {
     // This is the exact bug the CI fuzz caught (seed
     // -185239030). Before the fix, `Object.prototype.toString`
     // was returned by `cats["toString"]`, producing a function /
     // string-concat sequence that broke every Number.isFinite check.
-    fc.assert(
+    await fc.assert(
       fc.property(
         arbReservedKey(),
         arbReservedKey(),

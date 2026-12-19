@@ -7,7 +7,7 @@
  */
 
 import { describe, it, expect } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import {
   daysSince,
   fmtDate,
@@ -28,8 +28,8 @@ const arbGarbage = (): fc.Arbitrary<unknown> => fc.oneof(
 // ── daysSince ────────────────────────────────────────────────────────────────
 
 describe("daysSince — fuzz", () => {
-  it("never throws on any input (including non-string)", () => {
-    fc.assert(
+  it("never throws on any input (including non-string)", async () => {
+    await fc.assert(
       fc.property(arbGarbage(), (v) => {
         expect(() => daysSince(v as any)).not.toThrow();
       }),
@@ -37,8 +37,8 @@ describe("daysSince — fuzz", () => {
     );
   });
 
-  it("returns null OR a finite non-negative integer", () => {
-    fc.assert(
+  it("returns null OR a finite non-negative integer", async () => {
+    await fc.assert(
       fc.property(arbGarbage(), (v) => {
         const out = daysSince(v as any);
         if (out === null) return;
@@ -80,8 +80,8 @@ describe("daysSince — fuzz", () => {
 // ── fmtDate ──────────────────────────────────────────────────────────────────
 
 describe("fmtDate — fuzz", () => {
-  it("never throws on any input / lang combination", () => {
-    fc.assert(
+  it("never throws on any input / lang combination", async () => {
+    await fc.assert(
       fc.property(arbGarbage(), fc.oneof(fc.constantFrom("fr", "en"), arbGarbage()),
         (d, lang) => {
           expect(() => fmtDate(d as any, lang as any)).not.toThrow();
@@ -91,8 +91,8 @@ describe("fmtDate — fuzz", () => {
     );
   });
 
-  it("always returns a string", () => {
-    fc.assert(
+  it("always returns a string", async () => {
+    await fc.assert(
       fc.property(arbGarbage(), fc.oneof(fc.constantFrom("fr", "en"), arbGarbage()),
         (d, lang) => {
           const out = fmtDate(d as any, lang as any);
@@ -142,8 +142,8 @@ describe("fmtDate — fuzz", () => {
 // ── fmtDateTime ──────────────────────────────────────────────────────────────
 
 describe("fmtDateTime — fuzz", () => {
-  it("never throws on any input", () => {
-    fc.assert(
+  it("never throws on any input", async () => {
+    await fc.assert(
       fc.property(fc.oneof(
           arbGarbage(),
           fc.date(),
@@ -157,8 +157,8 @@ describe("fmtDateTime — fuzz", () => {
     );
   });
 
-  it("always returns a string", () => {
-    fc.assert(
+  it("always returns a string", async () => {
+    await fc.assert(
       fc.property(fc.oneof(arbGarbage(), fc.date(), fc.integer()), fc.oneof(fc.constantFrom("fr", "en"), arbGarbage()),
         (ts, lang) => {
           expect(typeof fmtDateTime(ts as any, lang as any)).toBe("string");
@@ -188,8 +188,8 @@ describe("fmtDateTime — fuzz", () => {
 // ── fmtNum ───────────────────────────────────────────────────────────────────
 
 describe("fmtNum — fuzz", () => {
-  it("never throws on any input", () => {
-    fc.assert(
+  it("never throws on any input", async () => {
+    await fc.assert(
       fc.property(arbGarbage(), fc.oneof(fc.constantFrom("fr", "en"), arbGarbage()),
         (v, lang) => {
           expect(() => fmtNum(v, lang as any)).not.toThrow();
@@ -199,8 +199,8 @@ describe("fmtNum — fuzz", () => {
     );
   });
 
-  it("always returns a string", () => {
-    fc.assert(
+  it("always returns a string", async () => {
+    await fc.assert(
       fc.property(arbGarbage(), fc.oneof(fc.constantFrom("fr", "en"), arbGarbage()),
         (v, lang) => {
           expect(typeof fmtNum(v, lang as any)).toBe("string");
@@ -245,8 +245,8 @@ describe("fmtNum — fuzz", () => {
     expect(fmtNum("2,50", "fr")).toBe("2,50");
   });
 
-  it("idempotent within the same locale", () => {
-    fc.assert(
+  it("idempotent within the same locale", async () => {
+    await fc.assert(
       fc.property(arbGarbage(), fc.constantFrom("fr", "en"), (v, lang) => {
         const once = fmtNum(v, lang);
         const twice = fmtNum(once, lang);

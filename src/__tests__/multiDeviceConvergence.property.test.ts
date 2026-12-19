@@ -46,7 +46,7 @@
  */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { renderHook, act } from "@testing-library/react";
 
 // jsdom has no IndexedDB and the merge's photo write is `.catch`-guarded, so an
@@ -525,10 +525,10 @@ const SEED = 424242;
 
 describe("multi-device convergence — properties", () => {
   afterEach(() => { vi.useRealTimers(); });
-  it("leaves every invariant satisfied, after a merge and after the round trip", () => {
+  it("leaves every invariant satisfied, after a merge and after the round trip", async () => {
     let merges = 0;
     let landed = 0;
-    fc.assert(fc.property(scenarioArb, sc => {
+    await fc.assert(fc.property(scenarioArb, sc => {
       const { A, B } = playScenario(sc);
       mergeInto(A, B);
       merges++;
@@ -544,9 +544,9 @@ describe("multi-device convergence — properties", () => {
     expect(landed).toBeGreaterThan(0);
   });
 
-  it("loses no row without a documented reason (no silent loss)", () => {
+  it("loses no row without a documented reason (no silent loss)", async () => {
     let checked = 0;
-    fc.assert(fc.property(scenarioArb, sc => {
+    await fc.assert(fc.property(scenarioArb, sc => {
       const { A, B } = playScenario(sc);
       mergeInto(A, B);
       checked += tobUidStates(B.box.data).size + lotUidStates(B.box.data).size;
@@ -556,9 +556,9 @@ describe("multi-device convergence — properties", () => {
     expect(checked).toBeGreaterThan(RUNS);
   });
 
-  it("never duplicates a row without COUNTING it (no silent duplication)", () => {
+  it("never duplicates a row without COUNTING it (no silent duplication)", async () => {
     let refusals = 0;
-    fc.assert(fc.property(scenarioArb, sc => {
+    await fc.assert(fc.property(scenarioArb, sc => {
       const { A, B } = playScenario(sc);
       const before = nameCounts(A.box.data);
       const s = mergeInto(A, B);
@@ -582,9 +582,9 @@ describe("multi-device convergence — properties", () => {
     expect(refusals).toBeGreaterThan(0);
   });
 
-  it("is idempotent — merging the same backup twice changes nothing", () => {
+  it("is idempotent — merging the same backup twice changes nothing", async () => {
     let secondMerges = 0;
-    fc.assert(fc.property(scenarioArb, sc => {
+    await fc.assert(fc.property(scenarioArb, sc => {
       const { A, B } = playScenario(sc);
       mergeInto(A, B);
       const after1 = JSON.stringify(A.box.data);
@@ -597,9 +597,9 @@ describe("multi-device convergence — properties", () => {
     expect(secondMerges).toBe(RUNS);
   });
 
-  it("converges to the same cellar whichever direction merges first", () => {
+  it("converges to the same cellar whichever direction merges first", async () => {
     let compared = 0;
-    fc.assert(fc.property(scenarioArb, sc => {
+    await fc.assert(fc.property(scenarioArb, sc => {
       const one = playScenario(sc);
       mergeInto(one.A, one.B);
       mergeInto(one.B, one.A);
@@ -615,9 +615,9 @@ describe("multi-device convergence — properties", () => {
     expect(compared).toBe(RUNS);
   });
 
-  it("keeps every lot balance exact in BOTH directions", () => {
+  it("keeps every lot balance exact in BOTH directions", async () => {
     let lotsSeen = 0;
-    fc.assert(fc.property(scenarioArb, sc => {
+    await fc.assert(fc.property(scenarioArb, sc => {
       const { A, B } = playScenario(sc);
       mergeInto(A, B);
       mergeInto(B, A);
@@ -639,7 +639,7 @@ describe("multi-device convergence — properties", () => {
 // half that was ever wrong.
 // ─────────────────────────────────────────────────────────────────────────
 describe("multi-device convergence — designed outcomes are reached and reported", () => {
-  it("reaches every documented refusal across the schedules, and counts each", () => {
+  it("reaches every documented refusal across the schedules, and counts each", async () => {
     const tally = {
       identityConflicts: 0,
       trashedSkipped: 0,
@@ -648,7 +648,7 @@ describe("multi-device convergence — designed outcomes are reached and reporte
       deletionsApplied: 0,
       purgedSkipped: 0,
     };
-    fc.assert(fc.property(scenarioArb, sc => {
+    await fc.assert(fc.property(scenarioArb, sc => {
       const { A, B } = playScenario(sc);
       const s = mergeInto(A, B);
       if ((s.deletionsApplied || 0) > 0) tally.deletionsApplied++;

@@ -14,7 +14,7 @@
  */
 
 import { describe, it, expect } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { applyLotWeightDelta, applyLifecycleDates, roundWeightToUnit } from "../utils/lotUtils";
 import { checkAllInvariants } from "../utils/lotInvariants";
 
@@ -306,8 +306,8 @@ const arbOp = fc.oneof(
 // ─── Properties ─────────────────────────────────────────────────────
 
 describe("Lot lifecycle — property tests", () => {
-  it("Σ(sessions.weight on lot) === weightInitial - weightG (within 0.15g tolerance)", () => {
-    fc.assert(
+  it("Σ(sessions.weight on lot) === weightInitial - weightG (within 0.15g tolerance)", async () => {
+    await fc.assert(
       fc.property(fc.array(arbOp, { minLength: 1, maxLength: 25 }), (ops) => {
         let state: TestData = JSON.parse(JSON.stringify(INITIAL));
         for (const op of ops) {
@@ -337,8 +337,8 @@ describe("Lot lifecycle — property tests", () => {
     );
   });
 
-  it("lifecycle invariants always hold for every entity regardless of op sequence", () => {
-    fc.assert(
+  it("lifecycle invariants always hold for every entity regardless of op sequence", async () => {
+    await fc.assert(
       fc.property(fc.array(arbOp, { minLength: 1, maxLength: 25 }), (ops) => {
         let state: TestData = JSON.parse(JSON.stringify(INITIAL));
         for (const op of ops) {
@@ -354,14 +354,14 @@ describe("Lot lifecycle — property tests", () => {
     );
   });
 
-  it("every session's lotId is either '' or points to a real lot (orphan-free)", () => {
+  it("every session's lotId is either '' or points to a real lot (orphan-free)", async () => {
     // removeLot soft-deletes (stamps deletedAt instead of
     // splicing) — so the lot stays in storage and the lookup table
     // here includes it. After any random sequence, no session should
     // reference a non-existent lotId. Permanent lot deletion (Trash UI)
     // is the only path that can create an orphan, and it isn't exposed
     // to the operation reducer.
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(arbOp, { minLength: 1, maxLength: 25 }), (ops) => {
         let state: TestData = JSON.parse(JSON.stringify(INITIAL));
         for (const op of ops) state = applyOp(state, op as Op);
