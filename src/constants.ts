@@ -509,6 +509,8 @@ export var DROPBOX_APP_KEY: string = import.meta.env.VITE_DROPBOX_APP_KEY || "";
 export var GDRIVE_CLIENT_ID: string = import.meta.env.VITE_GDRIVE_CLIENT_ID || "";
 /** Public site URL, no trailing slash (the footer link of the doc views). */
 export var SITE_URL: string = String(import.meta.env.VITE_SITE_URL || "").replace(/\/+$/, "");
+/** Its host, as shown in the doc views' footer link. */
+export var SITE_HOST: string = String(SITE_URL).replace(/^https?:\/\//, "");
 /** Address offered when the contact form cannot send. */
 export var CONTACT_EMAIL: string = import.meta.env.VITE_CONTACT_EMAIL || "";
 export var GDRIVE_SCOPE = "https://www.googleapis.com/auth/drive.appdata";
