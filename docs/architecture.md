@@ -48,6 +48,12 @@
 │       ├── codeql.yml    # CodeQL analysis (push, pull_request, weekly — Sunday 03:00 UTC)
 │       └── cdn-check.yml # Weekly check of runtime CDN dependencies (Sunday 05:00 UTC)
 │
+├── workers/
+│   └── contact/          # Cloudflare Worker behind the contact form (POST /api/contact). Deployed by CLOUDFLARE (Workers Builds), never by deploy.yml; the owner's address is a dashboard secret, never in this public repo — docs/integrations.md « Contact form »
+│       ├── wrangler.jsonc # Route, `send_email` binding (sender locked to formulaire@t-cellar.app), rate limit
+│       └── src/
+│           └── index.js  # The handler — tested by src/__tests__/contactWorker.test.ts
+│
 ├── eslint-rules/         # Fourteen local rules. Each automates a paragraph that was prose
 │                         # first and got broken anyway — the index is in docs/checks.md.
 │

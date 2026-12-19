@@ -1,0 +1,171 @@
+// @vitest-environment node
+// The contact-form Worker (workers/contact/src/index.js). It runs on
+// Cloudflare, not in the app bundle, so it is exercised here through the
+// standard Request/Response classes with a fake `send_email` binding.
+import { describe, it, expect, vi } from "vitest";
+import worker, { validate, buildEmail, oneLine, isEmail } from "../../workers/contact/src/index.js";
+
+const ORIGIN = "https://t-cellar.app";
+const URL_OK = "https://t-cellar.app/api/contact";
+
+function makeEnv(over: Record<string, unknown> = {}) {
+  const send = vi.fn().mockResolvedValue({ messageId: "m1" });
+  const limit = vi.fn().mockResolvedValue({ success: true });
+  const env: Record<string, unknown> = {
+    SEND_EMAIL: { send },
+    CONTACT_LIMITER: { limit },
+    CONTACT_TO: "owner@example.test",
+    ...over,
+  };
+  return { env, send, limit };
+}
+
+function post(body: unknown, init: { origin?: string | null; type?: string; url?: string; raw?: string } = {}) {
+  const headers: Record<string, string> = { "Content-Type": init.type ?? "application/json" };
+  if (init.origin !== null) headers.Origin = init.origin ?? ORIGIN;
+  headers["CF-Connecting-IP"] = "203.0.113.7";
+  return new Request(init.url ?? URL_OK, {
+    method: "POST",
+    headers,
+    body: init.raw ?? JSON.stringify(body),
+  });
+}
+
+async function call(req: Request, env: Record<string, unknown>) {
+  const res: Response = await worker.fetch(req, env);
+  return { status: res.status, body: await res.json(), res };
+}
+
+const GOOD = { name: "Jean", email: "jean@example.test", message: "Bonjour,\nune question.", lang: "fr", build: "1.2.2" };
+
+describe("contact worker — routing and request gate", () => {
+  it("answers 404 off its path and 405 for anything but POST", async () => {
+    const { env, send } = makeEnv();
+    expect((await call(post(GOOD, { url: "https://t-cellar.app/api/other" }), env)).status).toBe(404);
+    const get = await worker.fetch(new Request(URL_OK, { headers: { Origin: ORIGIN } }), env);
+    expect(get.status).toBe(405);
+    expect(get.headers.get("Allow")).toBe("POST");
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("refuses a foreign or missing Origin", async () => {
+    const { env, send } = makeEnv();
+    expect((await call(post(GOOD, { origin: "https://evil.example" }), env)).body.error).toBe("forbidden_origin");
+    expect((await call(post(GOOD, { origin: null }), env)).status).toBe(403);
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("honours ALLOWED_ORIGIN from the environment", async () => {
+    const { env, send } = makeEnv({ ALLOWED_ORIGIN: "http://localhost:5173" });
+    expect((await call(post(GOOD, { origin: "http://localhost:5173" }), env)).status).toBe(200);
+    expect((await call(post(GOOD), env)).status).toBe(403);
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it("requires a JSON content type, a parsable body and a bounded size", async () => {
+    const { env, send } = makeEnv();
+    expect((await call(post(GOOD, { type: "text/plain" }), env)).status).toBe(415);
+    expect((await call(post(null, { raw: "{not json" }), env)).body.error).toBe("bad_json");
+    const huge = { message: "x".repeat(20 * 1024) };
+    expect((await call(post(huge), env)).status).toBe(413);
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("throttles by client IP before reading the body", async () => {
+    const { env, send, limit } = makeEnv();
+    limit.mockResolvedValueOnce({ success: false });
+    const r = await call(post(GOOD), env);
+    expect(r.status).toBe(429);
+    expect(r.res.headers.get("Retry-After")).toBe("60");
+    expect(limit).toHaveBeenCalledWith({ key: "203.0.113.7" });
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("still works without the optional rate-limit binding", async () => {
+    const { env, send } = makeEnv({ CONTACT_LIMITER: undefined });
+    expect((await call(post(GOOD), env)).status).toBe(200);
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("contact worker — sending", () => {
+  it("sends one mail to CONTACT_TO with the visitor in Reply-To", async () => {
+    const { env, send } = makeEnv();
+    const r = await call(post(GOOD), env);
+    expect(r).toMatchObject({ status: 200, body: { ok: true } });
+    const mail = send.mock.calls[0]![0];
+    expect(mail.to).toBe("owner@example.test");
+    expect(mail.from).toEqual({ name: "t-cellar.app", email: "formulaire@t-cellar.app" });
+    expect(mail.replyTo).toBe("jean@example.test");
+    expect(mail.subject).toBe("[t-cellar.app] Message de Jean");
+    expect(mail.text).toContain("Bonjour,\nune question.");
+    expect(mail.text).toContain("Version : 1.2.2");
+  });
+
+  it("omits Reply-To when no address was given", async () => {
+    const { env, send } = makeEnv();
+    await call(post({ message: "Anonyme" }), env);
+    const mail = send.mock.calls[0]![0];
+    expect("replyTo" in mail).toBe(false);
+    expect(mail.subject).toBe("[t-cellar.app] Nouveau message");
+  });
+
+  it("answers 200 to a filled honeypot without sending anything", async () => {
+    const { env, send } = makeEnv();
+    const r = await call(post({ ...GOOD, website: "http://spam.example" }), env);
+    expect(r).toMatchObject({ status: 200, body: { ok: true } });
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("reports a missing configuration instead of throwing", async () => {
+    const { env, send } = makeEnv({ CONTACT_TO: undefined });
+    expect((await call(post(GOOD), env))).toMatchObject({ status: 500, body: { error: "not_configured" } });
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("maps a binding failure to 502 send_failed", async () => {
+    const { env, send } = makeEnv();
+    send.mockRejectedValueOnce(new Error("E_RECIPIENT_NOT_VERIFIED"));
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect((await call(post(GOOD), env))).toMatchObject({ status: 502, body: { error: "send_failed" } });
+    err.mockRestore();
+  });
+});
+
+describe("contact worker — validation (pure)", () => {
+  it("requires a non-empty message and caps the lengths", () => {
+    expect(validate({ message: "   " })).toEqual({ ok: false, error: "message_required" });
+    expect(validate({ message: "x".repeat(5001) }).error).toBe("message_too_long");
+    expect(validate({ message: "ok", name: "n".repeat(101) }).error).toBe("name_too_long");
+    expect(validate({ message: "ok", email: "pas-une-adresse" }).error).toBe("bad_email");
+    expect(validate({ message: 42 }).error).toBe("bad_message");
+    expect(validate([]).ok).toBe(false);
+    expect(validate(null).ok).toBe(false);
+  });
+
+  it("keeps header-bound fields on one line (no header injection)", () => {
+    const v = validate({ message: "m", name: "Eve\r\nBcc: victim@example.test" });
+    expect(v.ok).toBe(true);
+    expect(v.value!.name).toBe("Eve Bcc: victim@example.test");
+    const mail = buildEmail(v.value!, { CONTACT_TO: "o@example.test" });
+    expect(mail.subject).not.toMatch(/[\r\n]/);
+    expect(validate({ message: "m", email: "a@b.test\r\nBcc: x@y.test" }).error).toBe("bad_email");
+  });
+
+  it("strips control characters from the body but keeps line breaks", () => {
+    const v = validate({ message: "a\u0000b\r\nc\u0007" });
+    expect(v.value!.message).toBe("ab\nc");
+  });
+
+  it("helpers behave", () => {
+    expect(oneLine(" a \n\t b ")).toBe("a b");
+    // A LONE line break is the case that matters: "\r\n" or " \n " would also
+    // be folded by the whitespace collapse, so they cannot prove the CR/LF rule.
+    expect(oneLine("a\nb")).toBe("a b");
+    expect(oneLine("a\rb")).toBe("a b");
+    expect(validate({ message: "m", name: "Eve\nBcc: x@y.test" }).value!.name).toBe("Eve Bcc: x@y.test");
+    expect(isEmail("x@y.zz")).toBe(true);
+    expect(isEmail("x@y")).toBe(false);
+    expect(isEmail("x y@z.test")).toBe(false);
+  });
+});
