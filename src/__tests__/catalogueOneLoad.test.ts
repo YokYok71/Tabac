@@ -41,7 +41,7 @@ import {
 // It is the pair the entry forms use as their placeholder, so it is
 // already load-bearing elsewhere and cannot quietly disappear.
 const MARQUE = "Halvorsen";
-const MELANGE = "Duskfall";
+const BLEND = "Duskfall";
 
 describe("the catalogue resolves as one unit", () => {
   beforeEach(() => {
@@ -52,8 +52,8 @@ describe("the catalogue resolves as one unit", () => {
   it("a description is available the instant the load resolves", async () => {
     const db = await loadTobaccoDb();
     expect(db, "the bundled catalogue must load").toBeTruthy();
-    const hit: any = tobaccoDbLookupSync(MARQUE, MELANGE, "fr");
-    expect(hit, `${MARQUE} ${MELANGE} must be in the catalogue`).toBeTruthy();
+    const hit: any = tobaccoDbLookupSync(MARQUE, BLEND, "fr");
+    expect(hit, `${MARQUE} ${BLEND} must be in the catalogue`).toBeTruthy();
     // THE assertion. On the two-phase load this was "" at this point, and that
     // empty string is the whole bug: a field missing from the diff is a field
     // the user's tap never saves.
@@ -66,7 +66,7 @@ describe("the catalogue resolves as one unit", () => {
   it("a second call is a no-op and keeps the prose", async () => {
     await loadTobaccoDb();
     await loadTobaccoDb();
-    const hit: any = tobaccoDbLookupSync(MARQUE, MELANGE, "fr");
+    const hit: any = tobaccoDbLookupSync(MARQUE, BLEND, "fr");
     expect(String(hit.description || "").trim()).not.toBe("");
   });
 
@@ -79,7 +79,7 @@ describe("the catalogue resolves as one unit", () => {
     // needs the specs and nothing else.
     const db = await loadTobaccoDb();
     expect(db).toBeTruthy();
-    const hit: any = tobaccoDbLookupSync(MARQUE, MELANGE, "fr");
+    const hit: any = tobaccoDbLookupSync(MARQUE, BLEND, "fr");
     expect(hit).toBeTruthy();
     expect(hit.category, "specs must be present").toBeTruthy();
   });
@@ -88,11 +88,11 @@ describe("the catalogue resolves as one unit", () => {
     // The user's loop, end to end: sync a blank form from the catalogue, then
     // recompute the diff exactly as re-opening the fiche would.
     await loadTobaccoDb();
-    const hit: any = tobaccoDbLookupSync(MARQUE, MELANGE, "fr");
-    const CHAMPS = ["name", "brand", "category", "cut", "blend", "force", "roomNote", "taste", "agingMax", "description"];
+    const hit: any = tobaccoDbLookupSync(MARQUE, BLEND, "fr");
+    const FIELDS = ["name", "brand", "category", "cut", "blend", "force", "roomNote", "taste", "agingMax", "description"];
     const CLE: Record<string, string> = { brand: "brandDisplay" };
     const diff = (form: any) =>
-      CHAMPS.filter((f) => {
+      FIELDS.filter((f) => {
         const db = hit[CLE[f] || f], cur = form[f];
         if (typeof db === "number" || typeof cur === "number") {
           if (!db && db !== 0) return false;
@@ -102,11 +102,11 @@ describe("the catalogue resolves as one unit", () => {
         return a !== "" && a !== String(cur || "").trim();
       });
 
-    const form: any = { name: MELANGE, brand: MARQUE };
-    const premier = diff(form);
-    expect(premier.length, "there must be something to sync in the first place").toBeGreaterThan(0);
-    expect(premier, "the description is the field the old race dropped").toContain("description");
-    for (const f of premier) form[f] = hit[CLE[f] || f];
+    const form: any = { name: BLEND, brand: MARQUE };
+    const first = diff(form);
+    expect(first.length, "there must be something to sync in the first place").toBeGreaterThan(0);
+    expect(first, "the description is the field the old race dropped").toContain("description");
+    for (const f of first) form[f] = hit[CLE[f] || f];
     expect(diff(form), "re-opening the fiche must offer nothing").toEqual([]);
   });
 });

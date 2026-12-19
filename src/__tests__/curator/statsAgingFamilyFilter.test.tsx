@@ -31,12 +31,12 @@ import { renderWithCtx } from "../viewTestUtils";
 const spyAging = vi.fn();
 
 vi.mock("../../utils/stats.ts", async (importOriginal) => {
-  const vrai = await importOriginal<typeof import("../../utils/stats.ts")>();
+  const real = await importOriginal<typeof import("../../utils/stats.ts")>();
   return {
-    ...vrai,
+    ...real,
     computeAgingSweetSpot: (...args: any[]) => {
       spyAging(...args);
-      return (vrai.computeAgingSweetSpot as any)(...args);
+      return (real.computeAgingSweetSpot as any)(...args);
     },
   };
 });
@@ -58,7 +58,7 @@ const sessions = [
   { id: 4, tobaccoId: 2, pipeId: 1, date: jour(13), duration: "30", rating: 2, weightG: "3", lotId: "22" },
 ];
 
-function rendre() {
+function renderStats() {
   return renderWithCtx(<CuratorStatsView />, {
     view: "stats",
     chartData: { catW: [["Anglais", 200]], monthW: [], ratings: [], topT: [], topP: [] },
@@ -71,7 +71,7 @@ function rendre() {
 }
 
 /** The category passed to the engine on the last call. */
-function derniereCategorie(): unknown {
+function lastCategory(): unknown {
   const c = spyAging.mock.calls;
   return c.length ? c[c.length - 1]![2] : undefined;
 }
@@ -83,32 +83,32 @@ describe("StatsView — the age curve follows the chosen family", () => {
     // Without this case, the next one could pass on a view that never calls
     // the engine — the « la famille est transmise » (the family is passed on)
     // assertion would be satisfied by the absence of any call.
-    rendre();
+    renderStats();
     expect(spyAging.mock.calls.length, "the engine must be called").toBeGreaterThan(0);
-    expect(derniereCategorie(), "no family chosen on first render").toBe("");
+    expect(lastCategory(), "no family chosen on first render").toBe("");
   });
 
   it("THE DEFECT: tapping a family PASSES it to the engine", () => {
-    const { getAllByRole } = rendre();
-    const puce = getAllByRole("button").find(
+    const { getAllByRole } = renderStats();
+    const chip = getAllByRole("button").find(
       (b) => (b.textContent || "").trim() === "Burley",
     );
-    expect(puce, "the « Burley » family chip must be rendered").toBeTruthy();
-    fireEvent.click(puce!);
-    expect(derniereCategorie()).toBe("Burley");
+    expect(chip, "the « Burley » family chip must be rendered").toBeTruthy();
+    fireEvent.click(chip!);
+    expect(lastCategory()).toBe("Burley");
   });
 
   it("« Tous » resets the curve to global", () => {
     // The counter-case: a hand-off that could not go back would leave the user
     // stuck in the last family tapped.
-    const { getAllByRole } = rendre();
-    const boutons = () => getAllByRole("button");
-    const burley = boutons().find((b) => (b.textContent || "").trim() === "Burley");
+    const { getAllByRole } = renderStats();
+    const buttons = () => getAllByRole("button");
+    const burley = buttons().find((b) => (b.textContent || "").trim() === "Burley");
     fireEvent.click(burley!);
-    expect(derniereCategorie()).toBe("Burley");
-    const tous = boutons().find((b) => (b.textContent || "").trim() === "f_all");
-    expect(tous, "the « Tous » chip must be rendered").toBeTruthy();
-    fireEvent.click(tous!);
-    expect(derniereCategorie()).toBe("");
+    expect(lastCategory()).toBe("Burley");
+    const all = buttons().find((b) => (b.textContent || "").trim() === "f_all");
+    expect(all, "the « Tous » chip must be rendered").toBeTruthy();
+    fireEvent.click(all!);
+    expect(lastCategory()).toBe("");
   });
 });

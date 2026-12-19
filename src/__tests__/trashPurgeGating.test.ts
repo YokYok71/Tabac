@@ -178,46 +178,46 @@ describe("trustedSweepNow — bounding without claiming to detect", () => {
     // By FAR the most frequent case, pinned first: anyone who opens the app
     // more often than once a month must see behaviour identical down to the
     // byte.
-    const hier = 1_000_000_000_000;
-    expect(U.trustedSweepNow(hier + DAY, hier, CAP)).toBe(hier + DAY);
-    expect(U.trustedSweepNow(hier + 29 * DAY, hier, CAP)).toBe(hier + 29 * DAY);
+    const yesterday = 1_000_000_000_000;
+    expect(U.trustedSweepNow(yesterday + DAY, yesterday, CAP)).toBe(yesterday + DAY);
+    expect(U.trustedSweepNow(yesterday + 29 * DAY, yesterday, CAP)).toBe(yesterday + 29 * DAY);
   });
 
   it("THE DEFECT: a clock one year ahead cannot get past the mark", () => {
-    const dernier = 1_000_000_000_000;
-    const folle = dernier + 365 * DAY;
-    const trusted = U.trustedSweepNow(folle, dernier, CAP);
-    expect(trusted).toBe(dernier + CAP);
+    const last = 1_000_000_000_000;
+    const runaway = last + 365 * DAY;
+    const trusted = U.trustedSweepNow(runaway, last, CAP);
+    expect(trusted).toBe(last + CAP);
     // What it gives in practice: the cutoff does not go past the previous
     // launch, so nothing deleted SINCE that launch is purgeable.
-    const coupure = trusted - 30 * DAY;
-    expect(coupure).toBe(dernier);
-    const suppriméeApres = dernier + DAY;
-    expect(suppriméeApres > coupure).toBe(true);
+    const cutoff = trusted - 30 * DAY;
+    expect(cutoff).toBe(last);
+    const deletedAfter = last + DAY;
+    expect(deletedAfter > cutoff).toBe(true);
   });
 
   it("a real absence converges, it is not blocked", () => {
     // The half the naive guard broke. Two months away: the first launch
     // advances by the bound, the second catches up.
-    const dernier = 1_000_000_000_000;
-    const now = dernier + 60 * DAY;
-    const premier = U.trustedSweepNow(now, dernier, CAP);
-    expect(premier).toBe(dernier + CAP);
-    expect(U.trustedSweepNow(now, premier, CAP)).toBe(now);
+    const last = 1_000_000_000_000;
+    const now = last + 60 * DAY;
+    const first = U.trustedSweepNow(now, last, CAP);
+    expect(first).toBe(last + CAP);
+    expect(U.trustedSweepNow(now, first, CAP)).toBe(now);
   });
 
   it("a clock that goes BACKWARDS is absorbed — the mark follows it down", () => {
     // The NTP correction after an aberrant boot. Without the `min`, a single
     // bad reading would stay engraved and throttle the sweep forever.
-    const aberrante = 1_000_000_000_000 + 365 * DAY;
-    const vraie = 1_000_000_000_000;
-    expect(U.trustedSweepNow(vraie, aberrante, CAP)).toBe(vraie);
+    const absurd = 1_000_000_000_000 + 365 * DAY;
+    const real = 1_000_000_000_000;
+    expect(U.trustedSweepNow(real, absurd, CAP)).toBe(real);
   });
 
   it("first run: no mark, no basis for bounding", () => {
     const now = 1_000_000_000_000;
-    for (const vide of [null, undefined, 0, NaN, -1]) {
-      expect(U.trustedSweepNow(now, vide as any, CAP), String(vide)).toBe(now);
+    for (const empty of [null, undefined, 0, NaN, -1]) {
+      expect(U.trustedSweepNow(now, empty as any, CAP), String(empty)).toBe(now);
     }
   });
 
@@ -258,9 +258,9 @@ describe("…and the wiring, which is the half that rots", () => {
     // knip flagged it as a duplicate export, but the reason to remove it is
     // that a separate name gets tuned without seeing what it breaks. The
     // equality is structural now, and pinned here.
-    const appel = BODY.match(/trustedSweepNow\(([\s\S]*?)\);/);
-    expect(appel, "the trustedSweepNow call cannot be found").toBeTruthy();
-    expect(appel![1]).toMatch(/TRASH_RETENTION_DAYS\s*\*\s*24\s*\*\s*3600\s*\*\s*1000/);
+    const call = BODY.match(/trustedSweepNow\(([\s\S]*?)\);/);
+    expect(call, "the trustedSweepNow call cannot be found").toBeTruthy();
+    expect(call![1]).toMatch(/TRASH_RETENTION_DAYS\s*\*\s*24\s*\*\s*3600\s*\*\s*1000/);
     // And the cutoff reads the SAME constant, otherwise the two can diverge.
     expect(BODY).toMatch(
       /cutoffMs\s*=\s*trustedNow\s*-\s*TRASH_RETENTION_DAYS\s*\*\s*24\s*\*\s*3600\s*\*\s*1000/,
@@ -275,18 +275,18 @@ describe("…and the wiring, which is the half that rots", () => {
     // THE ORDER IS THE WHOLE RULE: the mark must be WRITTEN before the
     // return, otherwise the next launch in turn finds itself without a mark
     // and the hole never closes — it moves by one launch each time.
-    const iMarque = BODY.indexOf("lsSet(SWEEP_CLOCK_KEY");
-    const iRetour = BODY.search(/if\s*\(!\s*aUneMarque\s*\)\s*return\s*;/);
+    const iMark = BODY.indexOf("lsSet(SWEEP_CLOCK_KEY");
+    const iReturn = BODY.search(/if\s*\(!\s*hasMark\s*\)\s*return\s*;/);
     const iBalayage = BODY.indexOf("sweepExpiredTrash(");
-    expect(iMarque, "the mark must be written").toBeGreaterThan(-1);
-    expect(iRetour, "the first run must exit before the sweep").toBeGreaterThan(-1);
+    expect(iMark, "the mark must be written").toBeGreaterThan(-1);
+    expect(iReturn, "the first run must exit before the sweep").toBeGreaterThan(-1);
     expect(iBalayage, "the sweep must be there").toBeGreaterThan(-1);
-    expect(iMarque).toBeLessThan(iRetour);
-    expect(iRetour).toBeLessThan(iBalayage);
+    expect(iMark).toBeLessThan(iReturn);
+    expect(iReturn).toBeLessThan(iBalayage);
     // And the mark must be DERIVED from the value read back. Without this
-    // line, writing `var aUneMarque = false;` would leave everything above
+    // line, writing `var hasMark = false;` would leave everything above
     // green while the sweep would NEVER run AGAIN — the silent failure this
     // whole area exists to avoid, obtained by « simplifying » it.
-    expect(BODY).toMatch(/aUneMarque\s*=\s*isFinite\(\s*lastTrusted\s*\)\s*&&\s*lastTrusted\s*>\s*0/);
+    expect(BODY).toMatch(/hasMark\s*=\s*isFinite\(\s*lastTrusted\s*\)\s*&&\s*lastTrusted\s*>\s*0/);
   });
 });

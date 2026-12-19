@@ -158,10 +158,10 @@ export function audienceMatches(
     // An install that KNOWS it was born at this build or later does not have
     // the defect the notice describes. `installedBefore` stays optional: a
     // notice that does not carry it behaves as before.
-    var seuil = audience.installedBefore;
+    var threshold = audience.installedBefore;
     var ne = env.firstBuild;
-    if (seuil != null && ne != null) {
-      var n = parseInt(String(ne), 10), s = parseInt(String(seuil), 10);
+    if (threshold != null && ne != null) {
+      var n = parseInt(String(ne), 10), s = parseInt(String(threshold), 10);
       // An unreadable value must exclude NOTHING: when in doubt, show.
       if (isFinite(n) && isFinite(s) && n >= s) return false;
     }

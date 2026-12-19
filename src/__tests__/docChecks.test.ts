@@ -1512,13 +1512,13 @@ describe("checkHelpPaths (gate 27)", () => {
   it("an EXACT section, not a contained one: the loose rule absorbed real defects", () => {
     // Proven during the audit: with a substring comparison, « Backup su cloud »
     // found some other label or other and passed.
-    const avecBruit = {
+    const withNoise = {
       ...DICTS,
       it: { ...DICTS.it, une_autre_cle: "Backup su cloud remoto" },
     };
     const out = D.checkHelpPaths(
       page("Paramètres → Données → Sauvegarde cloud.", "Impostazioni → Dati → Backup su cloud."),
-      avecBruit,
+      withNoise,
     );
     expect(out.length, "a value that CONTAINS the quote must not absolve it").toBe(1);
   });
@@ -1543,10 +1543,10 @@ describe("checkHelpPaths (gate 27)", () => {
     // Requiring non-vacuity there too would turn the gate red with no defect,
     // and a gate that is red with no defect gets disabled. The requirement
     // stays on the two pages that really have itineraries.
-    const vide = page("Rien à signaler.", "Niente da segnalare.");
-    expect(D.checkHelpPaths(vide, DICTS, { file: "changelog.html", requirePaths: false }))
+    const blank = page("Rien à signaler.", "Niente da segnalare.");
+    expect(D.checkHelpPaths(blank, DICTS, { file: "changelog.html", requirePaths: false }))
       .toEqual([]);
-    expect(D.checkHelpPaths(vide, DICTS, { file: "changelog.html" }).length,
+    expect(D.checkHelpPaths(blank, DICTS, { file: "changelog.html" }).length,
       "the requirement stays the DEFAULT — it must be lifted explicitly").toBe(1);
   });
 
@@ -2082,12 +2082,12 @@ describe("the top margin has ONE single definition", () => {
     // detached from it the day it was measured that the inset DOUBLE-COUNTS
     // the status bar in iOS standalone (see the `headerTop` comment): what
     // `safeTop` adds there has already been given by the system.
-    const enTetes: string[] = [];
+    const headers: string[] = [];
     for (const f of files) {
       if (f.endsWith("theme-curator.ts")) continue;
-      if (/headerTop\(\)/.test(readFileSync(f, "utf8"))) enTetes.push(f);
+      if (/headerTop\(\)/.test(readFileSync(f, "utf8"))) headers.push(f);
     }
-    expect(enTetes.sort()).toEqual([
+    expect(headers.sort()).toEqual([
       "src/components/curator/FormFields.tsx",
       "src/components/curator/primitives.tsx",
       "src/views/curator/HomeViewV2.tsx",
@@ -2347,8 +2347,8 @@ describe("check-bundle-size refuses to pass vacuously", () => {
   });
 
   it("a referenced script that cannot be found is an error, not an omission", () => {
-    expect(src).toMatch(/manquants\.push\(name\)/);
-    const i = src.indexOf("if (manquants.length)");
+    expect(src).toMatch(/missing\.push\(name\)/);
+    const i = src.indexOf("if (missing.length)");
     expect(i, "the refusal on a missing file has disappeared").toBeGreaterThan(-1);
     expect(src.slice(i, i + 500)).toContain("process.exit(1)");
   });

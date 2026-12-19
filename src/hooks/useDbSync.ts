@@ -102,8 +102,8 @@ export function catalogueCanFill(form: any, hit: any): boolean {
     const dbVal = offered(f, hit);
     if (typeof dbVal === "number" ? !dbVal : !String(dbVal || "").trim()) continue;
     const cur = form[f];
-    const vide = typeof cur === "number" ? !cur : !String(cur ?? "").trim();
-    if (vide) return true;
+    const isEmpty = typeof cur === "number" ? !cur : !String(cur ?? "").trim();
+    if (isEmpty) return true;
   }
   return false;
 }

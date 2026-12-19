@@ -52,9 +52,9 @@ describe("lowStockThreshold — the rule", () => {
     // `isFinite` test would let that 0 through.
     expect(lowStockThreshold("0", "g")).toBe(LOW_STOCK_DEFAULT_G);
     expect(lowStockThreshold(0, "oz")).toBe(LOW_STOCK_DEFAULT_OZ);
-    const presqueVide = { lots: [{ status: "jar", weightG: "5" }] };
+    const nearlyEmpty = { lots: [{ status: "jar", weightG: "5" }] };
     expect(
-      isLowStock(presqueVide, lowStockThreshold("0", "g")),
+      isLowStock(nearlyEmpty, lowStockThreshold("0", "g")),
       "with a mis-resolved threshold of 0, nothing is ever low on stock any more",
     ).toBe(true);
   });
@@ -71,13 +71,13 @@ describe("…and there is only ONE implementation", () => {
    *  old expression to explain what it cost, and a raw search would find the
    *  prose instead of the code — the trap this repository has already met
    *  four times. */
-  function sansCommentaires(p: string): string {
+  function withoutComments(p: string): string {
     return readFileSync(p, "utf8")
       .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, " "))
       .replace(/(^|[^:])\/\/[^\n]*/g, (m, p1) => p1 + " ".repeat(m.length - p1.length));
   }
 
-  const CONSOMMATEURS = [
+  const CONSUMERS = [
     "src/App.tsx",
     "src/views/curator/HomeViewV2.tsx",
     "src/views/curator/InventoryListView.tsx",
@@ -93,24 +93,24 @@ describe("…and there is only ONE implementation", () => {
     // single site, hence not the same class. A guard that gets correct code
     // rewritten is worse than no guard; what must be forbidden is resolving
     // `watchLowWeight` anywhere other than through the resolver.
-    const fautifs: string[] = [];
-    for (const p of CONSOMMATEURS) {
-      for (const l of sansCommentaires(p).split("\n")) {
+    const offenders: string[] = [];
+    for (const p of CONSUMERS) {
+      for (const l of withoutComments(p).split("\n")) {
         if (!l.includes("watchLowWeight")) continue;
         if (l.includes("lowStockThreshold(")) continue;   // the right way
         if (/watchLowWeight\s*\)?\s*(\|\||\?\?)/.test(l) || /parseFloat\(\s*watchLowWeight/.test(l)) {
-          fautifs.push(`${p} :: ${l.trim().slice(0, 70)}`);
+          offenders.push(`${p} :: ${l.trim().slice(0, 70)}`);
         }
       }
     }
-    expect(fautifs, "`watchLowWeight` is resolved by hand").toEqual([]);
+    expect(offenders, "`watchLowWeight` is resolved by hand").toEqual([]);
   });
 
   it("…and they all go through the resolver", () => {
     // Non-vacuity: without it, deleting the threshold everywhere would satisfy
     // the case above by having no consumer left at all.
-    for (const p of CONSOMMATEURS) {
-      expect(sansCommentaires(p), p + " does not call lowStockThreshold")
+    for (const p of CONSUMERS) {
+      expect(withoutComments(p), p + " does not call lowStockThreshold")
         .toContain("lowStockThreshold(");
     }
   });

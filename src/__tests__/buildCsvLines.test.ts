@@ -228,9 +228,9 @@ describe("buildCsvLines — session rows", () => {
     const deps = makeDeps({ tobaccos: [tob], sessions: [session] });
     const lines = getLines(deps);
     // Find session line (after the SEANCES header)
-    const seancesIdx = lines.findIndex(l => l.includes("=== SEANCES ==="));
-    expect(seancesIdx).toBeGreaterThan(-1);
-    const sessionLines = lines.slice(seancesIdx + 2); // skip header row
+    const sessionsIdx = lines.findIndex(l => l.includes("=== SEANCES ==="));
+    expect(sessionsIdx).toBeGreaterThan(-1);
+    const sessionLines = lines.slice(sessionsIdx + 2); // skip header row
     // dates in CSV are now formatted lang-aware (FR default → dd.mm.yyyy)
     const sessLine = sessionLines.find(l => l.includes("15.01.2024"));
     expect(sessLine).toBeTruthy();
@@ -252,8 +252,8 @@ describe("buildCsvLines — session rows", () => {
     };
     const deps = makeDeps({ sessions: [session] });
     const lines = getLines(deps);
-    const seancesIdx = lines.findIndex(l => l.includes("=== SEANCES ==="));
-    const sessionLines = lines.slice(seancesIdx + 2);
+    const sessionsIdx = lines.findIndex(l => l.includes("=== SEANCES ==="));
+    const sessionLines = lines.slice(sessionsIdx + 2);
     const sessLine = sessionLines.find(l => l.includes("20.02.2024"));
     expect(sessLine).toBeTruthy();
     // Tobacco column should be empty string
@@ -265,8 +265,8 @@ describe("buildCsvLines — session rows", () => {
     const sess2 = { id: 2, tobaccoId: "", pipeId: "", date: "2024-01-02", duration: "45", weightG: "3", rating: 4, notes: "", lotId: "" };
     const deps = makeDeps({ sessions: [sess1, sess2] });
     const lines = getLines(deps);
-    const seancesIdx = lines.findIndex(l => l.includes("=== SEANCES ==="));
-    const sessionLines = lines.slice(seancesIdx + 2).filter(l => l.trim() !== "");
+    const sessionsIdx = lines.findIndex(l => l.includes("=== SEANCES ==="));
+    const sessionLines = lines.slice(sessionsIdx + 2).filter(l => l.trim() !== "");
     expect(sessionLines.length).toBeGreaterThanOrEqual(2);
   });
 });
@@ -480,8 +480,8 @@ describe("buildCsvLines — session location", () => {
   it("session header has Latitude and Longitude as the last two columns", () => {
     const deps = makeDeps();
     const lines = getLines(deps);
-    const seancesIdx = lines.findIndex(l => l.includes("=== SEANCES ==="));
-    const header = lines[seancesIdx + 1]!;
+    const sessionsIdx = lines.findIndex(l => l.includes("=== SEANCES ==="));
+    const header = lines[sessionsIdx + 1]!;
     const cols = header.split(";");
     expect(cols[cols.length - 2]).toBe('"Latitude"');
     expect(cols[cols.length - 1]).toBe('"Longitude"');

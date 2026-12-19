@@ -331,17 +331,17 @@ describe("index.html — the iOS status bar must no longer overlay the content",
   // guard in its purest form.
   it("the band's tint follows the REAL background of each theme", async () => {
     const { themeColorFor, THEMES, C } = await import("../theme-curator.ts");
-    const replis = /var\([^,]+,\s*([^)]+)\)/.exec(C.bg);
-    const parDefaut = (replis && replis[1] || "").trim();
-    expect(parDefaut, "the C.bg fallback must be readable").toMatch(/^#[0-9a-f]{6}$/i);
+    const fallbacks = /var\([^,]+,\s*([^)]+)\)/.exec(C.bg);
+    const byDefault = (fallbacks && fallbacks[1] || "").trim();
+    expect(byDefault, "the C.bg fallback must be readable").toMatch(/^#[0-9a-f]{6}$/i);
 
     let verifies = 0;
     for (const id of Object.keys(THEMES)) {
       const vars = (THEMES as any)[id]?.vars as Record<string, string> | undefined;
       // The default theme does not DEFINE `--c-bg`: it relies on the token's
       // fallback, which is therefore the right answer for it.
-      const attendu = (vars && vars["--c-bg"]) || parDefaut;
-      expect(themeColorFor(id, "dark"), `theme ${id}`).toBe(attendu);
+      const expected = (vars && vars["--c-bg"]) || byDefault;
+      expect(themeColorFor(id, "dark"), `theme ${id}`).toBe(expected);
       verifies++;
     }
     expect(verifies, "non-vacuity: an empty loop would be green for nothing")
@@ -366,25 +366,25 @@ describe("index.html — the iOS status bar must no longer overlay the content",
   // The check freezes no value: it only requires every write to agree. A
   // future background change stays free, as long as it is made everywhere.
   it("`--c-bg` has only ONE fallback in the whole repository", () => {
-    const fichiers = [
+    const pageFiles = [
       "index.html",
       "src/theme-curator.ts",
       "src/components/EB.tsx",
     ];
-    const replis = new Map();
+    const fallbacks = new Map();
     let vus = 0;
-    for (const f of fichiers) {
+    for (const f of pageFiles) {
       const src = readFileSync(join(process.cwd(), f), "utf8");
       for (const m of src.matchAll(/var\(\s*--c-bg\s*,\s*(#[0-9a-fA-F]{3,8})\s*\)/g)) {
         const v = (m[1] || "").toLowerCase();
-        if (!replis.has(v)) replis.set(v, []);
-        replis.get(v).push(f);
+        if (!fallbacks.has(v)) fallbacks.set(v, []);
+        fallbacks.get(v).push(f);
         vus++;
       }
     }
     expect(vus, "non-vacuity: no `var(--c-bg, …)` found, the guard would see nothing")
       .toBeGreaterThanOrEqual(3);
-    expect([...replis.keys()], "a single fallback, otherwise two colours on screen")
+    expect([...fallbacks.keys()], "a single fallback, otherwise two colours on screen")
       .toHaveLength(1);
   });
 
@@ -408,9 +408,9 @@ describe("index.html — the iOS status bar must no longer overlay the content",
   // only prevents the focus from climbing back into the top quarter, where it
   // would become visible against the status bar again.
   it("the background halo does not peak under the status bar", () => {
-    const fichiers = ["src/CuratorApp.tsx", "src/views/curator/TermsGate.tsx"];
+    const pageFiles = ["src/CuratorApp.tsx", "src/views/curator/TermsGate.tsx"];
     const foyers = [];
-    for (const f of fichiers) {
+    for (const f of pageFiles) {
       const src = readFileSync(join(process.cwd(), f), "utf8");
       for (const m of src.matchAll(/radial-gradient\(circle at \d+% (\d+)%/g)) {
         foyers.push({ f, y: parseInt(m[1] || "0", 10) });
@@ -431,9 +431,9 @@ describe("index.html — the iOS status bar must no longer overlay the content",
     const mf = JSON.parse(
       readFileSync(join(process.cwd(), "public/manifest.json"), "utf8"),
     );
-    const defautSombre = themeColorFor("brass", "dark");
-    expect(mf.theme_color, "the band at launch").toBe(defautSombre);
-    expect(mf.background_color, "the launch screen").toBe(defautSombre);
+    const darkDefault = themeColorFor("brass", "dark");
+    expect(mf.theme_color, "the band at launch").toBe(darkDefault);
+    expect(mf.background_color, "the launch screen").toBe(darkDefault);
   });
 });
 

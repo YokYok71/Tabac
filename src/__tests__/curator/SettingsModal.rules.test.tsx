@@ -393,7 +393,7 @@ describe("SettingsModal — the Drive backup picker", () => {
     tobaccos: n, pipes: n, wishlist: n, accessories: n, sessions: n,
   });
 
-  function montreSelecteur(over: Record<string, any> = {}) {
+  function showsPicker(over: Record<string, any> = {}) {
     const setGdriveConfirm = vi.fn();
     const r = renderWithCtx(<CuratorSettingsModal />, baseCtx({
       setGdriveConfirm,
@@ -419,29 +419,29 @@ describe("SettingsModal — the Drive backup picker", () => {
         { id: "f2", modifiedTime: "2026-07-01T12:00:00Z", counts: compte(4) },
       ],
     };
-    const { container, setGdriveConfirm } = montreSelecteur({ gdriveConfirm });
+    const { container, setGdriveConfirm } = showsPicker({ gdriveConfirm });
     fireEvent.click(radios(container as HTMLElement)[1]!);
     expect(setGdriveConfirm, "the tapped row selected nothing").toHaveBeenCalledTimes(1);
     // The shape of the call is the rule: `sel` must equal the tapped INDEX.
     const arg = setGdriveConfirm.mock.calls[0]![0];
-    const suivant = typeof arg === "function" ? arg(gdriveConfirm) : arg;
-    expect(suivant.sel, "restoring a backup other than the chosen one").toBe(1);
+    const next = typeof arg === "function" ? arg(gdriveConfirm) : arg;
+    expect(next.sel, "restoring a backup other than the chosen one").toBe(1);
   });
 
   it("the « sauvegarde vide » warning describes the CHOSEN row", () => {
     // `sel: 1` and it is the SECOND one that is empty: at `sel: 0` this case
     // would distinguish nothing. The negative half follows, on the same setup
     // inverted, otherwise a panel that always shouts would pass this one.
-    const vide = { id: "f2", modifiedTime: "2026-07-01T12:00:00Z", counts: compte(0) };
+    const empty = { id: "f2", modifiedTime: "2026-07-01T12:00:00Z", counts: compte(0) };
     const plein = { id: "f1", modifiedTime: "2026-07-02T12:00:00Z", counts: compte(9) };
 
-    const a = montreSelecteur({ gdriveConfirm: { sel: 1, options: [plein, vide] } });
+    const a = showsPicker({ gdriveConfirm: { sel: 1, options: [plein, empty] } });
     expect(
       (a.container as HTMLElement).textContent || "",
       "the chosen backup is empty and nothing says so — importing it erases everything",
     ).toContain(trFr("backup_empty_warn"));
 
-    const b = montreSelecteur({ gdriveConfirm: { sel: 0, options: [plein, vide] } });
+    const b = showsPicker({ gdriveConfirm: { sel: 0, options: [plein, empty] } });
     expect(
       (b.container as HTMLElement).textContent || "",
       "emptiness warning on a FULL backup — the alarm becomes noise",
@@ -450,20 +450,20 @@ describe("SettingsModal — the Drive backup picker", () => {
 
   it("the « moins de données » warning compares the CHOSEN row", () => {
     // Same setup: the loss is carried by the SECOND option.
-    const grosse = { id: "f1", modifiedTime: "2026-07-02T12:00:00Z", counts: compte(9) };
-    const petite = { id: "f2", modifiedTime: "2026-07-01T12:00:00Z", counts: compte(1) };
+    const large = { id: "f1", modifiedTime: "2026-07-02T12:00:00Z", counts: compte(9) };
+    const small = { id: "f2", modifiedTime: "2026-07-01T12:00:00Z", counts: compte(1) };
     const local = {
       tobaccos: [{ id: 1 }, { id: 2 }, { id: 3 }], pipes: [], wishlist: [],
       accessories: [], sessions: [],
     };
 
-    const a = montreSelecteur({ gdriveConfirm: { sel: 1, options: [grosse, petite] }, data: local });
+    const a = showsPicker({ gdriveConfirm: { sel: 1, options: [large, small] }, data: local });
     expect(
       (a.container as HTMLElement).textContent || "",
       "the chosen backup loses tobaccos and nothing says so",
     ).toContain(trFr("restore_fewer_title"));
 
-    const b = montreSelecteur({ gdriveConfirm: { sel: 0, options: [grosse, petite] }, data: local });
+    const b = showsPicker({ gdriveConfirm: { sel: 0, options: [large, small] }, data: local });
     expect(
       (b.container as HTMLElement).textContent || "",
       "loss alert on a backup BIGGER than the local data",

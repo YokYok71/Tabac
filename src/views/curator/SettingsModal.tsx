@@ -1948,7 +1948,7 @@ function ImportSelectionList({
   // THE ORDER AND THE ENTRIES COME FROM `importSelectableSections`; here we
   // only add the presentation. Separating the two is what guarantees that the
   // pre-ticking sees exactly the same kinds as the display.
-  const HABILLAGE: Record<string, { label: string; accent: string; rowLabel: (it: any) => string }> = {
+  const SECTION_STYLE: Record<string, { label: string; accent: string; rowLabel: (it: any) => string }> = {
     tobacco:   { label: tr("nav_tobaccos",          "Tabacs"),      accent: C.brassHi,   rowLabel: entityRowLabel },
     pipe:      { label: tr("aria_pipes",            "Pipes"),       accent: C.oxbloodHi, rowLabel: entityRowLabel },
     wish:      { label: tr("import_section_wishes", "Envies"),      accent: C.oxbloodHi, rowLabel: entityRowLabel },
@@ -1957,7 +1957,7 @@ function ImportSelectionList({
   };
   const sections: { kind: string; label: string; items: any[]; accent: string;
     rowLabel: (it: any) => string }[] = importSelectableSections(parsed)
-      .map((sec) => Object.assign({}, HABILLAGE[sec.kind]!, { kind: sec.kind, items: sec.items }));
+      .map((sec) => Object.assign({}, SECTION_STYLE[sec.kind]!, { kind: sec.kind, items: sec.items }));
   const total = selectedSet.size;
   return (
     <div>

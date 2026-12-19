@@ -3182,10 +3182,10 @@ function App() {
         // launch is purgeable. An alias name was written then removed so that
         // this reads here rather than being settled somewhere else.
         var lastTrusted = Number(lsGet(SWEEP_CLOCK_KEY));
-        var aUneMarque = isFinite(lastTrusted) && lastTrusted > 0;
+        var hasMark = isFinite(lastTrusted) && lastTrusted > 0;
         var trustedNow = trustedSweepNow(
           Date.now(),
-          aUneMarque ? lastTrusted : null,
+          hasMark ? lastTrusted : null,
           TRASH_RETENTION_DAYS * 24 * 3600 * 1000,
         );
         // Written BEFORE the sweep: if `save` fails, the mark has still
@@ -3211,7 +3211,7 @@ function App() {
         // PERSISTENTLY ahead. On the next launch `last ≈ now`, so the purge
         // happens. That is out of reach by construction — for that device
         // every date in the app is wrong — and not an oversight.
-        if (!aUneMarque) return;
+        if (!hasMark) return;
         var cutoffMs = trustedNow - TRASH_RETENTION_DAYS * 24 * 3600 * 1000;
         var res = sweepExpiredTrash(trashPurgeDataRef.current || INIT, cutoffMs);
         if (res.changed) save(res.next);

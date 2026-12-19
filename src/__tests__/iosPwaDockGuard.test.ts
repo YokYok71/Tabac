@@ -130,10 +130,10 @@ describe("iOS-PWA floating-dock guardrails", () => {
     // a ternary with only one branch forgetting it would have passed before
     // matching nothing at all.
     const tfLine = (src.match(/^\s*transform:.*$/m) || [""])[0];
-    const etats = tfLine.match(/"[^"]*"/g) || [];
-    expect(etats.length, "no readable state on the strip's transform line")
+    const states = tfLine.match(/"[^"]*"/g) || [];
+    expect(states.length, "no readable state on the strip's transform line")
       .toBeGreaterThan(0);
-    for (const e of etats) {
+    for (const e of states) {
       expect(e, "a dock state loses the layer promotion: " + e)
         .toContain("translateZ(0)");
     }

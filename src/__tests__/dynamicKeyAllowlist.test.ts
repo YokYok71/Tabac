@@ -85,20 +85,20 @@ describe("doc-check's dynamic prefixes are all still useful", () => {
   it("every prefix names a family that EXISTS", () => {
     // A prefix without a single key is a licence for a name no longer used
     // anywhere: it would whitewash the first future key to attach to it.
-    const orphelins = prefixes.filter((p) => !keys.some((k) => k.startsWith(p)));
-    expect(orphelins, "prefix(es) covering no key of the dictionary").toEqual([]);
+    const orphans = prefixes.filter((p) => !keys.some((k) => k.startsWith(p)));
+    expect(orphans, "prefix(es) covering no key of the dictionary").toEqual([]);
   });
 
   it("…and every prefix still SUPPRESSES at least one warning", () => {
     // The real rule. A prefix whose keys are all called literally hides
     // nothing today — and will hide the first one that dies tomorrow. Remove
     // it: the gate will become talkative again at the right moment.
-    const inertes = prefixes.filter((p) => {
+    const inert = prefixes.filter((p) => {
       const fam = keys.filter((k) => k.startsWith(p));
       return fam.length > 0 && fam.every((k) => called.has(k));
     });
     expect(
-      inertes,
+      inert,
       "prefix(es) gone inert — all their keys are called literally, " +
       "so they now only whitewash a future orphan. Remove them from " +
       "scripts/doc-check.allowlist.json.",
@@ -107,8 +107,8 @@ describe("doc-check's dynamic prefixes are all still useful", () => {
 
   it("the dynamic keys named one by one exist too", () => {
     // Same rule on the other half of the allowlist.
-    const nommees: string[] = allowlist.dynamicKeys || [];
-    const absentes = nommees.filter((k) => !keys.includes(k));
-    expect(absentes, "allowlisted key(s) that no longer exist").toEqual([]);
+    const named: string[] = allowlist.dynamicKeys || [];
+    const absent = named.filter((k) => !keys.includes(k));
+    expect(absent, "allowlisted key(s) that no longer exist").toEqual([]);
   });
 });

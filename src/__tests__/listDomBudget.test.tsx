@@ -255,10 +255,10 @@ const GROUPED: Array<{ what: string; render: (n: number) => HTMLElement }> = [
   {
     what: "inventory (one brand expanded)",
     render: (n) => {
-      const list = tobaccos(n).map((t) => Object.assign({}, t, { brand: "UneMarque" }));
+      const list = tobaccos(n).map((t) => Object.assign({}, t, { brand: "OneBrand" }));
       return renderWithCtx(<CuratorInventoryListView />, {
         view: "inv", tobGrouped: true, statusFilter: "all",
-        collapsedTobGroups: { UneMarque: false },
+        collapsedTobGroups: { OneBrand: false },
         data: cellar({ tobaccos: list }), filtered: list, BT, BW,
       }).container;
     },
@@ -266,10 +266,10 @@ const GROUPED: Array<{ what: string; render: (n: number) => HTMLElement }> = [
   {
     what: "wishlist (one brand expanded)",
     render: (n) => {
-      const list = tobaccos(n).map((t) => Object.assign({}, t, { brand: "UneMarque" }));
+      const list = tobaccos(n).map((t) => Object.assign({}, t, { brand: "OneBrand" }));
       return renderWithCtx(<CuratorInventoryListView />, {
         view: "inv", wishGrouped: true, statusFilter: "wish",
-        collapsedWishGroups: { UneMarque: false },
+        collapsedWishGroups: { OneBrand: false },
         data: cellar({ wishlist: list }), BT, BW,
       }).container;
     },
@@ -277,10 +277,10 @@ const GROUPED: Array<{ what: string; render: (n: number) => HTMLElement }> = [
   {
     what: "pipes (one brand expanded)",
     render: (n) => {
-      const list = pipes(n).map((p) => Object.assign({}, p, { brand: "UneMarque" }));
+      const list = pipes(n).map((p) => Object.assign({}, p, { brand: "OneBrand" }));
       return renderWithCtx(<CuratorPipesListView />, {
         view: "pipes", pipesGrouped: true,
-        collapsedPipeGroups: { UneMarque: false },
+        collapsedPipeGroups: { OneBrand: false },
         data: cellar({ pipes: list }), filteredPipes: list,
       }).container;
     },
