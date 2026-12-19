@@ -13,10 +13,11 @@
 // a hidden input in a real form is exactly what a password manager or iOS
 // autofill can fill — and a filled honeypot is DROPPED SILENTLY by design, so
 // the user would see « envoyé » for a message nobody receives. Bots that find
-// the endpoint post to it directly. What limits them is the Worker's rate
-// limit (per IPv4 address, per IPv6 /64) — NOT the Origin check, which a
-// script simply forges; that check only keeps other sites' pages from posting
-// through a visitor's browser. There is no global daily cap yet.
+// the endpoint post to it directly. What limits them is the Worker's caps —
+// 3 per minute per IPv4 address or IPv6 /64, 5 per minute for everyone
+// together, 100 per UTC day (`daily_limit`, docs/integrations.md) — NOT the
+// Origin check, which a script simply forges; that check only keeps other
+// sites' pages from posting through a visitor's browser.
 
 import { useEffect, useRef, useState } from "react";
 import { useAppCtx } from "../../AppContext.tsx";
@@ -68,6 +69,7 @@ export function CuratorContactModal({ open, onClose, fetchImpl }: {
       case "offline": return t("contact_err_offline");
       case "network": return t("contact_err_network");
       case "rate_limited": return t("contact_err_rate_limited");
+      case "daily_limit": return t("contact_err_daily_limit");
       case "message_required": return t("contact_err_message_required");
       case "message_too_long": return t("contact_err_message_too_long");
       case "name_too_long": return t("contact_err_name_too_long");

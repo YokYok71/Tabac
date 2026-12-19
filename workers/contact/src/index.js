@@ -26,6 +26,8 @@ const DEFAULT_FROM = "formulaire@t-cellar.app";
 const PATH = "/api/contact";
 const MAX_BODY_BYTES = 16 * 1024;
 const LIMITS = { name: 100, email: 254, message: 5000, lang: 8, build: 32 };
+const DEFAULT_DAILY_MAX = 100; // the user's figure, 19 Dec 2026
+const QUOTA_TTL_SECONDS = 2 * 24 * 3600;
 
 function json(status, body, extraHeaders) {
   return new Response(JSON.stringify(body), {
@@ -171,6 +173,24 @@ export async function readBody(request) {
   return { text: new TextDecoder().decode(bytes) };
 }
 
+// The daily counter's key, per UTC day: KV's own limits and Cloudflare's reset
+// at midnight UTC, and one clock for every visitor keeps the cap a cap.
+export function quotaKey(now) {
+  return "sent:" + new Date(now).toISOString().slice(0, 10);
+}
+
+// Seconds until the next UTC midnight, for Retry-After on a full day.
+export function secondsToUtcMidnight(now) {
+  const d = new Date(now);
+  const next = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1);
+  return Math.max(1, Math.ceil((next - now) / 1000));
+}
+
+function dailyMax(env) {
+  const n = parseInt(String(env.CONTACT_DAILY_MAX || ""), 10);
+  return n > 0 ? n : DEFAULT_DAILY_MAX;
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -191,6 +211,12 @@ export default {
       const { success } = await env.CONTACT_LIMITER.limit({ key: rateKey(request.headers.get("CF-Connecting-IP")) });
       if (!success) return json(429, { ok: false, error: "rate_limited" }, { "Retry-After": "60" });
     }
+    // Everyone together, one constant key: what an attacker rotating
+    // addresses meets once the per-IP limit no longer does.
+    if (env.CONTACT_LIMITER_GLOBAL) {
+      const { success } = await env.CONTACT_LIMITER_GLOBAL.limit({ key: "all" });
+      if (!success) return json(429, { ok: false, error: "rate_limited" }, { "Retry-After": "60" });
+    }
 
     const body = await readBody(request);
     if (body.tooLarge) return json(413, { ok: false, error: "too_large" });
@@ -202,6 +228,23 @@ export default {
     if (checked.spam) return json(200, { ok: true });
 
     if (!env.SEND_EMAIL || !env.CONTACT_TO) return json(500, { ok: false, error: "not_configured" });
+
+    // The daily cap. Read BEFORE sending, counted only AFTER a send that
+    // worked, so a failed send costs nothing. KV is not a lock: two messages
+    // landing in the same instant can both read 99 and both go, so the cap
+    // can be passed by the few messages the per-minute limit lets through at
+    // once — a ceiling on a flood, not an exact count. Without the binding,
+    // or if KV fails, the message goes: the cap must never stop a real one.
+    const now = Date.now();
+    const key = quotaKey(now);
+    let sentToday = 0;
+    if (env.CONTACT_QUOTA) {
+      try { sentToday = parseInt(String((await env.CONTACT_QUOTA.get(key)) || "0"), 10) || 0; } catch { sentToday = 0; }
+      if (sentToday >= dailyMax(env)) {
+        return json(429, { ok: false, error: "daily_limit" }, { "Retry-After": String(secondsToUtcMidnight(now)) });
+      }
+    }
+
     try {
       await env.SEND_EMAIL.send(buildEmail(checked.value, env));
     } catch (err) {
@@ -210,6 +253,13 @@ export default {
       // these logs are persisted.
       console.error("contact: send failed", err && err.name ? String(err.name) : "unknown");
       return json(502, { ok: false, error: "send_failed" });
+    }
+    if (env.CONTACT_QUOTA) {
+      try {
+        await env.CONTACT_QUOTA.put(key, String(sentToday + 1), { expirationTtl: QUOTA_TTL_SECONDS });
+      } catch (err) {
+        console.error("contact: quota write failed", err && err.name ? String(err.name) : "unknown");
+      }
     }
     return json(200, { ok: true });
   },

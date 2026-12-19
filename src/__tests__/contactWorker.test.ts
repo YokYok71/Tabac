@@ -3,7 +3,7 @@
 // Cloudflare, not in the app bundle, so it is exercised here through the
 // standard Request/Response classes with a fake `send_email` binding.
 import { describe, it, expect, vi } from "vitest";
-import worker, { validate, buildEmail, oneLine, isEmail, rateKey, readBody } from "../../workers/contact/src/index.js";
+import worker, { validate, buildEmail, oneLine, isEmail, rateKey, readBody, quotaKey, secondsToUtcMidnight } from "../../workers/contact/src/index.js";
 
 const ORIGIN = "https://t-cellar.app";
 const URL_OK = "https://t-cellar.app/api/contact";
@@ -169,6 +169,73 @@ describe("contact worker — sending", () => {
   it("still reads a normal body intact, multi-byte characters included", async () => {
     const r = await readBody(new Request(URL_OK, { method: "POST", body: JSON.stringify({ message: "Grüße — 日本" }) }));
     expect(JSON.parse(r.text!).message).toBe("Grüße — 日本");
+  });
+});
+
+function fakeKv(initial: Record<string, string> = {}) {
+  const store = new Map(Object.entries(initial));
+  return {
+    store,
+    get: vi.fn(async (k: string) => (store.has(k) ? store.get(k)! : null)),
+    put: vi.fn(async (k: string, v: string) => { store.set(k, v); }),
+  };
+}
+
+describe("contact worker — global and daily caps", () => {
+  it("counts everyone together on one constant key", async () => {
+    const global = vi.fn().mockResolvedValue({ success: false });
+    const { env, send } = makeEnv({ CONTACT_LIMITER_GLOBAL: { limit: global } });
+    const r = await call(post(GOOD), env);
+    expect(r).toMatchObject({ status: 429, body: { error: "rate_limited" } });
+    expect(global).toHaveBeenCalledWith({ key: "all" });
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("refuses once today's counter reaches the cap, without sending", async () => {
+    const kv = fakeKv({ [quotaKey(Date.now())]: "100" });
+    const { env, send } = makeEnv({ CONTACT_QUOTA: kv });
+    const r = await call(post(GOOD), env);
+    expect(r).toMatchObject({ status: 429, body: { error: "daily_limit" } });
+    expect(Number(r.res.headers.get("Retry-After"))).toBeGreaterThan(0);
+    expect(send).not.toHaveBeenCalled();
+    expect(kv.put).not.toHaveBeenCalled();
+  });
+
+  it("counts a sent message, with an expiry, and only after it went", async () => {
+    const key = quotaKey(Date.now());
+    const kv = fakeKv({ [key]: "3" });
+    const { env, send } = makeEnv({ CONTACT_QUOTA: kv });
+    expect((await call(post(GOOD), env)).status).toBe(200);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(kv.put).toHaveBeenCalledWith(key, "4", { expirationTtl: 172800 });
+  });
+
+  it("does not count a send that failed", async () => {
+    const kv = fakeKv();
+    const { env, send } = makeEnv({ CONTACT_QUOTA: kv });
+    send.mockRejectedValueOnce(new Error("x"));
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect((await call(post(GOOD), env)).status).toBe(502);
+    err.mockRestore();
+    expect(kv.put).not.toHaveBeenCalled();
+  });
+
+  it("honours CONTACT_DAILY_MAX and lets the message through when KV fails", async () => {
+    const lowered = makeEnv({ CONTACT_QUOTA: fakeKv({ [quotaKey(Date.now())]: "2" }), CONTACT_DAILY_MAX: "2" });
+    expect((await call(post(GOOD), lowered.env)).body.error).toBe("daily_limit");
+    const broken = { get: vi.fn().mockRejectedValue(new Error("kv down")), put: vi.fn().mockRejectedValue(new Error("kv down")) };
+    const { env, send } = makeEnv({ CONTACT_QUOTA: broken });
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect((await call(post(GOOD), env)).status).toBe(200);
+    err.mockRestore();
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it("keys the counter by UTC day and points Retry-After at UTC midnight", () => {
+    const t = Date.UTC(2026, 11, 31, 23, 59, 0);
+    expect(quotaKey(t)).toBe("sent:2026-12-31");
+    expect(secondsToUtcMidnight(t)).toBe(60);
+    expect(quotaKey(t + 60_000)).toBe("sent:2027-01-01");
   });
 });
 

@@ -1,6 +1,7 @@
 // Cloudflare Worker behind the app's contact form. Deployed by Cloudflare
-// itself (Workers Builds, connected to this repository with root directory
-// `workers/contact`), never by this repository's GitHub Actions.
+// itself (Workers Builds, connected to this repository: root directory `/`,
+// deploy command `npx wrangler deploy --config workers/contact/wrangler.jsonc`,
+// watch path `workers/contact/**`), never by this repository's GitHub Actions.
 //
 // NOT IN HERE, ON PURPOSE (the repository is public):
 //   CONTACT_TO — the owner's address. A SECRET set in the dashboard
@@ -20,13 +21,24 @@
   "send_email": [
     { "name": "SEND_EMAIL", "allowed_sender_addresses": ["formulaire@t-cellar.app"] }
   ],
-  // 3 messages per minute per IP, counted per Cloudflare location.
+  // 3 messages per minute per IP (per /64 for IPv6), and 5 per minute for
+  // EVERYONE together (a constant key). Both are counted per Cloudflare
+  // location and approximate; the binding only knows 10 s or 60 s periods.
   "ratelimits": [
-    { "name": "CONTACT_LIMITER", "namespace_id": "1001", "simple": { "limit": 3, "period": 60 } }
+    { "name": "CONTACT_LIMITER", "namespace_id": "1001", "simple": { "limit": 3, "period": 60 } },
+    { "name": "CONTACT_LIMITER_GLOBAL", "namespace_id": "1002", "simple": { "limit": 5, "period": 60 } }
+  ],
+  // The DAILY cap (DEFAULT_DAILY_MAX in src/index.js, 100; CONTACT_DAILY_MAX
+  // from the dashboard overrides it): one counter per UTC day, key
+  // `sent:YYYY-MM-DD`, value a number, expiring after two days. No message,
+  // address or IP is ever written here. The id names the namespace; it grants
+  // nothing, so it is not a secret.
+  "kv_namespaces": [
+    { "binding": "CONTACT_QUOTA", "id": "0db4ffd678c64733935a985dd3a910f6" }
   ],
   // Logs on, as set in the dashboard (Cloudflare asks for it to be mirrored
   // here, or a deploy from the repo would reset it). The Worker itself logs
-  // only a failed send's error text, never a visitor's message.
+  // only a failed send's error NAME, never a visitor's message or address.
   "observability": {
     "logs": { "enabled": true, "head_sampling_rate": 1, "invocation_logs": true, "persist": true },
     "traces": { "enabled": false, "head_sampling_rate": 1, "persist": true }
