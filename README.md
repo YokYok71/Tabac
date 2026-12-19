@@ -107,8 +107,45 @@ to the site itself in `public/*.html`, and `public/.well-known/security.txt`.
   it the form answers « unavailable » and offers the contact address. The
   anti-framing response headers are a Cloudflare Transform Rule too
   (`frame-ancestors 'none'`, `X-Frame-Options: DENY`).
-- **GitHub Pages** — deployment from `.github/workflows/deploy.yml`. The build
-  assumes the site is served at the ROOT of a domain (`base: '/'`).
+- **GitHub** — the repository settings below.
+
+**GitHub repository settings.** None of these live in a file, so a fork
+starts without them. Read off the original repository on 19 Dec 2026, except
+where marked « not readable »: the session that wrote this list could not read
+those settings through the API, so check them by hand.
+
+- **Pages** (Settings → Pages): Source = **GitHub Actions**, since
+  `deploy.yml` publishes with `actions/deploy-pages`. **Enter the custom domain
+  there too**: a site published by an Actions workflow IGNORES the `CNAME` file
+  (GitHub's own documentation), so the file alone does not set the domain.
+  Enforce HTTPS. The build assumes the site sits at the ROOT of a domain
+  (`base: '/'`). *Not readable.*
+- **Environment `github-pages`** (Settings → Environments): created by the
+  first deploy. Recommended: restrict its deployment branches to `main`.
+  *Not readable.*
+- **Actions** (Settings → Actions → General): every workflow declares its own
+  `permissions:`, so the read-only default token is enough. *Not readable.*
+- **Secret `LHCI_GITHUB_APP_TOKEN`** (Settings → Secrets → Actions): used by
+  `lighthouse.yml` to post the Lighthouse CI result to GitHub through the
+  Lighthouse CI GitHub App. *Not readable*, so whether it is set here is
+  unknown.
+- **Code security** (Settings → Advanced Security): Dependabot alerts and
+  security updates ON (`.github/dependabot.yml` covers only the weekly version
+  updates); secret scanning and push protection ON; private vulnerability
+  reporting ON (`SECURITY.md` sends reports there). **CodeQL « Default setup »
+  must stay OFF**: `codeql.yml` is the advanced setup, and running both makes
+  their uploads collide (the comment at the top of `codeql.yml` says why).
+- **Rules** (Settings → Rules → Rulesets): a ruleset « Main » on the default
+  branch blocks deleting it and force-pushing to it. Admins may bypass it. It
+  does not require pull requests or passing checks, because every change is
+  pushed straight to `main`. Waiting for the deploy is enforced locally by
+  the pre-push hook instead.
+- **GitHub Apps**: Cloudflare Workers and Pages, if you deploy the contact
+  Worker. Its build result shows on the commit as the check « Workers Builds:
+  <project> », which the pre-push hook reads.
+- **Locally**: `npm install` enables the repository's git hooks (commit-title
+  rule, pre-push deploy guard). Without an install, run
+  `git config core.hooksPath .githooks`.
 
 **3. By hand, if you rebrand** (not checked by any test): the app name
 « t-cellar.app » in the `app_name` dictionary key, `index.html`,

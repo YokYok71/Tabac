@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // pre-push: refuse a push to `main` while a deploy is still running
-// (CLAUDE.md → Git conventions, set by the user).
+// (CLAUDE.md → Git conventions, set by the user) — the GitHub Pages deploy
+// and the Cloudflare build of the contact Worker alike (check 4).
 //
 // Why: deploy.yml carries `concurrency: { group: pages, cancel-in-progress:
 // true }`, so a second push while the first is deploying does not queue — it
@@ -22,6 +23,19 @@
 //      fix pushed to main, which this check would block — so the fix is pushed
 //      with FIX_FAILED_DEPLOY=1, which lifts THIS refusal only. It is narrower
 //      than --no-verify on purpose: the push still waits for running deploys.
+//   4. the same two questions for the OTHER thing a push to main publishes:
+//      the contact Worker, built and deployed by Cloudflare Workers Builds
+//      (docs/integrations.md), never by deploy.yml, so checks 1-3 cannot see it.
+//      Cloudflare builds only a push that touches `workers/contact/**` (its
+//      watch path) and reports it on that commit as a GitHub check run, app
+//      `cloudflare-workers-and-pages`, name "Workers Builds: <project>". So the
+//      hook reads the check runs of the LAST commit on main under that path:
+//      still running → wait (whether a new push would cancel a Cloudflare build
+//      was not established, so it is treated like a deploy); failed → refused,
+//      FIX_FAILED_DEPLOY=1 lifting it like check 3; that commit is main's tip
+//      and has no build yet → wait (the same race as check 1). An OLDER Worker
+//      commit with no check run at all does not block: that is a copy without
+//      Cloudflare connected, and the Worker is optional (README → Forking).
 // It FAILS CLOSED: when the state cannot be read, the push is refused, since an
 // unchecked push is the thing the rule forbids. `git push --no-verify` is the
 // deliberate override.
@@ -77,6 +91,41 @@ function deployBlocker(runs, mainTip, fixingFailed = false) {
   return null;
 }
 
+// The Cloudflare Workers Builds check runs, out of a commit's check runs.
+function isWorkerBuild(c) {
+  return !!c && !!c.app && /^cloudflare-workers/.test(String(c.app.slug))
+    && /^Workers Builds/.test(String(c.name));
+}
+
+// Conclusions a check run can end with that mean the Worker is NOT live as
+// committed. `success`, `neutral` and `skipped` pass.
+const CHECK_FAILED = ["failure", "cancelled", "timed_out", "action_required", "startup_failure", "stale"];
+
+// Why this push must wait for the Worker, or null. `workerSha` is the last
+// commit on main touching the Worker (null when none), `checkRuns` that
+// commit's check runs as the API returns them.
+function workerBlocker(workerSha, checkRuns, mainTip, fixingFailed = false) {
+  if (!workerSha) return null;
+  const builds = (Array.isArray(checkRuns) ? checkRuns : []).filter(isWorkerBuild);
+  const short = String(workerSha).slice(0, 7);
+  if (builds.length === 0) {
+    return workerSha === mainTip
+      ? "main's tip " + short + " changes the contact Worker and Cloudflare has not reported its build yet — wait for it to appear and finish"
+      : null;
+  }
+  // The newest: a rebuild reports a new check run on the same commit.
+  const last = builds.reduce((a, b) => (Number(b.id) > Number(a.id) ? b : a));
+  if (last.status !== "completed") {
+    return "the Cloudflare build of the contact Worker (" + short + ") is " + last.status + " — wait for it to finish";
+  }
+  if (CHECK_FAILED.includes(last.conclusion) && !fixingFailed) {
+    return "the Cloudflare build of the contact Worker (" + short + ") ended " + last.conclusion
+      + " — the live Worker is not main's. See why in the Cloudflare dashboard (Workers & Pages → the Worker → Deployments);"
+      + " push the fix with FIX_FAILED_DEPLOY=1 git push …";
+  }
+  return null;
+}
+
 function run(cmd, args) {
   try {
     return execFileSync(cmd, args, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 20000 });
@@ -85,17 +134,34 @@ function run(cmd, args) {
   }
 }
 
-// The latest deploy.yml runs, or null when neither gh nor curl could read them.
-function fetchRuns(slug) {
-  const path = "repos/" + slug + "/actions/workflows/deploy.yml/runs?per_page=30";
+// A GitHub API GET, parsed, or null when neither gh nor curl could read it.
+function fetchJson(path) {
   const raw = run("gh", ["api", path]) || run("curl", ["-sSf", "-m", "15", "https://api.github.com/" + path]);
   if (!raw) return null;
   try {
-    const body = JSON.parse(raw);
-    return Array.isArray(body.workflow_runs) ? body.workflow_runs : null;
+    return JSON.parse(raw);
   } catch {
     return null;
   }
+}
+
+// The latest deploy.yml runs, or null.
+function fetchRuns(slug) {
+  const body = fetchJson("repos/" + slug + "/actions/workflows/deploy.yml/runs?per_page=30");
+  return body && Array.isArray(body.workflow_runs) ? body.workflow_runs : null;
+}
+
+const WORKER_PATH = "workers/contact";
+
+// { sha, checkRuns } for the last commit on `mainTip` touching the Worker
+// ({ sha: null } when there is none), or null when it could not be read.
+function fetchWorkerBuild(slug, mainTip) {
+  const commits = fetchJson("repos/" + slug + "/commits?path=" + WORKER_PATH + "&sha=" + mainTip + "&per_page=1");
+  if (!Array.isArray(commits)) return null;
+  if (commits.length === 0 || !commits[0] || !commits[0].sha) return { sha: null, checkRuns: [] };
+  const sha = commits[0].sha;
+  const body = fetchJson("repos/" + slug + "/commits/" + sha + "/check-runs?per_page=100");
+  return body && Array.isArray(body.check_runs) ? { sha, checkRuns: body.check_runs } : null;
 }
 
 function readStdin() {
@@ -120,8 +186,16 @@ if (require.main === module) {
   if (!slug) refuse("cannot tell which GitHub repository " + JSON.stringify(remoteUrl) + " is");
   const runs = fetchRuns(slug);
   if (!runs) refuse("could not read the deploy runs of " + slug + " (no gh, no curl, or no network)");
-  const blocker = deployBlocker(runs, toMain[0].remoteSha, process.env.FIX_FAILED_DEPLOY === "1");
+  const tip = toMain[0].remoteSha;
+  const fixing = process.env.FIX_FAILED_DEPLOY === "1";
+  const blocker = deployBlocker(runs, tip, fixing);
   if (blocker) refuse(blocker);
+  if (!ZERO.test(tip || "")) {
+    const worker = fetchWorkerBuild(slug, tip);
+    if (!worker) refuse("could not read the contact Worker's Cloudflare build on " + slug + " (no gh, no curl, or no network)");
+    const wb = workerBlocker(worker.sha, worker.checkRuns, tip, fixing);
+    if (wb) refuse(wb);
+  }
 }
 
-module.exports = { parsePushLines, repoSlug, deployBlocker };
+module.exports = { parsePushLines, repoSlug, deployBlocker, workerBlocker, fetchWorkerBuild };

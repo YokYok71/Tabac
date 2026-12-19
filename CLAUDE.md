@@ -302,9 +302,21 @@ After every significant task (bug fix, feature, security change, release), alway
   is then not serving `main`. A flaky run is re-run (`gh run rerun <id>
   --failed`); a real failure needs its fix pushed, so `FIX_FAILED_DEPLOY=1 git
   push …` lifts THAT refusal only and still waits for a running deploy —
-  narrower than `--no-verify`, which skips everything. It FAILS CLOSED: no
-  `gh`, no `curl` or no network means refused. `git push --no-verify` is the
-  deliberate override.
+  narrower than `--no-verify`, which skips everything. **The same two
+  questions are asked of the contact Worker**, the OTHER thing a push to
+  `main` publishes: Cloudflare Workers Builds deploys it, never `deploy.yml`.
+  It builds only pushes touching `workers/contact/**` and reports the build
+  as a GitHub check run (« Workers Builds: … »). So the hook reads the check
+  runs of the LAST commit on main under that path. A running build makes it
+  wait; a failed one is refused (`FIX_FAILED_DEPLOY=1` lifts that too). It
+  also waits when main's tip changes the Worker and nothing is reported yet.
+  An older Worker commit with no check run at all passes, since that means a
+  copy without Cloudflare connected. It FAILS CLOSED: no `gh`, no `curl` or no
+  network means refused. `git push --no-verify` is the deliberate override.
+  **The GitHub settings this all relies on** (Pages source, the « Main »
+  ruleset, the code-security switches, CodeQL default setup kept OFF) are
+  listed in README → « Forking » → « GitHub repository settings ». No file
+  can hold them, so a fork starts without them.
 - **NO DRY RUN UNLESS IT IS NEEDED.** A dry run is `deploy.yml` dispatched by
   hand on the feature branch: every job runs, the `deploy` job is skipped off
   `main`. It costs a full deploy's wait (~3 min) before the real one. **Run it
