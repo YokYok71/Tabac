@@ -22,7 +22,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useAppCtx } from "../../AppContext.tsx";
 import { fs, C, F, CARD_BG } from "../../theme-curator.ts";
-import { APP_VERSION, APP_BUILD } from "../../constants.ts";
+import { APP_VERSION, APP_BUILD, CONTACT_EMAIL } from "../../constants.ts";
 import { Modal, ModalHeader } from "../../components/curator/Modal.tsx";
 import { ModalAction } from "../../components/curator/ModalAction.tsx";
 import { Notice } from "../../components/curator/Notice.tsx";
@@ -64,17 +64,21 @@ export function CuratorContactModal({ open, onClose, fetchImpl }: {
     wasOpen.current = open;
   }, [open, sent]);
 
+  // The fallback address comes from .env (CONTACT_EMAIL), not the
+  // dictionaries, so a fork changes it in one place.
+  function withEmail(s: string): string { return String(s).replace("{email}", CONTACT_EMAIL); }
+
   function errText(code: ContactError): string {
     switch (code) {
       case "offline": return t("contact_err_offline");
       case "network": return t("contact_err_network");
       case "rate_limited": return t("contact_err_rate_limited");
-      case "daily_limit": return t("contact_err_daily_limit");
+      case "daily_limit": return withEmail(t("contact_err_daily_limit"));
       case "message_required": return t("contact_err_message_required");
       case "message_too_long": return t("contact_err_message_too_long");
       case "name_too_long": return t("contact_err_name_too_long");
       case "bad_email": return t("contact_err_bad_email");
-      default: return t("contact_err_unavailable");
+      default: return withEmail(t("contact_err_unavailable"));
     }
   }
 

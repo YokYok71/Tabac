@@ -6,6 +6,7 @@ import { useState } from "react";
 import { fireEvent, screen, waitFor, act } from "@testing-library/react";
 import { renderWithCtx } from "./viewTestUtils.tsx";
 import { CuratorContactModal } from "../views/curator/ContactModal.tsx";
+import { CONTACT_EMAIL } from "../constants.ts";
 
 function okFetch(body: unknown = { ok: true }, status = 200) {
   return vi.fn(async () => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } })) as unknown as typeof fetch;
@@ -51,6 +52,15 @@ describe("CuratorContactModal", () => {
     fireEvent.click(sendBtn());
     await screen.findByText("contact_err_rate_limited");
     expect(messageBox()).toHaveValue("Bonjour");
+  });
+
+  it("fills the fallback address from .env (CONTACT_EMAIL), never shows the placeholder", async () => {
+    const t = (k: string) => k === "contact_err_unavailable" ? "Write to {email}." : k;
+    renderWithCtx(<CuratorContactModal open onClose={vi.fn()} fetchImpl={okFetch({ ok: false, error: "send_failed" }, 502)} />, { t, setContactFormOpen: vi.fn() });
+    fireEvent.change(messageBox(), { target: { value: "Bonjour" } });
+    fireEvent.click(sendBtn());
+    await screen.findByText(`Write to ${CONTACT_EMAIL}.`);
+    expect(CONTACT_EMAIL).toMatch(/^[^@\s]+@[^@\s]+\.[^@\s]+$/);
   });
 
   it("reports a typed message as unsaved work, and stops once sent", async () => {

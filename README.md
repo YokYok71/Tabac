@@ -80,6 +80,47 @@ block it if they fail.
 `CLAUDE.md` documents the architecture, the invariants and the design
 decisions.
 
+## Forking — running your own copy
+
+**1. Edit [`.env`](.env)** — the four owner-specific values the app reads:
+the site URL, the contact address, the Google OAuth client id and the Dropbox
+app key. They are public identifiers, not secrets (never put a secret there:
+the file is committed and bundled). Then run `npm test`:
+`src/__tests__/forkConfig.test.ts` checks every file that cannot read `.env`
+and names each one that still carries the old value — `CNAME`,
+`public/CNAME`, `workers/contact/wrangler.jsonc` (route, zone, sender),
+`workers/contact/src/index.js` (defaults), the `mailto:` links of
+`public/privacy.html` / `public/licenses.html`, and
+`public/.well-known/security.txt`.
+
+**2. Outside the repository** (consoles no file can configure):
+
+- **Google Cloud** — an OAuth client of type *Web application*, scope
+  `drive.appdata`, with your site origin as authorised JavaScript origin AND
+  redirect URI (`https://your.domain/`), and a consent screen pointing at your
+  privacy page.
+- **Dropbox** — an app with *Scoped access / App folder*, redirect URI
+  `https://your.domain/`.
+- **Cloudflare** (optional, only for the contact form) — Email Routing with a
+  verified destination, the Worker deployed from `workers/contact/` with the
+  secret `CONTACT_TO` and your own KV namespace id in `wrangler.jsonc`. Without
+  it the form answers « unavailable » and offers the contact address. The
+  anti-framing response headers are a Cloudflare Transform Rule too
+  (`frame-ancestors 'none'`, `X-Frame-Options: DENY`).
+- **GitHub Pages** — deployment from `.github/workflows/deploy.yml`. The build
+  assumes the site is served at the ROOT of a domain (`base: '/'`).
+
+**3. By hand, if you rebrand** (not checked by any test): the app name
+« t-cellar.app » in the `app_name` dictionary key, `index.html`,
+`public/manifest.json`, the frame-guard strings in `src/main.jsx` and the
+public pages; the publisher identity in `public/privacy.html` (a legal text —
+rewrite it, do not just substitute); the GitHub links in `SECURITY.md`,
+`public/.well-known/security.txt` and `public/licenses.html`.
+
+**Do NOT change** the `t-cellar-` backup file prefix, the `pipe-cellar-v6`
+storage key or the service-worker cache name: they are data formats and
+identifiers, not branding — changing them strands existing backups and data.
+
 ## License
 
 MIT — see [LICENSE](LICENSE), which also carries the licenses of the

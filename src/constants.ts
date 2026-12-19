@@ -53,7 +53,7 @@ export var APP_VERSION = "1.2";
  * about to move backwards or restart.
  */
 export var APP_GENERATION = 2;
-export var APP_BUILD = "5";
+export var APP_BUILD = "6";
 
 export var CATS = ["Américain","Anglais","Anglais aromatique","Aromatique","Balkan","Burley","Cavendish","Cigare","Dark Fired","Écossais","Lakeland","Latakia","Oriental","Perique","Turkish","VaPer","Virginia","Virginia/Burley","Virginia/Latakia","Autre"] as const;
 export var CATS_EN: Record<string, string> = {"Américain":"American",Anglais:"English","Anglais aromatique":"English aromatic",Aromatique:"Aromatic",Balkan:"Balkan",Burley:"Burley",Cavendish:"Cavendish",Cigare:"Cigar","Dark Fired":"Dark Fired","Écossais":"Scottish",Lakeland:"Lakeland",Latakia:"Latakia",Oriental:"Oriental",Perique:"Perique",Turkish:"Turkish",VaPer:"VaPer",Virginia:"Virginia","Virginia/Burley":"Virginia/Burley","Virginia/Latakia":"Virginia/Latakia",Autre:"Other"};
@@ -499,8 +499,18 @@ export var INIT: AppData = {tobaccos:[],wishlist:[],pipes:[],accessories:[],sess
 // App type: Scoped access / App folder — Dropbox confines the app to
 // Apps/T-cellar (renamed by Dropbox from "Ma Cave à Tabac" after the app
 // rename), the appDataFolder equivalent.
-export var DROPBOX_APP_KEY = "y8uj8qi0nhx46wa";
-export var GDRIVE_CLIENT_ID = "890611313186-qadhr6pqp2vk5toh0rkrpgi3qcd1e4ji.apps.googleusercontent.com";
+//
+// THESE FOUR OWNER-SPECIFIC VALUES LIVE IN `.env` (committed, public — see its
+// header), so a fork changes one file instead of hunting literals through
+// src/. No fallback to the owner's values on purpose: a fork that empties one
+// must not silently keep talking to the owner's Google/Dropbox app.
+// forkConfig.test.ts fails if a literal copy of any of them reappears in src/.
+export var DROPBOX_APP_KEY: string = import.meta.env.VITE_DROPBOX_APP_KEY || "";
+export var GDRIVE_CLIENT_ID: string = import.meta.env.VITE_GDRIVE_CLIENT_ID || "";
+/** Public site URL, no trailing slash (the footer link of the doc views). */
+export var SITE_URL: string = String(import.meta.env.VITE_SITE_URL || "").replace(/\/+$/, "");
+/** Address offered when the contact form cannot send. */
+export var CONTACT_EMAIL: string = import.meta.env.VITE_CONTACT_EMAIL || "";
 export var GDRIVE_SCOPE = "https://www.googleapis.com/auth/drive.appdata";
 // THE APP WAS RENAMED t-cellar.app (version 1.2.0), and its cloud files with
 // it: everything this build WRITES starts with `t-cellar-`. Everything it
