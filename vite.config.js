@@ -1,7 +1,21 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
+import { fileURLToPath, URL } from 'node:url'
 import react from '@vitejs/plugin-react'
 
-export default defineConfig({
+// THE FOUR OWNER-SPECIFIC VALUES (.env, README → Forking) MUST BE SET. An
+// empty one built without a word and failed only at the provider's door — an
+// iOS standalone sign-in left the PWA for a Google error page with no way
+// back. loadEnv sees what the build sees: .env, .env.local AND the shell, so a
+// blank exported variable is caught too (it beats .env).
+const REQUIRED_ENV = ['VITE_SITE_URL', 'VITE_CONTACT_EMAIL', 'VITE_GDRIVE_CLIENT_ID', 'VITE_DROPBOX_APP_KEY']
+
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, fileURLToPath(new URL('.', import.meta.url)), 'VITE_')
+  const missing = REQUIRED_ENV.filter(k => !String(env[k] || '').trim())
+  if (missing.length) {
+    throw new Error('Missing or empty in .env: ' + missing.join(', ') + ' — see README.md → Forking.')
+  }
+  return {
   plugins: [react()],
   base: '/',
   build: {
@@ -65,4 +79,5 @@ export default defineConfig({
     // expectations — a red run caused by nothing in the repository.
     exclude: ['node_modules/**', 'dist/**', 'e2e/**', '.claude/**'],
   },
+}
 })

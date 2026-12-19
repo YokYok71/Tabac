@@ -85,13 +85,13 @@ decisions.
 **1. Edit [`.env`](.env)** — the four owner-specific values the app reads:
 the site URL, the contact address, the Google OAuth client id and the Dropbox
 app key. They are public identifiers, not secrets (never put a secret there:
-the file is committed and bundled). Then run `npm test`:
+the file is committed and bundled; `.env.local` overrides it locally). The
+build refuses to run while one of the four is empty. Then run `npm test`:
 `src/__tests__/forkConfig.test.ts` checks every file that cannot read `.env`
 and names each one that still carries the old value — `CNAME`,
 `public/CNAME`, `workers/contact/wrangler.jsonc` (route, zone, sender),
-`workers/contact/src/index.js` (defaults), the `mailto:` links of
-`public/privacy.html` / `public/licenses.html`, and
-`public/.well-known/security.txt`.
+`workers/contact/src/index.js` (defaults), the `mailto:` links and the links
+to the site itself in `public/*.html`, and `public/.well-known/security.txt`.
 
 **2. Outside the repository** (consoles no file can configure):
 

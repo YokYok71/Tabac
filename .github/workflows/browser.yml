@@ -65,6 +65,10 @@ on:
       - "package.json"
       - "package-lock.json"
       - "vite.config.js"
+      # Les valeurs propres au propriétaire (URL du site, adresse de contact,
+      # identifiants Google / Dropbox), lues au build par import.meta.env :
+      # elles finissent dans le bundle.
+      - ".env"
       # Les vérificateurs eux-mêmes : une campagne élargie doit être exercée
       # par la campagne, sans quoi elle part non éprouvée — la forme « le
       # câblage est ce qui pourrit », une fois de plus.

@@ -66,7 +66,7 @@ export function CuratorContactModal({ open, onClose, fetchImpl }: {
 
   // The fallback address comes from .env (CONTACT_EMAIL), not the
   // dictionaries, so a fork changes it in one place.
-  function withEmail(s: string): string { return String(s).replace("{email}", CONTACT_EMAIL); }
+  function withEmail(s: string): string { return String(s).replace("{email}", () => CONTACT_EMAIL); }
 
   function errText(code: ContactError): string {
     switch (code) {

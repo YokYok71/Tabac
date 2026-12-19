@@ -11,22 +11,20 @@
 // copy, not ours.
 import { describe, it, expect } from "vitest";
 import { readFileSync, readdirSync, statSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { loadEnv } from "vite";
 import { join, relative } from "node:path";
 import { SITE_URL, CONTACT_EMAIL, GDRIVE_CLIENT_ID, DROPBOX_APP_KEY } from "../constants.ts";
 
 const ROOT = join(__dirname, "..", "..");
 const read = (p: string) => readFileSync(join(ROOT, p), "utf8");
 
-function parseEnv(src: string): Record<string, string> {
-  const out: Record<string, string> = {};
-  for (const line of src.split("\n")) {
-    const m = /^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/.exec(line);
-    if (m) out[m[1]!] = m[2]!.replace(/^(["'])(.*)\1$/, "$2");
-  }
-  return out;
-}
+// What the BUILD sees: .env, then .env.local, then the shell (loadEnv's own
+// precedence) — reading .env alone turned a developer's legitimate
+// .env.local override into a false failure here.
+const ENV: Record<string, string> = loadEnv("test", ROOT, "VITE_");
+const ENV_FILE = read(".env");
 
-const ENV = parseEnv(read(".env"));
 const KEYS = ["VITE_SITE_URL", "VITE_CONTACT_EMAIL", "VITE_GDRIVE_CLIENT_ID", "VITE_DROPBOX_APP_KEY"] as const;
 const site = String(ENV.VITE_SITE_URL || "");
 const host = (() => { try { return new URL(site).host; } catch { return ""; } })();
@@ -34,6 +32,7 @@ const email = String(ENV.VITE_CONTACT_EMAIL || "");
 
 describe(".env — the fork configuration", () => {
   it("declares the four owner-specific values, well-formed", () => {
+    for (const k of KEYS) expect(ENV_FILE, `.env must declare ${k}`).toMatch(new RegExp(`^${k}=\\S`, "m"));
     for (const k of KEYS) expect(ENV[k], `.env: ${k} is missing or empty`).toBeTruthy();
     expect(site, ".env: VITE_SITE_URL must be https://<host> with no path or trailing slash").toMatch(/^https:\/\/[a-z0-9.-]+\.[a-z]{2,}$/);
     expect(email, ".env: VITE_CONTACT_EMAIL is not an address").toMatch(/^[^@\s]+@[^@\s]+\.[^@\s]+$/);
@@ -54,9 +53,14 @@ describe(".env — the fork configuration", () => {
   });
 
   it("is not git-ignored, while local overrides are", () => {
-    const gi = read(".gitignore").split("\n").map(l => l.trim());
-    expect(gi, ".gitignore must NOT list .env — it is the committed config").not.toContain(".env");
-    expect(gi, ".gitignore must list .env.local").toContain(".env.local");
+    // Asked of git itself: a `.env*` or `*.env` pattern would ignore the file
+    // while a line-by-line read of .gitignore still passed. --no-index: .env
+    // is TRACKED, and check-ignore never reports a tracked file without it.
+    const ignored = (p: string) => {
+      try { execFileSync("git", ["check-ignore", "-q", "--no-index", p], { cwd: ROOT }); return true; } catch { return false; }
+    };
+    expect(ignored(".env"), ".gitignore must NOT ignore .env — it is the committed config").toBe(false);
+    expect(ignored(".env.local"), ".gitignore must ignore .env.local").toBe(true);
   });
 });
 
@@ -100,6 +104,21 @@ describe("static files agree with .env", () => {
         expect(m[1], `${f}: mailto:${m[1]} differs from VITE_CONTACT_EMAIL`).toBe(email);
       }
     }
+  });
+
+  it("links to the site itself (a bare https origin) point at VITE_SITE_URL", () => {
+    // The install steps and footers of help.html / privacy.html link the bare
+    // origin; a fork that missed them sent its users to the owner's site.
+    // Every third-party link in these pages has a path, so a bare origin IS a
+    // link to the site.
+    let seen = 0;
+    for (const f of ["public/help.html", "public/privacy.html", "public/changelog.html", "public/reset.html"]) {
+      for (const m of read(f).matchAll(/href="(https?:\/\/[^"/]+)\/?"/g)) {
+        seen++;
+        expect(m[1], `${f}: href="${m[1]}" differs from VITE_SITE_URL`).toBe(site);
+      }
+    }
+    expect(seen, "no site link found — the pattern stopped matching").toBeGreaterThan(6);
   });
 
   it("security.txt's Canonical sits on the site", () => {
