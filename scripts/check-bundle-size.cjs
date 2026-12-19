@@ -94,7 +94,7 @@ function main() {
 
   // Eager total
   let eagerTotal = 0;
-  const manquants = [];
+  const missing = [];
   for (const name of eagerNames) {
     const p = path.join(ASSETS, name);
     // A REFERENCED FILE THAT CANNOT BE FOUND IS AN ERROR, not an omission.
@@ -102,12 +102,12 @@ function main() {
     // the omission made the gate EASIER to pass, and showed up nowhere. It is
     // also a defect in its own right — the browser will request this file and
     // get a 404.
-    if (!fs.existsSync(p)) { manquants.push(name); continue; }
+    if (!fs.existsSync(p)) { missing.push(name); continue; }
     eagerTotal += gz(p);
   }
-  if (manquants.length) {
-    console.error("check-bundle-size FAILED: index.html references " + manquants.length +
-      " script(s) missing from dist/assets:\n  • " + manquants.join("\n  • ") +
+  if (missing.length) {
+    console.error("check-bundle-size FAILED: index.html references " + missing.length +
+      " script(s) missing from dist/assets:\n  • " + missing.join("\n  • ") +
       "\n  Their weight would be missing from the total AND the browser would get a 404.");
     process.exit(1);
   }

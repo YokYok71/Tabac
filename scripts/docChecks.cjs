@@ -320,11 +320,11 @@ function checkHelpAnchors(doc, sectionIds) {
   // and it is its wrapper that is missing.
   for (const code of codes) {
     if (roots[code]) continue;
-    const orphelines = (sectionIds || [])
+    const orphans = (sectionIds || [])
       .map((s) => s.ids[code]).filter(Boolean)
       .filter((id) => doc.getElementById(id));
-    if (orphelines.length) {
-      out.push(`help.html: <div id="sec-${code}"> is missing although ${orphelines.length} of its h2 anchors still exist — ` +
+    if (orphans.length) {
+      out.push(`help.html: <div id="sec-${code}"> is missing although ${orphans.length} of its h2 anchors still exist — ` +
         "the wrapper has disappeared, so nobody validates these sections and HelpView would render them as empty cards.");
     }
   }
@@ -734,10 +734,10 @@ const FIX_HEADINGS = [
 function headingDeclaresAFix(txt) {
   const norm = String(txt).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
   if (!norm) return false;
-  const mots = new Set(norm.split(" "));
-  for (const terme of FIX_HEADINGS) {
-    if (terme.includes(" ")) { if (norm.includes(terme)) return true; }
-    else if (mots.has(terme)) return true;
+  const words = new Set(norm.split(" "));
+  for (const term of FIX_HEADINGS) {
+    if (term.includes(" ")) { if (norm.includes(term)) return true; }
+    else if (words.has(term)) return true;
   }
   return false;
 }

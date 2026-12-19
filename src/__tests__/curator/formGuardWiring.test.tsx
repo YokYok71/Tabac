@@ -60,7 +60,7 @@ const FORMULAIRES = [
     formKey: "form", setFormKey: "setForm",
     addKey: "addTobacco",
     base: { name: "", brand: "", category: "", cut: "", blend: "", lots: [] },
-    modif: { name: "Foxtrot" },
+    edit: { name: "Foxtrot" },
   },
   {
     nom: "pipe",
@@ -69,7 +69,7 @@ const FORMULAIRES = [
     formKey: "pipeForm", setFormKey: "setPipeForm",
     addKey: "addPipe",
     base: { name: "", brand: "", shape: "", status: "active" },
-    modif: { name: "Corvane" },
+    edit: { name: "Corvane" },
   },
   {
     nom: "accessoire",
@@ -78,13 +78,13 @@ const FORMULAIRES = [
     formKey: "accForm", setFormKey: "setAccForm",
     addKey: "addAccessory",
     base: { name: "", brand: "", type: "", status: "active" },
-    modif: { name: "Aldwych" },
+    edit: { name: "Aldwych" },
   },
 ] as const;
 
-function monte(f: (typeof FORMULAIRES)[number], form: any) {
+function mounted(f: (typeof FORMULAIRES)[number], form: any) {
   const setFormGuard = vi.fn();
-  const ecrire = vi.fn();
+  const write = vi.fn();
   const nav = vi.fn();
   const ctx: Record<string, any> = {
     view: f.view,
@@ -92,16 +92,16 @@ function monte(f: (typeof FORMULAIRES)[number], form: any) {
     nav,
     [f.formKey]: form,
     [f.setFormKey]: vi.fn(),
-    [f.addKey]: ecrire,
+    [f.addKey]: write,
     data: { tobaccos: [], pipes: [], accessories: [], wishlist: [], sessions: [] },
   };
   const r = renderWithCtx(<f.View />, ctx);
-  return { setFormGuard, ecrire, nav, r };
+  return { setFormGuard, write, nav, r };
 }
 
 /** The last guard handed to the context (the hook re-registers it on every
  *  activation). */
-function derniereGarde(setFormGuard: ReturnType<typeof vi.fn>) {
+function lastGuard(setFormGuard: ReturnType<typeof vi.fn>) {
   const avec = setFormGuard.mock.calls.filter((c) => c[0]);
   return avec.length ? avec[avec.length - 1]![0] : null;
 }
@@ -112,8 +112,8 @@ describe("every form hands a guard to the context", () => {
       // The probe that motivated this file: `useUnsavedFormGuard(false, …)` on
       // any of these views left the whole suite green, and a modified form was
       // then left without a word.
-      const { setFormGuard } = monte(f, { ...f.base });
-      const g = derniereGarde(setFormGuard);
+      const { setFormGuard } = mounted(f, { ...f.base });
+      const g = lastGuard(setFormGuard);
       expect(g, `${f.nom}: no guard registered`).toBeTruthy();
       expect(typeof g.isDirty).toBe("function");
       expect(typeof g.onSave).toBe("function");
@@ -125,13 +125,13 @@ describe("every form hands a guard to the context", () => {
       // modal opens, the user answers « Enregistrer », and the input is
       // discarded. Both halves are required, otherwise a wiring that calls the
       // write on BOTH sides would pass the first.
-      const a = monte(f, { ...f.base, ...f.modif });
-      derniereGarde(a.setFormGuard).onSave();
-      expect(a.ecrire, `${f.nom}: onSave did not save`).toHaveBeenCalled();
+      const a = mounted(f, { ...f.base, ...f.edit });
+      lastGuard(a.setFormGuard).onSave();
+      expect(a.write, `${f.nom}: onSave did not save`).toHaveBeenCalled();
 
-      const b = monte(f, { ...f.base, ...f.modif });
-      derniereGarde(b.setFormGuard).onDiscard();
-      expect(b.ecrire, `${f.nom}: onDiscard SAVED — submit and cancel are swapped`)
+      const b = mounted(f, { ...f.base, ...f.edit });
+      lastGuard(b.setFormGuard).onDiscard();
+      expect(b.write, `${f.nom}: onDiscard SAVED — submit and cancel are swapped`)
         .not.toHaveBeenCalled();
     });
 
@@ -148,7 +148,7 @@ describe("every form hands a guard to the context", () => {
       // mounting directly on a modified value does not give a « dirty » form,
       // only a pre-filled one.
       const setFormGuard = vi.fn();
-      function Harnais() {
+      function Harness() {
         const [form, setForm] = React.useState<any>({ ...f.base });
         const ctx: Record<string, any> = {
           view: f.view, setFormGuard, nav: vi.fn(),
@@ -158,23 +158,23 @@ describe("every form hands a guard to the context", () => {
         };
         return (
           <AppCtx.Provider value={{ ...BASE_CTX, ...ctx } as any}>
-            <button data-saisir onClick={() => setForm((p: any) => ({ ...p, ...f.modif }))} />
+            <button data-saisir onClick={() => setForm((p: any) => ({ ...p, ...f.edit }))} />
             <f.View />
           </AppCtx.Provider>
         );
       }
-      const { container } = render(<Harnais />);
+      const { container } = render(<Harness />);
 
-      const avant = derniereGarde(setFormGuard);
-      expect(avant, `${f.nom}: no guard`).toBeTruthy();
-      expect(avant.isDirty(), `${f.nom}: dirty before any input`).toBe(false);
+      const before = lastGuard(setFormGuard);
+      expect(before, `${f.nom}: no guard`).toBeTruthy();
+      expect(before.isDirty(), `${f.nom}: dirty before any input`).toBe(false);
 
       // A REAL change to the working copy, through the path the view itself
       // takes (`setForm`), followed by the render React makes of it.
       act(() => { (container.querySelector("[data-saisir]") as HTMLElement).click(); });
 
       expect(
-        derniereGarde(setFormGuard).isDirty(),
+        lastGuard(setFormGuard).isDirty(),
         `${f.nom}: input did not make the form dirty — it would be left without a word`,
       ).toBe(true);
     });

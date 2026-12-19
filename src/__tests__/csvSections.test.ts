@@ -41,21 +41,21 @@ const LANGS = ["fr", "en", "es", "de", "it", "pt"] as const;
  *  the very fault this file guards against. So we read the `as const` arrays
  *  of `buildCsvLines`, in their order of appearance: tobaccos, pipes, wishes,
  *  accessories, sessions. */
-function champsDeLExport(): string[][] {
+function exportFields(): string[][] {
   const src = readFileSync("src/hooks/useExportImport.ts", "utf8");
   const i = src.indexOf("function buildCsvLines");
   expect(i, "buildCsvLines not found — the test would be measuring nothing").toBeGreaterThan(0);
-  const blocs = [...src.slice(i).matchAll(/\(\[([\s\S]*?)\] as const\)/g)]
+  const blocks = [...src.slice(i).matchAll(/\(\[([\s\S]*?)\] as const\)/g)]
     .map((m) => [...m[1]!.matchAll(/"([A-Za-z]+)"/g)].map((x) => x[1]!));
-  expect(blocs.length, "fewer than five field blocks read").toBeGreaterThanOrEqual(5);
-  return blocs;
+  expect(blocks.length, "fewer than five field blocks read").toBeGreaterThanOrEqual(5);
+  return blocks;
 }
 
 import { readFileSync } from "node:fs";
 import { importAllKeys, importSelectableSections } from "../views/curator/SettingsModal";
 
 /** Builds a minimal export file in the requested language. */
-function fichier(lang: string, sections: Array<[string, string[], string[][]]>): string {
+function file(lang: string, sections: Array<[string, string[], string[][]]>): string {
   const out: string[] = [];
   for (const [marker, fields, rows] of sections) {
     if (marker) out.push(marker);
@@ -151,11 +151,11 @@ describe("the three sections are read", () => {
 });
 
 describe("…in all six languages, and by derivation", () => {
-  const [, PIPE_F, WISH_F, ACC_F] = champsDeLExport();
+  const [, PIPE_F, WISH_F, ACC_F] = exportFields();
 
   it("a pipe exported in EACH language reads back identically", () => {
     for (const lg of LANGS) {
-      const csv = fichier(lg, [["=== PIPES ===", PIPE_F!, [[
+      const csv = file(lg, [["=== PIPES ===", PIPE_F!, [[
         "Vondel", "Aldwych",
         String(xlValue("Billiard", SHAPES_EN, lg)),
         String(xlValue("Courbée", BENDS_EN, lg)),
@@ -177,7 +177,7 @@ describe("…in all six languages, and by derivation", () => {
 
   it("an accessory exported in EACH language reads back identically", () => {
     for (const lg of LANGS) {
-      const csv = fichier(lg, [["=== ACCESSOIRES ===", ACC_F!, [[
+      const csv = file(lg, [["=== ACCESSOIRES ===", ACC_F!, [[
         String(xlValue("Briquet", ACC_TYPES_EN, lg)),
         "Østergaard", "Rivière Dorée",
         String(xlValue("Essence", LIGHTER_FUELS_EN, lg)),
@@ -202,7 +202,7 @@ describe("…in all six languages, and by derivation", () => {
     // « moyenne » (medium).
     for (const lg of LANGS) {
       for (const [key, canon] of [["prioHigh", "high"], ["prioMedium", "medium"], ["prioLow", "low"]] as const) {
-        const csv = fichier(lg, [["=== WISHLIST ===", WISH_F!,
+        const csv = file(lg, [["=== WISHLIST ===", WISH_F!,
           [["Corvane", "R.T. Mallow", "", "", "", "", "", "", "", "", "", "", String(csvValue(key, lg)), ""]]]]);
         const r = parseTobaccoCsv(csv);
         expect(r.wishlist[0]!.priority, `${lg} / ${key}`).toBe(canon);
@@ -219,12 +219,12 @@ describe("…in all six languages, and by derivation", () => {
     // unreadable, since an unknown priority simply falls back to « moyenne ».
     //
     // So we compare against the EXTERNAL SOURCE: the dictionaries themselves.
-    const paire: Array<[string, string]> = [
+    const pair: Array<[string, string]> = [
       ["prioHigh", "prio_high"], ["prioMedium", "prio_medium"], ["prioLow", "prio_low"],
     ];
     for (const lg of LANGS) {
       const dict = readFileSync(`src/i18n/${lg}.ts`, "utf8");
-      for (const [csvKey, i18nKey] of paire) {
+      for (const [csvKey, i18nKey] of pair) {
         const m = new RegExp(i18nKey + ':"([^"]*)"').exec(dict);
         expect(m, `${lg}: ${i18nKey} not found`).toBeTruthy();
         expect(csvValue(csvKey, lg), `${lg} / ${csvKey} diverges from the dictionary`).toBe(m![1]);
@@ -287,9 +287,9 @@ describe("…in all six languages, and by derivation", () => {
       ["Tuyau", STEM_MATS, ["Acrylique", "Ébonite"], 10],
       ["Finition", FINISHES, ["Lisse", "Sablée"], 11],
     ];
-    for (const [, list, valeurs] of cas) {
+    for (const [, list, values] of cas) {
       expect(list.length, "empty canonical list").toBeGreaterThan(1);
-      for (const v of valeurs) expect(list).toContain(v);
+      for (const v of values) expect(list).toContain(v);
     }
     // Accessory type and fuel, exercised through the real path.
     for (const lg of LANGS) {
@@ -313,19 +313,19 @@ describe("…and the shell wires in the preview", () => {
   it("the CSV NO LONGER applies on its own", () => {
     // This is the visible half of the work: the import goes through the
     // confirmation panel instead of writing first and explaining afterwards.
-    const bloc = hook.slice(hook.indexOf("function doImportCsvFile"));
-    const appel = bloc.slice(0, bloc.indexOf("reader.onerror"));
-    expect(appel, "the CSV still applies without a preview").not.toContain('autoApply: "merge"');
-    expect(appel, "the preview is not in merge-only mode").toContain("mergeOnly: true");
-    expect(appel, "the read summary is not passed on").toContain("csvSummary:");
+    const block = hook.slice(hook.indexOf("function doImportCsvFile"));
+    const call = block.slice(0, block.indexOf("reader.onerror"));
+    expect(call, "the CSV still applies without a preview").not.toContain('autoApply: "merge"');
+    expect(call, "the preview is not in merge-only mode").toContain("mergeOnly: true");
+    expect(call, "the read summary is not passed on").toContain("csvSummary:");
   });
 
   it("all four lists are staged, not just the tobaccos", () => {
-    const bloc = hook.slice(hook.indexOf("function doImportCsvFile"));
-    const appel = bloc.slice(bloc.indexOf("stageImport("), bloc.indexOf("reader.onerror"));
+    const block = hook.slice(hook.indexOf("function doImportCsvFile"));
+    const call = block.slice(block.indexOf("stageImport("), block.indexOf("reader.onerror"));
     for (const k of ["tobaccos: parsed.tobaccos", "pipes: parsed.pipes",
       "wishlist: parsed.wishlist", "accessories: parsed.accessories"]) {
-      expect(appel, `« ${k} » is not passed to the panel`).toContain(k);
+      expect(call, `« ${k} » is not passed to the panel`).toContain(k);
     }
   });
 
@@ -355,7 +355,7 @@ describe("…and the label no longer lies", () => {
     // The PROPERTY, not the spelling: the new label is not pinned, it is
     // forbidden from naming a kind. « Importer un CSV » passes, « Importer
     // tabacs » no longer does, and a future rewording stays free.
-    const interdits = [
+    const forbidden = [
       "tabac", "tobacco", "tabak", "tabacch", // tobaccos, every language
       "pipe", "pfeif", "cachimbo", "pipa",     // and the reverse: do not promise
       "accessoir", "accessor", "zubeh",        //   one kind rather than another
@@ -366,8 +366,8 @@ describe("…and the label no longer lies", () => {
       expect(m, `${lg}: btn_import_csv not found`).toBeTruthy();
       const lbl = m![1]!.toLowerCase();
       expect(lbl.length, `${lg}: empty label`).toBeGreaterThan(3);
-      for (const mot of interdits) {
-        expect(lbl.includes(mot), `${lg}: « ${m![1]} » names « ${mot} » although the import carries four kinds`).toBe(false);
+      for (const word of forbidden) {
+        expect(lbl.includes(word), `${lg}: « ${m![1]} » names « ${word} » although the import carries four kinds`).toBe(false);
       }
       // NON-VACUITY: the label does talk about the format, otherwise the guard
       // above would be satisfied by any word at all.
@@ -421,9 +421,9 @@ describe("the selection starts ALL CHECKED", () => {
     // default, hence absent from the import, on a screen that looks as if it
     // took everything. So we compare the two readers of the same source rather
     // than restating a list of kinds here.
-    const affiches = importSelectableSections(charge).map((s) => s.kind).sort();
-    const coches = [...new Set([...importAllKeys(charge)].map((k) => k.split(":")[0]))].sort();
-    expect(coches).toEqual(affiches);
+    const shown = importSelectableSections(charge).map((s) => s.kind).sort();
+    const checked = [...new Set([...importAllKeys(charge)].map((k) => k.split(":")[0]))].sort();
+    expect(checked).toEqual(shown);
   });
 
   it("a payload without a kind does not invent it", () => {

@@ -36,7 +36,7 @@ const D = createRequire(import.meta.url)("../../scripts/docChecks.cjs");
 const DOC_FILES: string[] = D.DOC_FILES;
 
 /** The top-level `.md` files git tracks, excluding dependencies and artifacts. */
-function docsSuivisParGit(): string[] {
+function docsTrackedByGit(): string[] {
   const out = execSync("git ls-files 'docs/*.md' 'docs/**/*.md'", { encoding: "utf8" });
   return out.split("\n").map((l) => l.trim()).filter(Boolean);
 }
@@ -56,16 +56,16 @@ describe("DOC_FILES covers the whole document", () => {
     // invisible to the four gates: they keep passing while no longer examining
     // their subject. That is the point of the inversion — start from the
     // repository, never from the list.
-    const suivis = docsSuivisParGit();
-    expect(suivis.length, "no tracked docs/*.md — the walk is empty, so the case is hollow")
+    const tracked = docsTrackedByGit();
+    expect(tracked.length, "no tracked docs/*.md — the walk is empty, so the case is hollow")
       .toBeGreaterThan(0);
-    const manquants = suivis.filter((f) => !DOC_FILES.includes(f));
-    expect(manquants, "doc files escape the gates").toEqual([]);
+    const missing = tracked.filter((f) => !DOC_FILES.includes(f));
+    expect(missing, "doc files escape the gates").toEqual([]);
   });
 });
 
 describe("the concatenation still carries what the gates look for in it", () => {
-  const tout = DOC_FILES.map((f) => readFileSync(f, "utf8")).join("\n");
+  const whole = DOC_FILES.map((f) => readFileSync(f, "utf8")).join("\n");
 
   it("the four subjects of gates 2/3/4/9 are present", () => {
     // Not a restatement of the split — these four headings are what the gates
@@ -73,18 +73,18 @@ describe("the concatenation still carries what the gates look for in it", () => 
     // disappear here first. Gate 9 would fail loudly (« section not found »);
     // gates 2/3/4, for their part, would simply find nothing more to complain
     // about.
-    for (const titre of [
+    for (const title of [
       "## Repository Structure",
       "## Custom Hooks",
       "## Pure Utility Functions",
       "## localStorage / sessionStorage Keys Reference",
     ]) {
-      expect(tout.includes(titre), "heading missing from the concatenation: " + titre).toBe(true);
+      expect(whole.includes(title), "heading missing from the concatenation: " + title).toBe(true);
     }
   });
 
   it("the repository tree still parses, wherever it lives", () => {
-    const { paths, errors } = D.extractTreePaths(tout, "## Repository Structure");
+    const { paths, errors } = D.extractTreePaths(whole, "## Repository Structure");
     expect(errors).toEqual([]);
     expect(paths.length).toBeGreaterThan(50);
   });

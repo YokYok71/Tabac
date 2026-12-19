@@ -32,7 +32,7 @@ import {
 import { shouldShowDock } from "../utils/dockVisibility";
 
 /** A page clearly longer than the screen, far from the top. */
-const LONGUE = { viewportH: 800, docH: 4000 };
+const LONG = { viewportH: 800, docH: 4000 };
 const BAS = CHROME_REVEAL_TOP_PX + 500;
 
 /** Replays a SEQUENCE of positions as the hook would — one measurement per
@@ -43,8 +43,8 @@ const BAS = CHROME_REVEAL_TOP_PX + 500;
  *  longer, by construction, distinguish "12 px at once" from "four times
  *  3 px", which is exactly the difference the shipped defect had let
  *  through. */
-function rejoue(positions: number[], page = LONGUE, depart?: ChromeScrollState): ChromeScrollState {
-  let s = depart ?? initialChromeScrollState(positions[0] ?? 0);
+function replay(positions: number[], page = LONG, start?: ChromeScrollState): ChromeScrollState {
+  let s = start ?? initialChromeScrollState(positions[0] ?? 0);
   for (const y of positions) s = nextChromeState(s, { ...page, scrollY: y });
   return s;
 }
@@ -62,7 +62,7 @@ function rejoue(positions: number[], page = LONGUE, depart?: ChromeScrollState):
  *  A list rewritten by hand would have the same defect. So we read the views'
  *  guards (`view !== "x"` / `view === "x"`): an identifier that does not
  *  appear there does not exist. */
-function idsDeVueReels(): Set<string> {
+function realViewIds(): Set<string> {
   const out = new Set<string>();
   for (const f of readdirSync("src/views/curator")) {
     if (!f.endsWith(".tsx")) continue;
@@ -77,7 +77,7 @@ function idsDeVueReels(): Set<string> {
 }
 
 describe("canAutoHideChrome — the scope is the DOCK's", () => {
-  const REELS = idsDeVueReels();
+  const REAL = realViewIds();
 
   it("auto-hide applies EXACTLY where the chrome is shown", () => {
     // THE ASSERTION THAT REPLACES A LIST, and removes a whole class of bug.
@@ -88,15 +88,15 @@ describe("canAutoHideChrome — the scope is the DOCK's", () => {
     // list always agrees with itself. Here we no longer compare against a
     // list: we compare the TWO decisions over every identifier the app
     // declares, and over both states of the wishlist overlay.
-    expect(REELS.size, "no identifier read — the comparison would be hollow")
+    expect(REAL.size, "no identifier read — the comparison would be hollow")
       .toBeGreaterThan(10);
-    const desaccords: string[] = [];
-    for (const v of REELS) {
+    const mismatches: string[] = [];
+    for (const v of REAL) {
       for (const g of [{}, { showWishForm: true }, { editWishId: 7 }]) {
-        if (canAutoHideChrome(v, g) !== shouldShowDock(v, g)) desaccords.push(v + " " + JSON.stringify(g));
+        if (canAutoHideChrome(v, g) !== shouldShowDock(v, g)) mismatches.push(v + " " + JSON.stringify(g));
       }
     }
-    expect(desaccords, "auto-hide and the dock no longer agree").toEqual([]);
+    expect(mismatches, "auto-hide and the dock no longer agree").toEqual([]);
   });
 
   it("the pages THAT CARRY the menus auto-hide — detail pages and catalogue included", () => {
@@ -105,7 +105,7 @@ describe("canAutoHideChrome — the scope is the DOCK's", () => {
     // and so are the detail entries — they do not change view, they render
     // under `inv`/`pipes`/`acc`, so their list covers them with no extra clause.
     for (const v of ["home", "inv", "pipes", "acc", "journal", "stats", "catalog"]) {
-      expect(REELS.has(v), `« ${v} » is not a real view identifier`).toBe(true);
+      expect(REAL.has(v), `« ${v} » is not a real view identifier`).toBe(true);
       expect(canAutoHideChrome(v), v).toBe(true);
     }
   });
@@ -113,7 +113,7 @@ describe("canAutoHideChrome — the scope is the DOCK's", () => {
   it("the pages WITHOUT menus do not auto-hide — there is nothing to clear away", () => {
     for (const v of ["tasting", "addT", "editT", "addP", "editP", "addA", "editA",
                      "addJ", "editJ", "help", "changelog", "privacy", "licenses"]) {
-      expect(REELS.has(v), `« ${v} » is not a real view identifier`).toBe(true);
+      expect(REAL.has(v), `« ${v} » is not a real view identifier`).toBe(true);
       expect(canAutoHideChrome(v), v).toBe(false);
     }
   });
@@ -129,7 +129,7 @@ describe("canAutoHideChrome — the scope is the DOCK's", () => {
 
 describe("nextChromeState — the rule", () => {
   it("a clear downward scroll hides", () => {
-    expect(rejoue([BAS, BAS + CHROME_HIDE_DELTA_PX + 1]).hidden).toBe(true);
+    expect(replay([BAS, BAS + CHROME_HIDE_DELTA_PX + 1]).hidden).toBe(true);
   });
 
   it("A SLOW SWIPE hides too — the threshold is a DISTANCE, not a speed", () => {
@@ -141,7 +141,7 @@ describe("nextChromeState — the rule", () => {
     const pas = 3;
     expect(pas).toBeLessThan(CHROME_HIDE_DELTA_PX);
     const suite = [BAS, BAS + pas, BAS + 2 * pas, BAS + 3 * pas, BAS + 4 * pas, BAS + 5 * pas];
-    expect(rejoue(suite).hidden).toBe(true);
+    expect(replay(suite).hidden).toBe(true);
   });
 
   it("ANY upward movement reveals, even by one pixel AFTER a long descent", () => {
@@ -154,22 +154,22 @@ describe("nextChromeState — the rule", () => {
     // 300 px then up 1, the total stays +299 and the bar would have stayed
     // hidden. That is the trap the second reference point (`anchorY`, reset on
     // reversal) exists to avoid, and this case is what attests it.
-    const descendu = rejoue([BAS, BAS + 300]);
-    expect(descendu.hidden).toBe(true);
-    expect(nextChromeState(descendu, { ...LONGUE, scrollY: BAS + 299 }).hidden).toBe(false);
+    const scrolledDown = replay([BAS, BAS + 300]);
+    expect(scrolledDown.hidden).toBe(true);
+    expect(nextChromeState(scrolledDown, { ...LONG, scrollY: BAS + 299 }).hidden).toBe(false);
   });
 
   it("a descent BELOW the threshold changes nothing — no oscillation", () => {
-    expect(rejoue([BAS, BAS + CHROME_HIDE_DELTA_PX]).hidden).toBe(false);
+    expect(replay([BAS, BAS + CHROME_HIDE_DELTA_PX]).hidden).toBe(false);
     const cache = { hidden: true, anchorY: BAS, lastY: BAS };
-    expect(rejoue([BAS + CHROME_HIDE_DELTA_PX], LONGUE, cache).hidden).toBe(true);
+    expect(replay([BAS + CHROME_HIDE_DELTA_PX], LONG, cache).hidden).toBe(true);
   });
 
   it("near the top, always visible — even while scrolling down", () => {
     const cache = { hidden: true, anchorY: 0, lastY: 0 };
-    expect(rejoue([CHROME_REVEAL_TOP_PX], LONGUE, cache).hidden).toBe(false);
+    expect(replay([CHROME_REVEAL_TOP_PX], LONG, cache).hidden).toBe(false);
     // And the bound does bite: one pixel lower, the descent takes over again.
-    expect(rejoue([
+    expect(replay([
       CHROME_REVEAL_TOP_PX + 1,
       CHROME_REVEAL_TOP_PX + CHROME_HIDE_DELTA_PX + 2,
     ]).hidden).toBe(true);
@@ -187,22 +187,22 @@ describe("nextChromeState — the rule", () => {
     // What the reset really guarantees is more modest and worth pinning: the
     // state keeps NO memory of a travel begun where hiding does not apply —
     // it is the same normalisation the idle timer uses to reveal.
-    expect(rejoue([BAS, BAS + 300, 40])).toEqual(initialChromeScrollState(40));
-    const courte = { viewportH: 800, docH: 900 };
-    expect(rejoue([BAS, BAS + 300], courte)).toEqual(initialChromeScrollState(BAS + 300));
+    expect(replay([BAS, BAS + 300, 40])).toEqual(initialChromeScrollState(40));
+    const short = { viewportH: 800, docH: 900 };
+    expect(replay([BAS, BAS + 300], short)).toEqual(initialChromeScrollState(BAS + 300));
   });
 
   it("a page that is too short NEVER auto-hides", () => {
-    const courte = { viewportH: 800, docH: 800 + 800 * CHROME_MIN_OVERFLOW_RATIO };
-    expect(rejoue([BAS, BAS + 500], courte).hidden).toBe(false);
+    const short = { viewportH: 800, docH: 800 + 800 * CHROME_MIN_OVERFLOW_RATIO };
+    expect(replay([BAS, BAS + 500], short).hidden).toBe(false);
     // Non-vacuity: the SAME descent on a long page does hide. Without this
     // half, a rule that never hides would pass the case above.
-    expect(rejoue([BAS, BAS + 500]).hidden).toBe(true);
+    expect(replay([BAS, BAS + 500]).hidden).toBe(true);
   });
 
   it("the iOS bounce (negative scroll) reveals instead of hiding", () => {
     const cache = { hidden: true, anchorY: 0, lastY: 0 };
-    expect(rejoue([-60], LONGUE, cache).hidden).toBe(false);
+    expect(replay([-60], LONG, cache).hidden).toBe(false);
   });
 });
 

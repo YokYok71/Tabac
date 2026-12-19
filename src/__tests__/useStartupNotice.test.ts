@@ -244,8 +244,8 @@ describe("useStartupNotice", () => {
  */
 describe("audienceMatches", () => {
   const ios = { iosStandalone: true, installPreexisted: true };
-  const neuf = { iosStandalone: true, installPreexisted: false };
-  const navigateur = { iosStandalone: false, installPreexisted: true };
+  const fresh = { iosStandalone: true, installPreexisted: false };
+  const browser = { iosStandalone: false, installPreexisted: true };
 
   // THE SECOND LAUNCH OF A FRESH INSTALL — the defect an audit found.
   // `installPreexisted` means « has already run once », not « old », because
@@ -254,16 +254,16 @@ describe("audienceMatches", () => {
   // launch on, and received a notice asking it to back up and reinstall for
   // nothing.
   describe("installedBefore — telling « old » apart from « launched twice »", () => {
-    const AVIS = { iosStandalone: true, existingInstallOnly: true, installedBefore: "16" };
+    const NOTICE = { iosStandalone: true, existingInstallOnly: true, installedBefore: "16" };
 
     it("excludes an install that KNOWS it was born at the fix's build or later", () => {
-      expect(audienceMatches(AVIS, { ...ios, firstBuild: "16" })).toBe(false);
-      expect(audienceMatches(AVIS, { ...ios, firstBuild: "22" })).toBe(false);
+      expect(audienceMatches(NOTICE, { ...ios, firstBuild: "16" })).toBe(false);
+      expect(audienceMatches(NOTICE, { ...ios, firstBuild: "22" })).toBe(false);
     });
 
     it("keeps an install that knows it was born BEFORE", () => {
-      expect(audienceMatches(AVIS, { ...ios, firstBuild: "15" })).toBe(true);
-      expect(audienceMatches(AVIS, { ...ios, firstBuild: "0" })).toBe(true);
+      expect(audienceMatches(NOTICE, { ...ios, firstBuild: "15" })).toBe(true);
+      expect(audienceMatches(NOTICE, { ...ios, firstBuild: "0" })).toBe(true);
     });
 
     it("restricts NOTHING when the mark is missing — the case of old installs", () => {
@@ -271,24 +271,24 @@ describe("audienceMatches", () => {
       // no data can give it back to them. They must fall back to the previous
       // behaviour: better one notice too many on a closed window than a
       // notice missing for someone who needs it.
-      expect(audienceMatches(AVIS, ios)).toBe(true);
-      expect(audienceMatches(AVIS, { ...ios, firstBuild: null })).toBe(true);
+      expect(audienceMatches(NOTICE, ios)).toBe(true);
+      expect(audienceMatches(NOTICE, { ...ios, firstBuild: null })).toBe(true);
     });
 
     it("an unreadable value excludes nobody — when in doubt, show", () => {
-      expect(audienceMatches(AVIS, { ...ios, firstBuild: "bientôt" })).toBe(true);
-      expect(audienceMatches(AVIS, { ...ios, firstBuild: "" })).toBe(true);
+      expect(audienceMatches(NOTICE, { ...ios, firstBuild: "bientôt" })).toBe(true);
+      expect(audienceMatches(NOTICE, { ...ios, firstBuild: "" })).toBe(true);
     });
 
     it("a notice WITHOUT `installedBefore` behaves exactly as before", () => {
-      const sansSeuil = { iosStandalone: true, existingInstallOnly: true };
-      expect(audienceMatches(sansSeuil, { ...ios, firstBuild: "22" })).toBe(true);
-      expect(audienceMatches(sansSeuil, { ...neuf, firstBuild: "22" })).toBe(false);
+      const noThreshold = { iosStandalone: true, existingInstallOnly: true };
+      expect(audienceMatches(noThreshold, { ...ios, firstBuild: "22" })).toBe(true);
+      expect(audienceMatches(noThreshold, { ...fresh, firstBuild: "22" })).toBe(false);
     });
 
     it("the threshold does not rescue an install that has never run", () => {
       // `existingInstallOnly` stays the first condition: the order matters.
-      expect(audienceMatches(AVIS, { ...neuf, firstBuild: "0" })).toBe(false);
+      expect(audienceMatches(NOTICE, { ...fresh, firstBuild: "0" })).toBe(false);
     });
   });
 
@@ -302,34 +302,34 @@ describe("audienceMatches", () => {
   // excludes it, and the notice disappears for exactly those it is meant for.
   // A guard nobody has seen go red guards nothing.
   describe("markFirstBuild — who gets the mark, and who does not", () => {
-    async function chargerAvec(graine: Record<string, string>) {
+    async function loadWith(seed: Record<string, string>) {
       localStorage.clear();
-      for (const [k, v] of Object.entries(graine)) localStorage.setItem(k, v);
+      for (const [k, v] of Object.entries(seed)) localStorage.setItem(k, v);
       vi.resetModules();
       return await import("../hooks/useStartupNotice");
     }
 
     it("marks a TRULY fresh install", async () => {
-      const m = await chargerAvec({});
+      const m = await loadWith({});
       m.markFirstBuild("22");
       expect(localStorage.getItem("cave-first-build")).toBe("22");
     });
 
     it("does NOT mark an install that has already run — the heart of the guard", async () => {
-      const m = await chargerAvec({ "cave-last-build": "20" });
+      const m = await loadWith({ "cave-last-build": "20" });
       m.markFirstBuild("22");
       expect(localStorage.getItem("cave-first-build"),
         "stamping it would make it pass for fresh and take the notice away from it").toBeNull();
     });
 
     it("never overwrites an existing mark", async () => {
-      const m = await chargerAvec({ "cave-first-build": "9" });
+      const m = await loadWith({ "cave-first-build": "9" });
       m.markFirstBuild("22");
       expect(localStorage.getItem("cave-first-build")).toBe("9");
     });
 
     it("is idempotent: two calls change nothing in the result", async () => {
-      const m = await chargerAvec({});
+      const m = await loadWith({});
       m.markFirstBuild("22");
       m.markFirstBuild("23");
       expect(localStorage.getItem("cave-first-build")).toBe("22");
@@ -337,7 +337,7 @@ describe("audienceMatches", () => {
   });
 
   it("without an audience, the notice addresses everyone (previous behaviour)", () => {
-    for (const env of [ios, neuf, navigateur]) {
+    for (const env of [ios, fresh, browser]) {
       expect(audienceMatches(undefined, env)).toBe(true);
       expect(audienceMatches({}, env)).toBe(true);
     }
@@ -345,25 +345,25 @@ describe("audienceMatches", () => {
 
   it("iosStandalone excludes the browser, not the installed app", () => {
     expect(audienceMatches({ iosStandalone: true }, ios)).toBe(true);
-    expect(audienceMatches({ iosStandalone: true }, navigateur)).toBe(false);
+    expect(audienceMatches({ iosStandalone: true }, browser)).toBe(false);
   });
 
   it("existingInstallOnly excludes a FRESH install — it does not have the defect", () => {
     expect(audienceMatches({ existingInstallOnly: true }, ios)).toBe(true);
-    expect(audienceMatches({ existingInstallOnly: true }, neuf)).toBe(false);
+    expect(audienceMatches({ existingInstallOnly: true }, fresh)).toBe(false);
   });
 
   it("both together: the only targeted audience is the pre-existing iOS install", () => {
     const a = { iosStandalone: true, existingInstallOnly: true };
     expect(audienceMatches(a, ios)).toBe(true);
-    expect(audienceMatches(a, neuf)).toBe(false);
-    expect(audienceMatches(a, navigateur)).toBe(false);
+    expect(audienceMatches(a, fresh)).toBe(false);
+    expect(audienceMatches(a, browser)).toBe(false);
     expect(audienceMatches(a, { iosStandalone: false, installPreexisted: false })).toBe(false);
   });
 
   it("an explicit `false` restricts nothing — only `true` filters", () => {
     // A field set to false says « I express no opinion », not « the opposite ».
-    expect(audienceMatches({ iosStandalone: false }, navigateur)).toBe(true);
+    expect(audienceMatches({ iosStandalone: false }, browser)).toBe(true);
   });
 
   it("the REAL notice in public/notice.json does target this audience (non-vacuity)", () => {
@@ -387,8 +387,8 @@ describe("audienceMatches", () => {
     expect(Number.isFinite(Date.parse(n.expiresAt)),
       "an unreadable date is ignored by the hook — so it amounts to no end").toBe(true);
     expect(audienceMatches(n.audience, ios)).toBe(true);
-    expect(audienceMatches(n.audience, neuf)).toBe(false);
-    expect(audienceMatches(n.audience, navigateur)).toBe(false);
+    expect(audienceMatches(n.audience, fresh)).toBe(false);
+    expect(audienceMatches(n.audience, browser)).toBe(false);
     // and it speaks all six languages
     for (const code of ["fr", "en", "es", "de", "it", "pt"]) {
       expect(n[code] && n[code].title && n[code].body, `slot ${code}`).toBeTruthy();
@@ -447,13 +447,13 @@ describe("audienceMatches", () => {
     ];
     let verifies = 0;
     for (const code of ["fr", "en", "es", "de", "it", "pt"]) {
-      const dico = readFileSync(`src/i18n/${code}.ts`, "utf8");
+      const dict = readFileSync(`src/i18n/${code}.ts`, "utf8");
       const body = String(n[code].body);
       for (const cle of CITES) {
-        const m = dico.match(new RegExp(`\\b${cle}: *"([^"]*)"`));
+        const m = dict.match(new RegExp(`\\b${cle}: *"([^"]*)"`));
         expect(m, `${cle} not found in src/i18n/${code}.ts`).toBeTruthy();
-        const libelle = m![1]!;
-        expect(body, `${code} must quote ${cle} = « ${libelle} »`).toContain(libelle);
+        const label = m![1]!;
+        expect(body, `${code} must quote ${cle} = « ${label} »`).toContain(label);
         verifies++;
       }
     }
@@ -481,12 +481,12 @@ describe("audienceMatches", () => {
     expect(i, "the cloud IconBtn must exist on Home").toBeGreaterThan(-1);
     // Sliced FORWARD over what FOLLOWS the anchor — a regex across the tag
     // stops at the first `>` of a lambda (the CatalogView lesson).
-    const bouton = home.slice(i, i + 400);
-    expect(bouton, "the cloud must open the backups tab")
+    const button = home.slice(i, i + 400);
+    expect(button, "the cloud must open the backups tab")
       .toContain('setSettingsTab("data")');
     // Non-vacuity: a truncated slice could contain the call by chance without
     // being the button; we require it to carry its label as well.
-    expect(bouton, "the slice must really be THIS button").toContain("sec_cloud");
+    expect(button, "the slice must really be THIS button").toContain("sec_cloud");
   });
 
   // « ON NE PEUT PAS SCROLLER » (we cannot scroll), reported from an iPhone,

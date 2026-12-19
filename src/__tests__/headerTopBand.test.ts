@@ -56,7 +56,7 @@ const SRC = "src/theme-curator.ts";
  *
  *  38 is therefore no longer a worst case but THE depth, and 24 the EXACT
  *  minimum clearance — one pixel less puts the ink back into the veil. */
-const VOILE_PX = 38;
+const VEIL_PX = 38;
 
 /** THE UPPER BOUND OF THE VEIL ON A PHONE, and it is lower than on a tablet —
  *  but it is established MORE WEAKLY, which must be said since that nuance is
@@ -73,12 +73,12 @@ const VOILE_PX = 38;
  *  the probe's applicability rests on the user's statement (« oui j'ai quitté
  *  l'accueil » — yes, I left the home screen). That is what makes 24 an UPPER
  *  BOUND and not a measurement: the real depth may be much smaller. */
-const VOILE_PHONE_PX = 24;
+const VEIL_PHONE_PX = 24;
 
 /** How far the INK sits below the top of its touch target — centring in the
  *  44 px row. MEASURED on the build 26 screenshot: the button occupies
  *  `y = 144..228` screen px, the ink `y = 172..200`, i.e. 28 screen px. */
-const ENCRE_SOUS_LE_BOUTON_PX = 14;
+const INK_BELOW_BUTTON_PX = 14;
 
 describe("the header floor clears the iOS blur band", () => {
   it("no GLYPH enters the veil, on EVERY device class", async () => {
@@ -90,26 +90,26 @@ describe("the header floor clears the iOS blur band", () => {
     // whose prior navigation the user vouches for — weaker than the iPad's
     // self-demonstrating ramp, and stated as such above.
     const classes: Array<[string, number, number]> = [
-      ["tablet", m.HEADER_BAND_CLEARANCE_PX, VOILE_PX],
-      ["phone", m.HEADER_BAND_CLEARANCE_PHONE_PX, VOILE_PHONE_PX],
+      ["tablet", m.HEADER_BAND_CLEARANCE_PX, VEIL_PX],
+      ["phone", m.HEADER_BAND_CLEARANCE_PHONE_PX, VEIL_PHONE_PX],
     ];
     let vus = 0;
-    for (const [nom, degagement, voile] of classes) {
-      expect(typeof degagement, `${nom}: the clearance is no longer a number`).toBe("number");
+    for (const [nom, clearance, veil] of classes) {
+      expect(typeof clearance, `${nom}: the clearance is no longer a number`).toBe("number");
       // The criterion is about the ink, NOT the button's box: requiring the
       // whole border to leave the veil cost 12 px of height for a hairline at
       // contrast 28/765, and that is what the user sent back as « bien trop
       // bas » (far too low).
       expect(
-        degagement + ENCRE_SOUS_LE_BOUTON_PX,
-        `${nom}: the ink would fall back into the veil, which reaches down to ${voile} CSS px in the web view`,
-      ).toBeGreaterThanOrEqual(voile);
+        clearance + INK_BELOW_BUTTON_PX,
+        `${nom}: the ink would fall back into the veil, which reaches down to ${veil} CSS px in the web view`,
+      ).toBeGreaterThanOrEqual(veil);
       // The other edge, won through user feedback: every pixel beyond the veil
       // is height taken for nothing.
       expect(
-        degagement,
-        `${nom}: beyond ${voile} px the clearance protects nothing more, it only lowers the header`,
-      ).toBeLessThanOrEqual(voile);
+        clearance,
+        `${nom}: beyond ${veil} px the clearance protects nothing more, it only lowers the header`,
+      ).toBeLessThanOrEqual(veil);
       vus++;
     }
     expect(vus, "no class examined — the guard is empty").toBe(2);
@@ -134,13 +134,13 @@ describe("the header floor clears the iOS blur band", () => {
     // a ternary over two axes and spans three lines. A guard that stops at the
     // first `\n` would stop seeing half of what it checks — without saying
     // anything, which is the costliest shape.
-    const ligne = (src.match(/export var HEADER_TOP_FLOOR\s*=\s*([^;]+);/) || [])[1];
-    expect(ligne, "HEADER_TOP_FLOOR not found — the guard no longer applies").toBeTruthy();
-    expect(String(ligne), "the floor is no longer conditioned on iOS standalone")
+    const line = (src.match(/export var HEADER_TOP_FLOOR\s*=\s*([^;]+);/) || [])[1];
+    expect(line, "HEADER_TOP_FLOOR not found — the guard no longer applies").toBeTruthy();
+    expect(String(line), "the floor is no longer conditioned on iOS standalone")
       .toContain("IS_IOS_STANDALONE");
-    expect(String(ligne), "the floor no longer uses the measured clearance constant")
+    expect(String(line), "the floor no longer uses the measured clearance constant")
       .toContain("HEADER_BAND_CLEARANCE_PX");
-    expect(String(ligne), "the floor no longer tells the phone from the tablet")
+    expect(String(line), "the floor no longer tells the phone from the tablet")
       .toContain("IS_IPHONE");
   });
 
@@ -155,12 +155,12 @@ describe("the header floor clears the iOS blur band", () => {
 describe("in iOS standalone, the floor takes the clearance", () => {
   // `navigator.standalone` is read ONCE when the platform module is imported:
   // so it must be set BEFORE, and the modules reloaded.
-  let pose = false;
+  let placed = false;
 
   beforeEach(() => {
     vi.resetModules();
     Object.defineProperty(window.navigator, "standalone", { value: true, configurable: true });
-    pose = true;
+    placed = true;
   });
 
   afterEach(() => {
@@ -169,7 +169,7 @@ describe("in iOS standalone, the floor takes the clearance", () => {
   });
 
   it("the floor equals the clearance, in pixels", async () => {
-    expect(pose, "the flag was not set — the case would prove nothing").toBe(true);
+    expect(placed, "the flag was not set — the case would prove nothing").toBe(true);
     const { IS_IOS_STANDALONE } = await import("../utils/platform.ts");
     // Non-vacuity: without this check, an ignored `standalone` would make the
     // case pass for the WRONG reason (the default regime).
@@ -204,11 +204,11 @@ describe("in iOS standalone, the floor takes the clearance", () => {
    */
   it("in standalone, the header does NOT add the already-reserved inset", async () => {
     const src = readFileSync(SRC, "utf8");
-    const corps = (src.match(/export function headerTop\(\)[^}]*\}/) || [])[0];
-    expect(corps, "headerTop not found — the guard no longer applies").toBeTruthy();
-    expect(String(corps), "headerTop no longer distinguishes iOS standalone")
+    const body = (src.match(/export function headerTop\(\)[^}]*\}/) || [])[0];
+    expect(body, "headerTop not found — the guard no longer applies").toBeTruthy();
+    expect(String(body), "headerTop no longer distinguishes iOS standalone")
       .toContain("IS_IOS_STANDALONE");
-    expect(String(corps), "the standalone branch must return the BARE floor, without safeTop")
+    expect(String(body), "the standalone branch must return the BARE floor, without safeTop")
       .toMatch(/\?\s*HEADER_TOP_FLOOR\s*:/);
   });
 });

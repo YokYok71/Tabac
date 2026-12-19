@@ -397,10 +397,10 @@ describe("CuratorInventoryListView", () => {
       filtered: [tobDisposed],
       data: { tobaccos: [tobDisposed], wishlist: [] },
     });
-    const finiPill = Array.from(container.querySelectorAll("span")).find(
+    const finishedPill = Array.from(container.querySelectorAll("span")).find(
       (s) => /^(lbl_done_upper|FINI|DONE)$/.test((s.textContent || "").trim())
     );
-    expect(finiPill, "A disposed-only tabac should show the shared FINI pill").toBeTruthy();
+    expect(finishedPill, "A disposed-only tabac should show the shared FINI pill").toBeTruthy();
   });
 });
 

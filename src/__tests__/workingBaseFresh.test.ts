@@ -56,10 +56,10 @@ const EN_CI = process.env.CI === "true" || process.env.CI === "1";
 
 describe("the working base is not stale", () => {
   it("HEAD descends from origin/main — or we are in CI, where the question does not arise", () => {
-    const tete = git("rev-parse", "HEAD");
+    const head = git("rev-parse", "HEAD");
     const origine = git("rev-parse", "refs/remotes/origin/main");
 
-    if (origine === null || tete === null) {
+    if (origine === null || head === null) {
       // Here the guard CANNOT apply. In CI that is normal (shallow clone,
       // detached HEAD, no remote reference). Locally, it is not: it is a
       // broken environment, and keeping quiet about it would amount to
@@ -72,12 +72,12 @@ describe("the working base is not stale", () => {
       return;
     }
 
-    if (tete === origine) return; // exactly on the published tip
+    if (head === origine) return; // exactly on the published tip
 
-    const descend = git("merge-base", "--is-ancestor", origine, tete) !== null;
+    const descend = git("merge-base", "--is-ancestor", origine, head) !== null;
     expect(
       descend,
-      `the working base is stale: HEAD (${tete.slice(0, 7)}) does not descend from `
+      `the working base is stale: HEAD (${head.slice(0, 7)}) does not descend from `
         + `origin/main (${origine.slice(0, 7)}). The gates are about to certify a tree that is `
         + `not the one online — that is how seven builds were measured against nothing on `
         + `21 September 2026. Remedy: restart from the REMOTE reference, not from the local `

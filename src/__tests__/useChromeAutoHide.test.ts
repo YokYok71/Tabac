@@ -27,7 +27,7 @@ const BAS = CHROME_REVEAL_TOP_PX + 500;
 
 /** A page clearly longer than the screen — otherwise the rule refuses to hide
  *  and every case below would pass for nothing. */
-function pageLongue() {
+function longPage() {
   Object.defineProperty(window, "innerHeight", { value: 800, configurable: true });
   Object.defineProperty(document.documentElement, "scrollHeight", { value: 4000, configurable: true });
 }
@@ -35,7 +35,7 @@ function pageLongue() {
 /** One frame: move the scroll position, dispatch the event, let the animation
  *  callback run. `advanceTimersByTime` advances both — vitest simulates
  *  `requestAnimationFrame` with timers. */
-function trame(y: number) {
+function frame(y: number) {
   act(() => {
     Object.defineProperty(window, "scrollY", { value: y, configurable: true });
     window.dispatchEvent(new Event("scroll"));
@@ -44,7 +44,7 @@ function trame(y: number) {
 }
 
 describe("useChromeAutoHide", () => {
-  beforeEach(() => { vi.useFakeTimers(); pageLongue(); Object.defineProperty(window, "scrollY", { value: 0, configurable: true }); });
+  beforeEach(() => { vi.useFakeTimers(); longPage(); Object.defineProperty(window, "scrollY", { value: 0, configurable: true }); });
   afterEach(() => { vi.useRealTimers(); });
 
   it("A STEADY SWIPE ends up hiding — the state survives from one frame to the next", () => {
@@ -58,14 +58,14 @@ describe("useChromeAutoHide", () => {
     Object.defineProperty(window, "scrollY", { value: BAS, configurable: true });
     const { result } = renderHook(() => useChromeAutoHide(true));
     expect(result.current).toBe(false);
-    for (let i = 1; i <= 5; i++) trame(BAS + i * 3);
+    for (let i = 1; i <= 5; i++) frame(BAS + i * 3);
     expect(result.current, "five 3 px steps did not hide").toBe(true);
   });
 
   it("stopping reveals, AND THE TRAVEL STARTS AGAIN FROM ZERO", () => {
     const { result } = renderHook(() => useChromeAutoHide(true));
-    trame(BAS);
-    trame(BAS + 300);
+    frame(BAS);
+    frame(BAS + 300);
     expect(result.current).toBe(true);
 
     act(() => { vi.advanceTimersByTime(CHROME_IDLE_REVEAL_MS + 10); });
@@ -75,14 +75,14 @@ describe("useChromeAutoHide", () => {
     // rule's memory had kept its pre-stop anchor, the total would still exceed
     // it and the bar would leave again at once. The user would see a flicker,
     // not a reveal.
-    trame(BAS + 301);
+    frame(BAS + 301);
     expect(result.current, "the chrome hides again on the first pixel after stopping").toBe(false);
   });
 
   it("a view outside the scope never auto-hides, whatever the scrolling", () => {
     const { result } = renderHook(() => useChromeAutoHide(false));
-    trame(BAS);
-    trame(BAS + 500);
+    frame(BAS);
+    frame(BAS + 500);
     expect(result.current).toBe(false);
   });
 });
@@ -103,11 +103,11 @@ describe("reduced motion — the system preference", () => {
     // exact value: we require that a `reduce` media query exists and that it
     // overrides BOTH durations — a rule that neutralised only one would leave
     // half the animations in place.
-    const bloc = /@media[^{]*prefers-reduced-motion:\s*reduce[^{]*\{([\s\S]*?\})\s*\}/.exec(html);
-    expect(bloc, "no prefers-reduced-motion media query in index.html").toBeTruthy();
-    const corps = bloc![1]!;
-    expect(corps, "transition-duration is not neutralised").toMatch(/transition-duration:[^;]*!important/);
-    expect(corps, "animation-duration is not neutralised").toMatch(/animation-duration:[^;]*!important/);
+    const block = /@media[^{]*prefers-reduced-motion:\s*reduce[^{]*\{([\s\S]*?\})\s*\}/.exec(html);
+    expect(block, "no prefers-reduced-motion media query in index.html").toBeTruthy();
+    const body = block![1]!;
+    expect(body, "transition-duration is not neutralised").toMatch(/transition-duration:[^;]*!important/);
+    expect(body, "animation-duration is not neutralised").toMatch(/animation-duration:[^;]*!important/);
     // The selector must be universal: targeting a class or an element would
     // leave out the 68 inline styles, which are the whole app.
     expect(/@media[^{]*prefers-reduced-motion:\s*reduce[^{]*\{\s*\*/.test(html),
@@ -118,9 +118,9 @@ describe("reduced motion — the system preference", () => {
     // Not cosmetic: some engines do not emit `transitionend` on a zero
     // duration. Nothing listens to that event today, and that is precisely why
     // the constraint must be written down rather than just known.
-    const durees = [...html.matchAll(/(?:transition|animation)-duration:\s*([\d.]+)(m?s)/g)]
+    const durations = [...html.matchAll(/(?:transition|animation)-duration:\s*([\d.]+)(m?s)/g)]
       .map((m) => parseFloat(m[1]!));
-    expect(durees.length, "no duration read — the case would be hollow").toBeGreaterThan(0);
-    for (const d of durees) expect(d, "a zero duration").toBeGreaterThan(0);
+    expect(durations.length, "no duration read — the case would be hollow").toBeGreaterThan(0);
+    for (const d of durations) expect(d, "a zero duration").toBeGreaterThan(0);
   });
 });

@@ -27,16 +27,16 @@ import {
  *  quote `currentFormSession` and `bumpFormSession` verbatim, so a raw search
  *  would find the prose instead of the code — the trap this repo has already
  *  hit three times. */
-function sourceSansCommentaires(p: string): string {
+function sourceWithoutComments(p: string): string {
   const s = readFileSync(p, "utf8");
   return s
     .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, " "))
     .replace(/(^|[^:])\/\/[^\n]*/g, (m, p1) => p1 + m.slice(p1.length).replace(/./g, " "));
 }
 
-const APP = sourceSansCommentaires("src/App.tsx");
-const AI = sourceSansCommentaires("src/hooks/useAiAutoFill.ts");
-const INV = sourceSansCommentaires("src/views/curator/InventoryListView.tsx");
+const APP = sourceWithoutComments("src/App.tsx");
+const AI = sourceWithoutComments("src/hooks/useAiAutoFill.ts");
+const INV = sourceWithoutComments("src/views/curator/InventoryListView.tsx");
 
 beforeEach(() => { _resetFormSessionForTests(); });
 
@@ -71,19 +71,19 @@ describe("…and the wiring, which is the half that rots", () => {
     // enough — so the PRESENCE of the call in `nav` is the rule.
     const i = APP.indexOf("function nav(");
     expect(i, "nav() must exist").toBeGreaterThan(-1);
-    const corps = APP.slice(i, i + 1400);
-    expect(corps).toContain("bumpFormSession()");
+    const body = APP.slice(i, i + 1400);
+    expect(body).toContain("bumpFormSession()");
   });
 
   it("the « envie » overlay opens it itself, since nav() does not see it", () => {
     // The wish form is not a view: without these two calls, two successive
     // « nouvelle envie » (new wish) forms stay indistinguishable.
-    for (const ouvreur of ["openAddWish", "openEditWish"]) {
-      const i = INV.indexOf("const " + ouvreur + " =");
-      expect(i, `${ouvreur} must exist`).toBeGreaterThan(-1);
+    for (const opener of ["openAddWish", "openEditWish"]) {
+      const i = INV.indexOf("const " + opener + " =");
+      expect(i, `${opener} must exist`).toBeGreaterThan(-1);
       expect(
         INV.slice(i, i + 700),
-        `${ouvreur} must open a session`,
+        `${opener} must open a session`,
       ).toContain("bumpFormSession()");
     }
   });
@@ -96,13 +96,13 @@ describe("…and the wiring, which is the half that rots", () => {
     // A guard placed on two writers out of three is a fix for two thirds of
     // the defect. The COUNT is therefore the rule, not the presence: a fourth
     // writer added later without a guard will turn this case red.
-    const gardes = AI.match(/currentFormSession\(\) !== targetSession/g) || [];
-    expect(gardes.length).toBe(3);
+    const guards = AI.match(/currentFormSession\(\) !== targetSession/g) || [];
+    expect(guards.length).toBe(3);
     // And each stays coupled to the `id` guard: the session alone does not
     // distinguish two entries opened within the same navigation session.
-    const couplees = AI.match(
+    const coupled = AI.match(
       /f\.id !== targetId \|\| currentFormSession\(\) !== targetSession/g,
     ) || [];
-    expect(couplees.length).toBe(3);
+    expect(coupled.length).toBe(3);
   });
 });

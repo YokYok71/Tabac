@@ -60,16 +60,16 @@ describe("catalogueCanFill", () => {
   });
 
   it("one empty field is enough", () => {
-    for (const champ of ["category", "cut", "blend", "agingMax", "description"]) {
-      const form: any = { ...COMPLETE, [champ]: "" };
-      expect(catalogueCanFill(form, HIT), `${champ} empty must offer the fill`).toBe(true);
+    for (const field of ["category", "cut", "blend", "agingMax", "description"]) {
+      const form: any = { ...COMPLETE, [field]: "" };
+      expect(catalogueCanFill(form, HIT), `${field} empty must offer the fill`).toBe(true);
     }
   });
 
   it("a zero rating counts as empty — 0 is what an unfilled scale holds", () => {
-    for (const champ of ["force", "roomNote", "taste"]) {
-      const form: any = { ...COMPLETE, [champ]: 0 };
-      expect(catalogueCanFill(form, HIT), `${champ}=0 must offer the fill`).toBe(true);
+    for (const field of ["force", "roomNote", "taste"]) {
+      const form: any = { ...COMPLETE, [field]: 0 };
+      expect(catalogueCanFill(form, HIT), `${field}=0 must offer the fill`).toBe(true);
     }
   });
 
@@ -81,10 +81,10 @@ describe("catalogueCanFill", () => {
   });
 
   it("a field the catalogue itself lacks is never counted as fillable", () => {
-    const maigre = { brandDisplay: "Vondel", name: "Red Label", category: "Aromatique" };
+    const sparse = { brandDisplay: "Vondel", name: "Red Label", category: "Aromatique" };
     // Everything else is absent from the hit, so an empty form field cannot be
     // filled from it — offering would produce a fill that changes nothing.
-    expect(catalogueCanFill({ brand: "Vondel", name: "Red Label", category: "Aromatique" }, maigre)).toBe(false);
+    expect(catalogueCanFill({ brand: "Vondel", name: "Red Label", category: "Aromatique" }, sparse)).toBe(false);
   });
 
   it("identity is never 'missing' — it is what produced the match", () => {

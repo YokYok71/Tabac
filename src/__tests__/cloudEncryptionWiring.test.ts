@@ -245,7 +245,7 @@ describe("encrypted manual backup — the wiring", () => {
 describe("encrypted AUTO backup — never a leak in clear", () => {
   /** The auto-save reads its snapshot from `localStorage[SK]`, NOT from the
    *  prop, and takes its token from the cache — hence these two primers. */
-  function amorcerAutoSave() {
+  function primeAutoSave() {
     localStorage.setItem("cave-autosave", "1");
     sessionStorage.setItem("gdrive-tk", JSON.stringify({ t: "quiet-token", x: Date.now() + 3600000 }));
     localStorage.setItem(
@@ -261,7 +261,7 @@ describe("encrypted AUTO backup — never a leak in clear", () => {
    *  neighbouring file has already paid for exactly that. It is the POSITIVE
    *  case below that proves this delay is enough — a negative assertion is only
    *  worth as much as its positive control. */
-  async function laisserRetomber() {
+  async function letSettle() {
     await act(async () => {
       for (let i = 0; i < 8; i++) await Promise.resolve();
       await new Promise((r) => setTimeout(r, 0));
@@ -288,7 +288,7 @@ describe("encrypted AUTO backup — never a leak in clear", () => {
     // absorbing layer showing itself. This case pins the RESULT on the wire,
     // so it holds whichever of the two a refactor removes — and it will go red
     // the day someone removes both while believing they are simplifying one.
-    amorcerAutoSave();
+    primeAutoSave();
     const props = makeProps({
       driveEncryptionEnabled: true,
       drivePassphrase: null,
@@ -296,16 +296,16 @@ describe("encrypted AUTO backup — never a leak in clear", () => {
     });
     const { result } = renderHook(() => useGdriveSync(props as any));
     act(() => { result.current.gdriveSaveQuiet(); });
-    await laisserRetomber();
+    await letSettle();
     expect(await uploadedBodies(calls)).toEqual([]);
-    const tout = calls.map((c) => (c.init && c.init.body) || "").join("");
-    expect(tout).not.toContain("Halvorsen Foxtrot");
+    const whole = calls.map((c) => (c.init && c.init.body) || "").join("");
+    expect(whole).not.toContain("Halvorsen Foxtrot");
   });
 
   it("encryption on + passphrase in memory: the auto-save uploads an envelope", async () => {
     // The counter-case of the previous one: without it, « uploads nothing »
     // would be satisfied by an auto-save that never works.
-    amorcerAutoSave();
+    primeAutoSave();
     const props = makeProps({
       driveEncryptionEnabled: true,
       drivePassphrase: "correcte-horse-battery",
@@ -313,7 +313,7 @@ describe("encrypted AUTO backup — never a leak in clear", () => {
     });
     const { result } = renderHook(() => useGdriveSync(props as any));
     act(() => { result.current.gdriveSaveQuiet(); });
-    await laisserRetomber();
+    await letSettle();
     await waitFor(async () => expect((await uploadedBodies(calls)).length).toBeGreaterThan(0), KDF_WAIT);
     const body = (await uploadedBodies(calls)).join("");
     expect(body).toContain("_encrypted");
@@ -325,7 +325,7 @@ describe("encrypted AUTO backup — never a leak in clear", () => {
 // like the auto file: a photo is personal data too.
 describe("the photo bundle (build 54) — encrypted like the backup", () => {
   const PHOTO = "data:image/jpeg;base64,U0VDUkVUUEhPVE8=";
-  function amorcer() {
+  function prime() {
     localStorage.setItem("cave-autosave", "1");
     sessionStorage.setItem("gdrive-tk", JSON.stringify({ t: "quiet-token", x: Date.now() + 3600000 }));
     localStorage.setItem("pipe-cellar-v6", JSON.stringify({
@@ -334,7 +334,7 @@ describe("the photo bundle (build 54) — encrypted like the backup", () => {
     }));
     (imgCache.get as any).mockImplementation((k: string) => Promise.resolve(k === "local-photo-1" ? PHOTO : null));
   }
-  async function deuxEnvois(props: any) {
+  async function twoSends(props: any) {
     const { result } = renderHook(() => useGdriveSync(props as any));
     act(() => { result.current.gdriveSaveQuiet(); });
     await waitFor(async () => expect((await uploadedBodies(calls)).length).toBe(2), KDF_WAIT);
@@ -342,16 +342,16 @@ describe("the photo bundle (build 54) — encrypted like the backup", () => {
   }
 
   it("NON-VACUITY: without encryption, the photo goes in the bundle and NOT in the auto file", async () => {
-    amorcer();
-    const [pack, auto] = await deuxEnvois(makeProps({ pendingSync: true }));
+    prime();
+    const [pack, auto] = await twoSends(makeProps({ pendingSync: true }));
     expect(pack, "the bundle carries the photo").toContain(PHOTO);
     expect(auto, "the auto file no longer carries it").not.toContain(PHOTO);
     expect(auto).toContain("_photoPack");
   });
 
   it("encryption on + passphrase in memory: the bundle AND the auto file go out as envelopes", async () => {
-    amorcer();
-    const bodies = await deuxEnvois(makeProps({
+    prime();
+    const bodies = await twoSends(makeProps({
       driveEncryptionEnabled: true, drivePassphrase: "correcte-horse-battery", pendingSync: true,
     }));
     for (const b of bodies) {

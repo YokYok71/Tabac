@@ -62,7 +62,7 @@ afterEach(() => {
  *  The default summary is that of a merge that found NOTHING to attach: it is
  *  the state these cases were already in when `_summary` stayed null, so their
  *  assertions keep their meaning. */
-function stageImportApplique(summary?: any) {
+function stageImportApplied(summary?: any) {
   return vi.fn((_p: any, _s: any, opts: any) => {
     if (opts && typeof opts.onMerged === "function") {
       opts.onMerged(summary || {
@@ -713,7 +713,7 @@ describe("doImportCsvFile", () => {
   });
 
   it("surfaces the 'already up to date' note when a CSV row matches an existing blend with no new lot", () => {
-    const stageImport = stageImportApplique();
+    const stageImport = stageImportApplied();
     const alertSpy = vi.spyOn(globalThis, "alert" as any).mockImplementation(() => {});
     // Local already has Brackwater · Duskfall → the merge would skip it (add-only).
     const props = makeProps({
@@ -806,7 +806,7 @@ describe("doImportCsvFile", () => {
   });
 
   it("does NOT surface the matched note when all CSV rows are new blends", () => {
-    const stageImport = stageImportApplique();
+    const stageImport = stageImportApplied();
     const alertSpy = vi.spyOn(globalThis, "alert" as any).mockImplementation(() => {});
     const props = makeProps({ stageImport, t: (k: string) => k, data: { ...INIT, tobaccos: [] } });
     const { result } = renderHook(() => useExportImport(props as any));
@@ -871,7 +871,7 @@ describe("doImportCsvFile", () => {
   });
 
   /** Mounts the given CSV into the file reader and returns the final alert. */
-  function importe(csv: string, stageImport: any, alertSpy: any) {
+  function imported(csv: string, stageImport: any, alertSpy: any) {
     const props = makeProps({ stageImport, t: (k: string) => k });
     const { result } = renderHook(() => useExportImport(props as any));
     const fakeInput: any = { click: vi.fn(), files: [new Blob([csv])] };
@@ -895,9 +895,9 @@ describe("doImportCsvFile", () => {
     // the reader stopped at the first, and the round trip silently lost pipes,
     // wishes and accessories. The warning did not say "things are missing",
     // it ratified the loss.
-    const stageImport = stageImportApplique();
+    const stageImport = stageImportApplied();
     const alertSpy = vi.spyOn(globalThis, "alert" as any).mockImplementation(() => {});
-    const msg = importe(
+    const msg = imported(
       "Marque;Nom;Statut;Poids (g)\nBrackwater;Duskfall;Pot;25\n\n"
       + "=== PIPES ===\nMarque;Modele;Forme\nHalvorsen;Sherlock;Billiard",
       stageImport, alertSpy,
@@ -920,9 +920,9 @@ describe("doImportCsvFile", () => {
     // so those values are read as column names, no record comes out of it,
     // and the labels are reported as unknown. It is the correct behaviour, and
     // it is better pinned.
-    const stageImport = stageImportApplique();
+    const stageImport = stageImportApplied();
     const alertSpy = vi.spyOn(globalThis, "alert" as any).mockImplementation(() => {});
-    importe(
+    imported(
       "Marque;Nom\nBrackwater;Duskfall\n\n=== PIPES ===\nHalvorsen;Sherlock;Billiard",
       stageImport, alertSpy,
     );
@@ -932,9 +932,9 @@ describe("doImportCsvFile", () => {
   });
 
   it("a SEANCES section is reported, and only that one", () => {
-    const stageImport = stageImportApplique();
+    const stageImport = stageImportApplied();
     const alertSpy = vi.spyOn(globalThis, "alert" as any).mockImplementation(() => {});
-    const msg = importe(
+    const msg = imported(
       "Marque;Nom\nBrackwater;Duskfall\n\n=== SEANCES ===\nDate;Tabac\n2026-01-01;Duskfall",
       stageImport, alertSpy,
     );
@@ -1121,7 +1121,7 @@ describe("the CSV import says what it could not read", () => {
     // and the anomalies panel only go out on acceptance. A silent mock would
     // leave the import pending — which is the correct behaviour, and not a
     // test to repair.
-    const stageImport = stageImportApplique();
+    const stageImport = stageImportApplied();
     const props = makeProps({ stageImport, setImportRecap, ...extra });
     const { result } = renderHook(() => useExportImport(props as any));
     const fakeInput: any = { click: vi.fn(), files: [new Blob([csv])] };
@@ -1155,7 +1155,7 @@ describe("the CSV import says what it could not read", () => {
     // the modal for a "file" source, so the panel rendered perfectly into a
     // tab that had just shut. No test could see it — the panel renders fine in
     // isolation.
-    const stageImport = stageImportApplique();
+    const stageImport = stageImportApplied();
     const props = makeProps({ stageImport, setImportRecap: vi.fn() });
     const { result } = renderHook(() => useExportImport(props as any));
     const csv = [HEAD, GOOD, ",,Anglais,Ribbon,50"].join("\n");
@@ -1218,7 +1218,7 @@ describe("the CSV import says what it could not read", () => {
 
   it("…and that coercion keeps Settings OPEN, or the panel renders into a shut tab", () => {
     // The defect, through the door its own fixtures never opened.
-    const stageImport = stageImportApplique();
+    const stageImport = stageImportApplied();
     const props = makeProps({ stageImport, setImportRecap: vi.fn() });
     const { result } = renderHook(() => useExportImport(props as any));
     const csv = [HEAD, GOOD, "Vondel,633,Pipeweed,Ribbon,50"].join("\n");
@@ -1261,7 +1261,7 @@ describe("the CSV import says what it could not read", () => {
     // A stale panel must not outlive the file that produced it — it would
     // describe a file the user has already replaced.
     const setImportRecap = vi.fn();
-    const props = makeProps({ stageImport: stageImportApplique(), setImportRecap });
+    const props = makeProps({ stageImport: stageImportApplied(), setImportRecap });
     const { result } = renderHook(() => useExportImport(props as any));
     let text = [HEAD, GOOD, ",,Anglais,Ribbon,50"].join("\n");
     const fakeInput: any = { click: vi.fn(), files: [new Blob([""])] };

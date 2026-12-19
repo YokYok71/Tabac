@@ -40,7 +40,7 @@ const jour = (d: number) => new Date(T0 - d * 86400000).toISOString().slice(0, 1
 /** Twelve tobaccos, all with an OPEN jar and some weight — hence all eligible.
  *  A large pool is needed: over three items two different shuffles look alike
  *  too often for "it varies" to mean anything. */
-function caveOuverte(n = 12) {
+function openCellar(n = 12) {
   const tobaccos = [];
   for (let i = 1; i <= n; i++) {
     tobaccos.push({
@@ -58,7 +58,7 @@ function caveOuverte(n = 12) {
 }
 
 function ctxAvec(over: Record<string, any> = {}) {
-  const tobaccos = (over as any).tobaccos || caveOuverte();
+  const tobaccos = (over as any).tobaccos || openCellar();
   const sessions = (over as any).sessions || [];
   return {
     view: "home",
@@ -95,7 +95,7 @@ function ctxAvec(over: Record<string, any> = {}) {
   };
 }
 
-function rendre(ctx: any) {
+function renderHome(ctx: any) {
   return render(
     <AppCtx.Provider value={ctx}>
       <CuratorHomeViewV2 />
@@ -105,7 +105,7 @@ function rendre(ctx: any) {
 
 /** The visible blend names, in DOM order. That is what the user sees; we
  *  never read internal state. */
-function melangesAffiches(container: HTMLElement): string[] {
+function shownBlends(container: HTMLElement): string[] {
   const txt = container.textContent || "";
   const out: string[] = [];
   for (const m of txt.matchAll(/Melange(\d+)/g)) {
@@ -117,7 +117,7 @@ function melangesAffiches(container: HTMLElement): string[] {
 
 /** Simulates a NEW LAUNCH: `homeRotationSeed` memoises per JS context and
  *  increments a persisted counter, so clearing the memo is enough. */
-function nouveauLancement() {
+function newLaunch() {
   _resetHomeRotationForTests();
 }
 
@@ -138,8 +138,8 @@ describe("« Ce soir ? » — the draw varies from one launch to the next", () =
     // Without this check, everything that follows would pass on a Home that
     // shows nothing at all — the "it varies" assertion would be satisfied by
     // emptiness.
-    const { container } = rendre(ctxAvec());
-    expect(melangesAffiches(container).length).toBeGreaterThan(0);
+    const { container } = renderHome(ctxAvec());
+    expect(shownBlends(container).length).toBeGreaterThan(0);
   });
 
   it("THE REPORTED DEFECT: eight launches do not give the same headliner eight times", () => {
@@ -149,9 +149,9 @@ describe("« Ce soir ? » — the draw varies from one launch to the next", () =
     // same first blend eight times.
     const vus = new Set<string>();
     for (let i = 0; i < 8; i++) {
-      nouveauLancement();
-      const { container, unmount } = rendre(ctxAvec());
-      const l = melangesAffiches(container);
+      newLaunch();
+      const { container, unmount } = renderHome(ctxAvec());
+      const l = shownBlends(container);
       if (l.length) vus.add(l[0]!);
       unmount();
     }
@@ -162,24 +162,24 @@ describe("« Ce soir ? » — the draw varies from one launch to the next", () =
     // The seed's third term. Without it, smoking a pipe changes nothing in
     // what the Home proposes next — which is precisely the opposite of the
     // intended effect.
-    const rendreAvec = (n: number) => {
+    const renderWith = (n: number) => {
       _resetHomeRotationForTests();
       localStorage.setItem("cave-sugg-rot", "7"); // same launch on both sides
       const sessions = [];
       for (let i = 1; i <= n; i++) {
         sessions.push({ id: i, tobaccoId: 99, pipeId: 1, date: jour(200), duration: "30", weightG: "3" });
       }
-      const { container, unmount } = rendre(ctxAvec({ sessions }));
-      const l = melangesAffiches(container);
+      const { container, unmount } = renderHome(ctxAvec({ sessions }));
+      const l = shownBlends(container);
       unmount();
       return l.join(",");
     };
     // `tobaccoId: 99` does not exist: the sessions count towards the seed
     // without touching the eligibility or the recency of any displayed blend.
-    const avant = rendreAvec(0);
-    const apres = rendreAvec(5);
-    expect(avant.length, "the Home must display something on both sides").toBeGreaterThan(0);
-    expect(apres).not.toBe(avant);
+    const before = renderWith(0);
+    const after = renderWith(5);
+    expect(before.length, "the Home must display something on both sides").toBeGreaterThan(0);
+    expect(after).not.toBe(before);
   });
 });
 
@@ -205,13 +205,13 @@ describe("« Ce soir ? » — what the rating is NOT allowed to do", () => {
     // that had nothing to do with the rule. By rating everyone, the displayed
     // row carries the chip or the rule is broken — there is no third
     // possibility any more.
-    const tobaccos = caveOuverte().map((t) => ({ ...t, rating: 5 }));
+    const tobaccos = openCellar().map((t) => ({ ...t, rating: 5 }));
     const sessions = tobaccos.map((t, i) => ({
       id: i + 1, tobaccoId: t.id, pipeId: 1, date: jour(3),
       duration: "30", rating: 4, weightG: "3",
     }));
-    const { container } = rendre(ctxAvec({ tobaccos, sessions }));
-    expect(melangesAffiches(container).length, "non-empty pool").toBeGreaterThan(0);
+    const { container } = renderHome(ctxAvec({ tobaccos, sessions }));
+    expect(shownBlends(container).length, "non-empty pool").toBeGreaterThan(0);
     expect(container.textContent || "").not.toContain("sugg_favorite");
   });
 });
@@ -220,9 +220,9 @@ describe("« du moment » — both featured tiles rotate too", () => {
   /** The text of the « Tabac du moment » (tobacco of the moment) tile, isolated
    *  from the rest of the page: the same names appear in « Ce soir ? » and
    *  « À surveiller », so a global reading would say nothing about this tile. */
-  function vedette(container: HTMLElement, marqueur: string): string {
+  function featured(container: HTMLElement, marker: string): string {
     const txt = container.textContent || "";
-    const i = txt.indexOf(marqueur);
+    const i = txt.indexOf(marker);
     if (i < 0) return "";
     return txt.slice(i, i + 80);
   }
@@ -235,9 +235,9 @@ describe("« du moment » — both featured tiles rotate too", () => {
     // « la pipe du jour c'est toujours la même » report, on the tobacco side.
     const vus = new Set<string>();
     for (let i = 0; i < 8; i++) {
-      nouveauLancement();
-      const { container, unmount } = rendre(ctxAvec());
-      const v = vedette(container, "home_tobacco_of_moment");
+      newLaunch();
+      const { container, unmount } = renderHome(ctxAvec());
+      const v = featured(container, "home_tobacco_of_moment");
       if (v) vus.add(v);
       unmount();
     }
@@ -253,11 +253,11 @@ describe("« Ce soir ? » — a SEALED jar is never offered", () => {
   it("a cellar entirely in cellar status offers nothing to smoke tonight", () => {
     // `openOnly: true`. A sealed tin is not smokable tonight: proposing it
     // would be asking the user to open one, which the section does not say.
-    const scelles = caveOuverte().map((t) => ({
+    const sealed = openCellar().map((t) => ({
       ...t,
       lots: [{ id: t.id + 500, status: "cellar", weightG: "50", datePurchased: jour(400) }],
     }));
-    const { container } = rendre(ctxAvec({ tobaccos: scelles }));
+    const { container } = renderHome(ctxAvec({ tobaccos: sealed }));
     // THE MARKER IS `home_tonight_title`, AND IT WAS VERIFIED BEFORE BEING
     // USED. A first version asserted the absence of `home_tonight_hero`, a key
     // that DOES NOT EXIST — hence an assertion that could never fail, the exact
@@ -271,7 +271,7 @@ describe("« Ce soir ? » — a SEALED jar is never offered", () => {
 
     // The positive control, without which the previous one would be satisfied
     // by a Home that never renders this section.
-    const ouverts = rendre(ctxAvec());
+    const ouverts = renderHome(ctxAvec());
     expect(
       ouverts.container.textContent || "",
       "control: with opened jars, the section opens",

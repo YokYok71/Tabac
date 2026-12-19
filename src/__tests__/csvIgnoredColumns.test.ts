@@ -41,13 +41,13 @@ const LANGS = ["fr", "en", "es", "de", "it", "pt"];
  *  READ BACK RATHER THAN COPIED: a copied list always agrees with itself and
  *  never with the application. It is the first array of fields that
  *  `buildCsvLines` pushes, the tobaccos block's. */
-function colonnesDeLExportTabac(): string[] {
+function tobaccoExportColumns(): string[] {
   const src = readFileSync("src/hooks/useExportImport.ts", "utf8");
   const i = src.indexOf("function buildCsvLines");
   expect(i, "buildCsvLines not found — the test would measure nothing").toBeGreaterThan(0);
-  const bloc = /\(\[([\s\S]*?)\] as const\)/.exec(src.slice(i));
-  expect(bloc, "first field array not found").toBeTruthy();
-  return [...bloc![1]!.matchAll(/"([A-Za-z]+)"/g)].map((m) => m[1]!);
+  const block = /\(\[([\s\S]*?)\] as const\)/.exec(src.slice(i));
+  expect(block, "first field array not found").toBeTruthy();
+  return [...block![1]!.matchAll(/"([A-Za-z]+)"/g)].map((m) => m[1]!);
 }
 
 describe("ignored columns — the report", () => {
@@ -117,7 +117,7 @@ describe("…and it stays SILENT on our own columns", () => {
     // THE HALF THAT PROTECTS THE REPORT FROM ITSELF. If this case falls, every
     // re-import of an export accuses the application of its own « Âge » column.
     for (const lg of LANGS) {
-      const head = colonnesDeLExportTabac().map((f) => csvHeader(f, lg)).join(";");
+      const head = tobaccoExportColumns().map((f) => csvHeader(f, lg)).join(";");
       const r = parseTobaccoCsv(head);
       expect(r.badColumn, `${lg} : ${r.ignoredColumns.join(", ")}`).toBe(0);
     }
@@ -126,7 +126,7 @@ describe("…and it stays SILENT on our own columns", () => {
   it("EVERY export column is readable, or declared unread", () => {
     // THE INVERTED BURDEN. We do not restate the list: we walk what the export
     // writes and demand a justification for each missing one.
-    const cols = colonnesDeLExportTabac();
+    const cols = tobaccoExportColumns();
     expect(cols.length, "no column read — the case would be hollow").toBeGreaterThan(20);
     expect(cols).toContain("brand");
 
@@ -136,10 +136,10 @@ describe("…and it stays SILENT on our own columns", () => {
     // `badColumn === 0` conflates the last two, i.e. exactly the distinction
     // this file exists to guard. It is `headers` that says what the reader
     // placed, `badColumn` what it denounced.
-    const nonLues = cols.filter(
+    const unread = cols.filter(
       (f) => parseTobaccoCsv(["Marque", "Nom", csvHeader(f, "fr")].join(";")).headers.indexOf(f) < 0,
     );
-    expect(nonLues.sort(), "an export column is neither read nor declared")
+    expect(unread.sort(), "an export column is neither read nor declared")
       .toEqual([...CSV_UNREAD_BY_DESIGN].sort());
   });
 
@@ -149,7 +149,7 @@ describe("…and it stays SILENT on our own columns", () => {
     // writes, that the reader ACTUALLY ignores, and that the list ACTUALLY
     // silences — all three, otherwise it is useless or masks something other
     // than what it announces.
-    const cols = colonnesDeLExportTabac();
+    const cols = tobaccoExportColumns();
     for (const f of CSV_UNREAD_BY_DESIGN) {
       expect(cols, `« ${f} » is no longer written by the export`).toContain(f);
       expect(_CSV_COLUMNS_FOR_TESTS[f], `« ${f} » has no label`).toBeTruthy();
