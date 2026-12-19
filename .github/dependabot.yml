@@ -28,6 +28,12 @@
 # Dependabot closes its own PRs once main carries the versions. The full
 # routine, and what to check per kind of package, is in docs/checks.md
 # (« Dependency updates — every Sunday »).
+#
+# EDITING THIS FILE TRIGGERS AN IMMEDIATE, OFF-SCHEDULE RUN once it reaches
+# main. That is also the way to run Dependabot by hand from here: the REST API
+# has no endpoint for it (the UI has « Check for updates » under Insights →
+# Dependency graph → Dependabot). Used on 19 Dec 2026, right after the manual
+# Sunday routine, to surface what remained (fast-check 5, GitHub Actions).
 version: 2
 updates:
   - package-ecosystem: "npm"
