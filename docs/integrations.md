@@ -201,6 +201,45 @@ Users who want their Drive backups unreadable to a third party (e.g. a Google ac
 - "Change passphrase" flow.
 - Persistent "session unlocked" indicator outside Settings (currently visible only when the user opens the modal).
 
+## Cloudflare in front of GitHub Pages
+
+The site is served by GitHub Pages, with Cloudflare proxying `t-cellar.app`
+(DNS records orange). The proxy gives the traffic figures and the anti-framing
+headers (CLAUDE.md → CSP, `frame-ancestors`). This section records the TLS
+settings that keep that pairing working, as read in the two dashboards on
+19 Dec 2026 (owner's screenshots).
+
+- **Cloudflare → SSL/TLS → encryption mode = « Full ». NEVER « Full
+  (strict) »**, and never « Flexible ». « Full » encrypts Cloudflare → GitHub
+  but does not validate GitHub's certificate, so the site keeps working the
+  day that certificate lapses. « Full (strict) » would take the whole site
+  down that same day. The risk is real because of the next point. « Flexible »
+  talks plain HTTP to GitHub, and that combined with GitHub's « Enforce
+  HTTPS » is the classic redirect loop. Automatic mode is disabled, so the
+  mode does not change by itself.
+- **GitHub → Settings → Pages reads « DNS Check in Progress », and it stays
+  that way.** Behind the proxy, GitHub's DNS check sees Cloudflare's addresses
+  instead of its own, so it never completes. This is the cause consistently
+  reported in GitHub's and Cloudflare's community forums; it was NOT verified
+  here. The fix those threads give is to switch the records to « DNS only »,
+  and that would drop the anti-framing header and the traffic figures. So
+  the status is ACCEPTED, not fixed. Its only consequence is that GitHub may
+  fail to renew its own certificate for the domain, and « Full » is what makes
+  that harmless. « Enforce HTTPS » is ON on the GitHub side.
+- **Cloudflare → SSL/TLS → Edge Certificates → « Always Use HTTPS » = ON.**
+  An `http://` request is redirected at Cloudflare's edge without reaching
+  GitHub. The SSL/TLS overview still counts those requests as « None (not
+  secure) » (107 in the 24 h before the check): they are the redirects, not
+  pages served unencrypted.
+- **Leave alone on that page**: the free Universal SSL certificate is enough
+  (no « Advanced Certificate Manager », which is paid), and **HSTS stays as
+  it is**. A wrong HSTS setting is cached by browsers for its whole max-age
+  and cannot be taken back from the server side.
+
+**If the site ever answers a Cloudflare 5xx while GitHub Pages is up**, check
+the encryption mode first. A switch to « Full (strict) » after GitHub's
+certificate lapsed produces exactly that.
+
 ## Contact form (Cloudflare Worker)
 
 **Status (19 Dec 2026): DEPLOYED and VERIFIED end to end, and called by the app since v1.2 build 3** — Settings → Aide & infos → « Contacter le développeur » (`views/curator/ContactModal.tsx` over `utils/contactForm.ts`), and it is the only contact ENTRY in Settings: the « Contact par e-mail » mailto that sat below it in build 3 was removed in build 4 on the user's decision (the button was renamed from « Écrire un message » at the same time). The address `contact@t-cellar.app` still appears in the form's `unavailable` and `daily_limit` errors as the fallback, and on privacy.html — KEPT there on the user's decision (a privacy policy names a contact; Google's OAuth verification reviews that page). help.html's footer carried a « Contact » mailto in each language too, rendered in-app at the end of the Settings card; it was removed on the user's decision the same day, so the form is now the only way to write from the app itself.html. The app sends NO honeypot field — a hidden input is what autofill fills, and the Worker drops a filled honeypot silently, so the user would read « envoyé » for a lost message. A real POST to `https://t-cellar.app/api/contact` answered `{"ok":true}` and the mail reached the owner's iCloud inbox (sender « t-cellar.app » <formulaire@t-cellar.app>, subject `[t-cellar.app] Message de test`). **How it is deployed**: Cloudflare Workers Builds, connected to this repository — project `t-cellar-contact`, production branch `main`, root directory `/`, NO build command, deploy command `npx wrangler deploy --config workers/contact/wrangler.jsonc` (the `--config` is what replaces a root directory; without it wrangler runs at the repo root, where there is no Worker config), build watch path `workers/contact/**` so an app-only push does not redeploy it, preview builds OFF (a preview version would carry the same right to send mail). `CONTACT_TO` is a Secret on the Worker, Production only. This is outside `deploy.yml`: a red Worker build shows in the Cloudflare dashboard, not in GitHub Actions.

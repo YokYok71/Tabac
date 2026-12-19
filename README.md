@@ -119,10 +119,10 @@ the owner, the rest through the API.
   there too**: a site published by an Actions workflow IGNORES the `CNAME` file
   (GitHub's own documentation), so the file alone does not set the domain.
   Enforce HTTPS ON. The build assumes the site sits at the ROOT of a domain
-  (`base: '/'`). Here the domain field read « DNS Check in Progress » while the
-  site was live. That is probably because Cloudflare proxies the domain, so
-  GitHub's DNS check does not see its own addresses. This was NOT verified,
-  and it is harmless while the site answers.
+  (`base: '/'`). Here the domain field stays at « DNS Check in Progress »,
+  because Cloudflare proxies the domain. That is accepted, and it is safe only
+  with Cloudflare's TLS mode on « Full »: see `docs/integrations.md` →
+  « Cloudflare in front of GitHub Pages ».
 - **Environment `github-pages`** (Settings → Environments): created by the
   first deploy. Deployment branches and tags = « Selected branches and tags »,
   `main` only, so no other branch can publish the site. A dry run of
