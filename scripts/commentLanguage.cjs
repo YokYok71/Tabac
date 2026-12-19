@@ -219,4 +219,37 @@ function frenchTestStrings(ts, file, text) {
   return out;
 }
 
-module.exports = { isFrenchProse, commentBlocks, frenchComments, frenchTestStrings, SCANNED };
+/**
+ * Tooling a developer runs and reads the output of: check scripts, ESLint
+ * rules, build config, CI workflows. EVERY string there is developer text
+ * (messages, labels, step names) — the app's UI never lives in these files.
+ */
+const TOOLING = /^(scripts|eslint-rules)\/.*\.(cjs|mjs|js|ts)$|^(vite|eslint)\.config\.(js|mjs|cjs|ts)$|^\.github\/.*\.ya?ml$/;
+/**
+ * French strings in a tooling file: every string/template literal of a JS
+ * file, every non-comment line of a YAML file. Returns [{ line, excerpt }].
+ */
+function frenchToolStrings(ts, file, text) {
+  const out = [];
+  const push = (line, s) => { if (isFrenchProse(s)) out.push({ line, excerpt: s.replace(/\s+/g, " ").trim().slice(0, 80) }); };
+  if (/\.ya?ml$/.test(file)) {
+    const cs = yamlComments(text);
+    let pos = 0;
+    text.split("\n").forEach((line, i) => {
+      const c = cs.find(r => r.pos >= pos && r.pos <= pos + line.length);
+      push(i + 1, c ? line.slice(0, c.pos - pos) : line);
+      pos += line.length + 1;
+    });
+    return out;
+  }
+  const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, /\.ts$/.test(file) ? ts.ScriptKind.TS : ts.ScriptKind.JS);
+  (function walk(n) {
+    const s = ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n) || ts.isTemplateExpression(n) ? literalText(ts, n) : null;
+    if (s != null) push(sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1, s);
+    if (ts.isTemplateExpression(n)) n.templateSpans.forEach(sp => walk(sp.expression));
+    else n.forEachChild(walk);
+  })(sf);
+  return out;
+}
+
+module.exports = { isFrenchProse, commentBlocks, frenchComments, frenchTestStrings, frenchToolStrings, SCANNED, TOOLING };

@@ -93,26 +93,26 @@ describe("the header floor clears the iOS blur band", () => {
       ["tablet", m.HEADER_BAND_CLEARANCE_PX, VEIL_PX],
       ["phone", m.HEADER_BAND_CLEARANCE_PHONE_PX, VEIL_PHONE_PX],
     ];
-    let vus = 0;
-    for (const [nom, clearance, veil] of classes) {
-      expect(typeof clearance, `${nom}: the clearance is no longer a number`).toBe("number");
+    let seen = 0;
+    for (const [name, clearance, veil] of classes) {
+      expect(typeof clearance, `${name}: the clearance is no longer a number`).toBe("number");
       // The criterion is about the ink, NOT the button's box: requiring the
       // whole border to leave the veil cost 12 px of height for a hairline at
       // contrast 28/765, and that is what the user sent back as « bien trop
       // bas » (far too low).
       expect(
         clearance + INK_BELOW_BUTTON_PX,
-        `${nom}: the ink would fall back into the veil, which reaches down to ${veil} CSS px in the web view`,
+        `${name}: the ink would fall back into the veil, which reaches down to ${veil} CSS px in the web view`,
       ).toBeGreaterThanOrEqual(veil);
       // The other edge, won through user feedback: every pixel beyond the veil
       // is height taken for nothing.
       expect(
         clearance,
-        `${nom}: beyond ${veil} px the clearance protects nothing more, it only lowers the header`,
+        `${name}: beyond ${veil} px the clearance protects nothing more, it only lowers the header`,
       ).toBeLessThanOrEqual(veil);
-      vus++;
+      seen++;
     }
-    expect(vus, "no class examined — the guard is empty").toBe(2);
+    expect(seen, "no class examined — the guard is empty").toBe(2);
   });
 
   it("the phone does not pay for the tablet's geometry", async () => {

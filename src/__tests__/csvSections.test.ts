@@ -258,8 +258,8 @@ describe("…in all six languages, and by derivation", () => {
     ];
     const fold = (x: string) => String(x).normalize("NFD").replace(/[̀-ͯ]/g, "")
       .replace(/\([^)]*\)/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
-    for (const [nom, fields] of sections) {
-      const vus: Record<string, string> = {};
+    for (const [sectionName, fields] of sections) {
+      const seen: Record<string, string> = {};
       for (const f of fields) {
         const row = _CSV_COLUMNS_FOR_TESTS[f];
         if (!row) continue;
@@ -267,9 +267,9 @@ describe("…in all six languages, and by derivation", () => {
           const lab = row[lg];
           if (!lab) continue;
           const k = fold(lab);
-          expect(vus[k] === undefined || vus[k] === f,
-            `${nom} ${lg}: « ${lab} » denotes ${vus[k]} AND ${f}`).toBe(true);
-          vus[k] = f;
+          expect(seen[k] === undefined || seen[k] === f,
+            `${sectionName} ${lg}: « ${lab} » denotes ${seen[k]} AND ${f}`).toBe(true);
+          seen[k] = f;
         }
       }
     }

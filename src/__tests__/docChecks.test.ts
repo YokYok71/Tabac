@@ -1514,7 +1514,7 @@ describe("checkHelpPaths (gate 27)", () => {
     // found some other label or other and passed.
     const withNoise = {
       ...DICTS,
-      it: { ...DICTS.it, une_autre_cle: "Backup su cloud remoto" },
+      it: { ...DICTS.it, another_key: "Backup su cloud remoto" },
     };
     const out = D.checkHelpPaths(
       page("Paramètres → Données → Sauvegarde cloud.", "Impostazioni → Dati → Backup su cloud."),

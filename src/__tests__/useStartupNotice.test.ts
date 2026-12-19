@@ -449,11 +449,11 @@ describe("audienceMatches", () => {
     for (const code of ["fr", "en", "es", "de", "it", "pt"]) {
       const dict = readFileSync(`src/i18n/${code}.ts`, "utf8");
       const body = String(n[code].body);
-      for (const cle of CITES) {
-        const m = dict.match(new RegExp(`\\b${cle}: *"([^"]*)"`));
-        expect(m, `${cle} not found in src/i18n/${code}.ts`).toBeTruthy();
+      for (const key of CITES) {
+        const m = dict.match(new RegExp(`\\b${key}: *"([^"]*)"`));
+        expect(m, `${key} not found in src/i18n/${code}.ts`).toBeTruthy();
         const label = m![1]!;
-        expect(body, `${code} must quote ${cle} = « ${label} »`).toContain(label);
+        expect(body, `${code} must quote ${key} = « ${label} »`).toContain(label);
         verifies++;
       }
     }

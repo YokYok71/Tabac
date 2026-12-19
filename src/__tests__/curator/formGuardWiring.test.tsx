@@ -54,7 +54,7 @@ const BASE_CTX = {
 
 const FORMULAIRES = [
   {
-    nom: "tabac",
+    formName: "tabac",
     View: CuratorTobaccoFormView,
     view: "addT",
     formKey: "form", setFormKey: "setForm",
@@ -63,7 +63,7 @@ const FORMULAIRES = [
     edit: { name: "Foxtrot" },
   },
   {
-    nom: "pipe",
+    formName: "pipe",
     View: CuratorPipeFormView,
     view: "addP",
     formKey: "pipeForm", setFormKey: "setPipeForm",
@@ -72,7 +72,7 @@ const FORMULAIRES = [
     edit: { name: "Corvane" },
   },
   {
-    nom: "accessoire",
+    formName: "accessoire",
     View: CuratorAccessoryFormView,
     view: "addA",
     formKey: "accForm", setFormKey: "setAccForm",
@@ -102,40 +102,40 @@ function mounted(f: (typeof FORMULAIRES)[number], form: any) {
 /** The last guard handed to the context (the hook re-registers it on every
  *  activation). */
 function lastGuard(setFormGuard: ReturnType<typeof vi.fn>) {
-  const avec = setFormGuard.mock.calls.filter((c) => c[0]);
-  return avec.length ? avec[avec.length - 1]![0] : null;
+  const armed = setFormGuard.mock.calls.filter((c) => c[0]);
+  return armed.length ? armed[armed.length - 1]![0] : null;
 }
 
 describe("every form hands a guard to the context", () => {
   for (const f of FORMULAIRES) {
-    it(`${f.nom} — the guard is REGISTERED in add mode`, () => {
+    it(`${f.formName} — the guard is REGISTERED in add mode`, () => {
       // The probe that motivated this file: `useUnsavedFormGuard(false, …)` on
       // any of these views left the whole suite green, and a modified form was
       // then left without a word.
       const { setFormGuard } = mounted(f, { ...f.base });
       const g = lastGuard(setFormGuard);
-      expect(g, `${f.nom}: no guard registered`).toBeTruthy();
+      expect(g, `${f.formName}: no guard registered`).toBeTruthy();
       expect(typeof g.isDirty).toBe("function");
       expect(typeof g.onSave).toBe("function");
       expect(typeof g.onDiscard).toBe("function");
     });
 
-    it(`${f.nom} — onSave SAVES, onDiscard does not save`, () => {
+    it(`${f.formName} — onSave SAVES, onDiscard does not save`, () => {
       // The `submit`/`cancel` swap is the costliest defect of the three: the
       // modal opens, the user answers « Enregistrer », and the input is
       // discarded. Both halves are required, otherwise a wiring that calls the
       // write on BOTH sides would pass the first.
       const a = mounted(f, { ...f.base, ...f.edit });
       lastGuard(a.setFormGuard).onSave();
-      expect(a.write, `${f.nom}: onSave did not save`).toHaveBeenCalled();
+      expect(a.write, `${f.formName}: onSave did not save`).toHaveBeenCalled();
 
       const b = mounted(f, { ...f.base, ...f.edit });
       lastGuard(b.setFormGuard).onDiscard();
-      expect(b.write, `${f.nom}: onDiscard SAVED — submit and cancel are swapped`)
+      expect(b.write, `${f.formName}: onDiscard SAVED — submit and cancel are swapped`)
         .not.toHaveBeenCalled();
     });
 
-    it(`${f.nom} — isDirty is FALSE on entry and TRUE after input`, () => {
+    it(`${f.formName} — isDirty is FALSE on entry and TRUE after input`, () => {
       // Both halves are required, and that is the point: an ALWAYS dirty
       // guard makes the user confirm leaving a form nobody touched — one then
       // learns to tap « Quitter » without reading, and the guard becomes worse
@@ -166,8 +166,8 @@ describe("every form hands a guard to the context", () => {
       const { container } = render(<Harness />);
 
       const before = lastGuard(setFormGuard);
-      expect(before, `${f.nom}: no guard`).toBeTruthy();
-      expect(before.isDirty(), `${f.nom}: dirty before any input`).toBe(false);
+      expect(before, `${f.formName}: no guard`).toBeTruthy();
+      expect(before.isDirty(), `${f.formName}: dirty before any input`).toBe(false);
 
       // A REAL change to the working copy, through the path the view itself
       // takes (`setForm`), followed by the render React makes of it.
@@ -175,7 +175,7 @@ describe("every form hands a guard to the context", () => {
 
       expect(
         lastGuard(setFormGuard).isDirty(),
-        `${f.nom}: input did not make the form dirty — it would be left without a word`,
+        `${f.formName}: input did not make the form dirty — it would be left without a word`,
       ).toBe(true);
     });
   }

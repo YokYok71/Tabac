@@ -372,17 +372,17 @@ describe("index.html — the iOS status bar must no longer overlay the content",
       "src/components/EB.tsx",
     ];
     const fallbacks = new Map();
-    let vus = 0;
+    let seen = 0;
     for (const f of pageFiles) {
       const src = readFileSync(join(process.cwd(), f), "utf8");
       for (const m of src.matchAll(/var\(\s*--c-bg\s*,\s*(#[0-9a-fA-F]{3,8})\s*\)/g)) {
         const v = (m[1] || "").toLowerCase();
         if (!fallbacks.has(v)) fallbacks.set(v, []);
         fallbacks.get(v).push(f);
-        vus++;
+        seen++;
       }
     }
-    expect(vus, "non-vacuity: no `var(--c-bg, …)` found, the guard would see nothing")
+    expect(seen, "non-vacuity: no `var(--c-bg, …)` found, the guard would see nothing")
       .toBeGreaterThanOrEqual(3);
     expect([...fallbacks.keys()], "a single fallback, otherwise two colours on screen")
       .toHaveLength(1);
