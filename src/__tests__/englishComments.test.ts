@@ -36,6 +36,8 @@ describe("code comments are in English", () => {
     expect(lang.isFrenchProse("Clamp the counter to an integer >= 1 before it is saved.")).toBe(false);
     expect(lang.frenchComments(ts, "x.ts", "const a = 1; // on garde la valeur car elle est déjà triée\n")).toHaveLength(1);
     expect(lang.frenchComments(ts, "x.ts", 'const s = "une chaîne en français, pas un commentaire";\n')).toHaveLength(0);
+    expect(lang.frenchComments(ts, "x.tsx", "const p = <p>// Ceci est le texte visible de la page, pas un commentaire.</p>;\n")).toHaveLength(0);
+    expect(lang.frenchComments(ts, "x.tsx", "const p = <p>{/* ce bloc est masqué quand la liste est vide */}</p>;\n")).toHaveLength(1);
     expect(lang.frenchComments(ts, "x.yml", "# ce job ne tourne que sur main\nname: x\n")).toHaveLength(1);
     expect(lang.frenchComments(ts, "x.html", "<p>Texte</p><!-- ce bloc est masqué pour les autres langues -->")).toHaveLength(1);
   });
@@ -48,5 +50,5 @@ describe("code comments are in English", () => {
       }
     }
     expect(bad, "French comment(s) — translate to English (quote UI labels in « »)").toEqual([]);
-  });
+  }, 30_000); // parses every tracked file: ~2.5 s here, kept clear of the 5 s default on a slow runner
 });
