@@ -971,7 +971,7 @@ const SCREENS = [
     },
   },
   {
-    // ── « Écrire un message » (ContactModal) ────────────────────────────────
+    // ── « Contacter le développeur » (ContactModal) ─────────────────────────
     // A modal stacked over Settings, so none of the settings-* screens below
     // reaches it. Opened the way a user opens it: Settings → Aide → the form
     // link. The marker is the Send button, which only renders in the FORM

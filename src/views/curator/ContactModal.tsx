@@ -1,9 +1,9 @@
-// « Écrire un message » — the in-app contact form, opened from
+// « Contacter le développeur » — the in-app contact form, opened from
 // Settings → Aide & infos. It posts through `sendContactMessage`
 // (utils/contactForm.ts) to the Cloudflare Worker that mails the owner; the
-// app keeps no copy. The mailto « Contact par e-mail » link stays beside it
-// in Settings, on the user's decision: the form takes no attachment, and some
-// people simply prefer their own mail app.
+// app keeps no copy. It is the only way to write from the app: the mailto
+// « Contact par e-mail » link that sat beside it in v1.2 build 3 was removed
+// on the user's decision.
 //
 // The draft survives closing this modal while Settings stays open (the
 // component stays mounted with it), so a stray tap on the backdrop loses

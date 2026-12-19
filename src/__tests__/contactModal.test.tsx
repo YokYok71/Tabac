@@ -1,4 +1,4 @@
-// The « Écrire un message » modal (ContactModal.tsx), driven for real with a
+// The « Contacter le développeur » modal (ContactModal.tsx), driven for real with a
 // fake fetch. What matters beyond "it sends": it reports a typed message as
 // unsaved work (deferAutoUpdate) only while one exists, and stops on unmount.
 import { describe, it, expect, vi } from "vitest";

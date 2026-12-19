@@ -2072,7 +2072,7 @@ function App() {
   // PipesDetailView, so App cannot see it. It reports itself here purely so
   // `deferAutoUpdate` can protect its unsaved input from an auto-reload.
   var _mfo = useState(false), maintFormOpen = _mfo[0], setMaintFormOpen = _mfo[1];
-  // A typed, unsent message in Settings → « Écrire un message » (ContactModal).
+  // A typed, unsent message in Settings → « Contacter le développeur » (ContactModal).
   var _cfo = useState(false), contactFormOpen = _cfo[0], setContactFormOpen = _cfo[1];
   // The LOT modal reports itself the same way, and for a sharper reason than
   // the maintenance one. `useTobaccoStore` also exposes a `lotForm`, seeded
@@ -2333,7 +2333,7 @@ function App() {
       || (lotFormOpen && view === "inv" && !!detail)
       || showWishForm || editWishId
       || (maintFormOpen && view === "pipes" && !!pipeDet)
-      // A message being written in Settings → « Écrire un message ». The
+      // A message being written in Settings → « Contacter le développeur ». The
       // modal reports it only while it is on screen with text in it, and
       // clears it on unmount (Settings closing unmounts it).
       || contactFormOpen
