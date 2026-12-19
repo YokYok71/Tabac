@@ -501,7 +501,7 @@ describe("computeLocationStats", () => {
       { locationName: "Pub", locationCity: "London", locationCountry: "UK" },
     ];
     const r = computeLocationStats(sessions);
-    expect(r.byCommune).toEqual([
+    expect(r.byCity).toEqual([
       { label: "Paris", count: 2 },
       { label: "London", count: 1 },
     ]);
@@ -519,7 +519,7 @@ describe("computeLocationStats", () => {
       null,
       { locationCountry: "France" },
     ]);
-    expect(r.byCommune).toEqual([{ label: "Lyon", count: 1 }]);
+    expect(r.byCity).toEqual([{ label: "Lyon", count: 1 }]);
     expect(r.byCountry).toEqual([{ label: "France", count: 1 }]);
   });
 
@@ -538,8 +538,8 @@ describe("computeLocationStats", () => {
   });
 
   it("returns empty arrays for null / empty input", () => {
-    expect(computeLocationStats(null)).toEqual({ byCommune: [], byCountry: [] });
-    expect(computeLocationStats([])).toEqual({ byCommune: [], byCountry: [] });
+    expect(computeLocationStats(null)).toEqual({ byCity: [], byCountry: [] });
+    expect(computeLocationStats([])).toEqual({ byCity: [], byCountry: [] });
   });
 
   it("sums the same country logged under different UI languages", () => {
@@ -584,7 +584,7 @@ describe("computeLocationStats", () => {
       { locationCity: "constructor" },
       { locationCountry: "valueOf" }, { locationCountry: "valueOf" },
     ]);
-    expect(r.byCommune).toEqual([
+    expect(r.byCity).toEqual([
       { label: "toString", count: 2 },
       { label: "constructor", count: 1 },
     ]);

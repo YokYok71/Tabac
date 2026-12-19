@@ -277,12 +277,12 @@ describe("…and the wiring, which is the half that rots", () => {
     // and the hole never closes — it moves by one launch each time.
     const iMark = BODY.indexOf("lsSet(SWEEP_CLOCK_KEY");
     const iReturn = BODY.search(/if\s*\(!\s*hasMark\s*\)\s*return\s*;/);
-    const iBalayage = BODY.indexOf("sweepExpiredTrash(");
+    const iSweep = BODY.indexOf("sweepExpiredTrash(");
     expect(iMark, "the mark must be written").toBeGreaterThan(-1);
     expect(iReturn, "the first run must exit before the sweep").toBeGreaterThan(-1);
-    expect(iBalayage, "the sweep must be there").toBeGreaterThan(-1);
+    expect(iSweep, "the sweep must be there").toBeGreaterThan(-1);
     expect(iMark).toBeLessThan(iReturn);
-    expect(iReturn).toBeLessThan(iBalayage);
+    expect(iReturn).toBeLessThan(iSweep);
     // And the mark must be DERIVED from the value read back. Without this
     // line, writing `var hasMark = false;` would leave everything above
     // green while the sweep would NEVER run AGAIN — the silent failure this

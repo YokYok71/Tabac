@@ -220,9 +220,9 @@ describe("…and the shell does WIRE the rule", () => {
     // site gives both functions the SAME state: passing them different gates
     // would make them diverge despite a derived rule, and it would be all the
     // harder to see because the code would look correct.
-    const porte = (re: RegExp) => (shell.match(re) || [])[1];
-    const gDock = porte(/shouldShowDock\(view,\s*(\{[^}]*\})/);
-    const gChrome = porte(/canAutoHideChrome\(view,\s*(\{[^}]*\})/);
+    const gateOf = (re: RegExp) => (shell.match(re) || [])[1];
+    const gDock = gateOf(/shouldShowDock\(view,\s*(\{[^}]*\})/);
+    const gChrome = gateOf(/canAutoHideChrome\(view,\s*(\{[^}]*\})/);
     expect(gDock, "shouldShowDock call not found").toBeTruthy();
     expect(gChrome, "canAutoHideChrome call not found").toBeTruthy();
     expect(gChrome, "the dock and auto-hide do not receive the same state").toBe(gDock);

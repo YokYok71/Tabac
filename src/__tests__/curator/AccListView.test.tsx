@@ -5,7 +5,7 @@ import { fireEvent } from "@testing-library/react";
 import { renderWithCtx } from "../viewTestUtils";
 import { CuratorAccListView } from "../../views/curator/AccListView";
 
-const briquet = {
+const lighter = {
   id: "1", brand: "IM Corona", name: "Old Boy",
   type: "Briquet", fuel: "Gaz",
   rating: 4, status: "active", imageUrl: "",
@@ -28,7 +28,7 @@ describe("AccListView — visibility", () => {
   it("returns null when accDet is set (detail view takes over)", () => {
     const { container } = renderWithCtx(<CuratorAccListView />, {
       view: "acc",
-      accDet: briquet,
+      accDet: lighter,
     });
     expect(container.firstChild).toBeNull();
   });
@@ -46,7 +46,7 @@ describe("AccListView — visibility", () => {
     const { container } = renderWithCtx(<CuratorAccListView />, {
       view: "acc",
       accDet: null,
-      data: { accessories: [briquet], tobaccos: [], pipes: [], sessions: [], wishlist: [] },
+      data: { accessories: [lighter], tobaccos: [], pipes: [], sessions: [], wishlist: [] },
     });
     expect(container.textContent).toContain("IM Corona");
     expect(container.textContent).toContain("Old Boy");
@@ -58,7 +58,7 @@ describe("AccListView — binary active/retired filter", () => {
     const { container } = renderWithCtx(<CuratorAccListView />, {
       view: "acc",
       accDet: null,
-      data: { accessories: [briquet, retired], tobaccos: [], pipes: [], sessions: [], wishlist: [] },
+      data: { accessories: [lighter, retired], tobaccos: [], pipes: [], sessions: [], wishlist: [] },
       showRetiredAcc: false,
     });
     expect(container.textContent).toContain("IM Corona");
@@ -75,7 +75,7 @@ describe("AccListView — binary active/retired filter", () => {
     const { container } = renderWithCtx(<CuratorAccListView />, {
       view: "acc",
       accDet: null,
-      data: { accessories: [briquet, retired], tobaccos: [], pipes: [], sessions: [], wishlist: [] },
+      data: { accessories: [lighter, retired], tobaccos: [], pipes: [], sessions: [], wishlist: [] },
       showRetiredAcc: true,
     });
     expect(container.textContent).toContain("Old lighter");
@@ -106,7 +106,7 @@ describe("AccListView — brand filter", () => {
     const { container } = renderWithCtx(<CuratorAccListView />, {
       view: "acc",
       accDet: null,
-      data: { accessories: [briquet, pouch, tamper], tobaccos: [], pipes: [], sessions: [], wishlist: [] },
+      data: { accessories: [lighter, pouch, tamper], tobaccos: [], pipes: [], sessions: [], wishlist: [] },
       aBrandFilter: "Halvorsen",
       setABrandFilter: vi.fn(),
     });
@@ -119,7 +119,7 @@ describe("AccListView — brand filter", () => {
     const { container } = renderWithCtx(<CuratorAccListView />, {
       view: "acc",
       accDet: null,
-      data: { accessories: [briquet, pouch, tamper], tobaccos: [], pipes: [], sessions: [], wishlist: [] },
+      data: { accessories: [lighter, pouch, tamper], tobaccos: [], pipes: [], sessions: [], wishlist: [] },
       aBrandFilter: "Halvorsen", // active filter must not shrink the options
       setABrandFilter: vi.fn(),
     });
@@ -150,7 +150,7 @@ describe("AccListView — brand filter", () => {
     const { container } = renderWithCtx(<CuratorAccListView />, {
       view: "acc",
       accDet: null,
-      data: { accessories: [briquet, pouch], tobaccos: [], pipes: [], sessions: [], wishlist: [] },
+      data: { accessories: [lighter, pouch], tobaccos: [], pipes: [], sessions: [], wishlist: [] },
       aBrandFilter: "Halvorsen",
       setABrandFilter,
     });
@@ -168,7 +168,7 @@ describe("AccListView — brand filter", () => {
     renderWithCtx(<CuratorAccListView />, {
       view: "acc",
       accDet: null,
-      data: { accessories: [briquet], tobaccos: [], pipes: [], sessions: [], wishlist: [] },
+      data: { accessories: [lighter], tobaccos: [], pipes: [], sessions: [], wishlist: [] },
       aBrandFilter: "Savinelli", // no longer present
       setABrandFilter,
     });
@@ -245,7 +245,7 @@ describe("AccListView — type filter", () => {
   it("narrows the list to the selected type", () => {
     const { container } = renderWithCtx(<CuratorAccListView />, {
       view: "acc", accDet: null,
-      data: { accessories: [briquet, pouch, tamper], tobaccos: [], pipes: [], sessions: [], wishlist: [] },
+      data: { accessories: [lighter, pouch, tamper], tobaccos: [], pipes: [], sessions: [], wishlist: [] },
       aTypeFilter: "Blague à tabac",
       setATypeFilter: vi.fn(),
     });
@@ -257,7 +257,7 @@ describe("AccListView — type filter", () => {
   it("lists the ACC_TYPES present, in enum order (never shrinks under the active filter)", () => {
     const { container } = renderWithCtx(<CuratorAccListView />, {
       view: "acc", accDet: null,
-      data: { accessories: [briquet, pouch, tamper], tobaccos: [], pipes: [], sessions: [], wishlist: [] },
+      data: { accessories: [lighter, pouch, tamper], tobaccos: [], pipes: [], sessions: [], wishlist: [] },
       aTypeFilter: "Blague à tabac",
       setATypeFilter: vi.fn(),
     });

@@ -1476,7 +1476,7 @@ describe("checkHelpPaths (gate 27)", () => {
   };
   const page = (fr: string, it: string) =>
     `<div id="sec-fr"><p>${fr}</p></div><div id="sec-it"><p>${it}</p></div>`;
-  const JUSTE = page(
+  const CORRECT = page(
     "Paramètres → Données → Sauvegarde cloud, puis enregistrez.",
     "Impostazioni → Dati → Backup cloud, e salva.",
   );
@@ -1485,7 +1485,7 @@ describe("checkHelpPaths (gate 27)", () => {
     // « Sauvegarde cloud » quoted against « ☁️ Sauvegarde cloud » stored: the
     // normalisation must let it through, otherwise the guide would have to copy
     // the emojis and nobody would.
-    expect(D.checkHelpPaths(JUSTE, DICTS)).toEqual([]);
+    expect(D.checkHelpPaths(CORRECT, DICTS)).toEqual([]);
   });
 
   it("catches a section that drifted, in the language that quoted it", () => {
@@ -1551,7 +1551,7 @@ describe("checkHelpPaths (gate 27)", () => {
   });
 
   it("fails rather than passing vacuously — dictionaries missing", () => {
-    expect(D.checkHelpPaths(JUSTE, {})[0]).toContain("vacuously");
+    expect(D.checkHelpPaths(CORRECT, {})[0]).toContain("vacuously");
   });
 
   it("fails rather than passing vacuously — no language block", () => {
@@ -1569,7 +1569,7 @@ describe("checkHelpPaths (gate 27)", () => {
   });
 
   it("reports a language none of whose tabs can be read, instead of skipping it", () => {
-    const out = D.checkHelpPaths(JUSTE, { ...DICTS, it: { sec_cloud: "☁️ Backup cloud" } });
+    const out = D.checkHelpPaths(CORRECT, { ...DICTS, it: { sec_cloud: "☁️ Backup cloud" } });
     expect(out.some((e: string) => e.includes("(it)") && e.includes("tab label"))).toBe(true);
   });
 });
@@ -2203,9 +2203,9 @@ describe("i18n:layout looks at the own text of mixed nodes, and states its scope
     // appears INSIDE it: `indexOf("continue;")` landed on the `continue` of
     // the loop over child nodes and returned a truncated slice — the same
     // mistake as the regex on `}` that stopped inside a `${theme}`.
-    const fin = src.indexOf('const txt = (el.textContent || "").trim();', i);
-    expect(fin, "the end-of-branch bound has disappeared").toBeGreaterThan(i);
-    const branch = src.slice(i, fin);
+    const end = src.indexOf('const txt = (el.textContent || "").trim();', i);
+    expect(end, "the end-of-branch bound has disappeared").toBeGreaterThan(i);
+    const branch = src.slice(i, end);
     // one Range per DIRECT text node, not the element's rectangle
     expect(branch).toContain("nodeType !== 3");
     expect(branch).toContain("createRange");
@@ -2320,8 +2320,8 @@ describe("helpAnchorScope + the vanished wrapper", () => {
 
   it("the scope shrinks when a language leaves the perimeter", () => {
     // This number is what distinguishes "six languages validated" from "just one".
-    const complet = parse2(base + '<div id="sec-pt"><h2 id="pt-tobacco">Tabaco</h2></div>');
-    expect(D.helpAnchorScope(complet, IDS2).verified).toBe(3);
+    const full = parse2(base + '<div id="sec-pt"><h2 id="pt-tobacco">Tabaco</h2></div>');
+    expect(D.helpAnchorScope(full, IDS2).verified).toBe(3);
     expect(D.helpAnchorScope(parse2(base), IDS2).verified).toBe(2);
   });
 });

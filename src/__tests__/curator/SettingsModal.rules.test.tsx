@@ -389,7 +389,7 @@ describe("SettingsModal — the import panel", () => {
 // with a chosen one that is NOT the first.
 // ─────────────────────────────────────────────────────────────────────────
 describe("SettingsModal — the Drive backup picker", () => {
-  const compte = (n: number) => ({
+  const makeCounts = (n: number) => ({
     tobaccos: n, pipes: n, wishlist: n, accessories: n, sessions: n,
   });
 
@@ -415,8 +415,8 @@ describe("SettingsModal — the Drive backup picker", () => {
     const gdriveConfirm = {
       sel: 0,
       options: [
-        { id: "f1", modifiedTime: "2026-07-02T12:00:00Z", counts: compte(9) },
-        { id: "f2", modifiedTime: "2026-07-01T12:00:00Z", counts: compte(4) },
+        { id: "f1", modifiedTime: "2026-07-02T12:00:00Z", counts: makeCounts(9) },
+        { id: "f2", modifiedTime: "2026-07-01T12:00:00Z", counts: makeCounts(4) },
       ],
     };
     const { container, setGdriveConfirm } = showsPicker({ gdriveConfirm });
@@ -432,16 +432,16 @@ describe("SettingsModal — the Drive backup picker", () => {
     // `sel: 1` and it is the SECOND one that is empty: at `sel: 0` this case
     // would distinguish nothing. The negative half follows, on the same setup
     // inverted, otherwise a panel that always shouts would pass this one.
-    const empty = { id: "f2", modifiedTime: "2026-07-01T12:00:00Z", counts: compte(0) };
-    const plein = { id: "f1", modifiedTime: "2026-07-02T12:00:00Z", counts: compte(9) };
+    const empty = { id: "f2", modifiedTime: "2026-07-01T12:00:00Z", counts: makeCounts(0) };
+    const full = { id: "f1", modifiedTime: "2026-07-02T12:00:00Z", counts: makeCounts(9) };
 
-    const a = showsPicker({ gdriveConfirm: { sel: 1, options: [plein, empty] } });
+    const a = showsPicker({ gdriveConfirm: { sel: 1, options: [full, empty] } });
     expect(
       (a.container as HTMLElement).textContent || "",
       "the chosen backup is empty and nothing says so — importing it erases everything",
     ).toContain(trFr("backup_empty_warn"));
 
-    const b = showsPicker({ gdriveConfirm: { sel: 0, options: [plein, empty] } });
+    const b = showsPicker({ gdriveConfirm: { sel: 0, options: [full, empty] } });
     expect(
       (b.container as HTMLElement).textContent || "",
       "emptiness warning on a FULL backup — the alarm becomes noise",
@@ -450,8 +450,8 @@ describe("SettingsModal — the Drive backup picker", () => {
 
   it("the « moins de données » warning compares the CHOSEN row", () => {
     // Same setup: the loss is carried by the SECOND option.
-    const large = { id: "f1", modifiedTime: "2026-07-02T12:00:00Z", counts: compte(9) };
-    const small = { id: "f2", modifiedTime: "2026-07-01T12:00:00Z", counts: compte(1) };
+    const large = { id: "f1", modifiedTime: "2026-07-02T12:00:00Z", counts: makeCounts(9) };
+    const small = { id: "f2", modifiedTime: "2026-07-01T12:00:00Z", counts: makeCounts(1) };
     const local = {
       tobaccos: [{ id: 1 }, { id: 2 }, { id: 3 }], pipes: [], wishlist: [],
       accessories: [], sessions: [],

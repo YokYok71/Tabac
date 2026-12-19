@@ -348,7 +348,7 @@
     {
       "id": "home-tonight-secondary",
       "source": "src/views/curator/HomeViewV2.tsx",
-      "match": "ceSoirSecondary\\s*=[\\s\\S]{0,120}?\\.slice\\(0,\\s*(\\d+)\\)",
+      "match": "tonightSecondary\\s*=[\\s\\S]{0,120}?\\.slice\\(0,\\s*(\\d+)\\)",
       "docs": [
         {
           "file": "public/help.html",

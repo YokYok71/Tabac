@@ -52,33 +52,33 @@ function git(...args: string[]): string | null {
 /** GitHub Actions sets `CI=true`; it is also the convention of every other
  *  provider. We do NOT test `GITHUB_ACTIONS` specifically, so that the guard
  *  stays correct if the CI moves house. */
-const EN_CI = process.env.CI === "true" || process.env.CI === "1";
+const IN_CI = process.env.CI === "true" || process.env.CI === "1";
 
 describe("the working base is not stale", () => {
   it("HEAD descends from origin/main — or we are in CI, where the question does not arise", () => {
     const head = git("rev-parse", "HEAD");
-    const origine = git("rev-parse", "refs/remotes/origin/main");
+    const originMain = git("rev-parse", "refs/remotes/origin/main");
 
-    if (origine === null || head === null) {
+    if (originMain === null || head === null) {
       // Here the guard CANNOT apply. In CI that is normal (shallow clone,
       // detached HEAD, no remote reference). Locally, it is not: it is a
       // broken environment, and keeping quiet about it would amount to
       // shipping a hollow guard.
       expect(
-        EN_CI,
+        IN_CI,
         "cannot resolve HEAD or origin/main outside CI — the guard cannot apply. "
           + "Run `git fetch origin main` to give it back its subject.",
       ).toBe(true);
       return;
     }
 
-    if (head === origine) return; // exactly on the published tip
+    if (head === originMain) return; // exactly on the published tip
 
-    const descend = git("merge-base", "--is-ancestor", origine, head) !== null;
+    const descend = git("merge-base", "--is-ancestor", originMain, head) !== null;
     expect(
       descend,
       `the working base is stale: HEAD (${head.slice(0, 7)}) does not descend from `
-        + `origin/main (${origine.slice(0, 7)}). The gates are about to certify a tree that is `
+        + `origin/main (${originMain.slice(0, 7)}). The gates are about to certify a tree that is `
         + `not the one online — that is how seven builds were measured against nothing on `
         + `21 September 2026. Remedy: restart from the REMOTE reference, not from the local `
         + `branch of the same name, which is stale by construction here:\n`

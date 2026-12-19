@@ -454,7 +454,7 @@ export function CuratorHomeViewV2() {
   //    legitimately be both suggested tonight AND watched; the two distinct,
   //    clearly-headed sections make that read.
   const heroId = hero ? String(hero.tob.id) : null;
-  const ceSoirSecondary = tonightActs.filter((a) => String(a.tob.id) !== heroId).slice(0, 3);
+  const tonightSecondary = tonightActs.filter((a) => String(a.tob.id) !== heroId).slice(0, 3);
   const watchPool = watchActs.filter((a) => String(a.tob.id) !== heroId);
   const watchSecondary = dailyWindow(watchPool, Date.now(), 3);
   // "À point" acts — matured tobaccos ready to enjoy. Sage/positive
@@ -512,14 +512,14 @@ export function CuratorHomeViewV2() {
   // `pipeAccordsWithFamily` owns the dedication thresholds (shared with the
   // ghosting test) so the rule is not written a second time here.
   const heroCat = hero ? String(hero.tob.category || "") : "";
-  const accordPrefer = new Set<string>(
+  const familyMatchPrefer = new Set<string>(
     heroCat
       ? ((data?.pipes || []) as any[])
           .filter((p) => pipeAccordsWithFamily(p.id, heroCat, data?.sessions || [], data?.tobaccos || [], ghostIndex))
           .map((p) => String(p.id))
       : [],
   );
-  const restedPipe = suggestRestedPipe(data?.pipes || [], data?.sessions || [], Date.now(), ghostExclude, FEATURE_ROTATE_MS, featNow, accordPrefer);
+  const restedPipe = suggestRestedPipe(data?.pipes || [], data?.sessions || [], Date.now(), ghostExclude, FEATURE_ROTATE_MS, featNow, familyMatchPrefer);
   const restedPipeObj = restedPipe ? (data?.pipes || []).find((p: any) => String(p.id) === restedPipe.pipeId) : null;
 
   // Through `fmtNum`, so the decimal comma follows the language (« 1,3 kg »,
@@ -839,12 +839,12 @@ export function CuratorHomeViewV2() {
 
         {/* "Ce soir ?" secondary — a rotating window of 3 more
             suggestions (excludes the hero, alternates day-to-day). */}
-        {ceSoirSecondary.length > 0 && (
+        {tonightSecondary.length > 0 && (
           <div style={{ padding: "8px 12px 4px" }}>
             {/* No outer card chrome — the bg2 rows sit directly on
                 the page as recessed panels (uniform with the tiles/cards). */}
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              {ceSoirSecondary.map(actRow)}
+              {tonightSecondary.map(actRow)}
             </div>
           </div>
         )}

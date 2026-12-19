@@ -240,8 +240,8 @@ export interface AppCtxType {
   setJournalFilterYear: (...args: any[]) => void;
   journalFilterDate: string;
   setJournalFilterDate: (...args: any[]) => void;
-  journalFilterCommune: string;
-  setJournalFilterCommune: (...args: any[]) => void;
+  journalFilterCity: string;
+  setJournalFilterCity: (...args: any[]) => void;
   journalFilterCountry: string;
   setJournalFilterCountry: (...args: any[]) => void;
   navToJournalFilteredByLocation: (...args: any[]) => any;

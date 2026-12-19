@@ -401,14 +401,14 @@ describe("audienceMatches", () => {
     // matters is not that the word appears, it is that the FIRST action asked
     // for is to back up: removing the icon is not guaranteed to preserve the
     // data.
-    const etape1 = (body: string) =>
+    const step1 = (body: string) =>
       String(body).split("\n").find((l) => l.trim().startsWith("1.")) || "";
-    expect(etape1(n.fr.body), "step 1 fr").toMatch(/[Ss]auvegard/);
-    expect(etape1(n.en.body), "step 1 en").toMatch(/[Bb]ack up/);
-    expect(etape1(n.es.body), "step 1 es").toMatch(/copia de seguridad/i);
-    expect(etape1(n.de.body), "step 1 de").toMatch(/[Ss]ichern/);
-    expect(etape1(n.it.body), "step 1 it").toMatch(/backup/i);
-    expect(etape1(n.pt.body), "step 1 pt").toMatch(/c[óo]pia de seguran/i);
+    expect(step1(n.fr.body), "step 1 fr").toMatch(/[Ss]auvegard/);
+    expect(step1(n.en.body), "step 1 en").toMatch(/[Bb]ack up/);
+    expect(step1(n.es.body), "step 1 es").toMatch(/copia de seguridad/i);
+    expect(step1(n.de.body), "step 1 de").toMatch(/[Ss]ichern/);
+    expect(step1(n.it.body), "step 1 it").toMatch(/backup/i);
+    expect(step1(n.pt.body), "step 1 pt").toMatch(/c[óo]pia de seguran/i);
   });
 
   // A QUOTED PATH MUST EXIST IN THE LANGUAGE IT IS QUOTED IN.

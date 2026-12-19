@@ -51,7 +51,7 @@ export function CuratorJournalView() {
     // implies the year, see navToJournalFilteredByDate in App.tsx).
     journalFilterDate = "", setJournalFilterDate,
     // Location filters wired from the StatsView "Lieux" bars.
-    journalFilterCommune = "", setJournalFilterCommune,
+    journalFilterCity = "", setJournalFilterCity,
     journalFilterCountry = "", setJournalFilterCountry,
     // The session-detail modal lifted to ctx so system-back /
     // edge-swipe closes it (goBack can't see JournalView-local state).
@@ -75,7 +75,7 @@ export function CuratorJournalView() {
   // Two more session filters — country + locality (city).
   const countryFilterRing = useFocusRing();
   const cityFilterRing = useFocusRing();
-  const setFilterCommune = setJournalFilterCommune || NOOP;
+  const setFilterCity = setJournalFilterCity || NOOP;
   const setFilterCountry = setJournalFilterCountry || NOOP;
   // Read-only detail modal for a single session (state lives in
   // App/ctx so system-back / edge-swipe closes it — see goBack). Aliased so the
@@ -172,7 +172,7 @@ export function CuratorJournalView() {
     // Same stale-clear for the location filters (last session at a
     // place deleted → drop the now-empty filter). City is exact; country is
     // ISO-canonical so a Stats-set variant still matches its option.
-    if (journalFilterCommune && !filterOptions.cities.includes(journalFilterCommune)) setFilterCommune("");
+    if (journalFilterCity && !filterOptions.cities.includes(journalFilterCity)) setFilterCity("");
     if (journalFilterCountry) {
       const fIso = countryNameToIso2(journalFilterCountry);
       const present = filterOptions.countries.some((c) => {
@@ -182,7 +182,7 @@ export function CuratorJournalView() {
       if (!present) setFilterCountry("");
     }
   }, [filterOptions, filterPipe, filterTobacco, filterYear, setFilterPipe, setFilterTobacco, setFilterYear,
-      journalFilterCommune, journalFilterCountry, setFilterCommune, setFilterCountry]);
+      journalFilterCity, journalFilterCountry, setFilterCity, setFilterCountry]);
 
   const sessions = useMemo(() => {
     const arr = allSessions.filter(s => {
@@ -194,7 +194,7 @@ export function CuratorJournalView() {
       // sneak through (string-coerce discipline).
       if (journalFilterDate && String(s.date || "") !== journalFilterDate) return false;
       // Location filters from the StatsView "Lieux" click-thru.
-      if (journalFilterCommune && String(s.locationCity || "") !== journalFilterCommune) return false;
+      if (journalFilterCity && String(s.locationCity || "") !== journalFilterCity) return false;
       // Match the country ISO-canonically so a filter set from
       // the merged Stats row (e.g. "France") also catches sessions logged in
       // another UI language ("Frankreich", "Francia"). Falls back to exact
@@ -268,7 +268,7 @@ export function CuratorJournalView() {
     }
     return arr;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [allSessions, sortBy, filterPipe, filterTobacco, filterYear, journalFilterDate, journalFilterCommune, journalFilterCountry]);
+  }, [allSessions, sortBy, filterPipe, filterTobacco, filterYear, journalFilterDate, journalFilterCity, journalFilterCountry]);
 
   // Quick aggregate kept for the sub-title (sessions count + hours
   // logged). thisMonth / avgRating / rated aggregates and
@@ -354,14 +354,14 @@ export function CuratorJournalView() {
   // read the SAME expression — they were two copies of a six-term disjunction.
   const journalFiltered = !!(
     filterPipe || filterTobacco || filterYear
-    || journalFilterDate || journalFilterCommune || journalFilterCountry
+    || journalFilterDate || journalFilterCity || journalFilterCountry
   );
   const resetJournalFilters = () => {
     setFilterPipe("");
     setFilterTobacco("");
     setFilterYear("");
     setJournalFilterDate && setJournalFilterDate("");
-    setJournalFilterCommune && setJournalFilterCommune("");
+    setJournalFilterCity && setJournalFilterCity("");
     setJournalFilterCountry && setJournalFilterCountry("");
   };
 
@@ -508,11 +508,11 @@ export function CuratorJournalView() {
 
         {/* Location filter chips (commune / country) wired from
             the StatsView "Lieux" bars. Same chip shape as the date filter. */}
-        {(journalFilterCommune || journalFilterCountry) && (
+        {(journalFilterCity || journalFilterCountry) && (
           <div style={{ padding: "0 12px 8px", display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
             <Lbl color={C.sageHi}>📍</Lbl>
             {[
-              { v: journalFilterCommune, clear: setJournalFilterCommune },
+              { v: journalFilterCity, clear: setJournalFilterCity },
               { v: journalFilterCountry, clear: setJournalFilterCountry },
             ].filter(c => c.v).map((c, i) => (
               <span key={i} style={{
@@ -639,9 +639,9 @@ export function CuratorJournalView() {
                 <div style={{ ...wrapStyle, flex: "0 0 auto", width: 168 }}>
                   <Ico name="home" size={14} color={C.brassHi} sw={1.5} />
                   <select
-                    value={journalFilterCommune}
+                    value={journalFilterCity}
                     aria-label={t("aria_filter_by_city")}
-                    onChange={(e) => setFilterCommune(e.target.value)}
+                    onChange={(e) => setFilterCity(e.target.value)}
                     onFocus={cityFilterRing.onFocus}
                     onBlur={cityFilterRing.onBlur}
                     style={selStyle(cityFilterRing)}>

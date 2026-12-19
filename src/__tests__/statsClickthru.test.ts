@@ -126,9 +126,9 @@ describe("Stats click-thru — journal location filter", () => {
   // Mirrors JournalView's filter: commune is exact-string; country is
   // ISO-canonical so a filter set from the merged Stats row
   // catches every language variant of the same country.
-  function applyLocationFilter(sessions: any[], commune: string, country: string): any[] {
+  function applyLocationFilter(sessions: any[], city: string, country: string): any[] {
     return sessions.filter(s => {
-      if (commune && String(s.locationCity || "") !== commune) return false;
+      if (city && String(s.locationCity || "") !== city) return false;
       if (country) {
         const sc = String(s.locationCountry || "");
         const fIso = countryNameToIso2(country);

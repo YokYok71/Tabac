@@ -409,16 +409,16 @@ describe("index.html — the iOS status bar must no longer overlay the content",
   // would become visible against the status bar again.
   it("the background halo does not peak under the status bar", () => {
     const pageFiles = ["src/CuratorApp.tsx", "src/views/curator/TermsGate.tsx"];
-    const foyers = [];
+    const haloCenters = [];
     for (const f of pageFiles) {
       const src = readFileSync(join(process.cwd(), f), "utf8");
       for (const m of src.matchAll(/radial-gradient\(circle at \d+% (\d+)%/g)) {
-        foyers.push({ f, y: parseInt(m[1] || "0", 10) });
+        haloCenters.push({ f, y: parseInt(m[1] || "0", 10) });
       }
     }
-    expect(foyers.length, "non-vacuity: no halo found, the guard would see nothing")
+    expect(haloCenters.length, "non-vacuity: no halo found, the guard would see nothing")
       .toBeGreaterThanOrEqual(2);
-    for (const { f, y } of foyers) {
+    for (const { f, y } of haloCenters) {
       expect(y, `${f}: a focus in the top quarter shows against the status bar`)
         .toBeGreaterThanOrEqual(40);
     }

@@ -106,7 +106,7 @@ export function CuratorSettingsModal() {
   // all six languages, so a German reader was told about a value their form
   // never displays (`CATS_DE.Autre` is "Andere"). Derived from the same map the
   // dropdown reads, so it cannot drift from it.
-  const autreLabel = xl ? String(xl("Autre", CATS_EN)) : "Autre";
+  const otherLabel = xl ? String(xl("Autre", CATS_EN)) : "Autre";
   const sdwRing = useFocusRing();
   // "À surveiller" threshold input.
   const wlwRing = useFocusRing();
@@ -927,11 +927,11 @@ export function CuratorSettingsModal() {
               t={t}
               title={String(t("csv_issues_title"))}
               ok=""
-              scope={String(t("csv_issues_scope")).replace("{v}", autreLabel)}
+              scope={String(t("csv_issues_scope")).replace("{v}", otherLabel)}
               sections={[
                 { kind: "no-identity", n: csvIssues.skipped, label: String(t("cat_audit_identity")).replace("{n}", String(csvIssues.skipped)) },
-                { kind: "category", n: csvIssues.badCategory, label: String(t("csv_issues_cat")).replace("{n}", String(csvIssues.badCategory)).replace("{v}", autreLabel) },
-                { kind: "cut", n: csvIssues.badCut, label: String(t("csv_issues_cut")).replace("{n}", String(csvIssues.badCut)).replace("{v}", autreLabel) },
+                { kind: "category", n: csvIssues.badCategory, label: String(t("csv_issues_cat")).replace("{n}", String(csvIssues.badCategory)).replace("{v}", otherLabel) },
+                { kind: "cut", n: csvIssues.badCut, label: String(t("csv_issues_cut")).replace("{n}", String(csvIssues.badCut)).replace("{v}", otherLabel) },
                 { kind: "number", n: csvIssues.badNumber, label: String(t("csv_issues_num")).replace("{n}", String(csvIssues.badNumber)) },
                 { kind: "status", n: csvIssues.badStatus, label: String(t("csv_issues_status")).replace("{n}", String(csvIssues.badStatus)) },
                 // AT THE TOP OF THE LIST WOULD BE TEMPTING and would be wrong:

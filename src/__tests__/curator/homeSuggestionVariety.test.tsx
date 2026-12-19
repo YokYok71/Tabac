@@ -271,11 +271,11 @@ describe("« Ce soir ? » — a SEALED jar is never offered", () => {
 
     // The positive control, without which the previous one would be satisfied
     // by a Home that never renders this section.
-    const ouverts = renderHome(ctxWith());
+    const withOpenJars = renderHome(ctxWith());
     expect(
-      ouverts.container.textContent || "",
+      withOpenJars.container.textContent || "",
       "control: with opened jars, the section opens",
     ).toContain("home_tonight_title");
-    ouverts.unmount();
+    withOpenJars.unmount();
   });
 });

@@ -694,7 +694,7 @@ describe("JournalView — country / locality filters", () => {
   ];
 
   function JournalWithLocationState() {
-    const [commune, setCommune] = React.useState("");
+    const [city, setCity] = React.useState("");
     const [country, setCountry] = React.useState("");
     return (
       <AppCtx.Provider value={{
@@ -703,7 +703,7 @@ describe("JournalView — country / locality filters", () => {
         nav: () => {},
         weightUnit: "g", lengthUnit: "mm", dateFormat: "fr", currencySymbol: "€",
         data: { sessions, tobaccos: [tobA], pipes: [pipeA], accessories: [], wishlist: [] },
-        journalFilterCommune: commune, setJournalFilterCommune: setCommune,
+        journalFilterCity: city, setJournalFilterCity: setCity,
         journalFilterCountry: country, setJournalFilterCountry: setCountry,
         t: (k: string) => k,
         lang: "fr",

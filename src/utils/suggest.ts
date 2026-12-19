@@ -462,8 +462,8 @@ export function suggestRestedPipe(
   var poolList = sorted.slice(0, pool);
   var matched = false;
   if (prefer && prefer.size) {
-    var accorded = poolList.filter(function (p: any) { return prefer!.has(String(p.id)); });
-    if (accorded.length > 0) { poolList = accorded; matched = true; }
+    var matching = poolList.filter(function (p: any) { return prefer!.has(String(p.id)); });
+    if (matching.length > 0) { poolList = matching; matched = true; }
   }
 
   var best = rotateDailyHero(poolList, rotateNow, poolList.length, bucketMs)[0];

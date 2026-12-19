@@ -510,13 +510,13 @@ export interface LocationStat { label: string; count: number; }
 export function computeLocationStats(
   sessions: any[] | null | undefined,
   topN?: number,
-): { byCommune: LocationStat[]; byCountry: LocationStat[] } {
+): { byCity: LocationStat[]; byCountry: LocationStat[] } {
   var n = (typeof topN === "number" && topN > 0) ? topN : 10;
   // Object.create(null) — commune/country are raw free-text user
   // strings (session capture), so a value like "toString"/"constructor" would
   // otherwise hit Object.prototype and poison the count. Matches the same
   // discipline the other stats aggregators use.
-  var communes: Record<string, number> = Object.create(null);
+  var cities: Record<string, number> = Object.create(null);
   // Countries are grouped by a CANONICAL key so the same
   // country logged under different UI languages ("France" / "Frankreich" /
   // "Francia") sums into a single row instead of splitting. The key is the
@@ -531,7 +531,7 @@ export function computeLocationStats(
     if (!s) return;
     var city = typeof s.locationCity === "string" ? String(s.locationCity).trim() : "";
     var country = typeof s.locationCountry === "string" ? String(s.locationCountry).trim() : "";
-    if (city) communes[city] = (communes[city] || 0) + 1;
+    if (city) cities[city] = (cities[city] || 0) + 1;
     if (country) {
       var iso = countryNameToIso2(country);
       var key = iso ? "iso:" + iso : "raw:" + String(country).toLowerCase();
@@ -540,7 +540,7 @@ export function computeLocationStats(
       g.variants[country] = (g.variants[country] || 0) + 1;
     }
   });
-  function topCommunes(map: Record<string, number>): LocationStat[] {
+  function topCities(map: Record<string, number>): LocationStat[] {
     return Object.keys(map)
       .map(function (k): LocationStat { return { label: k, count: map[k] as number }; })
       .sort(function (a, b) { return b.count - a.count || String(a.label).localeCompare(String(b.label)); })
@@ -560,7 +560,7 @@ export function computeLocationStats(
       .sort(function (a, b) { return b.count - a.count || String(a.label).localeCompare(String(b.label)); })
       .slice(0, n);
   }
-  return { byCommune: topCommunes(communes), byCountry: topCountries() };
+  return { byCity: topCities(cities), byCountry: topCountries() };
 }
 
 // ── Aging sweet-spot: rating vs. tobacco age ──────────────────────────────────
