@@ -8,7 +8,8 @@
 //                (Worker → Settings → Variables and Secrets). It must be a
 //                destination address VERIFIED in Email Routing.
 // Optional, also from the dashboard: CONTACT_FROM (default
-// formulaire@t-cellar.app), ALLOWED_ORIGIN (default https://t-cellar.app).
+// formulaire@t-cellar.app), ALLOWED_ORIGIN (default https://t-cellar.app),
+// CONTACT_DAILY_MAX (default 100, see the KV block below).
 {
   "name": "t-cellar-contact",
   "main": "src/index.js",

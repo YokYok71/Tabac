@@ -1,6 +1,6 @@
 // Contact form endpoint for t-cellar.app — a Cloudflare Worker routed at
 // https://t-cellar.app/api/contact (see ../wrangler.jsonc and the section
-// « Formulaire de contact » in docs/integrations.md).
+// « Contact form (Cloudflare Worker) » in docs/integrations.md).
 //
 // WHY A WORKER. The app is a static site with no backend, and sending mail
 // from the browser would mean shipping an SMTP password or an API key in the
@@ -20,6 +20,10 @@
 // hidden field and the message would vanish silently). A request that fills
 // it gets a 200 and nothing is sent.
 // Answers are JSON: { ok: true } or { ok: false, error: "<code>" }.
+//
+// LIMITS, in the order they apply: 3 per minute per IPv4 address or IPv6 /64
+// (CONTACT_LIMITER), 5 per minute for everyone (CONTACT_LIMITER_GLOBAL), 100
+// per UTC day (CONTACT_QUOTA in KV; CONTACT_DAILY_MAX overrides the figure).
 
 const DEFAULT_ALLOWED_ORIGIN = "https://t-cellar.app";
 const DEFAULT_FROM = "formulaire@t-cellar.app";
