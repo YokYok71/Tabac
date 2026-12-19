@@ -128,6 +128,22 @@ function htmlComments(ts, text) {
   return out.sort((a, b) => a.pos - b.pos);
 }
 
+/** Full-line `#` comments: .gitignore, .npmrc, .env, robots.txt, security.txt. */
+function hashLineComments(text) {
+  const out = [];
+  let pos = 0;
+  for (const line of text.split("\n")) {
+    const i = line.search(/\S/);
+    if (i >= 0 && line[i] === "#") out.push({ pos: pos + i, end: pos + line.length, kind: "line" });
+    pos += line.length + 1;
+  }
+  return out;
+}
+/** Files whose only comment syntax is a `#` at the start of a line. */
+const HASH_FILE = /(^|\/)(\.gitignore|\.npmrc|\.env(\.[\w.-]+)?)$|\.txt$/;
+/** Every file kind the scan understands — the test filters `git ls-files` with it. */
+const SCANNED = /\.(ts|tsx|js|jsx|cjs|mjs|ya?ml|html|jsonc|txt)$|(^|\/)(\.gitignore|\.npmrc|\.env(\.[\w.-]+)?)$/;
+
 /**
  * Comment blocks of one file: consecutive line comments on adjacent lines are
  * merged, so a paragraph is judged as a whole. Returns [{ start, end, text }].
@@ -137,6 +153,10 @@ function commentBlocks(ts, file, text) {
   if (/\.ya?ml$/.test(file)) cs = yamlComments(text);
   else if (/\.html$/.test(file)) cs = htmlComments(ts, text);
   else if (/\.(ts|tsx|js|jsx|cjs|mjs)$/.test(file)) cs = jsComments(ts, text, file, 0);
+  // JSON with comments parses as a JS expression once parenthesised; the
+  // offset puts the ranges back on the original text.
+  else if (/\.jsonc$/.test(file)) cs = jsComments(ts, "(" + text + "\n)", "x.js", -1);
+  else if (HASH_FILE.test(file)) cs = hashLineComments(text);
   else return [];
   const ls = lineStarts(text);
   const blocks = [];
@@ -159,4 +179,44 @@ function frenchComments(ts, file, text) {
     .map(b => ({ start: b.start, end: b.end, excerpt: b.text.replace(/\s+/g, " ").trim().slice(0, 80) }));
 }
 
-module.exports = { isFrenchProse, commentBlocks, frenchComments };
+/** Literal text of a string argument; `${…}` holes become a neutral token. */
+function literalText(ts, a) {
+  if (!a) return null;
+  if (ts.isStringLiteral(a) || ts.isNoSubstitutionTemplateLiteral(a)) return a.text;
+  if (ts.isTemplateExpression(a)) return a.head.text + a.templateSpans.map(sp => " X " + sp.literal.text).join("");
+  return null;
+}
+/** `describe` / `it` / `test`, with or without `.only` / `.skip` / `.each(…)`. */
+function testFnName(ts, callee) {
+  let e = callee;
+  if (ts.isCallExpression(e)) e = e.expression;              // it.each(rows)("title")
+  while (ts.isPropertyAccessExpression(e)) e = e.expression; // it.only, describe.skip.each
+  return ts.isIdentifier(e) ? e.text : null;
+}
+/**
+ * French strings a developer reads in a test file: suite and test titles, and
+ * the message argument of `expect(value, message)` / `assert(cond, message)`.
+ * Returns [{ line, excerpt }].
+ */
+function frenchTestStrings(ts, file, text) {
+  const kind = /\.tsx$/.test(file) ? ts.ScriptKind.TSX : /\.jsx$/.test(file) ? ts.ScriptKind.JSX
+    : /\.ts$/.test(file) ? ts.ScriptKind.TS : ts.ScriptKind.JS;
+  const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, kind);
+  const out = [];
+  (function walk(n) {
+    if (ts.isCallExpression(n)) {
+      const name = testFnName(ts, n.expression);
+      let arg = null;
+      if (name === "describe" || name === "it" || name === "test") arg = n.arguments[0];
+      else if ((name === "expect" || name === "assert") && ts.isIdentifier(n.expression)) arg = n.arguments[1];
+      const s = literalText(ts, arg);
+      if (s != null && isFrenchProse(s)) {
+        out.push({ line: sf.getLineAndCharacterOfPosition(arg.getStart(sf)).line + 1, excerpt: s.replace(/\s+/g, " ").trim().slice(0, 80) });
+      }
+    }
+    n.forEachChild(walk);
+  })(sf);
+  return out;
+}
+
+module.exports = { isFrenchProse, commentBlocks, frenchComments, frenchTestStrings, SCANNED };

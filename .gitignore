@@ -7,7 +7,7 @@
 node_modules/
 dist/
 
-# Assets temporaires
+# Temporary assets
 assets/
 www/
 
