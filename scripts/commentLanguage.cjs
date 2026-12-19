@@ -82,7 +82,12 @@ function jsComments(ts, text, fileName, offset) {
     : /\.jsx$/.test(fileName) ? ts.ScriptKind.JSX : ts.ScriptKind.JS;
   const sf = ts.createSourceFile(fileName, text, ts.ScriptTarget.Latest, true, kind);
   const seen = new Map();
-  const add = rs => { if (rs) for (const r of rs) if (!seen.has(r.pos)) seen.set(r.pos, { pos: r.pos + offset, end: r.end + offset, kind: r.kind === ts.SyntaxKind.SingleLineCommentTrivia ? "line" : "block" }); };
+  // JSX text is visible UI, not trivia, yet the scanner reads `// …` inside
+  // it as a comment: anything starting within a JsxText span is dropped.
+  const jsxText = [];
+  const inJsxText = p => jsxText.some(([s, e]) => p >= s && p < e);
+  const add = rs => { if (rs) for (const r of rs) if (!seen.has(r.pos) && !inJsxText(r.pos)) seen.set(r.pos, { pos: r.pos + offset, end: r.end + offset, kind: r.kind === ts.SyntaxKind.SingleLineCommentTrivia ? "line" : "block" }); };
+  (function collect(n) { if (n.kind === ts.SyntaxKind.JsxText) jsxText.push([n.pos, n.end]); n.forEachChild(collect); })(sf);
   (function walk(n) {
     add(ts.getLeadingCommentRanges(text, n.pos));
     add(ts.getTrailingCommentRanges(text, n.end));
