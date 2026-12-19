@@ -73,6 +73,10 @@ const INERT: Array<{ re: RegExp; why: string }> = [
   { re: /^\.github\/(?!workflows\/)/, why: "configuration de dépôt (dependabot, modèles)" },
   { re: /^scripts\//, why: "outillage — les CINQ scripts qui portent les campagnes sont, eux, dans le filtre" },
   { re: /^eslint-rules\//, why: "règles de lint : elles échouent à la compilation, elles ne rendent rien" },
+  // Ce test lit `git ls-files` : un fichier NON SUIVI y échappe, si bien qu'il
+  // est passé en local avant le commit qui ajoutait `workers/` et n'a rougi
+  // qu'en CI. Lancer la suite APRÈS `git add` quand on ajoute des fichiers.
+  { re: /^workers\//, why: "Worker Cloudflare déployé à part, jamais copié dans dist/" },
   { re: /^(eslint\.config\.js|tsconfig[^/]*\.json|knip\.json|vitest[^/]*|\.npmrc|\.gitignore|\.lighthouserc\.json)$/,
     why: "configuration d'outillage, hors chaîne de construction de dist/" },
 ];
