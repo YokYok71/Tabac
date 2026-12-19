@@ -78,6 +78,7 @@ const INERT: Array<{ re: RegExp; why: string }> = [
   // locally before the commit that added `workers/` and only went red in CI.
   // Run the suite AFTER `git add` when adding files.
   { re: /^workers\//, why: "Cloudflare Worker deployed separately, never copied into dist/" },
+  { re: /^\.githooks\//, why: "local git hooks (commit-title rule), never part of the build" },
   { re: /^(eslint\.config\.js|tsconfig[^/]*\.json|knip\.json|vitest[^/]*|\.npmrc|\.gitignore|\.lighthouserc\.json)$/,
     why: "tooling configuration, outside the dist/ build chain" },
 ];

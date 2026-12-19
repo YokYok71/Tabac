@@ -1,7 +1,9 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "entry": [
-    "scripts/commentLanguage.cjs"
+    "scripts/commentLanguage.cjs",
+    "scripts/identifierLanguage.cjs",
+    "scripts/commitTitle.cjs"
   ],
   "project": [
     "src/**/*.{ts,tsx,js,jsx}",

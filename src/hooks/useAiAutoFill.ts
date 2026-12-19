@@ -574,6 +574,14 @@ export function aiErrMessage(raw: string, t?: ((k: string) => string) | undefine
   return raw;
 }
 
+// The catalogue-vs-AI comparison sheet: one side per source, same fields.
+type AiCompareFields = { category: string; cut: string; blend: string; force: number; roomNote: number; taste: number; agingMax: string };
+export interface AiCompareState {
+  type: "tobacco" | "wish";
+  db: AiCompareFields;
+  ai: AiCompareFields;
+}
+
 export function useAiAutoFill({
   lang,
   form,
@@ -643,11 +651,7 @@ export function useAiAutoFill({
   // user can ask the AI to look the blend up too, then pick which side
   // wins. We capture both sides here; AICard renders a small diff Notice
   // with "Apply AI" / "Keep DB" actions.
-  var _ac = useState<null | {
-    type: "tobacco" | "wish";
-    db: { category: string; cut: string; blend: string; force: number; roomNote: number; taste: number; agingMax: string };
-    ai: { category: string; cut: string; blend: string; force: number; roomNote: number; taste: number; agingMax: string };
-  }>(null),
+  var _ac = useState<null | AiCompareState>(null),
     aiCompare = _ac[0],
     setAiCompare = _ac[1];
 

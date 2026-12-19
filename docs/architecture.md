@@ -36,6 +36,8 @@
 │   ├── browserScope.cjs  # Decides whether a deploy needs the browser shards (diff vs last DEPLOYED commit) and derives the shard list
 │   ├── parallelRun.cjs   # Shared runner for the two campaigns (they must NEVER run at once)
 │   ├── commentLanguage.cjs # Finds French prose in code comments — read by englishComments.test.ts
+│   ├── identifierLanguage.cjs # Finds French words in declared names — read by englishIdentifiers.test.ts
+│   ├── commitTitle.cjs  # "Build N: " title rule — run by .githooks/commit-msg, re-checked by commitTitles.test.ts
 │   └── data-only-release.cjs # Writes public/version.json for a runtime-neutral release
 │
 ├── .github/

@@ -7,6 +7,7 @@ import { Ico } from "./icons.tsx";
 import { Lbl, PressCard } from "./primitives.tsx";
 import { Notice } from "./Notice.tsx";
 import { CATS_EN, CUTS_EN } from "../../constants.ts";
+import type { AiCompareState } from "../../hooks/useAiAutoFill.ts";
 
 // ─────────────────────────────────────────────────────────────
 // AICard — auto-fill from name/brand using the configured AI provider.
@@ -48,7 +49,7 @@ export interface AICardProps {
    *  below the source label. On click the hook fires the AI for the
    *  same blend and stores the result in `aiCompare`; AICard then
    *  renders a diff Notice with [Appliquer IA] / [Garder DB] actions. */
-  aiCompare?: null | { type: string; db: Record<string, any>; ai: Record<string, any> };
+  aiCompare?: AiCompareState | null | undefined;
   aiCompareCheck?: (kind: "tobacco" | "wish") => void;
   applyAiCompare?: () => void;
   dismissAiCompare?: () => void;

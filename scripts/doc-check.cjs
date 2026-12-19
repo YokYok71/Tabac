@@ -350,11 +350,8 @@ if (gitCmd("rev-parse --is-inside-work-tree") === "true") {
   const lastBumpSha = gitCmd(
     'log -G "APP_BUILD\\s*=\\s*\\"" -1 --pretty=format:%H -- src/constants.ts',
   );
-  const headSha = gitCmd("rev-parse HEAD");
   if (!lastBumpSha) {
     // No bump commit ever — first run on a fresh repo. Skip.
-  } else if (lastBumpSha === headSha) {
-    // HEAD itself is the bump commit. Nothing accumulated yet.
   } else if (bumpIsInWorkTree(lastBumpSha)) {
     // The bump is WRITTEN but not yet committed — see docChecks.readAppBuild.
   } else {
@@ -365,6 +362,14 @@ if (gitCmd("rev-parse --is-inside-work-tree") === "true") {
     // files are added separately: `git diff` does not see them, and a new
     // file under `src/views/` is exactly the case this gate exists to
     // catch.
+    //
+    // There is deliberately NO "HEAD is the bump commit, nothing to check"
+    // shortcut. There was one, and it skipped the working tree exactly when
+    // the work is the next change after a bump: on 19 Dec 2026 a type change
+    // to App.tsx, made on top of the build-11 commit, passed doc:check before
+    // its commit and was only flagged by the run after it. Diffing the
+    // working tree against HEAD is the right answer in that case too — it is
+    // empty when nothing has changed.
     const diffOut = gitCmd(`diff --name-only ${lastBumpSha}`);
     const untracked = gitCmd("ls-files --others --exclude-standard");
     const changed = [

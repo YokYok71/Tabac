@@ -195,4 +195,17 @@ describe("doc:check gate wiring", () => {
     expect(/\bresolveBumpSkip\b/.test(noCall)).toBe(true);   // the name is still there…
     expect(usedRe("resolveBumpSkip", true).test(noCall)).toBe(false); // …but nothing uses it
   });
+
+  it("the bump guard checks the working tree even when HEAD is the bump commit", () => {
+    // It had a "HEAD is the bump commit, nothing accumulated yet" shortcut that
+    // skipped the working-tree diff in exactly the case where the next change
+    // is being written: an App.tsx edit on top of the build-11 commit passed
+    // doc:check before its own commit (reproduced in a worktree, then fixed).
+    // The guard must diff the WORKING TREE (no second revision) against the
+    // bump commit, with no early exit keyed on HEAD.
+    const raw = stripComments(readFileSync("scripts/doc-check.cjs", "utf8"));
+    expect(raw).toContain("diff --name-only ${lastBumpSha}`");
+    expect(raw, "an early exit keyed on HEAD skips the uncommitted work").not.toMatch(/lastBumpSha\s*===/);
+    expect(raw).not.toMatch(/rev-parse HEAD/);
+  });
 });

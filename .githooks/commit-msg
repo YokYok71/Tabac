@@ -1,0 +1,4 @@
+#!/bin/sh
+# A commit that bumps APP_BUILD must start its title with "Build N: ".
+# Enable once per clone: git config core.hooksPath .githooks
+exec node scripts/commitTitle.cjs "$1"

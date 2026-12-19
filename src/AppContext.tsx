@@ -1,28 +1,35 @@
 import React from "react";
 import type { AppData, Tobacco, Pipe, Accessory, Session } from "./types.ts";
+import type { TastingState } from "./hooks/useTastingSession.ts";
+import type { ImportConfirmState } from "./hooks/useImportConfirm.ts";
+import type { AiCompareState } from "./hooks/useAiAutoFill.ts";
 
 // Which journal location filter a Stats "Lieux" bar drills into.
 export type JournalLocationKind = "city" | "country";
 
-// AppCtxType is an explicit key list instead of
-// `Record<string, any>`. Every key is OPTIONAL and typed `any` — value
-// access stays loose (no churn) and tests can provide a PARTIAL ctx via
-// renderWithCtx, while a TYPO in a ctx key is now a compile-time error
-// (accessing a name not in this list no longer silently yields `undefined`
-// — the documented "button does nothing" bug class in CLAUDE.md). The keys
-// mirror the `appCtx` object built in App.tsx: when you add a key there, add
-// it here too (typecheck flags the access site otherwise). Generating this
-// list already surfaced two latent bugs — pendingSync and dlFile were read
-// by views but never exposed on appCtx.
-// AppCtx typing. Every callable (functions
-// + setters) and every primitive/entity value is now typed; `data`/`dataRaw`
-// are `AppData`. The keys still `?: any` below are a DELIBERATE tail, not an
-// oversight: working-copy form objects (`form`/`pipeForm`/`sessForm`/…, which
-// carry transient non-entity fields), refs (`scrollSaveRef`/`modalOpenTs`),
-// the blank-record templates (`BT`/`BL`/…), and polymorphic dialog/state
-// unions (`tasting`/`stats`/`chartData`/`updateStatus`/`*Confirm`/…). Typing
-// them precisely would surface false-positive shape errors for negligible
-// safety gain. Leave them `any` unless a concrete need arises.
+// AppCtxType: one typed entry per key of the `appCtx` object App.tsx builds.
+// When you add a key there, add it here too — the typecheck then flags any
+// read site that names a key missing from this list (the "button does
+// nothing" bug class in CLAUDE.md; building this list first surfaced
+// pendingSync and dlFile, read by views but never exposed on appCtx).
+//
+// Every CALLABLE (store actions, setters, tasting / cloud / AI / export
+// functions) is REQUIRED and typed — at least `(...args: any[]) => …`, real
+// signatures where a wrong argument is a plausible bug (`t`, `xl`, `nav`,
+// `navToJournalFilteredByLocation`, the store CRUD). Every primitive or pref
+// has its base type, and `data` / `dataRaw` are `AppData`. Required keys cost
+// nothing in tests: the createContext seed below and the test ctx literals
+// are cast, so do not try to enumerate every key there.
+//
+// The keys still `?: any` are a DELIBERATE tail, not an oversight:
+// working-copy form objects (`form` / `pipeForm` / `sessForm` / …, which carry
+// transient non-entity fields), refs (`scrollSaveRef` / `modalOpenTs`), the
+// blank-record templates (`BT` / `BL` / …), and polymorphic dialog/state
+// unions (`stats` / `chartData` / `updateStatus` / `*Confirm` / …). A key the
+// code switches on by string literal is the exception: reuse the hook's type
+// (`tasting`, `importConfirm`, `encryptionPrompt`, `aiCompare` do).
+// Typing them precisely would surface false-positive shape errors for
+// negligible safety gain. Leave them `any` unless a concrete need arises.
 export interface AppCtxType {
   pendingSync?: boolean;
   dlFile: (...args: any[]) => any;
@@ -114,7 +121,7 @@ export interface AppCtxType {
   pipeIsActive: (...args: any[]) => any;
   addSession: () => void;
   updateSession: () => void;
-  tasting?: any;
+  tasting?: TastingState | null;
   tastingStart: (...args: any[]) => any;
   tastingResume: (...args: any[]) => any;
   tastingSetupUpdate: (...args: any[]) => any;
@@ -171,7 +178,7 @@ export interface AppCtxType {
   aiErr?: string | null;
   aiSource?: string;
   setAiSource: (...args: any[]) => void;
-  aiCompare?: any;
+  aiCompare?: AiCompareState | null;
   aiCompareCheck: (...args: any[]) => any;
   applyAiCompare: (...args: any[]) => any;
   dismissAiCompare: (...args: any[]) => any;
@@ -350,8 +357,8 @@ export interface AppCtxType {
   syncDiagBusy?: boolean;
   syncDiagErr?: string | null;
   syncDiagSource?: "check" | "diag";
-  IS_IOS_STANDALONE?: any;
-  IS_IOS?: any;
+  IS_IOS_STANDALONE?: boolean;
+  IS_IOS?: boolean;
   backupStatus?: string | null;
   doExport: (...args: any[]) => any;
   doExportCSV: (...args: any[]) => any;
@@ -398,7 +405,7 @@ export interface AppCtxType {
   catalogueApplyPlan?: any;
   setCatalogueApplyPlan: (v: any) => void;
   doImportFile: (...args: any[]) => any;
-  importConfirm?: any;
+  importConfirm?: ImportConfirmState | null;
   applyImport: (...args: any[]) => any;
   cancelImport: (...args: any[]) => any;
   saveWeightUnit: (...args: any[]) => any;
@@ -425,7 +432,7 @@ export interface AppCtxType {
   saveDriveEncryptionEnabled: (...args: any[]) => any;
   drivePassphrase?: string | null;
   setDrivePassphrase: (...args: any[]) => void;
-  encryptionPrompt?: any;
+  encryptionPrompt?: { mode: "setup" | "unlock"; resolve: (pw: string | null) => void } | null;
   resolveEncryptionPrompt: (...args: any[]) => any;
   requestDrivePassphrase: (...args: any[]) => any;
   aiProvider: string;
