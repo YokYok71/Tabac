@@ -51,9 +51,9 @@ describe("formSession — the mechanism", () => {
   it("it never goes backwards — two openings cannot be confused", () => {
     // A value that repeated would do exactly what the guard must prevent:
     // two distinct sessions judged identical.
-    const vus = new Set<number>();
-    for (let i = 0; i < 50; i++) vus.add(bumpFormSession());
-    expect(vus.size).toBe(50);
+    const seen = new Set<number>();
+    for (let i = 0; i < 50; i++) seen.add(bumpFormSession());
+    expect(seen.size).toBe(50);
   });
 
   it("without an opening, the session does not move", () => {

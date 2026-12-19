@@ -35,7 +35,7 @@ import { _resetHomeRotationForTests } from "../../utils/homeRotation.ts";
  *  longer tell whether a variation comes from the launch or from time passing. */
 const T0 = 1_800_000_000_000;
 
-const jour = (d: number) => new Date(T0 - d * 86400000).toISOString().slice(0, 10);
+const day = (d: number) => new Date(T0 - d * 86400000).toISOString().slice(0, 10);
 
 /** Twelve tobaccos, all with an OPEN jar and some weight — hence all eligible.
  *  A large pool is needed: over three items two different shuffles look alike
@@ -50,14 +50,14 @@ function openCellar(n = 12) {
       category: "Anglais",
       // Everyone at 0 except the first: that is the `ignoreRating` lever.
       rating: i === 1 ? 5 : 0,
-      lots: [{ id: 100 + i, status: "jar", weightG: "40", dateOpened: jour(30) }],
+      lots: [{ id: 100 + i, status: "jar", weightG: "40", dateOpened: day(30) }],
       aromas: [],
     });
   }
   return tobaccos;
 }
 
-function ctxAvec(over: Record<string, any> = {}) {
+function ctxWith(over: Record<string, any> = {}) {
   const tobaccos = (over as any).tobaccos || openCellar();
   const sessions = (over as any).sessions || [];
   return {
@@ -138,7 +138,7 @@ describe("« Ce soir ? » — the draw varies from one launch to the next", () =
     // Without this check, everything that follows would pass on a Home that
     // shows nothing at all — the "it varies" assertion would be satisfied by
     // emptiness.
-    const { container } = renderHome(ctxAvec());
+    const { container } = renderHome(ctxWith());
     expect(shownBlends(container).length).toBeGreaterThan(0);
   });
 
@@ -147,15 +147,15 @@ describe("« Ce soir ? » — the draw varies from one launch to the next", () =
     // move: the only thing that changes between two renders is the launch
     // counter. If it does not flow through to the draw, this case sees the
     // same first blend eight times.
-    const vus = new Set<string>();
+    const seen = new Set<string>();
     for (let i = 0; i < 8; i++) {
       newLaunch();
-      const { container, unmount } = renderHome(ctxAvec());
+      const { container, unmount } = renderHome(ctxWith());
       const l = shownBlends(container);
-      if (l.length) vus.add(l[0]!);
+      if (l.length) seen.add(l[0]!);
       unmount();
     }
-    expect(vus.size, `a single blend seen over 8 launches: ${[...vus]}`).toBeGreaterThan(1);
+    expect(seen.size, `a single blend seen over 8 launches: ${[...seen]}`).toBeGreaterThan(1);
   });
 
   it("logging a SESSION reshuffles the draw, with launch and clock held constant", () => {
@@ -167,9 +167,9 @@ describe("« Ce soir ? » — the draw varies from one launch to the next", () =
       localStorage.setItem("cave-sugg-rot", "7"); // same launch on both sides
       const sessions = [];
       for (let i = 1; i <= n; i++) {
-        sessions.push({ id: i, tobaccoId: 99, pipeId: 1, date: jour(200), duration: "30", weightG: "3" });
+        sessions.push({ id: i, tobaccoId: 99, pipeId: 1, date: day(200), duration: "30", weightG: "3" });
       }
-      const { container, unmount } = renderHome(ctxAvec({ sessions }));
+      const { container, unmount } = renderHome(ctxWith({ sessions }));
       const l = shownBlends(container);
       unmount();
       return l.join(",");
@@ -207,10 +207,10 @@ describe("« Ce soir ? » — what the rating is NOT allowed to do", () => {
     // possibility any more.
     const tobaccos = openCellar().map((t) => ({ ...t, rating: 5 }));
     const sessions = tobaccos.map((t, i) => ({
-      id: i + 1, tobaccoId: t.id, pipeId: 1, date: jour(3),
+      id: i + 1, tobaccoId: t.id, pipeId: 1, date: day(3),
       duration: "30", rating: 4, weightG: "3",
     }));
-    const { container } = renderHome(ctxAvec({ tobaccos, sessions }));
+    const { container } = renderHome(ctxWith({ tobaccos, sessions }));
     expect(shownBlends(container).length, "non-empty pool").toBeGreaterThan(0);
     expect(container.textContent || "").not.toContain("sugg_favorite");
   });
@@ -233,19 +233,19 @@ describe("« du moment » — both featured tiles rotate too", () => {
     // `featNow = Date.now() + rotShift`, not through `shuffleSeed`. Probing
     // `rotShift = 0` left the file green before this case — it is literally the
     // « la pipe du jour c'est toujours la même » report, on the tobacco side.
-    const vus = new Set<string>();
+    const seen = new Set<string>();
     for (let i = 0; i < 8; i++) {
       newLaunch();
-      const { container, unmount } = renderHome(ctxAvec());
+      const { container, unmount } = renderHome(ctxWith());
       const v = featured(container, "home_tobacco_of_moment");
-      if (v) vus.add(v);
+      if (v) seen.add(v);
       unmount();
     }
     expect(
-      [...vus].some((v) => /Melange\d+/.test(v)),
+      [...seen].some((v) => /Melange\d+/.test(v)),
       "non-vacuity: the tile must name a blend",
     ).toBe(true);
-    expect(vus.size, `a single featured blend over 8 launches: ${[...vus]}`).toBeGreaterThan(1);
+    expect(seen.size, `a single featured blend over 8 launches: ${[...seen]}`).toBeGreaterThan(1);
   });
 });
 
@@ -255,9 +255,9 @@ describe("« Ce soir ? » — a SEALED jar is never offered", () => {
     // would be asking the user to open one, which the section does not say.
     const sealed = openCellar().map((t) => ({
       ...t,
-      lots: [{ id: t.id + 500, status: "cellar", weightG: "50", datePurchased: jour(400) }],
+      lots: [{ id: t.id + 500, status: "cellar", weightG: "50", datePurchased: day(400) }],
     }));
-    const { container } = renderHome(ctxAvec({ tobaccos: sealed }));
+    const { container } = renderHome(ctxWith({ tobaccos: sealed }));
     // THE MARKER IS `home_tonight_title`, AND IT WAS VERIFIED BEFORE BEING
     // USED. A first version asserted the absence of `home_tonight_hero`, a key
     // that DOES NOT EXIST — hence an assertion that could never fail, the exact
@@ -271,7 +271,7 @@ describe("« Ce soir ? » — a SEALED jar is never offered", () => {
 
     // The positive control, without which the previous one would be satisfied
     // by a Home that never renders this section.
-    const ouverts = renderHome(ctxAvec());
+    const ouverts = renderHome(ctxWith());
     expect(
       ouverts.container.textContent || "",
       "control: with opened jars, the section opens",

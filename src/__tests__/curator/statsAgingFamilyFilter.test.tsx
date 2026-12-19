@@ -43,19 +43,19 @@ vi.mock("../../utils/stats.ts", async (importOriginal) => {
 
 const { CuratorStatsView } = await import("../../views/curator/StatsView");
 
-const jour = (d: number) => new Date(Date.now() - d * 86400000).toISOString().slice(0, 10);
+const day = (d: number) => new Date(Date.now() - d * 86400000).toISOString().slice(0, 10);
 
 const tobaccos = [
   { id: 1, brand: "M1", name: "Anglais A", category: "Anglais", rating: 4,
-    lots: [{ id: 11, status: "jar", weightG: "40", datePurchased: jour(1500) }] },
+    lots: [{ id: 11, status: "jar", weightG: "40", datePurchased: day(1500) }] },
   { id: 2, brand: "M2", name: "Burley B", category: "Burley", rating: 4,
-    lots: [{ id: 22, status: "jar", weightG: "40", datePurchased: jour(400) }] },
+    lots: [{ id: 22, status: "jar", weightG: "40", datePurchased: day(400) }] },
 ];
 const sessions = [
-  { id: 1, tobaccoId: 1, pipeId: 1, date: jour(10), duration: "30", rating: 5, weightG: "3", lotId: "11" },
-  { id: 2, tobaccoId: 1, pipeId: 1, date: jour(11), duration: "30", rating: 5, weightG: "3", lotId: "11" },
-  { id: 3, tobaccoId: 2, pipeId: 1, date: jour(12), duration: "30", rating: 2, weightG: "3", lotId: "22" },
-  { id: 4, tobaccoId: 2, pipeId: 1, date: jour(13), duration: "30", rating: 2, weightG: "3", lotId: "22" },
+  { id: 1, tobaccoId: 1, pipeId: 1, date: day(10), duration: "30", rating: 5, weightG: "3", lotId: "11" },
+  { id: 2, tobaccoId: 1, pipeId: 1, date: day(11), duration: "30", rating: 5, weightG: "3", lotId: "11" },
+  { id: 3, tobaccoId: 2, pipeId: 1, date: day(12), duration: "30", rating: 2, weightG: "3", lotId: "22" },
+  { id: 4, tobaccoId: 2, pipeId: 1, date: day(13), duration: "30", rating: 2, weightG: "3", lotId: "22" },
 ];
 
 function renderStats() {

@@ -23,7 +23,7 @@ import { useChromeAutoHide } from "../hooks/useChromeAutoHide";
 import { CHROME_IDLE_REVEAL_MS, CHROME_REVEAL_TOP_PX, CHROME_HIDE_DELTA_PX }
   from "../utils/chromeAutoHide";
 
-const BAS = CHROME_REVEAL_TOP_PX + 500;
+const DEEP = CHROME_REVEAL_TOP_PX + 500;
 
 /** A page clearly longer than the screen — otherwise the rule refuses to hide
  *  and every case below would pass for nothing. */
@@ -55,17 +55,17 @@ describe("useChromeAutoHide", () => {
     expect(3).toBeLessThan(CHROME_HIDE_DELTA_PX);
     // We MOUNT already down the page: otherwise the first frame would be a
     // 580 px jump from the top, which rightly hides and would make the case hollow.
-    Object.defineProperty(window, "scrollY", { value: BAS, configurable: true });
+    Object.defineProperty(window, "scrollY", { value: DEEP, configurable: true });
     const { result } = renderHook(() => useChromeAutoHide(true));
     expect(result.current).toBe(false);
-    for (let i = 1; i <= 5; i++) frame(BAS + i * 3);
+    for (let i = 1; i <= 5; i++) frame(DEEP + i * 3);
     expect(result.current, "five 3 px steps did not hide").toBe(true);
   });
 
   it("stopping reveals, AND THE TRAVEL STARTS AGAIN FROM ZERO", () => {
     const { result } = renderHook(() => useChromeAutoHide(true));
-    frame(BAS);
-    frame(BAS + 300);
+    frame(DEEP);
+    frame(DEEP + 300);
     expect(result.current).toBe(true);
 
     act(() => { vi.advanceTimersByTime(CHROME_IDLE_REVEAL_MS + 10); });
@@ -75,14 +75,14 @@ describe("useChromeAutoHide", () => {
     // rule's memory had kept its pre-stop anchor, the total would still exceed
     // it and the bar would leave again at once. The user would see a flicker,
     // not a reveal.
-    frame(BAS + 301);
+    frame(DEEP + 301);
     expect(result.current, "the chrome hides again on the first pixel after stopping").toBe(false);
   });
 
   it("a view outside the scope never auto-hides, whatever the scrolling", () => {
     const { result } = renderHook(() => useChromeAutoHide(false));
-    frame(BAS);
-    frame(BAS + 500);
+    frame(DEEP);
+    frame(DEEP + 500);
     expect(result.current).toBe(false);
   });
 });

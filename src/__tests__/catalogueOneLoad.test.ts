@@ -90,10 +90,10 @@ describe("the catalogue resolves as one unit", () => {
     await loadTobaccoDb();
     const hit: any = tobaccoDbLookupSync(MARQUE, BLEND, "fr");
     const FIELDS = ["name", "brand", "category", "cut", "blend", "force", "roomNote", "taste", "agingMax", "description"];
-    const CLE: Record<string, string> = { brand: "brandDisplay" };
+    const KEY: Record<string, string> = { brand: "brandDisplay" };
     const diff = (form: any) =>
       FIELDS.filter((f) => {
-        const db = hit[CLE[f] || f], cur = form[f];
+        const db = hit[KEY[f] || f], cur = form[f];
         if (typeof db === "number" || typeof cur === "number") {
           if (!db && db !== 0) return false;
           return Number(db) !== Number(cur || 0);
@@ -106,7 +106,7 @@ describe("the catalogue resolves as one unit", () => {
     const first = diff(form);
     expect(first.length, "there must be something to sync in the first place").toBeGreaterThan(0);
     expect(first, "the description is the field the old race dropped").toContain("description");
-    for (const f of first) form[f] = hit[CLE[f] || f];
+    for (const f of first) form[f] = hit[KEY[f] || f];
     expect(diff(form), "re-opening the fiche must offer nothing").toEqual([]);
   });
 });

@@ -33,7 +33,7 @@ import { shouldShowDock } from "../utils/dockVisibility";
 
 /** A page clearly longer than the screen, far from the top. */
 const LONG = { viewportH: 800, docH: 4000 };
-const BAS = CHROME_REVEAL_TOP_PX + 500;
+const DEEP = CHROME_REVEAL_TOP_PX + 500;
 
 /** Replays a SEQUENCE of positions as the hook would — one measurement per
  *  frame — and returns the final state.
@@ -129,7 +129,7 @@ describe("canAutoHideChrome — the scope is the DOCK's", () => {
 
 describe("nextChromeState — the rule", () => {
   it("a clear downward scroll hides", () => {
-    expect(replay([BAS, BAS + CHROME_HIDE_DELTA_PX + 1]).hidden).toBe(true);
+    expect(replay([DEEP, DEEP + CHROME_HIDE_DELTA_PX + 1]).hidden).toBe(true);
   });
 
   it("A SLOW SWIPE hides too — the threshold is a DISTANCE, not a speed", () => {
@@ -138,10 +138,10 @@ describe("nextChromeState — the rule", () => {
     // measures only once per frame, it had become ~720 px/s. Four 3 px steps
     // do go down 12 px and crossed nothing. Each step below is INDIVIDUALLY
     // under the threshold: that is what makes the case non-trivial.
-    const pas = 3;
-    expect(pas).toBeLessThan(CHROME_HIDE_DELTA_PX);
-    const suite = [BAS, BAS + pas, BAS + 2 * pas, BAS + 3 * pas, BAS + 4 * pas, BAS + 5 * pas];
-    expect(replay(suite).hidden).toBe(true);
+    const step = 3;
+    expect(step).toBeLessThan(CHROME_HIDE_DELTA_PX);
+    const sequence = [DEEP, DEEP + step, DEEP + 2 * step, DEEP + 3 * step, DEEP + 4 * step, DEEP + 5 * step];
+    expect(replay(sequence).hidden).toBe(true);
   });
 
   it("ANY upward movement reveals, even by one pixel AFTER a long descent", () => {
@@ -154,15 +154,15 @@ describe("nextChromeState — the rule", () => {
     // 300 px then up 1, the total stays +299 and the bar would have stayed
     // hidden. That is the trap the second reference point (`anchorY`, reset on
     // reversal) exists to avoid, and this case is what attests it.
-    const scrolledDown = replay([BAS, BAS + 300]);
+    const scrolledDown = replay([DEEP, DEEP + 300]);
     expect(scrolledDown.hidden).toBe(true);
-    expect(nextChromeState(scrolledDown, { ...LONG, scrollY: BAS + 299 }).hidden).toBe(false);
+    expect(nextChromeState(scrolledDown, { ...LONG, scrollY: DEEP + 299 }).hidden).toBe(false);
   });
 
   it("a descent BELOW the threshold changes nothing — no oscillation", () => {
-    expect(replay([BAS, BAS + CHROME_HIDE_DELTA_PX]).hidden).toBe(false);
-    const cache = { hidden: true, anchorY: BAS, lastY: BAS };
-    expect(replay([BAS + CHROME_HIDE_DELTA_PX], LONG, cache).hidden).toBe(true);
+    expect(replay([DEEP, DEEP + CHROME_HIDE_DELTA_PX]).hidden).toBe(false);
+    const cache = { hidden: true, anchorY: DEEP, lastY: DEEP };
+    expect(replay([DEEP + CHROME_HIDE_DELTA_PX], LONG, cache).hidden).toBe(true);
   });
 
   it("near the top, always visible — even while scrolling down", () => {
@@ -187,17 +187,17 @@ describe("nextChromeState — the rule", () => {
     // What the reset really guarantees is more modest and worth pinning: the
     // state keeps NO memory of a travel begun where hiding does not apply —
     // it is the same normalisation the idle timer uses to reveal.
-    expect(replay([BAS, BAS + 300, 40])).toEqual(initialChromeScrollState(40));
+    expect(replay([DEEP, DEEP + 300, 40])).toEqual(initialChromeScrollState(40));
     const short = { viewportH: 800, docH: 900 };
-    expect(replay([BAS, BAS + 300], short)).toEqual(initialChromeScrollState(BAS + 300));
+    expect(replay([DEEP, DEEP + 300], short)).toEqual(initialChromeScrollState(DEEP + 300));
   });
 
   it("a page that is too short NEVER auto-hides", () => {
     const short = { viewportH: 800, docH: 800 + 800 * CHROME_MIN_OVERFLOW_RATIO };
-    expect(replay([BAS, BAS + 500], short).hidden).toBe(false);
+    expect(replay([DEEP, DEEP + 500], short).hidden).toBe(false);
     // Non-vacuity: the SAME descent on a long page does hide. Without this
     // half, a rule that never hides would pass the case above.
-    expect(replay([BAS, BAS + 500]).hidden).toBe(true);
+    expect(replay([DEEP, DEEP + 500]).hidden).toBe(true);
   });
 
   it("the iOS bounce (negative scroll) reveals instead of hiding", () => {
