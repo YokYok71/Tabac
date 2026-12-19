@@ -81,6 +81,7 @@ import { LANG, translate, ensureLang, isLangLoaded, isKnownLang } from "./i18n.t
 import { tobaccoHasTag } from "./utils/tags.ts";
 import { compareByBrandThenName, sortByBrandThenName } from "./utils/sortBrandName.ts";
 import { AppCtx } from "./AppContext.tsx";
+import type { JournalLocationKind } from "./AppContext.tsx";
 import { CuratorTermsGate } from "./views/curator/TermsGate.tsx";
 import { CuratorApp } from "./CuratorApp.tsx";
 import { recordPurged } from "./utils/tombstones.ts";
@@ -1849,7 +1850,7 @@ function App() {
   // Click-thru from the StatsView "Lieux" section. `kind` is
   // "city" or "country". Sets just the chosen location filter and
   // clears every other journal filter for a clean drill-down.
-  function navToJournalFilteredByLocation(kind: any, value: any) {
+  function navToJournalFilteredByLocation(kind: JournalLocationKind, value: unknown) {
     // Record origin (Stats "Lieux") so back returns there, not Home.
     navHistoryRef.current = pushDrillOrigin(navHistoryRef.current, captureLoc());
     drillOverlayRef.current = false;

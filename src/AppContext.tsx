@@ -1,6 +1,9 @@
 import React from "react";
 import type { AppData, Tobacco, Pipe, Accessory, Session } from "./types.ts";
 
+// Which journal location filter a Stats "Lieux" bar drills into.
+export type JournalLocationKind = "city" | "country";
+
 // AppCtxType is an explicit key list instead of
 // `Record<string, any>`. Every key is OPTIONAL and typed `any` — value
 // access stays loose (no churn) and tests can provide a PARTIAL ctx via
@@ -244,7 +247,7 @@ export interface AppCtxType {
   setJournalFilterCity: (...args: any[]) => void;
   journalFilterCountry: string;
   setJournalFilterCountry: (...args: any[]) => void;
-  navToJournalFilteredByLocation: (...args: any[]) => any;
+  navToJournalFilteredByLocation: (kind: JournalLocationKind, value: string) => void;
   showFinishedPipes?: boolean;
   setShowFinishedPipes: (...args: any[]) => void;
   collapsedPipeGroups?: Record<string, boolean>;
