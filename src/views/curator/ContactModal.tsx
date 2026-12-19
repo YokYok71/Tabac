@@ -13,8 +13,10 @@
 // a hidden input in a real form is exactly what a password manager or iOS
 // autofill can fill — and a filled honeypot is DROPPED SILENTLY by design, so
 // the user would see « envoyé » for a message nobody receives. Bots that find
-// the endpoint post to it directly; the Origin check and the rate limit are
-// what stop them.
+// the endpoint post to it directly. What limits them is the Worker's rate
+// limit (per IPv4 address, per IPv6 /64) — NOT the Origin check, which a
+// script simply forges; that check only keeps other sites' pages from posting
+// through a visitor's browser. There is no global daily cap yet.
 
 import { useEffect, useRef, useState } from "react";
 import { useAppCtx } from "../../AppContext.tsx";

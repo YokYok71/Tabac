@@ -283,7 +283,7 @@ export default tseslint.config(
   {
     // The contact-form Worker (workers/contact). It runs on Cloudflare's
     // runtime, not in the app: an ES module whose globals are the web
-    // platform's (Request/Response/URL/TextEncoder) plus `console`. Declaring
+    // platform's (Request/Response/URL/TextEncoder/TextDecoder) plus `console`. Declaring
     // them is what makes the directory lintable; every tabac-local rule stays
     // ON — this code parses UNTRUSTED JSON from the internet, which is exactly
     // the receiver the coercion tripwires exist for.
@@ -293,7 +293,7 @@ export default tseslint.config(
       sourceType: "module",
       globals: {
         Request: "readonly", Response: "readonly", URL: "readonly",
-        TextEncoder: "readonly", console: "readonly",
+        TextEncoder: "readonly", TextDecoder: "readonly", console: "readonly",
       },
     },
   },
