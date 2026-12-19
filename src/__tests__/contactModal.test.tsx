@@ -23,13 +23,18 @@ const messageBox = () => screen.getByLabelText("contact_lbl_message");
 const sendBtn = () => screen.getByRole("button", { name: "contact_btn_send" });
 
 describe("CuratorContactModal", () => {
-  it("cannot send an empty message", () => {
+  it("keeps Send active on an empty draft, and explains instead of sending", async () => {
+    // Greyed out, it read as broken (user report, 19 Dec 2026). It stays
+    // tappable; the empty draft is refused locally, with no request.
     const f = okFetch();
     setup(f);
-    // ModalAction announces disabled via aria-disabled and drops the click.
-    expect(sendBtn()).toHaveAttribute("aria-disabled", "true");
+    expect(sendBtn()).not.toHaveAttribute("aria-disabled", "true");
     fireEvent.click(sendBtn());
+    await screen.findByText("contact_err_message_required");
     expect(f).not.toHaveBeenCalled();
+    // Typing clears the hint.
+    fireEvent.change(messageBox(), { target: { value: "B" } });
+    expect(screen.queryByText("contact_err_message_required")).toBeNull();
   });
 
   it("sends, confirms, and clears the draft", async () => {

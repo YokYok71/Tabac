@@ -16,7 +16,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useAppCtx } from "../../AppContext.tsx";
 import { fs, C, F } from "../../theme-curator.ts";
 import { extractDocContent } from "../../utils/docPage.ts";
-import { SITE_URL } from "../../constants.ts";
+import { SITE_URL, SITE_HOST } from "../../constants.ts";
 import {
   Lbl, IconBtn, ScreenWash, TopBar, PageTitle, useEnter,
 } from "../../components/curator/primitives.tsx";
@@ -189,7 +189,7 @@ export function CuratorDocPageView() {
               </a>
             )}
             <Lbl color={C.tx3}>
-              <a href={SITE_URL} target="_blank" rel="noopener noreferrer" style={{ color: C.brass, textDecoration: "none" }}>{SITE_URL.replace(/^https?:\/\//, "")}</a>
+              <a href={SITE_URL} target="_blank" rel="noopener noreferrer" style={{ color: C.brass, textDecoration: "none" }}>{SITE_HOST}</a>
             </Lbl>
           </div>
         )}

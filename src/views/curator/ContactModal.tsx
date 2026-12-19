@@ -124,7 +124,8 @@ export function CuratorContactModal({ open, onClose, fetchImpl }: {
             }}>
               <TextField label={t("contact_lbl_name")} value={name} onChange={setName} />
               <TextField label={t("contact_lbl_email")} type="email" value={email} onChange={setEmail} />
-              <TextAreaField label={t("contact_lbl_message")} value={message} onChange={setMessage} minHeight={140} />
+              <TextAreaField label={t("contact_lbl_message")} value={message}
+                onChange={(v: string) => { setMessage(v); if (err === "message_required") setErr(null); }} minHeight={140} />
               {over && (
                 <div style={{ fontFamily: F.mono, fontSize: fs(12), color: C.oxbloodHi, marginTop: -8 }}>
                   {message.length} / {CONTACT_LIMITS.message}
@@ -141,8 +142,13 @@ export function CuratorContactModal({ open, onClose, fetchImpl }: {
               <ModalAction variant="secondary" onClick={onClose} style={{ flex: 1 }}>
                 {t("btn_cancel")}
               </ModalAction>
+              {/* ACTIVE even with an empty message, on the user's decision
+                  (19 Dec 2026): greyed out, it read as broken with nothing
+                  saying why. A tap on an empty draft is caught locally by
+                  validateContactDraft (no request) and says « Écrivez votre
+                  message… »; only an in-flight send disables it. */}
               <ModalAction variant="primary" onClick={submit} style={{ flex: 1 }}
-                disabled={sending || String(message).trim() === ""}>
+                disabled={sending}>
                 {sending ? t("contact_sending") : t("contact_btn_send")}
               </ModalAction>
             </div>
