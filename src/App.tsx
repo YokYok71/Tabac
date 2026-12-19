@@ -2072,6 +2072,8 @@ function App() {
   // PipesDetailView, so App cannot see it. It reports itself here purely so
   // `deferAutoUpdate` can protect its unsaved input from an auto-reload.
   var _mfo = useState(false), maintFormOpen = _mfo[0], setMaintFormOpen = _mfo[1];
+  // A typed, unsent message in Settings → « Écrire un message » (ContactModal).
+  var _cfo = useState(false), contactFormOpen = _cfo[0], setContactFormOpen = _cfo[1];
   // The LOT modal reports itself the same way, and for a sharper reason than
   // the maintenance one. `useTobaccoStore` also exposes a `lotForm`, seeded
   // `Object.assign({}, BL)` — a POPULATED object that is never set to null —
@@ -2331,6 +2333,10 @@ function App() {
       || (lotFormOpen && view === "inv" && !!detail)
       || showWishForm || editWishId
       || (maintFormOpen && view === "pipes" && !!pipeDet)
+      // A message being written in Settings → « Écrire un message ». The
+      // modal reports it only while it is on screen with text in it, and
+      // clears it on unmount (Settings closing unmounts it).
+      || contactFormOpen
     ),
     // The EXACT source, not a category.
     //
@@ -2345,6 +2351,7 @@ function App() {
     // first, because those are the ones nobody thinks to look for.
     deferReason:
       (tasting && (tasting.stage === "running" || tasting.stage === "setup")) ? "tasting"
+      : contactFormOpen ? "contact"
       : (maintFormOpen && view === "pipes" && !!pipeDet) ? "maint"
       : (showWishForm || editWishId) ? "wish"
       : (lotFormOpen && view === "inv" && !!detail) ? "lot"
@@ -3941,6 +3948,7 @@ function App() {
     newerBuild,
     lastCheckOkMs,
     setMaintFormOpen,
+    setContactFormOpen,
     setLotFormOpen,
     // Read by `pickTopBanner` (utils/bannerStack.ts) so no top banner paints
     // over an open modal, whichever modal it is.

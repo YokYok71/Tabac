@@ -238,7 +238,7 @@ export interface TextFieldProps {
   value: string;
   onChange: (v: string) => void;
   placeholder?: string;
-  type?: "text" | "number" | "date" | "time" | "url";
+  type?: "text" | "number" | "date" | "time" | "url" | "email";
   step?: string;
   min?: string;
   max?: string;

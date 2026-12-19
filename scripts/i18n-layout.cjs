@@ -29,7 +29,7 @@
  *
  *   PRE-RELEASE (the default): the whole matrix — EVERY language in the
  *   LANGUAGES registry (not a literal list: see registryLangs) × every screen ×
- *   2 text sizes × 2 widths. Six languages over 35 screens is 840 renders.
+ *   2 text sizes × 2 widths. Six languages over 36 screens is 864 renders.
  *   It FANS OUT, one process per language over one shared preview server
  *   (`parallelRun.cjs`): MEASURED at ~10 min, against the ~55 it took in
  *   series. That is the difference between a check run before a release and one
@@ -968,6 +968,23 @@ const SCREENS = [
       // The guide is a runtime fetch of a ~74 KB document, then a per-section
       // source slice — slower to settle than any React-only screen here.
       await page.waitForTimeout(1500);
+    },
+  },
+  {
+    // ── « Écrire un message » (ContactModal) ────────────────────────────────
+    // A modal stacked over Settings, so none of the settings-* screens below
+    // reaches it. Opened the way a user opens it: Settings → Aide → the form
+    // link. The marker is the Send button, which only renders in the FORM
+    // state (not the « envoyé » confirmation), so arrival proves the fields
+    // are what is being measured. Nothing is sent: the screen is only opened.
+    name: "contact", dock: 0, expect: "contact_btn_send",
+    async go(page, dict, lang) {
+      await page.getByLabel(label(dict, "btn_settings", lang), { exact: false }).first().click({ force: true });
+      const strip = page.getByText(label(dict, "tab_help", lang), { exact: true }).first();
+      await strip.waitFor({ state: "attached", timeout: 4000 }).catch(() => {});
+      if (await strip.count()) await strip.click({ force: true });
+      await page.getByText(label(dict, "btn_contact_form", lang), { exact: true }).first().click({ force: true });
+      await awaitMarker(page, label(dict, "contact_btn_send", lang), 4000);
     },
   },
   ...[
