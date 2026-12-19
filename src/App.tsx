@@ -849,9 +849,9 @@ function App() {
     // is a non-layout element, so this is safe unlike an <html> attribute).
     try {
       var m = document.querySelector('meta[name="theme-color"]');
-      // Dérivée du thème ACTIF, pas seulement du mode. La branche sombre
-      // était figée à une couleur qu'aucun thème ne peint, ce qui faisait une
-      // COUTURE visible entre la bande d'état et le fond — vu sur iPad.
+      // Derived from the ACTIVE theme, not just the mode. The dark branch was
+      // frozen on a colour that no theme paints, which left a visible SEAM
+      // between the status bar and the background — seen on iPad.
       if (m) m.setAttribute("content", themeColorFor(themeId, themeMode));
     } catch (_e) { /* ignore */ }
   }, [themeId, themeMode]);
@@ -1034,14 +1034,14 @@ function App() {
     return "⟦ " + out + " ⁂⟧";
   }
   function xl(v: any, map: any) {
-    // Traduire une valeur d'énumération canonique (française) vers la langue
-    // active. La RÈGLE vit dans `xlValue` (constants.ts) et cette fonction en
-    // est le délégué : elle a dû en sortir le jour où l'export CSV a eu besoin
-    // de traduire une catégorie sans composant React autour de lui, et deux
-    // implémentations d'une même règle sont la panne que ce dépôt paie en
-    // boucle. Les gardes (`hasOwnProperty` contre une clé de prototype venue
-    // du catalogue de l'utilisateur, repli sur la valeur canonique) sont là-bas
-    // avec leur raison ; les call sites restent `xl(value, XXX_EN)`.
+    // Translate a canonical (French) enumeration value into the active
+    // language. The RULE lives in `xlValue` (constants.ts) and this function
+    // is its delegate: it had to move out the day the CSV export needed to
+    // translate a category with no React component around it, and two
+    // implementations of one rule are the failure this repo keeps paying for.
+    // The guards (`hasOwnProperty` against a prototype key coming from the
+    // user's catalogue, fallback to the canonical value) live there with
+    // their reasoning; call sites stay `xl(value, XXX_EN)`.
     return xlValue(v, map, lang);
   }
   function ageLabel(d: any) {
@@ -1468,20 +1468,19 @@ function App() {
   // deletion cannot quietly start losing photos.)
 
   function nav(v: string, opts?: { restoreScroll?: boolean }) {
-    // NAVIGUER OUVRE UNE NOUVELLE SESSION DE FORMULAIRE.
+    // NAVIGATING OPENS A NEW FORM SESSION.
     //
-    // Une réponse d'IA en vol se posait sur la copie de travail COURANTE ; la
-    // garde par `id` règle les fiches en édition et laisse un trou pour deux
-    // formulaires d'AJOUT successifs, qui portent tous deux `undefined`.
-    // `currentFormSession()` les distingue — voir `utils/formSession.ts` pour
-    // les deux solutions écartées.
+    // An in-flight AI response used to land on the CURRENT working copy; the
+    // `id` guard handles entries being edited and leaves a hole for two
+    // successive ADD forms, which both carry `undefined`.
+    // `currentFormSession()` tells them apart — see `utils/formSession.ts` for
+    // the two rejected solutions.
     //
-    // CE N'EST PAS DE L'ÉTAT DE FORMULAIRE : l'invariant dur interdit à `nav`
-    // de réinitialiser un `editXxxId` ou une copie de travail, et il n'y touche
-    // pas. Aucun nom de vue n'est listé ici, délibérément — une liste de vues
-    // est la forme qui pourrit, et « l'utilisateur a navigué » suffit : un
-    // incrément superflu ne fait que jeter une réponse en vol, ce qui est le
-    // côté prudent.
+    // THIS IS NOT FORM STATE: the hard invariant forbids `nav` from resetting
+    // an `editXxxId` or a working copy, and it does not touch them. No view
+    // name is listed here, deliberately — a list of views is the shape that
+    // rots, and "the user navigated" is enough: a superfluous increment only
+    // discards an in-flight response, which is the cautious side.
     bumpFormSession();
     // Push the screen we're LEAVING onto the back-history stack —
     // UNLESS this nav() is itself a goBack restore (guarded) or a no-op to the
@@ -2450,9 +2449,9 @@ function App() {
     setDrivePassphrase,
     requestDrivePassphrase,
     cloudProviderId,
-    // Le seul canal par lequel l'auto-save silencieux peut dire qu'il a
-    // cessé de fonctionner. Sans ce câblage la fonction existe et ne
-    // parle à personne — la moitié qui pourrit.
+    // The only channel through which the silent auto-save can say it has
+    // stopped working. Without this wiring the function exists and talks
+    // to nobody — the half that rots.
     setSaveWarn,
     // The periodic cloud check stands down while the import picker is up.
     importPending: !!importConfirm,
@@ -3169,19 +3168,19 @@ function App() {
     trashPurgeRanRef.current = true;
     var id = setTimeout(function () {
       try {
-        // L'HORLOGE EST BORNÉE, PAS CRUE SUR PAROLE. `Date.now()` seul laissait
-        // une machine en avance d'un an vider toute la corbeille et retirer
-        // `lotId` à des séances vivantes. `trustedSweepNow` plafonne l'avance
-        // par lancement contre une marque persistée ; voir le bloc au-dessus de
-        // TRASH_RETENTION_DAYS (constants.ts) pour pourquoi on borne au lieu de
-        // tenter de détecter une horloge fausse — aucune donnée locale ne
-        // distingue ce cas d'une absence de deux mois.
+        // THE CLOCK IS BOUNDED, NOT TAKEN AT ITS WORD. `Date.now()` alone let a
+        // machine running a year ahead empty the whole trash and strip `lotId`
+        // from live sessions. `trustedSweepNow` caps the advance per launch
+        // against a persisted mark; see the block above TRASH_RETENTION_DAYS
+        // (constants.ts) for why we bound instead of trying to detect a wrong
+        // clock — no local data distinguishes that case from a two-month
+        // absence.
         //
-        // LA BORNE EST TRASH_RETENTION_DAYS, la MÊME constante que la coupure
-        // deux lignes plus bas, et cette égalité EST la garantie : la coupure ne
-        // peut pas dépasser la marque précédente, donc rien de supprimé depuis
-        // le lancement d'avant n'est purgeable. Un nom d'alias a été écrit puis
-        // retiré pour que ça se lise ici plutôt que de se régler ailleurs.
+        // THE BOUND IS TRASH_RETENTION_DAYS, the SAME constant as the cutoff
+        // two lines below, and that equality IS the guarantee: the cutoff
+        // cannot pass the previous mark, so nothing deleted since the previous
+        // launch is purgeable. An alias name was written then removed so that
+        // this reads here rather than being settled somewhere else.
         var lastTrusted = Number(lsGet(SWEEP_CLOCK_KEY));
         var aUneMarque = isFinite(lastTrusted) && lastTrusted > 0;
         var trustedNow = trustedSweepNow(
@@ -3189,29 +3188,29 @@ function App() {
           aUneMarque ? lastTrusted : null,
           TRASH_RETENTION_DAYS * 24 * 3600 * 1000,
         );
-        // Écrite AVANT le balayage : si `save` échoue, la marque a tout de même
-        // avancé, ce qui ne fait que retarder une purge. L'écrire après aurait
-        // laissé un échec répété rejouer la même avance indéfiniment.
+        // Written BEFORE the sweep: if `save` fails, the mark has still
+        // advanced, which only delays a purge. Writing it afterwards would
+        // have let a repeated failure replay the same advance indefinitely.
         lsSet(SWEEP_CLOCK_KEY, String(trustedNow));
-        // PREMIÈRE EXÉCUTION : ON AMORCE LA MARQUE ET ON NE BALAYE PAS.
+        // FIRST RUN: WE SEED THE MARK AND DO NOT SWEEP.
         //
-        // Sans marque il n'y a rien à borner, donc ce lancement-là était le seul
-        // que la borne ne protégeait pas — et ce n'est pas un cas de laboratoire :
-        // c'est le premier lancement APRÈS la mise à jour, où la cave est pleine
-        // et la marque n'existe pas encore. Une horloge fausse à cet instant
-        // vidait la corbeille exactement comme avant.
+        // Without a mark there is nothing to bound, so that launch was the only
+        // one the bound did not protect — and it is not a lab case: it is the
+        // first launch AFTER the update, when the cellar is full and the mark
+        // does not exist yet. A wrong clock at that moment emptied the trash
+        // exactly as before.
         //
-        // Amorcer sans balayer coûte UN lancement de purge retardée — invisible
-        // sur une rétention de 30 jours — et ferme le cas TRANSITOIRE, qui est
-        // le plus fréquent en pratique : un démarrage batterie morte, corrigé
-        // par NTP dans les secondes qui suivent. Au lancement suivant la marque
-        // aberrante est là, l'horloge est redevenue juste, et `min(now, …)` la
-        // ramène à la vraie valeur.
+        // Seeding without sweeping costs ONE launch of delayed purge —
+        // invisible on a 30-day retention — and closes the TRANSIENT case,
+        // which is the most frequent in practice: a dead-battery boot,
+        // corrected by NTP within seconds. On the next launch the aberrant
+        // mark is there, the clock is right again, and `min(now, …)` brings it
+        // back to the true value.
         //
-        // CE QUE ÇA NE FERME PAS, et le dire évite de le re-tenter : une horloge
-        // DURABLEMENT en avance. Au lancement suivant `last ≈ now`, donc la purge
-        // a lieu. C'est hors de portée par construction — pour cet appareil chaque
-        // date de l'app est fausse — et non un oubli.
+        // WHAT THIS DOES NOT CLOSE, and saying so avoids retrying it: a clock
+        // PERSISTENTLY ahead. On the next launch `last ≈ now`, so the purge
+        // happens. That is out of reach by construction — for that device
+        // every date in the app is wrong — and not an oversight.
         if (!aUneMarque) return;
         var cutoffMs = trustedNow - TRASH_RETENTION_DAYS * 24 * 3600 * 1000;
         var res = sweepExpiredTrash(trashPurgeDataRef.current || INIT, cutoffMs);

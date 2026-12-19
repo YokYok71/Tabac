@@ -232,76 +232,76 @@ describe("useStartupNotice", () => {
 });
 
 /**
- * LE PUBLIC D'UN AVIS — écrit pour un cas réel, pas pour la généralité.
+ * A NOTICE'S AUDIENCE — written for a real case, not for the general one.
  *
- * `apple-mobile-web-app-status-bar-style` est lue AU MOMENT où l'app est
- * ajoutée à l'écran d'accueil, pas au chargement. MESURÉ sur l'iPad de
- * l'utilisateur : build 20 affiché, Safari NET, app installée TROUBLE, jamais
- * réinstallée. Une installation antérieure au build 16 garde donc le voile, et
- * AUCUN bump ne peut rien y faire — une mise à jour est un rechargement, et ce
- * rechargement a déjà eu lieu. Il faut le dire à ces utilisateurs-là, et
- * SEULEMENT à eux : une installation neuve reçoit le bon réglage d'emblée.
+ * `apple-mobile-web-app-status-bar-style` is read AT THE MOMENT the app is
+ * added to the home screen, not on load. MEASURED on the user's iPad: build
+ * 20 shown, Safari SHARP, installed app BLURRY, never reinstalled. An install
+ * predating build 16 therefore keeps the veil, and NO bump can do anything
+ * about it — an update is a reload, and that reload has already happened.
+ * Those users must be told, and ONLY them: a fresh install gets the right
+ * setting from the start.
  */
 describe("audienceMatches", () => {
   const ios = { iosStandalone: true, installPreexisted: true };
   const neuf = { iosStandalone: true, installPreexisted: false };
   const navigateur = { iosStandalone: false, installPreexisted: true };
 
-  // LE DEUXIÈME LANCEMENT D'UNE INSTALLATION NEUVE — le défaut qu'un audit a
-  // trouvé. `installPreexisted` vaut « a déjà tourné une fois », pas
-  // « ancienne », parce que useAppUpdate écrit `cave-last-build`
-  // inconditionnellement au premier montage. Une icône posée aujourd'hui
-  // ressemblait donc à une ancienne dès son deuxième lancement, et recevait un
-  // avis lui demandant de sauvegarder et de réinstaller pour rien.
-  describe("installedBefore — distinguer « ancienne » de « lancée deux fois »", () => {
+  // THE SECOND LAUNCH OF A FRESH INSTALL — the defect an audit found.
+  // `installPreexisted` means « has already run once », not « old », because
+  // useAppUpdate writes `cave-last-build` unconditionally on the first mount.
+  // An icon added today therefore looked like an old one from its second
+  // launch on, and received a notice asking it to back up and reinstall for
+  // nothing.
+  describe("installedBefore — telling « old » apart from « launched twice »", () => {
     const AVIS = { iosStandalone: true, existingInstallOnly: true, installedBefore: "16" };
 
-    it("écarte une installation qui se SAIT née au build du correctif ou après", () => {
+    it("excludes an install that KNOWS it was born at the fix's build or later", () => {
       expect(audienceMatches(AVIS, { ...ios, firstBuild: "16" })).toBe(false);
       expect(audienceMatches(AVIS, { ...ios, firstBuild: "22" })).toBe(false);
     });
 
-    it("garde une installation qui se sait née AVANT", () => {
+    it("keeps an install that knows it was born BEFORE", () => {
       expect(audienceMatches(AVIS, { ...ios, firstBuild: "15" })).toBe(true);
       expect(audienceMatches(AVIS, { ...ios, firstBuild: "0" })).toBe(true);
     });
 
-    it("ne restreint RIEN quand la marque manque — c'est le cas des anciennes", () => {
-      // Les installations antérieures à l'introduction de la clé n'ont rien
-      // d'enregistré et aucune donnée ne peut le leur redonner. Elles doivent
-      // retomber sur le comportement d'avant : mieux vaut un avis de trop sur
-      // une fenêtre fermée qu'un avis manquant à qui en a besoin.
+    it("restricts NOTHING when the mark is missing — the case of old installs", () => {
+      // Installs predating the key's introduction have nothing recorded and
+      // no data can give it back to them. They must fall back to the previous
+      // behaviour: better one notice too many on a closed window than a
+      // notice missing for someone who needs it.
       expect(audienceMatches(AVIS, ios)).toBe(true);
       expect(audienceMatches(AVIS, { ...ios, firstBuild: null })).toBe(true);
     });
 
-    it("une valeur illisible n'exclut personne — dans le doute on montre", () => {
+    it("an unreadable value excludes nobody — when in doubt, show", () => {
       expect(audienceMatches(AVIS, { ...ios, firstBuild: "bientôt" })).toBe(true);
       expect(audienceMatches(AVIS, { ...ios, firstBuild: "" })).toBe(true);
     });
 
-    it("un avis SANS `installedBefore` se comporte exactement comme avant", () => {
+    it("a notice WITHOUT `installedBefore` behaves exactly as before", () => {
       const sansSeuil = { iosStandalone: true, existingInstallOnly: true };
       expect(audienceMatches(sansSeuil, { ...ios, firstBuild: "22" })).toBe(true);
       expect(audienceMatches(sansSeuil, { ...neuf, firstBuild: "22" })).toBe(false);
     });
 
-    it("le seuil ne sauve pas une installation qui n'a jamais tourné", () => {
-      // `existingInstallOnly` reste la première condition : l'ordre compte.
+    it("the threshold does not rescue an install that has never run", () => {
+      // `existingInstallOnly` stays the first condition: the order matters.
       expect(audienceMatches(AVIS, { ...neuf, firstBuild: "0" })).toBe(false);
     });
   });
 
-  // `markFirstBuild` LIT DEUX CONSTANTES DE MODULE, évaluées à l'import — on ne
-  // peut donc pas l'éprouver sans recharger le module avec un stockage préparé.
+  // `markFirstBuild` READS TWO MODULE CONSTANTS, evaluated at import — so it
+  // cannot be exercised without reloading the module with a prepared storage.
   //
-  // CE BLOC EXISTE PARCE QU'UNE SONDE EST RESTÉE VERTE. Retirer le garde
-  // `if (INSTALL_PREEXISTED) return;` ne cassait AUCUN test, alors que c'est la
-  // ligne dont tout dépend : sans elle, une installation ancienne se fait
-  // tamponner le build du jour au premier lancement qui suit la mise à jour,
-  // `installedBefore` l'écarte, et l'avis disparaît pour exactement ceux à qui
-  // il s'adresse. Une garde que personne n'a vue rougir ne garde rien.
-  describe("markFirstBuild — qui reçoit la marque, et qui ne la reçoit pas", () => {
+  // THIS BLOCK EXISTS BECAUSE A PROBE STAYED GREEN. Removing the guard
+  // `if (INSTALL_PREEXISTED) return;` broke NO test, whereas it is the line
+  // everything depends on: without it, an old install gets stamped with the
+  // current build on the first launch after the update, `installedBefore`
+  // excludes it, and the notice disappears for exactly those it is meant for.
+  // A guard nobody has seen go red guards nothing.
+  describe("markFirstBuild — who gets the mark, and who does not", () => {
     async function chargerAvec(graine: Record<string, string>) {
       localStorage.clear();
       for (const [k, v] of Object.entries(graine)) localStorage.setItem(k, v);
@@ -309,26 +309,26 @@ describe("audienceMatches", () => {
       return await import("../hooks/useStartupNotice");
     }
 
-    it("marque une installation VRAIMENT neuve", async () => {
+    it("marks a TRULY fresh install", async () => {
       const m = await chargerAvec({});
       m.markFirstBuild("22");
       expect(localStorage.getItem("cave-first-build")).toBe("22");
     });
 
-    it("ne marque PAS une installation qui a déjà tourné — le cœur du garde", async () => {
+    it("does NOT mark an install that has already run — the heart of the guard", async () => {
       const m = await chargerAvec({ "cave-last-build": "20" });
       m.markFirstBuild("22");
       expect(localStorage.getItem("cave-first-build"),
-        "la tamponner la ferait passer pour neuve et lui retirerait l'avis").toBeNull();
+        "stamping it would make it pass for fresh and take the notice away from it").toBeNull();
     });
 
-    it("n'écrase jamais une marque existante", async () => {
+    it("never overwrites an existing mark", async () => {
       const m = await chargerAvec({ "cave-first-build": "9" });
       m.markFirstBuild("22");
       expect(localStorage.getItem("cave-first-build")).toBe("9");
     });
 
-    it("est idempotente : deux appels ne changent rien au résultat", async () => {
+    it("is idempotent: two calls change nothing in the result", async () => {
       const m = await chargerAvec({});
       m.markFirstBuild("22");
       m.markFirstBuild("23");
@@ -336,24 +336,24 @@ describe("audienceMatches", () => {
     });
   });
 
-  it("sans public, l'avis s'adresse à tout le monde (comportement d'avant)", () => {
+  it("without an audience, the notice addresses everyone (previous behaviour)", () => {
     for (const env of [ios, neuf, navigateur]) {
       expect(audienceMatches(undefined, env)).toBe(true);
       expect(audienceMatches({}, env)).toBe(true);
     }
   });
 
-  it("iosStandalone écarte le navigateur, pas l'app installée", () => {
+  it("iosStandalone excludes the browser, not the installed app", () => {
     expect(audienceMatches({ iosStandalone: true }, ios)).toBe(true);
     expect(audienceMatches({ iosStandalone: true }, navigateur)).toBe(false);
   });
 
-  it("existingInstallOnly écarte une installation NEUVE — elle n'a pas le défaut", () => {
+  it("existingInstallOnly excludes a FRESH install — it does not have the defect", () => {
     expect(audienceMatches({ existingInstallOnly: true }, ios)).toBe(true);
     expect(audienceMatches({ existingInstallOnly: true }, neuf)).toBe(false);
   });
 
-  it("les deux ensemble : le seul public visé est l'installation iOS préexistante", () => {
+  it("both together: the only targeted audience is the pre-existing iOS install", () => {
     const a = { iosStandalone: true, existingInstallOnly: true };
     expect(audienceMatches(a, ios)).toBe(true);
     expect(audienceMatches(a, neuf)).toBe(false);
@@ -361,88 +361,88 @@ describe("audienceMatches", () => {
     expect(audienceMatches(a, { iosStandalone: false, installPreexisted: false })).toBe(false);
   });
 
-  it("`false` explicite ne restreint rien — seul `true` filtre", () => {
-    // Un champ à false dit « je ne me prononce pas », pas « l'inverse ».
+  it("an explicit `false` restricts nothing — only `true` filters", () => {
+    // A field set to false says « I express no opinion », not « the opposite ».
     expect(audienceMatches({ iosStandalone: false }, navigateur)).toBe(true);
   });
 
-  it("l'avis RÉEL de public/notice.json vise bien ce public (non-vacuité)", () => {
-    // Sans ceci, la garde ci-dessus vérifierait une fonction que le fichier
-    // livré n'utilise pas.
+  it("the REAL notice in public/notice.json does target this audience (non-vacuity)", () => {
+    // Without this, the guard above would check a function the shipped file
+    // does not use.
     const n = JSON.parse(readFileSync("public/notice.json", "utf8"));
-    expect(n.audience, "l'avis livré doit cibler").toBeTruthy();
-    // UN AVIS DOIT PORTER SA FIN. Sans `expiresAt` il n'en a aucune : il
-    // s'affiche jusqu'à ce que quelqu'un pense à vider le fichier, et
-    // personne n'y pense — `ThemeModeNoticeModal` est resté monté DES MOIS
-    // après la fermeture de sa fenêtre, en coquille, parce que sa date était
-    // dans le code et non dans les données. Ici elle est dans les données,
-    // donc modifiable sans build ; encore faut-il qu'elle existe.
+    expect(n.audience, "the shipped notice must target").toBeTruthy();
+    // A NOTICE MUST CARRY ITS END. Without `expiresAt` it has none: it shows
+    // until someone thinks of emptying the file, and nobody does —
+    // `ThemeModeNoticeModal` stayed mounted for MONTHS after its window had
+    // closed, as an empty shell, because its date lived in the code and not
+    // in the data. Here it lives in the data, so it can be changed without a
+    // build; it still has to exist.
     //
-    // La garde n'exige PAS qu'elle soit dans le futur : ce serait une bombe à
-    // retardement qui rougirait la suite le jour de l'échéance, pour un avis
-    // que le hook aura déjà cessé de montrer tout seul (parseNoticeForLang
-    // rend null sur une date passée). Ce qu'elle exige, c'est qu'une fin ait
-    // été DÉCIDÉE.
-    expect(n.expiresAt, "l'avis livré doit porter une date de fin").toBeTruthy();
+    // The guard does NOT require it to be in the future: that would be a time
+    // bomb turning the suite red on the due date, for a notice the hook will
+    // already have stopped showing on its own (parseNoticeForLang returns
+    // null on a past date). What it requires is that an end has been
+    // DECIDED.
+    expect(n.expiresAt, "the shipped notice must carry an end date").toBeTruthy();
     expect(Number.isFinite(Date.parse(n.expiresAt)),
-      "une date illisible est ignorée par le hook — donc équivaut à pas de fin").toBe(true);
+      "an unreadable date is ignored by the hook — so it amounts to no end").toBe(true);
     expect(audienceMatches(n.audience, ios)).toBe(true);
     expect(audienceMatches(n.audience, neuf)).toBe(false);
     expect(audienceMatches(n.audience, navigateur)).toBe(false);
-    // et il parle les six langues
+    // and it speaks all six languages
     for (const code of ["fr", "en", "es", "de", "it", "pt"]) {
       expect(n[code] && n[code].title && n[code].body, `slot ${code}`).toBeTruthy();
     }
-    // LA CONSIGNE DE SAUVEGARDE EST LA PREMIÈRE ÉTAPE, et la garde porte sur
-    // CETTE ligne-là. Première version : un `toMatch(/[Ss]auvegard/)` sur tout
-    // le corps — SONDÉ, il restait VERT après avoir remplacé « Sauvegardez
-    // d'abord » par « Allez-y », parce que le texte mentionne la sauvegarde une
-    // SECONDE fois plus bas. Une garde satisfaite par la prose qui l'entoure ne
-    // garde rien. Ce qui compte n'est pas que le mot figure, c'est que le
-    // PREMIER geste demandé soit de sauvegarder : il n'est pas garanti que
-    // retirer l'icône préserve les données.
+    // THE BACKUP INSTRUCTION IS THE FIRST STEP, and the guard bears on THAT
+    // line. First version: a `toMatch(/[Ss]auvegard/)` on the whole body —
+    // PROBED, it stayed GREEN after replacing « Sauvegardez d'abord » with
+    // « Allez-y », because the text mentions the backup a SECOND time further
+    // down. A guard satisfied by the surrounding prose guards nothing. What
+    // matters is not that the word appears, it is that the FIRST action asked
+    // for is to back up: removing the icon is not guaranteed to preserve the
+    // data.
     const etape1 = (body: string) =>
       String(body).split("\n").find((l) => l.trim().startsWith("1.")) || "";
-    expect(etape1(n.fr.body), "étape 1 fr").toMatch(/[Ss]auvegard/);
-    expect(etape1(n.en.body), "étape 1 en").toMatch(/[Bb]ack up/);
-    expect(etape1(n.es.body), "étape 1 es").toMatch(/copia de seguridad/i);
-    expect(etape1(n.de.body), "étape 1 de").toMatch(/[Ss]ichern/);
-    expect(etape1(n.it.body), "étape 1 it").toMatch(/backup/i);
-    expect(etape1(n.pt.body), "étape 1 pt").toMatch(/c[óo]pia de seguran/i);
+    expect(etape1(n.fr.body), "step 1 fr").toMatch(/[Ss]auvegard/);
+    expect(etape1(n.en.body), "step 1 en").toMatch(/[Bb]ack up/);
+    expect(etape1(n.es.body), "step 1 es").toMatch(/copia de seguridad/i);
+    expect(etape1(n.de.body), "step 1 de").toMatch(/[Ss]ichern/);
+    expect(etape1(n.it.body), "step 1 it").toMatch(/backup/i);
+    expect(etape1(n.pt.body), "step 1 pt").toMatch(/c[óo]pia de seguran/i);
   });
 
-  // UN CHEMIN CITÉ DOIT EXISTER DANS LA LANGUE OÙ IL EST CITÉ.
+  // A QUOTED PATH MUST EXIST IN THE LANGUAGE IT IS QUOTED IN.
   //
-  // La première version de cet avis disait « Réglages → Données ». MESURÉ
-  // ensuite : aucune section ne s'appelle ainsi — c'est « ☁️ Sauvegarde
-  // cloud » et « Export & Import ». Un utilisateur qui suit une consigne
-  // d'urgence cherchait donc un écran inexistant, et rien dans le dépôt ne
-  // pouvait le signaler : le texte vit dans un JSON, les libellés dans les
-  // dictionnaires, et les deux ne se parlaient pas.
+  // The first version of this notice said « Réglages → Données ». MEASURED
+  // afterwards: no section is called that — it is « ☁️ Sauvegarde cloud »
+  // and « Export & Import ». A user following an urgent instruction was
+  // therefore looking for a screen that does not exist, and nothing in the
+  // repository could flag it: the text lives in a JSON file, the labels in
+  // the dictionaries, and the two did not talk to each other.
   //
-  // Cette garde les fait se parler. Elle ne juge pas la prose — elle vérifie
-  // que les libellés CITÉS sont ceux que l'app affiche DANS CETTE LANGUE,
-  // donc elle rougit aussi bien si l'avis invente un chemin que si un
-  // renommage de section laisse l'avis derrière lui.
-  it("les chemins cités dans l'avis existent dans le dictionnaire de leur langue", () => {
+  // This guard makes them talk. It does not judge the prose — it checks that
+  // the QUOTED labels are the ones the app shows IN THAT LANGUAGE, so it goes
+  // red just as well if the notice invents a path as if a section rename
+  // leaves the notice behind.
+  it("the paths quoted in the notice exist in their language's dictionary", () => {
     const n = JSON.parse(readFileSync("public/notice.json", "utf8"));
     const CITES = [
-      // L'ONGLET, ET IL EST EN PREMIER PARCE QUE C'EST LUI QUI A MANQUÉ.
-      // Les Réglages ont quatre onglets (tab_data / tab_prefs / tab_app /
-      // tab_help) et l'engrenage de l'accueil ouvre sur « prefs » — VÉRIFIÉ
-      // ligne 604 de HomeViewV2. Or les trois sections citées ci-dessous
-      // vivent toutes sous `activeTab === "data"` (lignes 189, 711, 811 de
-      // SettingsModal). Un avis qui dit « touchez l'engrenage puis la section
-      // ☁️ Sauvegarde cloud » envoie donc l'utilisateur sur un onglet où elle
-      // n'est pas. Nommer des sections vraies ne suffit pas : c'est le CHEMIN
-      // qui doit être complet.
+      // THE TAB, AND IT COMES FIRST BECAUSE IT IS THE ONE THAT WAS MISSING.
+      // Settings has four tabs (tab_data / tab_prefs / tab_app / tab_help)
+      // and the home gear opens on « prefs » — VERIFIED at line 604 of
+      // HomeViewV2. Yet the three sections quoted below all live under
+      // `activeTab === "data"` (lines 189, 711, 811 of SettingsModal). A
+      // notice saying « tap the gear, then the ☁️ Sauvegarde cloud section »
+      // therefore sends the user to a tab where it is not. Naming real
+      // sections is not enough: it is the PATH that must be complete.
       "tab_data",
       "sec_cloud", "sec_export_import", "btn_export_json",
-      // LE CATALOGUE EST UN AUTRE STOCKAGE, donc une autre sauvegarde.
-      // Il vit dans sa PROPRE base IndexedDB (`cave-catalogue`, voir
-      // utils/catalogueStore.ts) et son propre flux cloud : un export JSON de
-      // la cave ne le contient pas. Un avis qui dit « sauvegardez » sans le
-      // nommer laisserait l'utilisateur supprimer l'app en croyant tout tenir.
+      // THE CATALOGUE IS A SEPARATE STORAGE, hence a separate backup.
+      // It lives in its OWN IndexedDB database (`cave-catalogue`, see
+      // utils/catalogueStore.ts) and its own cloud stream: a JSON export of
+      // the cellar does not contain it. A notice saying « back up » without
+      // naming it would let the user delete the app believing they had
+      // everything.
       "sec_catalogue", "cat_cloud_save", "cat_cloud_restore", "btn_cat_export",
     ];
     let verifies = 0;
@@ -451,72 +451,74 @@ describe("audienceMatches", () => {
       const body = String(n[code].body);
       for (const cle of CITES) {
         const m = dico.match(new RegExp(`\\b${cle}: *"([^"]*)"`));
-        expect(m, `${cle} introuvable dans src/i18n/${code}.ts`).toBeTruthy();
+        expect(m, `${cle} not found in src/i18n/${code}.ts`).toBeTruthy();
         const libelle = m![1]!;
-        expect(body, `${code} doit citer ${cle} = « ${libelle} »`).toContain(libelle);
+        expect(body, `${code} must quote ${cle} = « ${libelle} »`).toContain(libelle);
         verifies++;
       }
     }
-    // Non-vacuité : une boucle qui ne tourne pas est verte pour rien.
+    // Non-vacuity: a loop that does not run is green for nothing.
     expect(verifies).toBe(48);
   });
 
-  // L'AVIS AFFIRME UN ITINÉRAIRE ; CELUI-CI LE TIENT AU CODE.
+  // THE NOTICE STATES A ROUTE; THIS ONE HOLDS IT TO THE CODE.
   //
-  // Il dit « touchez l'icône ☁️ en haut de l'accueil : elle ouvre directement
-  // l'onglet Données ». C'est vrai aujourd'hui — l'IconBtn "cloud" de
-  // HomeViewV2 appelle setSettingsTab("data") — et rien d'autre ne le garantit
-  // demain. La garde des libellés ci-dessus ne peut pas le voir : elle vérifie
-  // que « Données » est CITÉ, pas que le bouton y mène.
+  // It says « touchez l'icône ☁️ en haut de l'accueil : elle ouvre
+  // directement l'onglet Données » (tap the ☁️ icon at the top of Home: it
+  // opens the Data tab directly). That is true today — HomeViewV2's "cloud"
+  // IconBtn calls setSettingsTab("data") — and nothing else guarantees it
+  // tomorrow. The label guard above cannot see it: it checks that « Données »
+  // is QUOTED, not that the button leads there.
   //
-  // C'EST EXACTEMENT LE DÉFAUT QUI VIENT D'ÊTRE COMMIS. L'avis avait été
-  // réécrit autour de l'ENGRENAGE, dont les sections nommées ne dépendent pas :
-  // il ouvre sur « prefs », où aucune d'elles ne figure. Des noms exacts au
-  // bout d'un itinéraire faux restent un itinéraire faux ; une porte qui ne
-  // regarde que les noms laisse passer précisément ça.
-  it("l'icône nuage de l'accueil mène bien à l'onglet que l'avis nomme", () => {
+  // IT IS EXACTLY THE DEFECT THAT WAS JUST COMMITTED. The notice had been
+  // rewritten around the GEAR, which the named sections do not depend on: it
+  // opens on « prefs », where none of them appears. Exact names at the end of
+  // a wrong route are still a wrong route; a gate that looks only at the
+  // names lets precisely that through.
+  it("the Home cloud icon does lead to the tab the notice names", () => {
     const home = readFileSync("src/views/curator/HomeViewV2.tsx", "utf8");
     const i = home.indexOf('icon="cloud"');
-    expect(i, "l'IconBtn nuage doit exister sur l'accueil").toBeGreaterThan(-1);
-    // Tranché vers l'AVANT sur ce qui SUIT l'ancre — un regex à travers la
-    // balise s'arrête au premier `>` d'une lambda (la leçon de CatalogView).
+    expect(i, "the cloud IconBtn must exist on Home").toBeGreaterThan(-1);
+    // Sliced FORWARD over what FOLLOWS the anchor — a regex across the tag
+    // stops at the first `>` of a lambda (the CatalogView lesson).
     const bouton = home.slice(i, i + 400);
-    expect(bouton, "le nuage doit ouvrir l'onglet des sauvegardes")
+    expect(bouton, "the cloud must open the backups tab")
       .toContain('setSettingsTab("data")');
-    // Non-vacuité : une tranche tronquée pourrait contenir l'appel par hasard
-    // sans être le bouton ; on exige qu'elle porte aussi son libellé.
-    expect(bouton, "la tranche doit bien être CE bouton").toContain("sec_cloud");
+    // Non-vacuity: a truncated slice could contain the call by chance without
+    // being the button; we require it to carry its label as well.
+    expect(bouton, "the slice must really be THIS button").toContain("sec_cloud");
   });
 
-  // « ON NE PEUT PAS SCROLLER », rapporté depuis un iPhone, capture à l'appui.
+  // « ON NE PEUT PAS SCROLLER » (we cannot scroll), reported from an iPhone,
+  // with a screenshot.
   //
-  // MESURÉ dans Chromium à 390×664 (UA iPhone, navigator.standalone), avec
-  // l'avis réel : le panneau faisait 1328 px pour une fenêtre de 664, son haut
-  // était à −328 et son bas à 1000 — coupé DES DEUX CÔTÉS — le fond n'offrait
-  // que 360 px de défilement pour 664 px de débordement, et le bouton « C'est
-  // noté » n'était pas visible. Le mécanisme : le fond de `Modal` porte
-  // `overflowY:auto` ET `alignItems:center`, or un conteneur qui défile ne peut
-  // pas atteindre ce qui déborde AVANT son origine. Le centrage perd le haut.
+  // MEASURED in Chromium at 390×664 (iPhone UA, navigator.standalone), with
+  // the real notice: the panel was 1328 px tall for a 664 px window, its top
+  // was at −328 and its bottom at 1000 — cut on BOTH SIDES — the backdrop
+  // offered only 360 px of scrolling for 664 px of overflow, and the « C'est
+  // noté » button was not visible. The mechanism: `Modal`'s backdrop carries
+  // `overflowY:auto` AND `alignItems:center`, and a scrolling container cannot
+  // reach what overflows BEFORE its origin. Centring loses the top.
   //
-  // Après `capHeight` + région interne : panneau 609 px, rien de coupé, 751 px
-  // de défilement DANS la modale, bouton visible, début du texte atteignable.
+  // After `capHeight` + an inner region: panel 609 px, nothing cut, 751 px of
+  // scrolling INSIDE the modal, button visible, start of the text reachable.
   //
-  // La garde est STRUCTURELLE parce que jsdom ne fait pas de mise en page —
-  // elle ne peut pas re-mesurer, elle peut empêcher la forme de repartir. Même
-  // forme que « scrolls INSIDE the modal » dans CatalogView.test.tsx.
-  it("la modale d'avis borne sa hauteur et défile en interne", () => {
+  // The guard is STRUCTURAL because jsdom does no layout — it cannot
+  // re-measure, it can stop the shape from coming back. Same shape as
+  // « scrolls INSIDE the modal » in CatalogView.test.tsx.
+  it("the notice modal caps its height and scrolls internally", () => {
     const src = readFileSync("src/views/curator/StartupNoticeModal.tsx", "utf8");
-    // Tranché plutôt que regexé à travers la balise : elle contient des
-    // accolades JSX, et un `[^>]*` s'arrête au premier `>` venu.
+    // Sliced rather than regexed across the tag: it contains JSX braces, and a
+    // `[^>]*` stops at the first `>` that comes along.
     const openTag = src.slice(src.indexOf("<Modal"), src.indexOf("ariaLabel={heading}"));
-    expect(openTag, "le panneau doit borner sa hauteur").toContain("capHeight");
-    expect(src, "la région interne possède le défilement")
+    expect(openTag, "the panel must cap its height").toContain("capHeight");
+    expect(src, "the inner region owns the scrolling")
       .toMatch(/flex:\s*1,\s*minHeight:\s*0,\s*overflowY:\s*"auto"/);
-    expect(src, "le défilement ne doit pas se propager à la page derrière")
+    expect(src, "scrolling must not propagate to the page behind")
       .toContain('overscrollBehavior: "contain"');
-    // Un `vh` ne connaît pas le rembourrage du fond — c'est la supposition que
-    // `capHeight` remplace.
-    expect(src, "une supposition en vh ne peut pas connaître le fond")
+    // A `vh` knows nothing of the backdrop's padding — that is the assumption
+    // `capHeight` replaces.
+    expect(src, "a vh assumption cannot know the backdrop")
       .not.toMatch(/maxHeight:\s*"\d+vh"/);
   });
 });

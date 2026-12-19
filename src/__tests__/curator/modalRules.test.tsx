@@ -1,12 +1,12 @@
-// Quatre règles des trois modales — Courses, Recherche, Comparaison — dont
-// AUCUN test ne gardait la rupture. Chacune a été sondée par une mutation dans
-// le code de production, suite ENTIÈRE relancée : les quatre sont restées
-// vertes. Ce fichier ferme ces quatre trous, et rien d'autre.
+// Four rules of the three modals — Shopping, Search, Compare — whose breakage
+// NO test guarded. Each was probed by a mutation in the production code, with
+// the WHOLE suite re-run: all four stayed green. This file closes those four
+// holes, and nothing else.
 //
-// Ce qui n'est PAS ici, et pourquoi : le plafond COMPARE_MAX (déjà tenu par
-// `buildComparison` dans compareBlends.test.ts) et le filtre `deletedAt` de la
-// modale de comparaison (la vue reçoit `liveData`, déjà filtré — une mutation
-// y serait ÉQUIVALENTE, pas une survivante).
+// What is NOT here, and why: the COMPARE_MAX cap (already held by
+// `buildComparison` in compareBlends.test.ts) and the compare modal's
+// `deletedAt` filter (the view receives `liveData`, already filtered — a
+// mutation there would be EQUIVALENT, not a survivor).
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, within, fireEvent, waitFor } from "@testing-library/react";
@@ -14,10 +14,10 @@ import { renderWithCtx } from "../viewTestUtils";
 import { AppCtx, type AppCtxType } from "../../AppContext.tsx";
 import { BT } from "../../constants";
 
-// Le catalogue de référence est chargé paresseusement par SearchModal à
-// l'ouverture ; on lui en donne un minuscule, le matcher restant le vrai.
-// (La fixture est DÉFINIE DANS la factory : `vi.mock` est hissé au-dessus des
-// imports, une const de module serait dans sa zone morte au moment de l'appel.)
+// The reference catalogue is loaded lazily by SearchModal when it opens; we
+// give it a tiny one, the matcher staying the real one.
+// (The fixture is DEFINED INSIDE the factory: `vi.mock` is hoisted above the
+// imports, so a module const would be in its dead zone at call time.)
 vi.mock("../../utils/tobaccoDb.ts", async () => {
   const real: any = await vi.importActual("../../utils/tobaccoDb.ts");
   const db = {
@@ -36,7 +36,7 @@ import { CuratorCompareModal } from "../../views/curator/CompareModal";
 const dlg = () => within(screen.getByRole("dialog"));
 
 // ─────────────────────────────────────────────────────────────────────────────
-// LISTE DE COURSES
+// SHOPPING LIST
 // ─────────────────────────────────────────────────────────────────────────────
 
 const lowStockTob = {
@@ -58,22 +58,22 @@ const shoppingCtx = {
   data: { tobaccos: [lowStockTob], pipes: [], accessories: [], sessions: [], wishlist: [wishItem] },
 };
 
-// Le bouton de coche d'une ligne, retrouvé par le NOM de son article.
-// L'absence du contrôle doit être un ÉCHEC, jamais un test à zéro assertion :
-// `getByRole` lève si rien ne correspond.
+// A row's tick button, found by the NAME of its item.
+// A missing control must be a FAILURE, never a zero-assertion test:
+// `getByRole` throws if nothing matches.
 function tickFor(label: string): HTMLElement {
   const btn = dlg().getAllByRole("button")
     .find((b) => (b.getAttribute("aria-label") || "").includes(label));
-  expect(btn, `la ligne « ${label} » doit porter son bouton de coche`).toBeTruthy();
+  expect(btn, `the « ${label} » row must carry its tick button`).toBeTruthy();
   return btn as HTMLElement;
 }
 
-describe("ShoppingModal — ce que « Copier la liste » met dans le presse-papier", () => {
+describe("ShoppingModal — what « Copier la liste » puts on the clipboard", () => {
   let writeText: ReturnType<typeof vi.fn>;
   beforeEach(() => {
     try { localStorage.clear(); } catch { /* ignore */ }
-    // Promesse jamais tenue : on mesure l'APPEL, et rien ne repasse par
-    // setState après la fin du test.
+    // A promise that never settles: we measure the CALL, and nothing goes
+    // back through setState after the test ends.
     writeText = vi.fn(() => new Promise<void>(() => {}));
     Object.defineProperty(navigator, "clipboard", {
       value: { writeText }, configurable: true, writable: true,
@@ -83,33 +83,33 @@ describe("ShoppingModal — ce que « Copier la liste » met dans le presse-papi
     Reflect.deleteProperty(navigator as any, "clipboard");
   });
 
-  // CE QUE COÛTE LA RUPTURE : la liste copiée est celle qu'on emporte au
-  // bureau de tabac. Si elle inclut les lignes déjà cochées, on rachète ce
-  // qu'on vient d'acheter — la coche devient décorative et la copie ment sur
-  // ce qu'elle sélectionne. C'est de l'argent, pas de l'affichage.
-  it("n'emporte QUE les lignes non cochées", () => {
+  // WHAT BREAKING IT COSTS: the copied list is the one you take to the
+  // tobacconist. If it includes rows already ticked, you buy again what you
+  // just bought — the tick becomes decorative and the copy lies about what
+  // it selects. This is money, not display.
+  it("takes ONLY the unticked rows", () => {
     renderWithCtx(<CuratorShoppingModal />, shoppingCtx);
     fireEvent.click(tickFor("Duskfall"));
 
     const copy = dlg().getAllByRole("button")
       .find((b) => (b.textContent || "").includes("shopping_copy"));
-    expect(copy, "le bouton Copier doit exister tant qu'il y a quelque chose à acheter").toBeTruthy();
+    expect(copy, "the Copy button must exist as long as there is something to buy").toBeTruthy();
     fireEvent.click(copy as HTMLElement);
 
     expect(writeText).toHaveBeenCalledTimes(1);
     const text = String(writeText.mock.calls[0]![0]);
-    expect(text, "l'article déjà acheté ne doit PAS repartir dans la liste").not.toContain("Duskfall");
-    expect(text, "l'envie non cochée, elle, doit y être").toContain("Rivière Dorée");
-    // La section devenue vide disparaît aussi : pas d'en-tête « À racheter »
-    // suivi de rien, qui donnerait l'impression d'une liste tronquée.
+    expect(text, "the item already bought must NOT go back into the list").not.toContain("Duskfall");
+    expect(text, "the unticked wish, for its part, must be in it").toContain("Rivière Dorée");
+    // The section that became empty disappears too: no « À racheter » header
+    // followed by nothing, which would look like a truncated list.
     expect(text).not.toContain("shopping_restock");
     expect(text).toContain("shopping_wishes");
   });
 
-  // CE QUE COÛTE LA RUPTURE : si tout est coché et que la copie ment quand
-  // même, on repart avec une liste entière à racheter. Rien à copier doit
-  // rester rien.
-  it("ne copie rien quand tout est coché", () => {
+  // WHAT BREAKING IT COSTS: if everything is ticked and the copy lies
+  // anyway, you leave with a whole list to buy again. Nothing to copy must
+  // stay nothing.
+  it("copies nothing when everything is ticked", () => {
     renderWithCtx(<CuratorShoppingModal />, shoppingCtx);
     fireEvent.click(tickFor("Duskfall"));
     fireEvent.click(tickFor("Rivière Dorée"));
@@ -117,30 +117,30 @@ describe("ShoppingModal — ce que « Copier la liste » met dans le presse-papi
       .find((b) => (b.textContent || "").includes("shopping_copy"));
     expect(copy).toBeTruthy();
     fireEvent.click(copy as HTMLElement);
-    expect(writeText, "une liste entièrement cochée n'a rien à copier").not.toHaveBeenCalled();
+    expect(writeText, "a fully ticked list has nothing to copy").not.toHaveBeenCalled();
   });
 });
 
-describe("ShoppingModal — les coches survivent au rechargement", () => {
+describe("ShoppingModal — ticks survive a reload", () => {
   beforeEach(() => { try { localStorage.clear(); } catch { /* ignore */ } });
 
-  // CE QUE COÛTE LA RUPTURE : la modale est faite pour être ouverte DANS le
-  // magasin, sur un téléphone qui recharge l'app dès qu'on change d'onglet.
-  // L'écriture dans localStorage était gardée, la RELECTURE ne l'était pas :
-  // si elle disparaît, l'utilisateur retrouve une liste vierge au milieu de ses
-  // courses et rachète ce qu'il a déjà dans le panier. L'état persisté perdu
-  // est silencieux — rien à l'écran ne dit qu'il a été perdu.
-  it("relit cave-shopping-checked au montage et rend la ligne pressée", () => {
+  // WHAT BREAKING IT COSTS: the modal is made to be opened IN the shop, on a
+  // phone that reloads the app as soon as you switch tabs. The write to
+  // localStorage was guarded, the READ-BACK was not: if it disappears, the
+  // user finds a blank list in the middle of their shopping and buys again
+  // what is already in the basket. Lost persisted state is silent — nothing
+  // on screen says it was lost.
+  it("reads cave-shopping-checked back on mount and renders the row pressed", () => {
     localStorage.setItem("cave-shopping-checked", JSON.stringify(["restock:1"]));
     renderWithCtx(<CuratorShoppingModal />, shoppingCtx);
     expect(tickFor("Duskfall").getAttribute("aria-pressed"),
-      "la coche posée avant le rechargement doit être encore là").toBe("true");
+      "the tick set before the reload must still be there").toBe("true");
     expect(tickFor("Rivière Dorée").getAttribute("aria-pressed"),
-      "et elle ne doit pas déteindre sur les autres lignes").toBe("false");
+      "and it must not bleed onto the other rows").toBe("false");
   });
 
-  // Le corollaire : ce qui est relu doit être exactement ce qui a été écrit.
-  it("ce qui a été coché est ce qui est relu", () => {
+  // The corollary: what is read back must be exactly what was written.
+  it("what was ticked is what is read back", () => {
     const { unmount } = renderWithCtx(<CuratorShoppingModal />, shoppingCtx);
     fireEvent.click(tickFor("Rivière Dorée"));
     unmount();
@@ -151,10 +151,10 @@ describe("ShoppingModal — les coches survivent au rechargement", () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// RECHERCHE GLOBALE
+// GLOBAL SEARCH
 // ─────────────────────────────────────────────────────────────────────────────
 
-describe("SearchModal — un résultat CATALOGUE emporte la requête avec lui", () => {
+describe("SearchModal — a CATALOGUE result carries the query with it", () => {
   const mount = (over: Record<string, any>) => render(
     <AppCtx.Provider value={{
       searchOpen: true, lang: "fr", t: (k: string) => k, xl: (v: string) => v,
@@ -167,42 +167,42 @@ describe("SearchModal — un résultat CATALOGUE emporte la requête avec lui", 
       <CuratorSearchModal />
     </AppCtx.Provider>);
 
-  // CE QUE COÛTE LA RUPTURE : le catalogue fait ~1200 blends. Toucher un
-  // résultat catalogue doit ouvrir la page DÉJÀ filtrée sur ce qu'on cherchait ;
-  // si la requête est lâchée en route, on atterrit en haut d'une liste
-  // interminable, sans rien qui dise où est passée la correspondance qu'on
-  // venait de voir. C'est exactement le défaut que la wishlist avait déjà payé
-  // (`h.id` jeté par le même handler) — le seul autre `kind` qui transporte une
-  // charge utile n'était gardé par rien.
-  it("passe la requête à setCatalogSeed puis navigue vers le catalogue", async () => {
+  // WHAT BREAKING IT COSTS: the catalogue holds ~1200 blends. Tapping a
+  // catalogue result must open the page ALREADY filtered on what you were
+  // searching for; if the query is dropped on the way, you land at the top of
+  // an endless list, with nothing saying where the match you just saw went.
+  // It is exactly the defect the wishlist had already paid for (`h.id`
+  // dropped by the same handler) — the only other `kind` that carries a
+  // payload was guarded by nothing.
+  it("passes the query to setCatalogSeed then navigates to the catalogue", async () => {
     const setCatalogSeed = vi.fn();
     const nav = vi.fn();
     const setSearchOpen = vi.fn();
     const { container } = mount({ setCatalogSeed, nav, setSearchOpen });
     fireEvent.change(container.querySelector("input")!, { target: { value: "Duskfall" } });
 
-    // Le catalogue est chargé paresseusement : la ligne n'existe qu'après.
+    // The catalogue is loaded lazily: the row only exists afterwards.
     const row = await waitFor(() => {
       const r = dlg().getAllByRole("button")
         .find((b) => /Duskfall/.test(b.textContent || ""));
-      expect(r, "le blend du catalogue doit apparaître dans les résultats").toBeTruthy();
+      expect(r, "the catalogue blend must appear in the results").toBeTruthy();
       return r as HTMLElement;
     });
     expect(dlg().getByText("search_grp_catalog"),
-      "et sous le groupe Catalogue, pas ailleurs").toBeTruthy();
+      "and under the Catalogue group, not elsewhere").toBeTruthy();
 
     fireEvent.click(row);
-    expect(setCatalogSeed, "la requête doit voyager jusqu'au catalogue").toHaveBeenCalledWith("Duskfall");
+    expect(setCatalogSeed, "the query must travel all the way to the catalogue").toHaveBeenCalledWith("Duskfall");
     expect(nav).toHaveBeenCalledWith("catalog");
     expect(setSearchOpen).toHaveBeenCalledWith(false);
   });
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// COMPARAISON
+// COMPARISON
 // ─────────────────────────────────────────────────────────────────────────────
 
-describe("CompareModal — la croix retire la colonne qu'elle nomme", () => {
+describe("CompareModal — the cross removes the column it names", () => {
   const tob = Object.assign({}, BT, {
     id: 1, brand: "Halvorsen", name: "Duskfall",
     category: "Anglais", cut: "Ribbon", force: 4,
@@ -226,37 +226,37 @@ describe("CompareModal — la croix retire la colonne qu'elle nomme", () => {
         weightUnit="g" currencySymbol="€" seedKey="cellar:1" />);
     const addCard = dlg().getAllByRole("button")
       .find((b) => /cmp_add/.test(b.getAttribute("aria-label") || ""));
-    expect(addCard, "le bouton « ajouter un blend » doit exister sous le plafond").toBeTruthy();
+    expect(addCard, "the « ajouter un blend » button must exist below the cap").toBeTruthy();
     fireEvent.click(addCard as HTMLElement);
     fireEvent.change(screen.getByRole("dialog").querySelector("input")!, { target: { value: "early" } });
     const opt = dlg().getAllByRole("button")
       .find((b) => (b.textContent || "").includes("Early Tide"));
-    expect(opt, "le blend catalogue doit être proposé au-delà de 2 lettres").toBeTruthy();
+    expect(opt, "the catalogue blend must be offered beyond 2 letters").toBeTruthy();
     fireEvent.click(opt as HTMLElement);
     expect(screen.getByRole("dialog").querySelectorAll("[data-compare-col]")).toHaveLength(2);
   };
 
-  // CE QUE COÛTE LA RUPTURE : la croix porte le nom de sa colonne
-  // (`cmp_remove` + le nom du blend), donc elle promet quelque chose. Si elle
-  // retire une AUTRE colonne, l'utilisateur perd le blend qu'il voulait garder
-  // — celui de sa cave, souvent la référence de la comparaison — et doit le
-  // retrouver dans un catalogue de ~1200 lignes. Le test existant ne cliquait
-  // la croix qu'avec UNE seule colonne, où toute croix retire la bonne : la
-  // règle n'était vérifiable qu'à partir de deux.
-  it("retire Early Tide et laisse Duskfall", () => {
+  // WHAT BREAKING IT COSTS: the cross carries the name of its column
+  // (`cmp_remove` + the blend name), so it promises something. If it removes
+  // ANOTHER column, the user loses the blend they wanted to keep — the one
+  // from their cellar, often the reference of the comparison — and has to
+  // find it again in a ~1200-row catalogue. The existing test only clicked
+  // the cross with ONE column, where any cross removes the right one: the
+  // rule was only checkable from two columns up.
+  it("removes Early Tide and leaves Duskfall", () => {
     twoColumns();
     const remove = dlg().getAllByRole("button")
       .find((b) => /Early Tide/.test(b.getAttribute("aria-label") || ""));
-    expect(remove, "chaque croix doit nommer sa propre colonne").toBeTruthy();
+    expect(remove, "each cross must name its own column").toBeTruthy();
     fireEvent.click(remove as HTMLElement);
 
     const cols = Array.from(screen.getByRole("dialog").querySelectorAll("[data-compare-col]"));
-    expect(cols, "une seule colonne doit partir").toHaveLength(1);
-    expect(cols[0]!.textContent, "celle qui reste est celle qu'on n'a pas retirée").toContain("Duskfall");
+    expect(cols, "exactly one column must go").toHaveLength(1);
+    expect(cols[0]!.textContent, "the one left is the one that was not removed").toContain("Duskfall");
     expect(cols[0]!.textContent).not.toContain("Early Tide");
   });
 
-  it("retire Duskfall et laisse Early Tide (l'autre sens, pour que rien ne passe par hasard)", () => {
+  it("removes Duskfall and leaves Early Tide (the other direction, so nothing passes by chance)", () => {
     twoColumns();
     const remove = dlg().getAllByRole("button")
       .find((b) => /Duskfall/.test(b.getAttribute("aria-label") || ""));

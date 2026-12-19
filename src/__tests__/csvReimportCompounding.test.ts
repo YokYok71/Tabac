@@ -1,30 +1,32 @@
 /**
- * MESURE : un ré-import CSV se cumule-t-il sur une cave DÉJÀ dédoublée ?
+ * MEASUREMENT: does a CSV re-import compound on a cellar ALREADY holding
+ * duplicates?
  *
- * `docs/history.md` portait ce résidu, énoncé et jamais mesuré : « CSV
+ * `docs/history.md` carried this residual, stated and never measured: « CSV
  * re-import compounds on a cellar that already holds two same-name rows
  * (28/300, announced each time but the recap does not convey that repeating
- * multiplies) ». Il a survécu à plusieurs builds parce qu'il demande un vrai
- * import contre une cave de 300 lignes — ce qu'aucune relecture ne remplace.
+ * multiplies) ». It survived several builds because it requires a real
+ * import against a 300-row cellar — which no amount of review replaces.
  *
- * LE MÉCANISME EST NOMMABLE AVANT D'ÊTRE MESURÉ, et c'est ce qui rend la
- * mesure lisible plutôt qu'anecdotique :
- *   • le CSV ne transporte AUCUN `uid` (vérifié sur les colonnes d'export —
- *     le fichier le dit lui-même : « ni lot ni uid »), donc chaque fiche
- *     entrante est anonyme au sens de la fusion ;
- *   • `resolveMergeMatch` apparie d'abord sur `uid` ; sans uid il retombe sur
- *     `brand|name` ;
- *   • `mergeAmbiguousName` REFUSE cet appariement dès que la cave locale porte
- *     PLUS D'UNE fiche de ce `brand|name` — une ligne anonyme ne peut être
- *     attribuée ni à l'une ni à l'autre, et choisir au hasard serait pire.
- * Donc la fiche est ajoutée comme NEUVE. Le refus est délibéré et correct ;
- * la question ouverte était son CUMUL sur des imports répétés.
+ * THE MECHANISM CAN BE NAMED BEFORE IT IS MEASURED, and that is what makes
+ * the measurement readable rather than anecdotal:
+ *   • the CSV carries NO `uid` (checked against the export columns — the file
+ *     says so itself: « ni lot ni uid »), so every incoming record is
+ *     anonymous as far as the merge is concerned;
+ *   • `resolveMergeMatch` matches on `uid` first; without a uid it falls back
+ *     to `brand|name`;
+ *   • `mergeAmbiguousName` REFUSES that match as soon as the local cellar
+ *     holds MORE THAN ONE record with that `brand|name` — an anonymous row
+ *     cannot be attributed to either one, and picking at random would be
+ *     worse.
+ * So the record is added as NEW. The refusal is deliberate and correct; the
+ * open question was how it COMPOUNDS over repeated imports.
  *
- * LE PIPELINE EST LE VRAI, sans rien de simulé au milieu — `buildCsvLines()`
- * (les colonnes d'export réelles) → `parseTobaccoCsv()` (le parseur réel) →
- * `useImportConfirm` en `autoApply:"merge"`. C'est la réserve que j'avais
- * posée en proposant la mesure : une fixture écrite à la main serait ma
- * reconstitution du format, pas le format.
+ * THE PIPELINE IS THE REAL ONE, with nothing simulated in between —
+ * `buildCsvLines()` (the real export columns) → `parseTobaccoCsv()` (the real
+ * parser) → `useImportConfirm` with `autoApply:"merge"`. That was the caveat I
+ * had raised when proposing the measurement: a hand-written fixture would be
+ * my reconstruction of the format, not the format.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
@@ -37,7 +39,7 @@ import { writeFileSync } from "node:fs";
 
 beforeEach(() => { vi.clearAllMocks(); });
 
-/** Vocabulaire inventé — aucune marque réelle dans les fixtures. */
+/** Invented vocabulary — no real brand in the fixtures. */
 const HOUSES = ["Brackwater", "Halvorsen", "Vondel", "Aldwych", "Corvane", "Østergaard", "Marlow & Finch", "R.T. Mallow"];
 
 function mkTobacco(i: number, uid: string, brand: string, name: string) {
@@ -57,10 +59,10 @@ function mkTobacco(i: number, uid: string, brand: string, name: string) {
 }
 
 /**
- * Une cave de `total` fiches dont `doubled` sont engagées dans des PAIRES de
- * même `brand|name` mais d'uid distincts — exactement l'état « déjà divergé »
- * que la note décrit (deux appareils ayant créé la même fiche séparément, que
- * `mergeRefusedByUid` a refusé de réunir).
+ * A cellar of `total` records, `doubled` of which are engaged in PAIRS with
+ * the same `brand|name` but distinct uids — exactly the "already diverged"
+ * state the note describes (two devices having created the same record
+ * separately, which `mergeRefusedByUid` refused to join).
  */
 function makeCellar(total: number, doubled: number) {
   const tobaccos: any[] = [];
@@ -87,7 +89,7 @@ function exportCsv(data: any): string {
   return result.current.buildCsvLines().join("\r\n");
 }
 
-/** Un tour complet export → parse → fusion. Rend la cave d'après + le récap. */
+/** One full export → parse → merge round. Returns the resulting cellar + the recap. */
 function reimportOnce(cellar: any) {
   const parsed = parseTobaccoCsv(exportCsv(cellar));
   const save = vi.fn();
@@ -104,8 +106,8 @@ function reimportOnce(cellar: any) {
   return { next: save.mock.calls[0]![0], summary, parsedCount: parsed.tobaccos.length };
 }
 
-describe("ré-import CSV répété sur une cave déjà dédoublée", () => {
-  it("MESURE : trois imports successifs, 300 fiches dont 28 dédoublées", () => {
+describe("repeated CSV re-import onto a cellar that already has duplicates", () => {
+  it("MEASUREMENT: three successive imports, 300 records of which 28 duplicated", () => {
     let cellar: any = makeCellar(300, 28);
     expect(cellar.tobaccos).toHaveLength(300);
 
@@ -121,21 +123,21 @@ describe("ré-import CSV répété sur une cave déjà dédoublée", () => {
       });
     }
     if (process.env["COMPOUND_TRAIL_OUT"]) {
-      // La sortie console est supprimée par la configuration du run, et la
-      // MESURE est le produit de ce test — pas seulement son assertion. Écrite
-      // sur demande, pour que le chiffre puisse être lu et reporté.
+      // Console output is suppressed by the run configuration, and the
+      // MEASUREMENT is this test's product — not just its assertion. Written
+      // on request, so the figure can be read and reported.
       writeFileSync(process.env["COMPOUND_TRAIL_OUT"]!, JSON.stringify(trail, null, 2));
     }
 
-    // Ce que la note affirmait : chaque passe ajoute, et répéter multiplie.
+    // What the note claimed: every pass adds, and repeating multiplies.
     expect(trail[0]!.added).toBeGreaterThan(0);
     expect(trail[1]!.added).toBeGreaterThan(0);
     expect(trail[2]!.added).toBeGreaterThan(0);
   });
 
-  it("CONTRÔLE : une cave SANS doublon ne se cumule pas", () => {
-    // Sans cette moitié, la mesure ci-dessus ne distingue pas « le doublon
-    // préexistant est la cause » de « tout ré-import CSV ajoute ».
+  it("CONTROL: a cellar WITHOUT duplicates does not compound", () => {
+    // Without this half, the measurement above cannot tell "the pre-existing
+    // duplicate is the cause" from "every CSV re-import adds".
     const cellar: any = makeCellar(300, 0);
     const before = cellar.tobaccos.length;
     const r1 = reimportOnce(cellar);
@@ -145,17 +147,17 @@ describe("ré-import CSV répété sur une cave déjà dédoublée", () => {
   });
 });
 
-describe("pourquoi 14 et non 28", () => {
-  it("le parseur COLLAPSE les lignes par brand+name : 28 lignes = 14 noms", () => {
-    // La note disait « 28/300 ». 28 est le nombre de LIGNES engagées dans un
-    // doublon ; ce sont 14 PAIRES, donc 14 `brand|name` distincts. Comme
-    // `parseTobaccoCsv` regroupe les lignes par nom, le fichier rend 286 fiches
-    // et non 300 — et c'est une fiche ambiguë PAR NOM qui est ajoutée, pas une
-    // par ligne. D'où 14 ajouts par passe. La distinction n'est pas cosmétique :
-    // elle dit que la croissance suit les NOMS dédoublés, pas les fiches.
+describe("why 14 and not 28", () => {
+  it("the parser COLLAPSES rows by brand+name: 28 rows = 14 names", () => {
+    // The note said « 28/300 ». 28 is the number of ROWS engaged in a
+    // duplicate; they form 14 PAIRS, hence 14 distinct `brand|name`. Since
+    // `parseTobaccoCsv` groups rows by name, the file yields 286 records, not
+    // 300 — and it is one ambiguous record PER NAME that gets added, not one
+    // per row. Hence 14 additions per pass. The distinction is not cosmetic:
+    // it says growth follows the duplicated NAMES, not the records.
     const cellar = makeCellar(300, 28);
     const parsed = parseTobaccoCsv(exportCsv(cellar));
     expect(cellar.tobaccos).toHaveLength(300);
-    expect(parsed.tobaccos).toHaveLength(286); // 272 uniques + 14 noms jumelés
+    expect(parsed.tobaccos).toHaveLength(286); // 272 unique + 14 twinned names
   });
 });

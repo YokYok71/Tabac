@@ -1,49 +1,47 @@
-// LES BANNIÈRES ET LES TOASTS N'ONT JAMAIS ÉTÉ VUS PAR AUCUN VÉRIFICATEUR.
+// THE BANNERS AND TOASTS HAD NEVER BEEN SEEN BY ANY CHECKER.
 //
-// `i18n:layout` et `theme:contrast` partagent une liste d'ÉCRANS, et aucune des
-// cinq bannières du haut ni des quatre toasts du bas n'y figure : elles sont
-// pilotées par de l'état React qu'une graine de stockage ne peut pas atteindre.
-// Un build venait d'ajouter la plus longue phrase de l'app sur l'une d'elles,
-// donc la question méritait d'être posée.
+// `i18n:layout` and `theme:contrast` share a list of SCREENS, and none of the
+// five top banners nor of the four bottom toasts is on it: they are driven by
+// React state that a storage seed cannot reach. A build had just added the
+// longest sentence in the app to one of them, so the question deserved to be
+// asked.
 //
-// MESURÉ AVANT DE CONSTRUIRE QUOI QUE CE SOIT, et la mesure retourne la
-// question : les CINQ bannières du haut ne portent ni `nowrap`, ni ellipsis, ni
-// `overflow: hidden`. Ce sont des barres pleine largeur en flux normal — elles
-// ENVELOPPENT, donc elles ne peuvent structurellement pas tronquer, quelle que
-// soit la longueur de la traduction. Aucun des quatre modes d'échec de
-// `i18n:layout` ne s'y applique.
+// MEASURED BEFORE BUILDING ANYTHING, and the measurement turns the question
+// around: the FIVE top banners carry no `nowrap`, no ellipsis, no
+// `overflow: hidden`. They are full-width bars in normal flow — they WRAP, so
+// they structurally cannot truncate, however long the translation. None of
+// the four failure modes of `i18n:layout` applies to them.
 //
-// D'où ce fichier plutôt que trois écrans de plus dans le harnais : ce qui rend
-// ces surfaces sûres est une PROPRIÉTÉ DÉCLARÉE, pas un rendu. Un test jsdom la
-// tient sur chaque commit, là où une vérification optionnelle qui a besoin d'un
-// navigateur peut rester des mois sans tourner — c'est exactement ce qui est
-// arrivé à `prune`. Et il couvre les cinq d'un coup, y compris celles qu'aucune
-// graine ne saurait faire apparaître.
+// Hence this file rather than three more screens in the harness: what makes
+// these surfaces safe is a DECLARED PROPERTY, not a render. A jsdom test holds
+// it on every commit, whereas an optional check that needs a browser can go
+// months without running — which is exactly what happened to `prune`. And it
+// covers all five at once, including those no seed could make appear.
 //
-// L'AUTRE MOITIÉ EST AUSSI IMPORTANTE : trois des quatre toasts du bas
-// tronquent VOLONTAIREMENT, et chacun est BORNÉ. Les épingler ici est ce qui
-// empêche un balayage futur de « corriger » une décision — le piège que ce
-// dépôt consigne sous « une garde trop stricte fait réécrire du code juste ».
+// THE OTHER HALF MATTERS JUST AS MUCH: three of the four bottom toasts
+// truncate DELIBERATELY, and each is BOUNDED. Pinning them here is what stops
+// a future sweep from "fixing" a decision — the trap this repo records as
+// "an over-strict guard gets correct code rewritten".
 
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 
 const SRC = "src/views/curator/Overlays.tsx";
 
-/** Le corps d'un composant, commentaires blanchis (longueur préservée). */
+/** A component's body, comments blanked (length preserved). */
 function bodyOf(name: string): string {
   const raw = readFileSync(SRC, "utf8")
     .replace(/\/\*[\s\S]*?\*\//g, (m) => " ".repeat(m.length))
     .replace(/(^|[^:])\/\/[^\n]*/g, (m, p1) => p1 + " ".repeat(m.length - p1.length));
   const i = raw.indexOf("function " + name);
-  expect(i, name + " est introuvable — a-t-il été renommé ?").toBeGreaterThan(-1);
+  expect(i, name + " cannot be found — has it been renamed?").toBeGreaterThan(-1);
   const j = raw.indexOf("\nfunction ", i + 10);
   const k = raw.indexOf("\nexport function ", i + 10);
   const ends = [j, k].filter((x) => x > 0);
   return raw.slice(i, ends.length ? Math.min(...ends) : raw.length);
 }
 
-// Les cinq occupants du même rectangle `top: 0` — voir `bannerStack.ts`.
+// The five occupants of the same `top: 0` rectangle — see `bannerStack.ts`.
 const TOP_BANNERS = [
   "CuratorSaveErrorBanner",
   "CuratorSaveWarnBanner",
@@ -52,80 +50,79 @@ const TOP_BANNERS = [
   "CuratorExportReminderBanner",
 ];
 
-describe("une bannière du haut enveloppe, donc elle ne peut pas tronquer", () => {
-  it("aucune des cinq ne déclare nowrap, ellipsis ou overflow caché", () => {
+describe("a top banner wraps, so it cannot truncate", () => {
+  it("none of the five declares nowrap, ellipsis or hidden overflow", () => {
     for (const name of TOP_BANNERS) {
       const b = bodyOf(name);
-      expect(b, name + " a acquis un nowrap : sa phrase peut désormais être coupée")
+      expect(b, name + " has acquired a nowrap: its sentence can now be cut")
         .not.toMatch(/whiteSpace:\s*["']nowrap["']/);
-      expect(b, name + " a acquis une ellipsis").not.toMatch(/textOverflow/);
-      expect(b, name + " a acquis un overflow caché : le texte peut être rogné")
+      expect(b, name + " has acquired an ellipsis").not.toMatch(/textOverflow/);
+      expect(b, name + " has acquired a hidden overflow: the text can be clipped")
         .not.toMatch(/overflow(X)?:\s*["'](hidden|clip)["']/);
     }
   });
 
-  it("le cas ne peut pas passer à vide — les cinq sont bien trouvées et non vides", () => {
-    // Sans ça, un renommage viderait la boucle et le fichier resterait vert en
-    // ne vérifiant plus rien.
+  it("the case cannot pass vacuously — the five are indeed found and non-empty", () => {
+    // Without this, a rename would empty the loop and the file would stay
+    // green while checking nothing.
     expect(TOP_BANNERS.length).toBe(5);
     for (const name of TOP_BANNERS) {
-      expect(bodyOf(name).length, name + " a un corps vide").toBeGreaterThan(200);
+      expect(bodyOf(name).length, name + " has an empty body").toBeGreaterThan(200);
     }
   });
 
-  it("les cinq sont exactement celles que `bannerStack` ordonne", () => {
-    // Une sixième bannière ajoutée à TOP_BANNER_ORDER sans être ajoutée ici
-    // reviendrait à ne pas la couvrir — la moitié qui pourrit.
+  it("the five are exactly those `bannerStack` orders", () => {
+    // A sixth banner added to TOP_BANNER_ORDER without being added here would
+    // amount to not covering it — the half that rots.
     const stack = readFileSync("src/utils/bannerStack.ts", "utf8")
       .replace(/\/\*[\s\S]*?\*\//g, " ").replace(/(^|[^:])\/\/[^\n]*/g, "$1 ");
     const m = stack.match(/TOP_BANNER_ORDER[^=]*=\s*\[([^\]]*)\]/);
-    expect(m, "TOP_BANNER_ORDER est introuvable").toBeTruthy();
+    expect(m, "TOP_BANNER_ORDER cannot be found").toBeTruthy();
     const ids = (m![1]!.match(/"([a-zA-Z]+)"/g) || []).map((x) => x.replace(/"/g, ""));
-    expect(ids.length, "l'ordre des bannières n'a pas été lu").toBe(5);
-    // Les identifiants du décideur ("saveWarn") et les noms des composants
-    // ("CuratorSaveWarnBanner") sont deux vocabulaires : on compare le NOMBRE,
-    // qui est ce qui doit rester en phase.
+    expect(ids.length, "the banner order was not read").toBe(5);
+    // The decider's identifiers ("saveWarn") and the component names
+    // ("CuratorSaveWarnBanner") are two vocabularies: we compare the COUNT,
+    // which is what must stay in step.
     expect(TOP_BANNERS.length,
-      "une bannière a été ajoutée à TOP_BANNER_ORDER sans être couverte ici")
+      "a banner was added to TOP_BANNER_ORDER without being covered here")
       .toBe(ids.length);
   });
 });
 
-describe("un toast du bas qui tronque est BORNÉ, et c'est une décision", () => {
-  it("l'étiquette de l'annulation est un SUJET : ellipsis assumée, largeur bornée", () => {
-    // Cette ellipsis est délibérée et documentée : le nom d'un élément supprimé
-    // peut être de n'importe quelle longueur, donc la fente est `maxWidth: 240`
-    // + nowrap. Un build a mis une PHRASE entière dedans et l'utilisateur a lu
-    // « 29 fiche(s) mises à jour depui… » ; c'est l'étiquette qui a été
-    // corrigée, pas la fente. L'épingler ici évite qu'un balayage « répare »
-    // la fente et rouvre le vrai défaut.
+describe("a bottom toast that truncates is BOUNDED, and that is a decision", () => {
+  it("the undo label is a SUBJECT: deliberate ellipsis, bounded width", () => {
+    // This ellipsis is deliberate and documented: the name of a deleted item
+    // can be any length, so the slot is `maxWidth: 240` + nowrap. A build put
+    // a whole SENTENCE in it and the user read « 29 fiche(s) mises à jour
+    // depui… »; it is the label that was fixed, not the slot. Pinning it here
+    // stops a sweep from "repairing" the slot and reopening the real defect.
     const b = bodyOf("CuratorUndoToast");
-    expect(b, "l'ellipsis de l'étiquette a disparu").toMatch(/textOverflow/);
-    expect(b, "la fente n'est plus bornée — un nom long pousserait le toast hors écran")
+    expect(b, "the label's ellipsis has disappeared").toMatch(/textOverflow/);
+    expect(b, "the slot is no longer bounded — a long name would push the toast off screen")
       .toMatch(/maxWidth:\s*240/);
   });
 
-  it("le toast « à jour » ne porte qu'un identifiant de version", () => {
-    // `nowrap` sans `maxWidth` serait un risque si le contenu était une phrase
-    // traduite. Il ne l'est pas : « Build NN », borné par construction.
+  it("the « à jour » toast carries only a version identifier", () => {
+    // `nowrap` without `maxWidth` would be a risk if the content were a
+    // translated sentence. It is not: « Build NN », bounded by construction.
     const b = bodyOf("CuratorJustUpdatedToast");
     expect(b).toMatch(/whiteSpace:\s*["']nowrap["']/);
-    expect(b, "le toast « à jour » contient désormais autre chose qu'un numéro de build — " +
-      "avec nowrap et sans maxWidth, une phrase traduite déborderait")
+    expect(b, "the « à jour » toast now contains something other than a build number — " +
+      "with nowrap and no maxWidth, a translated sentence would overflow")
       .not.toMatch(/\bt\(["'][a-z_]+["']\)/);
   });
 
-  it("le récapitulatif d'import enveloppe et reste dans l'écran", () => {
+  it("the import summary wraps and stays on screen", () => {
     const b = bodyOf("CuratorImportRecapToast");
-    expect(b, "le récapitulatif ne préserve plus ses retours à la ligne")
+    expect(b, "the summary no longer preserves its line breaks")
       .toMatch(/whiteSpace:\s*["']pre-line["']/);
-    expect(b, "le récapitulatif n'est plus borné à la largeur de l'écran")
+    expect(b, "the summary is no longer bounded to the screen width")
       .toMatch(/maxWidth:\s*["']calc\(100vw/);
-    expect(b, "le récapitulatif a acquis un nowrap")
+    expect(b, "the summary has acquired a nowrap")
       .not.toMatch(/whiteSpace:\s*["']nowrap["']/);
   });
 
-  it("le toast de langue détectée enveloppe comme les bannières du haut", () => {
+  it("the detected-language toast wraps like the top banners", () => {
     const b = bodyOf("CuratorLangDetectedToast");
     expect(b).not.toMatch(/whiteSpace:\s*["']nowrap["']/);
     expect(b).not.toMatch(/textOverflow/);

@@ -1,27 +1,27 @@
 /**
- * LES TROIS AUTRES SECTIONS — ce que le lecteur ne lisait pas.
+ * THE THREE OTHER SECTIONS — what the reader did not read.
  *
- * L'export CSV écrit quatre sections ; le lecteur s'ARRÊTAIT à la première. Un
- * aller-retour rendait donc les tabacs et perdait pipes, envies et accessoires
- * sans un mot : l'import réussissait, le fichier avait l'air complet, et la
- * moitié du contenu n'arrivait jamais. C'est la troisième fois que ce module
- * paie la même forme de défaut — une perte silencieuse sur un chemin
- * d'apparence normale — après le statut non reconnu et les colonnes ignorées.
+ * The CSV export writes four sections; the reader STOPPED at the first. A
+ * round trip therefore returned the tobaccos and lost pipes, wishes and
+ * accessories without a word: the import succeeded, the file looked complete,
+ * and half the content never arrived. This is the third time this module has
+ * paid for the same shape of defect — a silent loss on a normal-looking path
+ * — after the unrecognised status and the ignored columns.
  *
- * CE FICHIER GARDE DEUX CHOSES, et la seconde est la plus facile à casser :
+ * THIS FILE GUARDS TWO THINGS, and the second is the easier one to break:
  *
- *  • que les sections soient LUES, chacune avec ses champs et ses énumérations
- *    dans les six langues ;
- *  • que les tables de lecture restent DÉRIVÉES de celles de l'écriture. Un
- *    lecteur recopié à la main s'accorde toujours avec lui-même et jamais avec
- *    l'application : c'est la classe de liste figée que ce dépôt a payée six
- *    fois, et son mode de panne ici serait un libellé mal recopié qui donne
- *    « Autre » en silence, sur une fiche d'apparence correcte.
+ *  • that the sections are READ, each with its fields and its enumerations in
+ *    all six languages;
+ *  • that the reading tables stay DERIVED from the writing ones. A reader
+ *    copied by hand always agrees with itself and never with the app: it is
+ *    the class of frozen list this repository has paid for six times, and its
+ *    failure mode here would be a mis-copied label silently yielding
+ *    « Autre » (Other), on a record that looks correct.
  *
- * LES SÉANCES SONT DEHORS ET DOIVENT LE RESTER. Une séance porte un débit de
- * poids sur un lot que le CSV ne nomme pas ; deviner juste redéduirait un poids
- * déjà déduit, deviner faux débiterait le mauvais lot. Un cas ci-dessous fige
- * cette exclusion pour qu'elle reste une décision et non un oubli.
+ * SESSIONS ARE OUT AND MUST STAY OUT. A session carries a weight debit on a
+ * lot the CSV does not name; guessing right would re-deduct a weight already
+ * deducted, guessing wrong would debit the wrong lot. A case below pins this
+ * exclusion so that it stays a decision and not an oversight.
  */
 
 import { describe, it, expect } from "vitest";
@@ -35,26 +35,26 @@ import {
 
 const LANGS = ["fr", "en", "es", "de", "it", "pt"] as const;
 
-/** Les champs que l'export écrit pour chaque section, RELUS dans sa source.
+/** The fields the export writes for each section, READ BACK from its source.
  *
- *  Recopiés ici, ils s'accorderaient avec eux-mêmes et jamais avec l'écrivain —
- *  la faute même que ce fichier garde. On lit donc les tableaux `as const` de
- *  `buildCsvLines`, dans leur ordre d'apparition : tabacs, pipes, envies,
- *  accessoires, séances. */
+ *  Copied here, they would agree with themselves and never with the writer —
+ *  the very fault this file guards against. So we read the `as const` arrays
+ *  of `buildCsvLines`, in their order of appearance: tobaccos, pipes, wishes,
+ *  accessories, sessions. */
 function champsDeLExport(): string[][] {
   const src = readFileSync("src/hooks/useExportImport.ts", "utf8");
   const i = src.indexOf("function buildCsvLines");
-  expect(i, "buildCsvLines introuvable — le test mesurerait le vide").toBeGreaterThan(0);
+  expect(i, "buildCsvLines not found — the test would be measuring nothing").toBeGreaterThan(0);
   const blocs = [...src.slice(i).matchAll(/\(\[([\s\S]*?)\] as const\)/g)]
     .map((m) => [...m[1]!.matchAll(/"([A-Za-z]+)"/g)].map((x) => x[1]!));
-  expect(blocs.length, "moins de cinq blocs de champs lus").toBeGreaterThanOrEqual(5);
+  expect(blocs.length, "fewer than five field blocks read").toBeGreaterThanOrEqual(5);
   return blocs;
 }
 
 import { readFileSync } from "node:fs";
 import { importAllKeys, importSelectableSections } from "../views/curator/SettingsModal";
 
-/** Construit un fichier d'export minimal dans la langue demandée. */
+/** Builds a minimal export file in the requested language. */
 function fichier(lang: string, sections: Array<[string, string[], string[][]]>): string {
   const out: string[] = [];
   for (const [marker, fields, rows] of sections) {
@@ -66,8 +66,8 @@ function fichier(lang: string, sections: Array<[string, string[], string[][]]>):
   return out.join("\n");
 }
 
-describe("les trois sections sont lues", () => {
-  it("un export complet revient ENTIER — les quatre blocs", () => {
+describe("the three sections are read", () => {
+  it("a full export comes back WHOLE — all four blocks", () => {
     const csv = [
       "Marque;Nom;Poids", "Halvorsen;Brackwater;50", "",
       "=== PIPES ===", "Marque;Modele;Forme;Courbure", "Vondel;Aldwych;Billiard;Droite", "",
@@ -75,11 +75,11 @@ describe("les trois sections sont lues", () => {
       "=== ACCESSOIRES ===", "Type;Marque;Nom", "Briquet;Østergaard;Rivière Dorée",
     ].join("\n");
     const r = parseTobaccoCsv(csv);
-    expect(r.tobaccos.length, "tabacs").toBe(1);
+    expect(r.tobaccos.length, "tobaccos").toBe(1);
     expect(r.pipes.length, "pipes").toBe(1);
-    expect(r.wishlist.length, "envies").toBe(1);
-    expect(r.accessories.length, "accessoires").toBe(1);
-    // NON-VACUITÉ : les fiches portent vraiment leurs valeurs, pas des coquilles.
+    expect(r.wishlist.length, "wishes").toBe(1);
+    expect(r.accessories.length, "accessories").toBe(1);
+    // NON-VACUITY: the records really carry their values, not empty shells.
     expect(r.pipes[0]!.name).toBe("Aldwych");
     expect(r.pipes[0]!.shape).toBe("Billiard");
     expect(r.wishlist[0]!.priority).toBe("high");
@@ -87,38 +87,38 @@ describe("les trois sections sont lues", () => {
     expect(r.accessories[0]!.name).toBe("Rivière Dorée");
   });
 
-  it("un fichier qui COMMENCE par une section est lu", () => {
-    // Le cas de qui ne veut importer que ses pipes, et celui qu'on obtient en
-    // coupant un export. Sans reconnaissance du marqueur en première ligne, le
-    // retour anticipé « ni Marque ni Nom » rendait ZÉRO fiche sur un fichier
-    // parfaitement lisible — en accusant l'absence de colonnes qui n'ont rien
-    // à faire dans un bloc de pipes.
+  it("a file that STARTS with a section is read", () => {
+    // The case of someone who only wants to import their pipes, and the one
+    // you get by cutting an export. Without recognising the marker on the
+    // first line, the early return « ni Marque ni Nom » (neither Brand nor
+    // Name) yielded ZERO records on a perfectly readable file — blaming the
+    // absence of columns that have no business in a pipes block.
     const r = parseTobaccoCsv("=== PIPES ===\nMarque;Modele\nVondel;Aldwych");
     expect(r.pipes.length).toBe(1);
     expect(r.tobaccos.length).toBe(0);
-    expect(r.badColumn, "l'en-tête de section compté comme colonne inconnue").toBe(0);
+    expect(r.badColumn, "the section header was counted as an unknown column").toBe(0);
   });
 
-  it("une ligne SANS IDENTITÉ est écartée et signalée, pas importée à vide", () => {
-    // DEUX LIGNES QUI PORTENT QUELQUE CHOSE mais pas de modèle — et c'est la
-    // distinction que ma première version de ce cas ratait. Elle finissait par
-    // « ; », une ligne entièrement VIDE : sautée comme telle, donc jamais
-    // comptée, et le cas mesurait un comportement qu'il n'annonçait pas. Une
-    // ligne vide n'est pas une fiche sans identité, c'est du blanc de tableur.
+  it("a row WITHOUT IDENTITY is skipped and reported, not imported empty", () => {
+    // TWO ROWS THAT CARRY SOMETHING but no model — and that is the
+    // distinction my first version of this case missed. It ended with « ; »,
+    // an entirely EMPTY row: skipped as such, hence never counted, and the
+    // case measured a behaviour it did not announce. An empty row is not a
+    // record without identity, it is spreadsheet blank space.
     const r = parseTobaccoCsv("=== PIPES ===\nMarque;Modele\nVondel;\nMarlow & Finch;");
     expect(r.pipes.length).toBe(0);
     expect(r.skipped).toBe(2);
     expect(r.issues.filter((i) => i.kind === "no-identity").length).toBe(2);
-    // Et la ligne réellement vide ne compte pour rien.
+    // And the genuinely empty row counts for nothing.
     const r2 = parseTobaccoCsv("=== PIPES ===\nMarque;Modele\nVondel;\n;");
-    expect(r2.skipped, "une ligne vide comptée comme fiche fautive").toBe(1);
+    expect(r2.skipped, "an empty row was counted as a faulty record").toBe(1);
   });
 
-  it("chaque fiche a ses PROPRES tableaux", () => {
-    // `Object.assign({}, BP)` copie la RÉFÉRENCE des tableaux vides du modèle :
-    // sans tableaux neufs, toutes les pipes importées partageraient un seul
-    // `maintenance` et un seul `photos`, et un entretien ajouté à l'une les
-    // donnerait à toutes.
+  it("each record has its OWN arrays", () => {
+    // `Object.assign({}, BP)` copies the REFERENCE of the template's empty
+    // arrays: without fresh arrays, every imported pipe would share a single
+    // `maintenance` and a single `photos`, and a maintenance entry added to one
+    // would be given to all.
     const r = parseTobaccoCsv("=== PIPES ===\nMarque;Modele\nVondel;Aldwych\nVondel;Corvane");
     expect(r.pipes.length).toBe(2);
     expect(r.pipes[0]!.maintenance).not.toBe(r.pipes[1]!.maintenance);
@@ -126,34 +126,34 @@ describe("les trois sections sont lues", () => {
     expect(r.pipes[0]!.id).not.toBe(r.pipes[1]!.id);
   });
 
-  it("les SÉANCES restent dehors — et c'est une décision", () => {
-    // Une séance porte un débit de poids sur un lot que le CSV ne nomme pas.
-    // Ce cas fige l'exclusion ET son signalement : sans le second, le silence
-    // serait exactement le défaut que tout ce travail corrige.
+  it("SESSIONS stay out — and that is a decision", () => {
+    // A session carries a weight debit on a lot the CSV does not name. This
+    // case pins the exclusion AND its reporting: without the latter, the
+    // silence would be exactly the defect all this work fixes.
     const csv = [
       "Marque;Nom", "Halvorsen;Brackwater", "",
       "=== SEANCES ===", "Date;Heure;Tabac;Pipe", "2026-01-01;10:00;Brackwater;Aldwych",
     ].join("\n");
     const r = parseTobaccoCsv(csv);
-    expect(r.hadSessions, "la section séances n'est pas signalée").toBe(true);
+    expect(r.hadSessions, "the sessions section is not reported").toBe(true);
     expect(r.tobaccos.length).toBe(1);
-    // Et surtout : aucune ligne de séance n'a fui dans une autre section.
+    // And above all: no session row leaked into another section.
     expect(r.pipes.length + r.wishlist.length + r.accessories.length).toBe(0);
   });
 
-  it("`hadSessions` est FAUX quand le fichier n'en porte pas", () => {
-    // Distinct de `sectioned`, et c'est ce qui empêche d'avertir sur les
-    // séances quelqu'un qui n'en avait aucune.
+  it("`hadSessions` is FALSE when the file carries none", () => {
+    // Distinct from `sectioned`, and that is what prevents warning about
+    // sessions someone who had none.
     const r = parseTobaccoCsv("=== PIPES ===\nMarque;Modele\nVondel;Aldwych");
     expect(r.sectioned).toBe(true);
     expect(r.hadSessions).toBe(false);
   });
 });
 
-describe("…dans les six langues, et par dérivation", () => {
+describe("…in all six languages, and by derivation", () => {
   const [, PIPE_F, WISH_F, ACC_F] = champsDeLExport();
 
-  it("une pipe exportée dans CHAQUE langue se relit à l'identique", () => {
+  it("a pipe exported in EACH language reads back identically", () => {
     for (const lg of LANGS) {
       const csv = fichier(lg, [["=== PIPES ===", PIPE_F!, [[
         "Vondel", "Aldwych",
@@ -165,17 +165,17 @@ describe("…dans les six langues, et par dérivation", () => {
         "", "", "",
       ]]]]);
       const r = parseTobaccoCsv(csv);
-      expect(r.pipes.length, `${lg} : aucune pipe lue`).toBe(1);
+      expect(r.pipes.length, `${lg}: no pipe read`).toBe(1);
       const p = r.pipes[0]!;
       expect(p.name, lg).toBe("Aldwych");
-      expect(p.shape, `${lg} : forme`).toBe("Billiard");
-      expect(p.courbure, `${lg} : courbure`).toBe("Courbée");
-      expect(p.status, `${lg} : statut`).toBe("active");
-      expect(r.badColumn, `${lg} : colonnes non reconnues`).toBe(0);
+      expect(p.shape, `${lg}: shape`).toBe("Billiard");
+      expect(p.courbure, `${lg}: bend`).toBe("Courbée");
+      expect(p.status, `${lg}: status`).toBe("active");
+      expect(r.badColumn, `${lg}: unrecognised columns`).toBe(0);
     }
   });
 
-  it("un accessoire exporté dans CHAQUE langue se relit à l'identique", () => {
+  it("an accessory exported in EACH language reads back identically", () => {
     for (const lg of LANGS) {
       const csv = fichier(lg, [["=== ACCESSOIRES ===", ACC_F!, [[
         String(xlValue("Briquet", ACC_TYPES_EN, lg)),
@@ -185,21 +185,21 @@ describe("…dans les six langues, et par dérivation", () => {
         "2021", "35", "", "3", "", "",
       ]]]]);
       const r = parseTobaccoCsv(csv);
-      expect(r.accessories.length, `${lg} : aucun accessoire lu`).toBe(1);
+      expect(r.accessories.length, `${lg}: no accessory read`).toBe(1);
       const a = r.accessories[0]!;
-      expect(a.type, `${lg} : type`).toBe("Briquet");
-      expect(a.fuel, `${lg} : combustible`).toBe("Essence");
-      expect(a.status, `${lg} : statut`).toBe("retired");
-      expect(r.badColumn, `${lg} : colonnes non reconnues`).toBe(0);
+      expect(a.type, `${lg}: type`).toBe("Briquet");
+      expect(a.fuel, `${lg}: fuel`).toBe("Essence");
+      expect(a.status, `${lg}: status`).toBe("retired");
+      expect(r.badColumn, `${lg}: unrecognised columns`).toBe(0);
     }
   });
 
-  it("une PRIORITÉ se relit dans les six langues", () => {
-    // Elle vient des dictionnaires i18n, que ce module pur ne peut pas
-    // atteindre : ses six libellés ont donc été portés dans `CSV_VALUES`, AU
-    // MOT PRÈS. En avoir choisi de « meilleurs » aurait rendu illisibles tous
-    // les fichiers déjà exportés — en silence, puisqu'une priorité inconnue
-    // retombe simplement sur « moyenne ».
+  it("a PRIORITY reads back in all six languages", () => {
+    // It comes from the i18n dictionaries, which this pure module cannot
+    // reach: its six labels were therefore carried into `CSV_VALUES`, WORD FOR
+    // WORD. Choosing "better" ones would have made every already-exported file
+    // unreadable — silently, since an unknown priority simply falls back to
+    // « moyenne » (medium).
     for (const lg of LANGS) {
       for (const [key, canon] of [["prioHigh", "high"], ["prioMedium", "medium"], ["prioLow", "low"]] as const) {
         const csv = fichier(lg, [["=== WISHLIST ===", WISH_F!,
@@ -210,16 +210,15 @@ describe("…dans les six langues, et par dérivation", () => {
     }
   });
 
-  it("les libellés de priorité sont CEUX DES DICTIONNAIRES, au mot près", () => {
-    // ÉCRIT APRÈS QU'UNE SONDE A MONTRÉ LE TROU. Le cas ci-dessus fabrique son
-    // fichier avec `csvValue` et le relit avec la même table : il atteste que
-    // le lecteur et l'écrivain s'accordent, et il resterait VERT si l'on
-    // remplaçait « Haute » par « Élevée » des deux côtés à la fois. Or c'est
-    // exactement la faute qui compte — elle rendrait illisibles, en silence,
-    // tous les fichiers déjà exportés, puisqu'une priorité inconnue retombe
-    // simplement sur « moyenne ».
+  it("the priority labels are THE DICTIONARIES' OWN, word for word", () => {
+    // WRITTEN AFTER A PROBE SHOWED THE HOLE. The case above builds its file
+    // with `csvValue` and reads it back with the same table: it attests that
+    // reader and writer agree, and it would stay GREEN if « Haute » were
+    // replaced by « Élevée » on both sides at once. Yet that is exactly the
+    // fault that matters — it would silently make every already-exported file
+    // unreadable, since an unknown priority simply falls back to « moyenne ».
     //
-    // On compare donc à la SOURCE EXTÉRIEURE : les dictionnaires eux-mêmes.
+    // So we compare against the EXTERNAL SOURCE: the dictionaries themselves.
     const paire: Array<[string, string]> = [
       ["prioHigh", "prio_high"], ["prioMedium", "prio_medium"], ["prioLow", "prio_low"],
     ];
@@ -227,22 +226,22 @@ describe("…dans les six langues, et par dérivation", () => {
       const dict = readFileSync(`src/i18n/${lg}.ts`, "utf8");
       for (const [csvKey, i18nKey] of paire) {
         const m = new RegExp(i18nKey + ':"([^"]*)"').exec(dict);
-        expect(m, `${lg} : ${i18nKey} introuvable`).toBeTruthy();
-        expect(csvValue(csvKey, lg), `${lg} / ${csvKey} diverge du dictionnaire`).toBe(m![1]);
+        expect(m, `${lg}: ${i18nKey} not found`).toBeTruthy();
+        expect(csvValue(csvKey, lg), `${lg} / ${csvKey} diverges from the dictionary`).toBe(m![1]);
       }
     }
   });
 
-  it("CHAQUE champ des trois sections est lisible — la charge inversée", () => {
-    // On ne redit pas les tables : on parcourt ce que l'export ÉCRIT et on
-    // exige que le lecteur replace chacune de ses colonnes. Un champ ajouté à
-    // l'export et oublié du lecteur rougit ici, au lieu d'arriver vide chez
-    // l'utilisateur.
+  it("EVERY field of the three sections is readable — the burden reversed", () => {
+    // The tables are not restated: we walk what the export WRITES and require
+    // the reader to map back each of its columns. A field added to the export
+    // and forgotten by the reader goes red here, instead of arriving empty at
+    // the user's end.
     const sections: Array<[string, string[]]> = [
       ["=== PIPES ===", PIPE_F!], ["=== WISHLIST ===", WISH_F!], ["=== ACCESSOIRES ===", ACC_F!],
     ];
     for (const [marker, fields] of sections) {
-      expect(fields.length, `${marker} : aucun champ lu`).toBeGreaterThan(5);
+      expect(fields.length, `${marker}: no field read`).toBeGreaterThan(5);
       for (const lg of LANGS) {
         const r = parseTobaccoCsv(marker + "\n" + fields.map((f) => csvHeader(f, lg)).join(";"));
         expect(r.badColumn, `${marker} ${lg} : ${r.ignoredColumns.join(", ")}`).toBe(0);
@@ -250,10 +249,10 @@ describe("…dans les six langues, et par dérivation", () => {
     }
   });
 
-  it("aucun HOMOGRAPHE dans une section — deux champs, un même mot", () => {
-    // Le piège que le bloc tabacs a déjà payé : l'italien « Note » est à la
-    // fois les notes et, en français, la NOTATION. Un homographe à l'intérieur
-    // d'une section ferait taire un champ au profit d'un autre, en silence.
+  it("no HOMOGRAPH within a section — two fields, one word", () => {
+    // The trap the tobaccos block already paid for: Italian « Note » is both
+    // the notes and, in French, the RATING. A homograph inside a section would
+    // silence one field in favour of another, without a word.
     const sections: Array<[string, string[]]> = [
       ["PIPES", PIPE_F!], ["WISHLIST", WISH_F!], ["ACCESSOIRES", ACC_F!],
     ];
@@ -269,17 +268,17 @@ describe("…dans les six langues, et par dérivation", () => {
           if (!lab) continue;
           const k = fold(lab);
           expect(vus[k] === undefined || vus[k] === f,
-            `${nom} ${lg} : « ${lab} » désigne ${vus[k]} ET ${f}`).toBe(true);
+            `${nom} ${lg}: « ${lab} » denotes ${vus[k]} AND ${f}`).toBe(true);
           vus[k] = f;
         }
       }
     }
   });
 
-  it("les huit énumérations des sections se relisent dans les six langues", () => {
-    // Elles ne viennent pas de `CSV_VALUES` mais d'`ENUM_TRANSLATIONS`, dont le
-    // lecteur dérive l'inverse. Huit tables × cinq langues recopiées à la main
-    // auraient été la liste figée habituelle ; ce cas atteste la dérivation.
+  it("the eight section enumerations read back in all six languages", () => {
+    // They do not come from `CSV_VALUES` but from `ENUM_TRANSLATIONS`, whose
+    // inverse the reader derives. Eight tables × five languages copied by hand
+    // would have been the usual frozen list; this case attests the derivation.
     const cas: Array<[string, readonly string[], string[], number]> = [
       ["Forme", SHAPES, ["Billiard", "Dublin", "Tulipe"], 2],
       ["Courbure", BENDS, ["Droite", "Courbée"], 3],
@@ -289,10 +288,10 @@ describe("…dans les six langues, et par dérivation", () => {
       ["Finition", FINISHES, ["Lisse", "Sablée"], 11],
     ];
     for (const [, list, valeurs] of cas) {
-      expect(list.length, "liste canonique vide").toBeGreaterThan(1);
+      expect(list.length, "empty canonical list").toBeGreaterThan(1);
       for (const v of valeurs) expect(list).toContain(v);
     }
-    // Type d'accessoire et combustible, éprouvés par le chemin réel.
+    // Accessory type and fuel, exercised through the real path.
     for (const lg of LANGS) {
       for (const v of ACC_TYPES.slice(0, 4)) {
         const csv = "=== ACCESSOIRES ===\n" + ["accType", "brand", "name"].map((f) => csvHeader(f, lg)).join(";")
@@ -308,98 +307,99 @@ describe("…dans les six langues, et par dérivation", () => {
   });
 });
 
-describe("…et la coquille branche l'aperçu", () => {
+describe("…and the shell wires in the preview", () => {
   const hook = readFileSync("src/hooks/useExportImport.ts", "utf8");
 
-  it("le CSV ne s'applique PLUS tout seul", () => {
-    // C'est la moitié visible du travail : l'import passe par le panneau de
-    // confirmation au lieu de s'écrire d'abord et de s'expliquer après.
+  it("the CSV NO LONGER applies on its own", () => {
+    // This is the visible half of the work: the import goes through the
+    // confirmation panel instead of writing first and explaining afterwards.
     const bloc = hook.slice(hook.indexOf("function doImportCsvFile"));
     const appel = bloc.slice(0, bloc.indexOf("reader.onerror"));
-    expect(appel, "le CSV s'applique encore sans aperçu").not.toContain('autoApply: "merge"');
-    expect(appel, "l'aperçu n'est pas en fusion seule").toContain("mergeOnly: true");
-    expect(appel, "le récapitulatif de lecture n'est pas transmis").toContain("csvSummary:");
+    expect(appel, "the CSV still applies without a preview").not.toContain('autoApply: "merge"');
+    expect(appel, "the preview is not in merge-only mode").toContain("mergeOnly: true");
+    expect(appel, "the read summary is not passed on").toContain("csvSummary:");
   });
 
-  it("les quatre listes sont mises en scène, pas seulement les tabacs", () => {
+  it("all four lists are staged, not just the tobaccos", () => {
     const bloc = hook.slice(hook.indexOf("function doImportCsvFile"));
     const appel = bloc.slice(bloc.indexOf("stageImport("), bloc.indexOf("reader.onerror"));
     for (const k of ["tobaccos: parsed.tobaccos", "pipes: parsed.pipes",
       "wishlist: parsed.wishlist", "accessories: parsed.accessories"]) {
-      expect(appel, `« ${k} » n'est pas transmis au panneau`).toContain(k);
+      expect(appel, `« ${k} » is not passed to the panel`).toContain(k);
     }
   });
 
-  it("le panneau masque « Remplacer » en fusion seule", () => {
-    // La garde qui tient la promesse du guide : un CSV de tabacs ne doit pas
-    // pouvoir effacer pipes et séances.
+  it("the panel hides « Remplacer » in merge-only mode", () => {
+    // The guard that keeps the guide's promise: a tobaccos CSV must not be
+    // able to erase pipes and sessions.
     const panel = readFileSync("src/views/curator/SettingsModal.tsx", "utf8");
     expect(panel).toContain("{!mergeOnly && (");
     const i = panel.indexOf("{!mergeOnly && (");
     const j = panel.indexOf("</PressCard>", i);
-    expect(panel.slice(i, j), "la carte masquée n'est pas celle qui remplace")
+    expect(panel.slice(i, j), "the hidden card is not the one that replaces")
       .toContain('applyImport("replace")');
   });
 });
 
-describe("…et l'étiquette ne ment plus", () => {
-  // RAPPORT D'USAGE, ET IL ÉTAIT FONDÉ : « l'entrée de menu s'appelle importer
-  // le tabac et effectivement ça n'importe que le tabac ». La lecture des trois
-  // sections a été livrée au build 9 ; le bouton, lui, continuait d'annoncer
-  // des tabacs. Un nom qui promet moins que ce que l'action fait est une
-  // documentation fausse posée à l'endroit le plus lu de l'application, et
-  // c'est ce qui a fait conclure — raisonnablement — que rien n'avait changé.
+describe("…and the label no longer lies", () => {
+  // USER REPORT, AND IT WAS WELL-FOUNDED: « l'entrée de menu s'appelle
+  // importer le tabac et effectivement ça n'importe que le tabac » (the menu
+  // entry is called import tobacco and indeed it only imports tobacco).
+  // Reading the three sections shipped in build 9; the button, though, kept
+  // announcing tobaccos. A name that promises less than the action does is
+  // false documentation placed at the most-read spot of the app, and that is
+  // what led — reasonably — to the conclusion that nothing had changed.
   const LANGS6 = ["fr", "en", "es", "de", "it", "pt"];
 
-  it("aucune langue ne nomme un seul genre dans le bouton d'import CSV", () => {
-    // La PROPRIÉTÉ, pas l'orthographe : on n'épingle pas le nouveau libellé,
-    // on interdit qu'il renomme un genre. « Importer un CSV » passe, « Importer
-    // tabacs » ne passe plus, et une reformulation future reste libre.
+  it("no language names a single kind in the CSV import button", () => {
+    // The PROPERTY, not the spelling: the new label is not pinned, it is
+    // forbidden from naming a kind. « Importer un CSV » passes, « Importer
+    // tabacs » no longer does, and a future rewording stays free.
     const interdits = [
-      "tabac", "tobacco", "tabak", "tabacch", // tabacs, toutes langues
-      "pipe", "pfeif", "cachimbo", "pipa",     // et l'inverse : ne pas promettre
-      "accessoir", "accessor", "zubeh",        //   un genre plutôt qu'un autre
+      "tabac", "tobacco", "tabak", "tabacch", // tobaccos, every language
+      "pipe", "pfeif", "cachimbo", "pipa",     // and the reverse: do not promise
+      "accessoir", "accessor", "zubeh",        //   one kind rather than another
     ];
     for (const lg of LANGS6) {
       const dict = readFileSync(`src/i18n/${lg}.ts`, "utf8");
       const m = /btn_import_csv:"([^"]*)"/.exec(dict);
-      expect(m, `${lg} : btn_import_csv introuvable`).toBeTruthy();
+      expect(m, `${lg}: btn_import_csv not found`).toBeTruthy();
       const lbl = m![1]!.toLowerCase();
-      expect(lbl.length, `${lg} : libellé vide`).toBeGreaterThan(3);
+      expect(lbl.length, `${lg}: empty label`).toBeGreaterThan(3);
       for (const mot of interdits) {
-        expect(lbl.includes(mot), `${lg} : « ${m![1]} » nomme « ${mot} » alors que l'import porte quatre genres`).toBe(false);
+        expect(lbl.includes(mot), `${lg}: « ${m![1]} » names « ${mot} » although the import carries four kinds`).toBe(false);
       }
-      // NON-VACUITÉ : le libellé parle bien du format, sinon la garde
-      // ci-dessus serait satisfaite par n'importe quel mot.
-      expect(lbl, `${lg} : le libellé ne dit pas CSV`).toContain("csv");
+      // NON-VACUITY: the label does talk about the format, otherwise the guard
+      // above would be satisfied by any word at all.
+      expect(lbl, `${lg}: the label does not say CSV`).toContain("csv");
     }
   });
 
-  it("le guide CITE le bouton tel qu'il s'appelle, dans les six langues", () => {
-    // `helpQuotesAppLabels` garde déjà cette règle en général ; ce cas la pointe
-    // sur CE bouton, parce qu'il vient d'être renommé et que le guide le cite
-    // DEUX fois par langue — l'endroit exact où une citation survit à son
-    // libellé. Le piège rencontré en le renommant : l'espagnol et le portugais
-    // écrivaient le MÊME ancien libellé, donc un remplacement global aurait
-    // donné la formulation espagnole aux deux.
+  it("the guide CITES the button by its actual name, in all six languages", () => {
+    // `helpQuotesAppLabels` already guards this rule in general; this case
+    // points it at THIS button, because it was just renamed and the guide
+    // quotes it TWICE per language — the exact spot where a quotation outlives
+    // its label. The trap met while renaming it: Spanish and Portuguese wrote
+    // the SAME old label, so a global replace would have given the Spanish
+    // wording to both.
     const help = readFileSync("public/help.html", "utf8");
     for (const lg of LANGS6) {
       const dict = readFileSync(`src/i18n/${lg}.ts`, "utf8");
       const lbl = /btn_import_csv:"([^"]*)"/.exec(dict)![1]!;
       expect(help.split(`<strong>${lbl}</strong>`).length - 1,
-        `${lg} : le guide ne cite pas « ${lbl} » deux fois`).toBe(2);
+        `${lg}: the guide does not cite « ${lbl} » twice`).toBe(2);
     }
   });
 });
 
-describe("la sélection part TOUT COCHÉ", () => {
-  // DEMANDÉ APRÈS UN RAPPORT D'USAGE, et le rapport valait mieux que sa cause
-  // apparente : « ça n'importe que le tabac » venait d'une sélection où
-  // l'utilisateur n'avait coché que les tabacs. La liste partait VIDE, donc le
-  // chemin facile — cocher la première section et valider — menait à en
-  // oublier, sur un écran qui ne dit nulle part ce qui reste. Cocher d'abord
-  // inverse la charge : la sélection sert à EXCLURE, ce qui correspond à
-  // l'intention dominante et rend l'oubli délibéré.
+describe("the selection starts ALL CHECKED", () => {
+  // ASKED FOR AFTER A USER REPORT, and the report was worth more than its
+  // apparent cause: « ça n'importe que le tabac » came from a selection where
+  // the user had only ticked the tobaccos. The list started EMPTY, so the easy
+  // path — tick the first section and confirm — led to forgetting some, on a
+  // screen that nowhere says what is left. Ticking everything first inverts
+  // the burden: the selection is used to EXCLUDE, which matches the dominant
+  // intent and makes leaving something out deliberate.
   const charge = {
     tobaccos: [{ id: 1 }, { id: 2 }],
     pipes: [{ id: 10 }],
@@ -408,37 +408,37 @@ describe("la sélection part TOUT COCHÉ", () => {
     sessions: [{ id: 40 }],
   };
 
-  it("toutes les clés de la charge y sont, les cinq genres compris", () => {
+  it("every key of the payload is there, all five kinds included", () => {
     const keys = importAllKeys(charge);
     expect([...keys].sort()).toEqual(
       ["accessory:30", "pipe:10", "session:40", "tobacco:1", "tobacco:2", "wish:20"],
     );
   });
 
-  it("les genres cochés sont EXACTEMENT ceux que la liste affiche", () => {
-    // LA MOITIÉ QUI COMPTE, et la raison d'avoir sorti une définition
-    // partagée : un genre oublié du pré-cochage resterait décoché par défaut,
-    // donc absent de l'import, sur un écran qui a l'air de tout avoir pris.
-    // On compare donc les deux lecteurs de la même source plutôt que de
-    // redire une liste de genres ici.
+  it("the checked kinds are EXACTLY the ones the list shows", () => {
+    // THE HALF THAT MATTERS, and the reason for extracting a shared
+    // definition: a kind forgotten by the pre-ticking would stay unticked by
+    // default, hence absent from the import, on a screen that looks as if it
+    // took everything. So we compare the two readers of the same source rather
+    // than restating a list of kinds here.
     const affiches = importSelectableSections(charge).map((s) => s.kind).sort();
     const coches = [...new Set([...importAllKeys(charge)].map((k) => k.split(":")[0]))].sort();
     expect(coches).toEqual(affiches);
   });
 
-  it("une charge sans un genre ne le fabrique pas", () => {
+  it("a payload without a kind does not invent it", () => {
     const keys = importAllKeys({ tobaccos: [{ id: 1 }] });
     expect([...keys]).toEqual(["tobacco:1"]);
     expect(importSelectableSections({ tobaccos: [{ id: 1 }] })).toHaveLength(1);
   });
 
-  it("le panneau SÈME la sélection en entrant dans l'écran", () => {
-    // Le câblage : sans cet appel, la définition partagée serait juste et
-    // l'écran partirait vide quand même.
+  it("the panel SEEDS the selection on entering the screen", () => {
+    // The wiring: without this call, the shared definition would be right and
+    // the screen would start empty all the same.
     const panel = readFileSync("src/views/curator/SettingsModal.tsx", "utf8");
     const i = panel.indexOf("setSelectMode(true)");
-    expect(i, "l'entrée dans l'écran de sélection est introuvable").toBeGreaterThan(0);
+    expect(i, "the entry into the selection screen cannot be found").toBeGreaterThan(0);
     expect(panel.slice(Math.max(0, i - 400), i),
-      "la sélection n'est pas pré-remplie à l'ouverture").toContain("setSelectedSet(importAllKeys(parsed))");
+      "the selection is not pre-filled on opening").toContain("setSelectedSet(importAllKeys(parsed))");
   });
 });

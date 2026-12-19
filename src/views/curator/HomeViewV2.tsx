@@ -696,7 +696,7 @@ export function CuratorHomeViewV2() {
           ))}
         </div>
 
-        {/* ══ ZONE 1 · AGIR ══ */}
+        {/* ══ ZONE 1 · ACT ══ */}
         <ZoneHead title={t ? t("home_zone_act") : "Agir"} sub={t ? t("home_zone_act_sub") : "maintenant"} accent={C.ember} />
         <div style={{ padding: "0 12px 8px" }}>
           {/* AN EMPTY CELLAR'S ONLY CALL TO ACTION COULD NOT SUCCEED. With no
@@ -727,16 +727,16 @@ export function CuratorHomeViewV2() {
               <div style={{ fontFamily: F.display, fontSize: fs(18), fontWeight: 600, fontStyle: "italic" }}>
                 {tastingRunning ? (t ? t("tasting_resume_home") : "▶ Reprendre la séance") : (t ? t("tasting_title") : "Démarrer une dégustation")}
               </div>
-              {/* PAS d'`opacity` de mise en retrait. C'est le motif que
-                  `theme-contrast.cjs` a deja fait payer une fois : « une
-                  opacite reduite n'est pas une preuve de desactivation », les
-                  badges POT / CAVE portaient 0.75 comme emphase typographique
-                  et passaient pour « volontairement attenues ». Ici 0.85
-                  suffisait a faire echouer cette ligne la ou le titre, meme
-                  couleur sur le meme degrade, passait : 3,73-5,65:1 contre
-                  4,52-7,16:1. La hierarchie est deja portee par la taille
-                  (13,5 contre 18), la graisse et l'italique du titre —
-                  l'opacite n'ajoutait rien et retirait de la lisibilite. */}
+              {/* NO de-emphasis `opacity`. It is the pattern
+                  `theme-contrast.cjs` has already made us pay for once:
+                  « reduced opacity is not proof of being disabled », the
+                  POT / CAVE badges carried 0.75 as typographic emphasis and
+                  passed for « deliberately dimmed ». Here 0.85 was enough to
+                  make this line fail where the title, same colour on the
+                  same gradient, passed: 3.73-5.65:1 against 4.52-7.16:1. The
+                  hierarchy is already carried by the size (13.5 against 18),
+                  the weight and the italics of the title — the opacity added
+                  nothing and took away legibility. */}
               <div style={{ fontSize: fs(13.5), marginTop: 1 }}>
                 {tastingRunning ? (t ? t("home_tasting_resume_hint") : "Reprenez où vous en êtes") : (t ? t("home_tasting_start_hint") : "Choisir tabac + pipe · chronomètre")}
               </div>
@@ -879,7 +879,7 @@ export function CuratorHomeViewV2() {
           </>
         )}
 
-        {/* ══ ZONE 2 · TABLEAU DE BORD ══ */}
+        {/* ══ ZONE 2 · DASHBOARD ══ */}
         <ZoneHead title={t ? t("home_zone_dash") : "Tableau de bord"} sub={t ? t("home_section_tobacco_sub") : "inventaire"} accent={C.brass} />
 
         {/* Maturity window */}

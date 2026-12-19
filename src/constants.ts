@@ -53,7 +53,7 @@ export var APP_VERSION = "1.2";
  * about to move backwards or restart.
  */
 export var APP_GENERATION = 2;
-export var APP_BUILD = "8";
+export var APP_BUILD = "9";
 
 export var CATS = ["Américain","Anglais","Anglais aromatique","Aromatique","Balkan","Burley","Cavendish","Cigare","Dark Fired","Écossais","Lakeland","Latakia","Oriental","Perique","Turkish","VaPer","Virginia","Virginia/Burley","Virginia/Latakia","Autre"] as const;
 export var CATS_EN: Record<string, string> = {"Américain":"American",Anglais:"English","Anglais aromatique":"English aromatic",Aromatique:"Aromatic",Balkan:"Balkan",Burley:"Burley",Cavendish:"Cavendish",Cigare:"Cigar","Dark Fired":"Dark Fired","Écossais":"Scottish",Lakeland:"Lakeland",Latakia:"Latakia",Oriental:"Oriental",Perique:"Perique",Turkish:"Turkish",VaPer:"VaPer",Virginia:"Virginia","Virginia/Burley":"Virginia/Burley","Virginia/Latakia":"Virginia/Latakia",Autre:"Other"};
@@ -414,23 +414,23 @@ export var ENUM_TRANSLATIONS: Map<Record<string, string>, Record<string, Record<
   [LIGHTER_FUELS_EN, { en: LIGHTER_FUELS_EN, es: LIGHTER_FUELS_ES, de: LIGHTER_FUELS_DE, it: LIGHTER_FUELS_IT, pt: LIGHTER_FUELS_PT }],
 ]);
 
-// ── traduire une valeur d'énumération, et la RETROUVER ────────────────────────
+// ── translating an enum value, and FINDING IT AGAIN ───────────────────────────
 //
-// `xlValue` est la version PURE de l'`xl()` d'App.tsx, dont ce dernier est
-// désormais le délégué : une règle, une implémentation. Elle a dû sortir de la
-// fermeture le jour où l'export CSV a eu besoin de traduire une catégorie sans
-// avoir de composant React autour de lui.
+// `xlValue` is the PURE version of App.tsx's `xl()`, which now merely
+// delegates to it: one rule, one implementation. It had to leave the closure
+// the day the CSV export needed to translate a category without a React
+// component around it.
 //
-// Le français est canonique, donc rendu tel quel. Les gardes sont celles d'xl()
-// et elles ne sont pas décoratives : chaque map `_XX` est un objet littéral, si
-// bien que `m["__proto__"]` vaut `Object.prototype` — VRAI, donc le repli
-// `|| v` ne tire jamais — et `m["toString"]` une FONCTION. Atteignable depuis
-// que le catalogue est le fichier de l'utilisateur : `parseCatalogueCsv` garde
-// verbatim un libellé de taxonomie inconnu.
+// French is canonical, so it is returned as is. The guards are xl()'s and they
+// are not decorative: each `_XX` map is an object literal, so
+// `m["__proto__"]` is `Object.prototype` — TRUTHY, so the `|| v` fallback
+// never fires — and `m["toString"]` is a FUNCTION. Reachable ever since the
+// catalogue became the user's own file: `parseCatalogueCsv` keeps an unknown
+// taxonomy label verbatim.
 export function xlValue(v: any, map: any, lang: any): any {
   if (!v || lang === "fr") return v;
   var byLang = ENUM_TRANSLATIONS.get(map);
-  var m = byLang ? byLang[String(lang)] : map; // map non enregistrée → telle quelle
+  var m = byLang ? byLang[String(lang)] : map; // unregistered map → used as is
   if (!m || !Object.prototype.hasOwnProperty.call(m, v)) return v;
   var out = m[v];
   return typeof out === "string" && out ? out : v;
@@ -588,58 +588,57 @@ export var LOCALSTORAGE_BUDGET_CHARS = 5000000;
 
 export var TRASH_RETENTION_DAYS = 30;
 
-// LE BALAYAGE DE LA CORBEILLE NE CROIT PAS L'HORLOGE SUR PAROLE.
+// THE TRASH SWEEP DOES NOT TAKE THE CLOCK AT ITS WORD.
 //
-// `sweepExpiredTrash` purge contre `Date.now() - TRASH_RETENTION_DAYS`, donc une
-// machine dont la date est un an en avance efface TOUTE la corbeille au
-// lancement — et retire `lotId` aux séances qui référencent ces lots, c'est-à-dire
-// à des séances VIVANTES. Sans confirmation, sans message. Atteignabilité faible
-// (démarrage batterie morte avant resynchro NTP, émulateur, date réglée à la main).
+// `sweepExpiredTrash` purges against `Date.now() - TRASH_RETENTION_DAYS`, so a
+// machine whose date is a year ahead wipes the WHOLE trash at launch — and
+// strips `lotId` from the sessions that reference those lots, i.e. from LIVE
+// sessions. No confirmation, no message. Low reachability (booting on a dead
+// battery before NTP resync, an emulator, a date set by hand).
 //
-// AUCUNE DONNÉE LOCALE NE DISTINGUE LES DEUX CAS, et c'est le point : « horloge en
-// avance » et « n'a pas ouvert l'app depuis deux mois » mettent tous deux
-// `Date.now()` loin devant chaque tampon de la cave. Le garde évident — refuser de
-// balayer quand la coupure dépasse tous les tampons — casserait le second, où le
-// balayage est exactement ce qu'il faut faire. C'est pourquoi ce défaut est resté
-// écrit plutôt qu'à moitié corrigé.
+// NO LOCAL DATA DISTINGUISHES THE TWO CASES, and that is the point: « clock
+// ahead » and « has not opened the app for two months » both put `Date.now()`
+// far ahead of every timestamp in the cellar. The obvious guard — refusing to
+// sweep when the cutoff exceeds every timestamp — would break the second, where
+// sweeping is exactly the right thing to do. That is why this defect stayed
+// written down rather than half-fixed.
 //
-// DONC ON NE DISTINGUE PAS, ON BORNE. L'horloge du balayage est une valeur
-// PERSISTÉE qui ne peut avancer que de TRASH_RETENTION_DAYS par lancement
-// (`trustedSweepNow`, utils.ts). Conséquences, dans l'ordre où elles
-// comptent :
-//   · une ligne supprimée DEPUIS le lancement précédent ne peut jamais être
-//     purgée par un saut d'horloge — la coupure ne dépasse pas la marque
-//     précédente ;
-//   · qui ouvre l'app au moins une fois par mois n'est jamais bridé : le
-//     comportement est identique à l'octet près ;
-//   · une absence réelle de six mois converge en six lancements, et le seul coût
-//     entre-temps est une corbeille qui se vide plus tard ;
-//   · une horloge qui RECULE (la correction NTP après coup) est absorbée : la
-//     marque suit vers le bas, donc une valeur aberrante ne reste pas gravée.
+// SO WE DO NOT DISTINGUISH, WE BOUND. The sweep's clock is a PERSISTED value
+// that can only advance by TRASH_RETENTION_DAYS per launch (`trustedSweepNow`,
+// utils.ts). Consequences, in order of importance:
+//   · a row deleted SINCE the previous launch can never be purged by a clock
+//     jump — the cutoff does not pass the previous mark;
+//   · anyone who opens the app at least once a month is never throttled: the
+//     behaviour is identical to the byte;
+//   · a real six-month absence converges in six launches, and the only cost
+//     meanwhile is a trash that empties later;
+//   · a clock that goes BACK (the NTP correction afterwards) is absorbed: the
+//     mark follows it down, so an aberrant value does not stay engraved.
 //
-// LA BORNE EST `TRASH_RETENTION_DAYS` LUI-MÊME, et cette ÉGALITÉ est la garantie
-// — pas une valeur voisine bien choisie. En dessous, un utilisateur qui ouvre
-// l'app toutes les six semaines dériverait indéfiniment et sa corbeille
-// afficherait des expirations qu'elle ne tient pas ; au-dessus, la coupure
-// dépasserait la marque précédente et la première garantie tombe.
+// THE BOUND IS `TRASH_RETENTION_DAYS` ITSELF, and that EQUALITY is the
+// guarantee — not a well-chosen neighbouring value. Below it, a user who opens
+// the app every six weeks would drift indefinitely and their trash would show
+// expiry dates it does not keep; above it, the cutoff would pass the previous
+// mark and the first guarantee falls.
 //
-// ELLE N'A DÉLIBÉRÉMENT PAS DE NOM À ELLE. Une seconde constante l'aliasant
-// (`SWEEP_CLOCK_MAX_ADVANCE_DAYS = TRASH_RETENTION_DAYS`) a été écrite puis
-// RETIRÉE : knip la signale comme un export en double, ce qui est exact, mais la
-// vraie raison est la panne que ce dépôt paie en boucle — un nom séparé invite à
-// « régler la borne à 60 » sans voir la garantie que ça casse, alors que lire
-// TRASH_RETENTION_DAYS au site d'appel rend l'égalité STRUCTURELLE. Le câblage
-// est épinglé par `trashPurgeGating.test.ts`, qui exige que l'argument de borne
-// nomme cette constante — la fonction pure reçoit sa borne en paramètre, donc
-// aucun de ses cas ne peut voir un appelant qui en passerait une autre.
+// IT DELIBERATELY HAS NO NAME OF ITS OWN. A second constant aliasing it
+// (`SWEEP_CLOCK_MAX_ADVANCE_DAYS = TRASH_RETENTION_DAYS`) was written and then
+// REMOVED: knip flags it as a duplicate export, which is accurate, but the
+// real reason is the failure this repository keeps paying for — a separate
+// name invites « setting the bound to 60 » without seeing the guarantee that
+// breaks, whereas reading TRASH_RETENTION_DAYS at the call site makes the
+// equality STRUCTURAL. The wiring is pinned by `trashPurgeGating.test.ts`,
+// which requires the bound argument to name this constant — the pure function
+// receives its bound as a parameter, so none of its cases can see a caller
+// that would pass another.
 //
-// CE QUE ÇA N'EST PAS : une détection d'horloge fausse. Le rayon est borné, pas
-// nul — une ligne qui existait DÉJÀ au lancement précédent peut encore partir en
-// avance. Le fermer complètement demanderait une horloge de confiance (l'en-tête
-// `Date` d'une réponse serveur), donc un réseau que ce chemin n'a pas.
+// WHAT IT IS NOT: detection of a wrong clock. The blast radius is bounded, not
+// zero — a row that ALREADY existed at the previous launch can still go early.
+// Closing it completely would require a trusted clock (the `Date` header of a
+// server response), hence a network this path does not have.
 //
-// La marque persistée que `trustedSweepNow` borne. Locale à l'appareil, jamais
-// dans une sauvegarde : c'est une observation d'horloge, pas une donnée de cave.
+// The persisted mark that `trustedSweepNow` bounds. Local to the device, never
+// in a backup: it is a clock observation, not cellar data.
 export var SWEEP_CLOCK_KEY = "cave-sweep-clock";
 // Stale-pending sweep threshold (ms). Used by BOTH
 // the mount-time cleanup in App.tsx AND triggerIosAutosaveReauth in

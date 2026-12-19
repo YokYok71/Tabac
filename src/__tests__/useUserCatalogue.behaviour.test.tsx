@@ -150,21 +150,20 @@ describe("the report must not outlive the catalogue it describes", () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────
-// Le cache de `tobaccoDb` est invalidé à CHAQUE changement — et les deux
-// appels étaient assertés par rien.
+// The `tobaccoDb` cache is invalidated on EVERY change — and the two calls
+// were asserted by nothing.
 //
-// `loadTobaccoDb` garde le catalogue en mémoire de module pour toute la
-// session : sans l'invalidation, l'app continue de répondre depuis le
-// PRÉCÉDENT catalogue jusqu'au prochain rechargement complet. L'utilisateur
-// charge son fichier, voit l'ancien contenu, et conclut que l'import n'a pas
-// marché. Au RETRAIT, c'est pire dans l'autre sens : le catalogue est effacé du
-// stockage et les recherches continuent de le servir, donc le bouton paraît
-// mort alors qu'il a bien supprimé.
+// `loadTobaccoDb` keeps the catalogue in module memory for the whole session:
+// without the invalidation, the app keeps answering from the PREVIOUS
+// catalogue until the next full reload. The user loads their file, sees the
+// old content, and concludes the import did not work. On REMOVAL it is worse
+// the other way round: the catalogue is erased from storage and searches keep
+// serving it, so the button looks dead although it did delete.
 //
-// Sondé une porte à la fois : neutraliser l'un des deux appels laissait la
-// suite entièrement verte. Le mock du module en tête de fichier est déjà un
-// `vi.fn()`, donc il n'y avait qu'à le regarder.
-describe("le cache du catalogue est invalidé aux deux portes", () => {
+// Probed one door at a time: neutralising either call left the suite
+// entirely green. The module mock at the top of the file is already a
+// `vi.fn()`, so all it took was to look at it.
+describe("the catalogue cache is invalidated at both doors", () => {
   function pickFile(text: string, name: string) {
     const realCreate = document.createElement.bind(document);
     return vi.spyOn(document, "createElement").mockImplementation(((tag: string) => {
@@ -179,7 +178,7 @@ describe("le cache du catalogue est invalidé aux deux portes", () => {
     }) as any);
   }
 
-  it("CHARGER un catalogue invalide le cache", async () => {
+  it("LOADING a catalogue invalidates the cache", async () => {
     const inv = vi.mocked(tobaccoDbInvalidate);
     inv.mockClear();
     const { result } = mount();
@@ -187,10 +186,10 @@ describe("le cache du catalogue est invalidé aux deux portes", () => {
     await act(async () => { result.current.loadCatalogueFile(); });
     spy.mockRestore();
     await waitFor(() => expect(result.current.catalogueMeta?.name).toBe("new.csv"));
-    expect(inv, "sinon les recherches servent encore l'ancien fichier").toHaveBeenCalled();
+    expect(inv, "otherwise searches still serve the old file").toHaveBeenCalled();
   });
 
-  it("RETIRER le catalogue invalide le cache aussi", async () => {
+  it("REMOVING the catalogue invalidates the cache too", async () => {
     await seed(csv(row()));
     const inv = vi.mocked(tobaccoDbInvalidate);
     const { result } = mount();
@@ -198,12 +197,12 @@ describe("le cache du catalogue est invalidé aux deux portes", () => {
     inv.mockClear();
     await act(async () => { result.current.clearCatalogue(); });
     await waitFor(() => expect(result.current.catalogueMeta).toBeNull());
-    expect(inv, "un catalogue retiré doit cesser de répondre").toHaveBeenCalled();
+    expect(inv, "a removed catalogue must stop answering").toHaveBeenCalled();
   });
 
-  it("un écran qui ne change RIEN n'invalide pas — la moitié qui doit rester", async () => {
-    // Contre-cas : invalider à chaque rendu viderait le cache en boucle et
-    // ferait repayer la lecture IndexedDB sur chaque surface du catalogue.
+  it("a screen that changes NOTHING does not invalidate — the half that must stay", async () => {
+    // Counter-case: invalidating on every render would empty the cache in a
+    // loop and make every catalogue surface pay for the IndexedDB read again.
     await seed(csv(row()));
     const inv = vi.mocked(tobaccoDbInvalidate);
     const { result } = mount();

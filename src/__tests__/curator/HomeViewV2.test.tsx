@@ -488,26 +488,25 @@ describe("HomeViewV2 — the accord chip is not nested in the hero card", () => 
 });
 
 // ─────────────────────────────────────────────────────────────────────────
-// L'appel à l'action de la zone « Agir » porte DEUX actions opposées sur un
-// seul contrôle, choisies par `tastingRunning` — et la branche « reprendre »
-// n'était assertée par rien. Sa neutralisation fait tomber le tap sur
-// `tastingStart({...vide})`, qui ÉCRASE la dégustation en cours par une mise
-// en place vierge : le chrono, le tabac, la pipe et le lot choisis
-// disparaissent, sur le bouton dont le libellé dit « ▶ Reprendre la séance ».
-// Rien ne rougissait, parce que le bouton existe, qu'il est nommé, et qu'il
-// appelle quelque chose.
+// The call to action of the « Agir » (Act) zone carries TWO opposite actions
+// on a single control, chosen by `tastingRunning` — and the « resume » branch
+// was asserted by nothing. Neutralising it makes the tap fall through to
+// `tastingStart({...empty})`, which OVERWRITES the running tasting with a blank
+// setup: the timer, the chosen tobacco, pipe and lot vanish, on the button
+// whose label says « ▶ Reprendre la séance ». Nothing went red, because the
+// button exists, is named, and calls something.
 //
-// `tastingRunning` couvre AUSSI l'étape `setup`, et c'est délibéré : c'est le
-// même prédicat que `deferAutoUpdate`, précisément pour qu'une mise en place
-// abandonnée reste joignable et donc annulable (voir la note sur la
-// dégustation zombie qui bloquait toute mise à jour).
-describe("HomeViewV2 — l'appel à l'action de la dégustation", () => {
+// `tastingRunning` ALSO covers the `setup` stage, and deliberately so: it is
+// the same predicate as `deferAutoUpdate`, precisely so that an abandoned
+// setup stays reachable and therefore cancellable (see the note on the zombie
+// tasting that blocked every update).
+describe("HomeViewV2 — the tasting call to action", () => {
   function ctaOf(container: HTMLElement) {
     return Array.from(container.querySelectorAll("[role=button], button"))
       .find(b => /tasting_resume_home|tasting_title/.test(b.textContent || ""));
   }
 
-  it("aucune dégustation : le tap en DÉMARRE une", () => {
+  it("no tasting: the tap STARTS one", () => {
     const ctx = {
       ...baseCtx, tasting: null,
       tastingStart: vi.fn(), tastingResume: vi.fn(), nav: vi.fn(),
@@ -515,7 +514,7 @@ describe("HomeViewV2 — l'appel à l'action de la dégustation", () => {
     };
     const { container } = renderWith(ctx);
     const cta = ctaOf(container as HTMLElement);
-    expect(cta, "la zone Agir doit porter son appel à l'action").toBeTruthy();
+    expect(cta, "the Agir zone must carry its call to action").toBeTruthy();
     fireEvent.click(cta!);
     expect(ctx.tastingStart).toHaveBeenCalledTimes(1);
     expect(ctx.tastingResume).not.toHaveBeenCalled();
@@ -523,7 +522,7 @@ describe("HomeViewV2 — l'appel à l'action de la dégustation", () => {
   });
 
   for (const stage of ["running", "setup"]) {
-    it(`dégustation en « ${stage} » : le tap REPREND, il ne redémarre pas`, () => {
+    it(`tasting in « ${stage} »: the tap RESUMES, it does not restart`, () => {
       const ctx = {
         ...baseCtx,
         tasting: { stage, tobaccoId: 1, pipeId: 1, lotId: "L1", weightG: "3" },
@@ -536,22 +535,22 @@ describe("HomeViewV2 — l'appel à l'action de la dégustation", () => {
       fireEvent.click(cta!);
       expect(ctx.tastingResume).toHaveBeenCalledTimes(1);
       expect(ctx.tastingStart,
-        "redémarrer écraserait le chrono et les choix en cours").not.toHaveBeenCalled();
+        "restarting would overwrite the timer and the current picks").not.toHaveBeenCalled();
       expect(ctx.nav).toHaveBeenCalledWith("tasting");
     });
   }
 
-  // La tuile « envies » ouvre une SOUS-ÉTAT de l'inventaire, pas une fiche :
-  // `crossOpenDetail` a une branche `kind: "wishlist"` qui pose le filtre au
-  // lieu d'ouvrir un détail. Passer un autre `kind` laisse la tuile
-  // fonctionnelle en apparence et atterrit sur la liste des tabacs.
-  it("la tuile « envies » ouvre la liste d'envies, pas une fiche", () => {
+  // The « envies » (wishes) tile opens a SUB-STATE of the inventory, not a
+  // detail page: `crossOpenDetail` has a `kind: "wishlist"` branch that sets
+  // the filter instead of opening a detail. Passing another `kind` leaves the
+  // tile apparently working and lands on the tobacco list.
+  it("the « envies » tile opens the wishlist, not a record", () => {
     const crossOpenDetail = vi.fn();
     const ctx = { ...baseCtx, crossOpenDetail, stats: { ...baseCtx.stats, wish: 4 } };
     const { container } = renderWith(ctx);
     const tile = Array.from(container.querySelectorAll("[role=button], button"))
       .find(b => (b.textContent || "").includes("lbl_wishes"));
-    expect(tile, "la tuile envies doit être rendue").toBeTruthy();
+    expect(tile, "the wishes tile must be rendered").toBeTruthy();
     fireEvent.click(tile!);
     expect(crossOpenDetail).toHaveBeenCalledTimes(1);
     expect(crossOpenDetail.mock.calls[0]![0]).toMatchObject({ view: "inv", kind: "wishlist" });

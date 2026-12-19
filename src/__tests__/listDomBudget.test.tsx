@@ -224,35 +224,36 @@ describe("the catalogue, which was the worst of them", () => {
   });
 });
 
-// ── L'AUTRE PORTE : UN GROUPE DÉPLIÉ ────────────────────────────────────────
+// ── THE OTHER DOOR: AN EXPANDED GROUP ───────────────────────────────────────
 //
-// Ce fichier ne mesurait que le branchement PLAT, et la note écrite avec lui
-// affirmait que le groupé était « naturellement borné (une ligne repliée par
-// marque) ». C'était mesuré sur un fixture à NEUF groupes — donc neuf en-têtes.
-// Re-mesuré avec UN groupe déplié, en jsdom :
+// This file only measured the FLAT branch, and the note written with it
+// claimed the grouped one was « naturally bounded (one collapsed row per
+// brand) ». That was measured on a fixture with NINE groups — hence nine
+// headers. Re-measured with ONE expanded group, in jsdom:
 //
-//   journal, 5 000 séances dans un mois        86 →  185 093 nœuds
-//   inventaire, 5 000 tabacs sous une marque   92 →  140 093 nœuds
-//   catalogue, 20 000 blends sous une marque  128 →  200 073 nœuds
-//   catalogue, 20 000 MARQUES repliées               140 065 nœuds
+//   journal, 5 000 sessions in one month       86 →  185 093 nodes
+//   inventory, 5 000 tobaccos under one brand  92 →  140 093 nodes
+//   catalogue, 20 000 blends under one brand  128 →  200 073 nodes
+//   catalogue, 20 000 collapsed BRANDS               140 065 nodes
 //
-// Soit exactement l'ordre de grandeur qui a motivé tout le rendu progressif, à
-// un tap d'un en-tête qui n'existe que pour être tapé. Un plafond sur le seul
-// branchement plat est une demi-correction, et c'est ce bloc qui l'aurait dit.
+// That is exactly the order of magnitude that motivated the whole progressive
+// rendering, one tap away on a header that exists only to be tapped. A cap on
+// the flat branch alone is half a fix, and this block is what would have said
+// so.
 
 const GROUPED: Array<{ what: string; render: (n: number) => HTMLElement }> = [
   {
-    what: "journal (un mois déplié)",
+    what: "journal (one month expanded)",
     render: (n) => renderWithCtx(<CuratorJournalView />, {
       view: "journal", sessGrouped: true,
-      // Toutes les séances au même mois : le pire cas, et le seul qui teste le
-      // CONTENU du groupe plutôt que le nombre de groupes.
+      // All sessions in the same month: the worst case, and the only one that
+      // tests the group's CONTENT rather than the number of groups.
       collapsedSessGroups: { "y:2026": false, "m:2026-08": false },
       data: cellar({ sessions: sessions(n), tobaccos: tobaccos(1), pipes: pipes(1) }),
     }).container,
   },
   {
-    what: "inventaire (une marque dépliée)",
+    what: "inventory (one brand expanded)",
     render: (n) => {
       const list = tobaccos(n).map((t) => Object.assign({}, t, { brand: "UneMarque" }));
       return renderWithCtx(<CuratorInventoryListView />, {
@@ -263,7 +264,7 @@ const GROUPED: Array<{ what: string; render: (n: number) => HTMLElement }> = [
     },
   },
   {
-    what: "wishlist (une marque dépliée)",
+    what: "wishlist (one brand expanded)",
     render: (n) => {
       const list = tobaccos(n).map((t) => Object.assign({}, t, { brand: "UneMarque" }));
       return renderWithCtx(<CuratorInventoryListView />, {
@@ -274,7 +275,7 @@ const GROUPED: Array<{ what: string; render: (n: number) => HTMLElement }> = [
     },
   },
   {
-    what: "pipes (une marque dépliée)",
+    what: "pipes (one brand expanded)",
     render: (n) => {
       const list = pipes(n).map((p) => Object.assign({}, p, { brand: "UneMarque" }));
       return renderWithCtx(<CuratorPipesListView />, {
@@ -285,7 +286,7 @@ const GROUPED: Array<{ what: string; render: (n: number) => HTMLElement }> = [
     },
   },
   {
-    what: "accessoires (un type déplié)",
+    what: "accessories (one type expanded)",
     render: (n) => renderWithCtx(<CuratorAccListView />, {
       view: "acc", accsGrouped: true,
       collapsedAccGroups: { Briquet: false },
@@ -294,31 +295,31 @@ const GROUPED: Array<{ what: string; render: (n: number) => HTMLElement }> = [
   },
 ];
 
-describe("un groupe déplié ne grandit pas non plus avec la collection", () => {
+describe("an expanded group does not grow with the collection either", () => {
   for (const v of GROUPED) {
     it(`${v.what}`, () => {
       const small = nodes(v.render(SMALL));
       const large = nodes(v.render(LARGE));
-      expect(small, `${v.what} n'a rendu aucune ligne — le groupe n'est pas déplié`)
+      expect(small, `${v.what} rendered no rows — the group is not expanded`)
         .toBeGreaterThan(200);
       expect(large - small,
-        `${v.what} grandit avec la collection : ${small} nœuds à ${SMALL} lignes, `
-        + `${large} à ${LARGE}. Un groupe déplié doit rendre un préfixe borné `
-        + `(useProgressiveGroups) — sinon un seul tap sur l'en-tête gèle le fil `
-        + `principal, exactement comme le faisait la liste plate.`)
+        `${v.what} grows with the collection: ${small} nodes at ${SMALL} rows, `
+        + `${large} at ${LARGE}. An expanded group must render a bounded prefix `
+        + `(useProgressiveGroups) — otherwise a single tap on the header freezes the main `
+        + `thread, exactly as the flat list used to.`)
         .toBeLessThanOrEqual(CHROME_SLACK);
     });
   }
 });
 
-describe("le catalogue groupé : les EN-TÊTES aussi", () => {
+describe("the grouped catalogue: the HEADERS too", () => {
   beforeEach(() => { resetCatalogueFixture(); _resetTobaccoDbForTests(); });
 
-  // La clé de groupe est le `brand_key` du CSV de l'utilisateur, donc un fichier
-  // à une marque par ligne donne un en-tête par ligne. C'est la seule des cinq
-  // listes où le NOMBRE de groupes n'est pas borné par le monde réel : une cave
-  // contient les marques qu'on possède, un catalogue contient ce que le fichier
-  // dit.
+  // The group key is the `brand_key` of the user's CSV, so a file with one
+  // brand per row gives one header per row. It is the only one of the five
+  // lists where the NUMBER of groups is not bounded by the real world: a
+  // cellar holds the brands one owns, a catalogue holds whatever the file
+  // says.
   function catalogueCsv(rows: number, brands: number): string {
     const out = ["brand_key,brand_name,blend_name,category,cut,composition,strength,room_note,taste,aging_max,description_fr,description_en"];
     for (let i = 1; i <= rows; i++) {
@@ -344,55 +345,55 @@ describe("le catalogue groupé : les EN-TÊTES aussi", () => {
     return container;
   }
 
-  // LE `<select>` DES MARQUES EST LE SEUL TERME LINÉAIRE QUI RESTE, ET IL RESTE
-  // EXPRÈS. Il rend une `<option>` par marque — mesuré exactement un nœud de
-  // plus par marque — et le plafonner ferait un filtre INCOMPLET, c'est-à-dire
-  // un contrôle qui ment sur ce qu'il permet de choisir : pire qu'un contrôle
-  // lourd. À la borne dure de l'app (MAX_CATALOGUE_ROWS = 20 000) cela vaut
-  // 20 000 nœuds à ~1 nœud pièce, contre les ~140 000 que les en-têtes
-  // coûtaient à ~7 nœuds pièce. On l'exclut donc du compte — pour mesurer ce
-  // que ce cas prétend mesurer, la LISTE — et on l'épingle séparément juste en
-  // dessous, pour que ce soit une quantité connue et bornée plutôt qu'une
-  // surprise.
+  // THE BRANDS `<select>` IS THE ONLY LINEAR TERM LEFT, AND IT STAYS ON
+  // PURPOSE. It renders one `<option>` per brand — measured at exactly one
+  // node more per brand — and capping it would make an INCOMPLETE filter, i.e.
+  // a control that lies about what it lets you choose: worse than a heavy
+  // control. At the app's hard bound (MAX_CATALOGUE_ROWS = 20 000) that comes
+  // to 20 000 nodes at ~1 node each, against the ~140 000 the headers cost at
+  // ~7 nodes each. So it is excluded from the count — to measure what this
+  // case claims to measure, the LIST — and pinned separately just below, so
+  // that it is a known, bounded quantity rather than a surprise.
   const listNodes = (c: HTMLElement) =>
     c.getElementsByTagName("*").length - c.querySelectorAll("option").length;
 
-  it("une marque par ligne : les en-têtes sont bornés", async () => {
+  it("one brand per row: the headers are bounded", async () => {
     const small = listNodes(await render(SMALL, SMALL));
     const large = listNodes(await render(LARGE, LARGE));
-    expect(small, "aucun en-tête rendu").toBeGreaterThan(100);
+    expect(small, "no header rendered").toBeGreaterThan(100);
     expect(large - small,
-      `le catalogue groupé grandit avec le nombre de MARQUES : ${small} nœuds à `
-      + `${SMALL} marques, ${large} à ${LARGE}. MESURÉ non borné à 20 000 marques : `
-      + `140 065 nœuds.`)
+      `the grouped catalogue grows with the number of BRANDS: ${small} nodes at `
+      + `${SMALL} brands, ${large} at ${LARGE}. MEASURED unbounded at 20,000 brands: `
+      + `140,065 nodes.`)
       .toBeLessThanOrEqual(CHROME_SLACK);
   });
 
-  it("le filtre marque coûte UNE option par marque, et rien de plus", async () => {
-    // Non-vacuité de l'exclusion ci-dessus : si le `<select>` devenait lui aussi
-    // coûteux — un composant par marque plutôt qu'une `<option>` — le cas
-    // précédent continuerait de passer en l'ignorant. Ici on le mesure.
+  it("the brand filter costs ONE option per brand, and nothing more", async () => {
+    // Non-vacuity of the exclusion above: if the `<select>` became costly too —
+    // one component per brand rather than an `<option>` — the previous case
+    // would keep passing by ignoring it. Here it is measured.
     const a = await render(SMALL, SMALL);
     const b = await render(LARGE, LARGE);
     const optA = a.querySelectorAll("option").length;
     const optB = b.querySelectorAll("option").length;
-    expect(optB - optA, "le filtre marque ne suit plus le nombre de marques")
+    expect(optB - optA, "the brand filter no longer tracks the number of brands")
       .toBe(LARGE - SMALL);
-    // Une `<option>` est une FEUILLE : pas d'enfants, donc pas de coût caché.
+    // An `<option>` is a LEAF: no children, hence no hidden cost.
     expect(Array.from(b.querySelectorAll("option")).every((o) => o.children.length === 0),
-      "une option porte des enfants — le filtre n'est plus une simple liste")
+      "an option has children — the filter is no longer a plain list")
       .toBe(true);
   });
 
-  it("une seule marque, groupe déplié : le CONTENU est borné", async () => {
-    // Le dépliage passe par le clavier : `PressCard` avale le clic programmatique
-    // qui suit un pointeur (la défense contre le clic fantôme), donc un `.click()`
-    // ne déplie rien et le cas passerait en mesurant l'état replié.
+  it("a single brand, group expanded: the CONTENT is bounded", async () => {
+    // Expanding goes through the keyboard: `PressCard` swallows the programmatic
+    // click that follows a pointer (the ghost-click defence), so a `.click()`
+    // expands nothing and the case would pass while measuring the collapsed
+    // state.
     async function expanded(n: number): Promise<HTMLElement> {
       const c = await render(n, 1);
       const header = Array.from(c.querySelectorAll('[role="button"]'))
         .find((e) => /^\s*Marque/.test(e.textContent || ""));
-      expect(header, "en-tête de groupe introuvable — le cas ne mesure rien").toBeTruthy();
+      expect(header, "group header not found — the case measures nothing").toBeTruthy();
       await act(async () => {
         (header as HTMLElement).dispatchEvent(
           new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
@@ -401,10 +402,10 @@ describe("le catalogue groupé : les EN-TÊTES aussi", () => {
     }
     const small = nodes(await expanded(SMALL));
     const large = nodes(await expanded(LARGE));
-    expect(small, "le groupe ne s'est pas déplié").toBeGreaterThan(200);
+    expect(small, "the group did not expand").toBeGreaterThan(200);
     expect(large - small,
-      `le groupe déplié grandit avec le catalogue : ${small} → ${large} nœuds. `
-      + `MESURÉ non borné : 200 073 nœuds à 20 000 blends.`)
+      `the expanded group grows with the catalogue: ${small} → ${large} nodes. `
+      + `MEASURED unbounded: 200,073 nodes at 20,000 blends.`)
       .toBeLessThanOrEqual(CHROME_SLACK);
   });
 });

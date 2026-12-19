@@ -55,10 +55,10 @@ export function FormScreen({
         paddingLeft: 18, paddingRight: 14, paddingBottom: 8,
         display: "flex", justifyContent: "space-between", alignItems: "center",
         position: "sticky", top: 0, zIndex: 5,
-        // Opaque, pour la raison mesurée sur la TopBar (voir primitives.tsx) :
-        // le dégradé s'arrêtait à 80 %, donc le contenu défilé transparaissait.
-        // Le flou part avec lui — inutile derrière un fond opaque, et
-        // `backdrop-filter` crée un bloc conteneur.
+        // Opaque, for the reason measured on the TopBar (see primitives.tsx):
+        // the gradient stopped at 80 %, so scrolled content showed through.
+        // The blur goes with it — useless behind an opaque background, and
+        // `backdrop-filter` creates a containing block.
         background: C.bg,
       }}>
         <IconBtn icon="close" onClick={onCancel} ariaLabel={cancelLbl} />

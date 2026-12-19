@@ -320,50 +320,51 @@ describe("LotFormModal — storage location", () => {
   });
 });
 
-// DEUX SURVIVANTES DE MUTATION, dont une qui viole un invariant à CHAQUE
-// création de lot et une qui double le stock au lieu de le supprimer.
+// TWO MUTATION SURVIVORS, one of which violates an invariant on EVERY lot
+// creation and one of which doubles the stock instead of deleting it.
 //
-// (1) LE MIROIR `weightG ← weightInitial`. À la création, le champ « poids
-// actuel » est caché : seul le poids INITIAL est demandé, et le solde doit être
-// mis à la même valeur. Le garde aval ne rattrape PAS — `addLotToTobacco` ne
-// recopie que `if (!base.weightG && base.weightInitial)`, or `BL.weightG` vaut
-// « 50 », donc toujours vrai. Sans le miroir, tout nouveau lot naît avec un
-// poids déclaré et un solde de 50 g : violation `lot-balance` immédiate à
-// chaque création, plus un stock inventé.
+// (1) THE MIRROR `weightG ← weightInitial`. At creation, the « poids actuel »
+// (current weight) field is hidden: only the INITIAL weight is asked for, and
+// the balance must be set to the same value. The downstream guard does NOT
+// catch it — `addLotToTobacco` only copies `if (!base.weightG &&
+// base.weightInitial)`, and `BL.weightG` is « 50 », so always truthy. Without
+// the mirror, every new lot is born with a declared weight and a 50 g
+// balance: an immediate `lot-balance` violation on every creation, plus
+// invented stock.
 //
-// (2) LE BOUTON SUPPRIMER. Ce fichier ne passait JAMAIS de prop `onDelete` —
-// vingt-huit mentions d'`onSave`/`onDuplicate`, zéro d'`onDelete` — donc le
-// recâbler sur `onDuplicate` ne rougissait nulle part. L'utilisateur croit
-// supprimer un lot et double son stock.
-describe("LotFormModal — les deux boutons du bas et le miroir du poids", () => {
+// (2) THE DELETE BUTTON. This file NEVER passed an `onDelete` prop —
+// twenty-eight mentions of `onSave`/`onDuplicate`, zero of `onDelete` — so
+// rewiring it to `onDuplicate` turned nothing red. The user thinks they are
+// deleting a lot and doubles their stock.
+describe("LotFormModal — the two bottom buttons and the weight mirror", () => {
   const openAdd = (onSave: any) => renderWithCtx(
     <CuratorLotFormModal open={true} data={{ tobacco: tob1 }} onClose={() => {}} onSave={onSave} />,
     { data: { tobaccos: [tob1], pipes: [], accessories: [], sessions: [], wishlist: [] } },
   );
 
-  it("à la création, le poids initial saisi devient AUSSI le solde", () => {
+  it("at creation, the typed initial weight ALSO becomes the balance", () => {
     const onSave = vi.fn();
     const { container, getAllByRole } = openAdd(onSave);
-    // Le champ « poids initial » est le seul champ de poids rendu en création
-    // (celui du solde est caché), donc il est identifiable sans s'accrocher à
-    // un libellé.
-    // `TextField` rend un `type="text"` avec `inputMode`, pas un
-    // `type="number"` — on s'accroche donc au `step`, qui lui est bien posé.
-    // Le champ de quantité porte `step="1"`, il ne peut pas être confondu.
+    // The « poids initial » field is the only weight field rendered at
+    // creation (the balance one is hidden), so it can be identified without
+    // hooking onto a label.
+    // `TextField` renders a `type="text"` with `inputMode`, not a
+    // `type="number"` — so we hook onto `step`, which is indeed set.
+    // The quantity field carries `step="1"`, it cannot be confused with it.
     const weight = container.querySelector('input[step="0.1"]') as HTMLInputElement;
-    expect(weight, "champ de poids introuvable").toBeTruthy();
+    expect(weight, "weight field not found").toBeTruthy();
     fireEvent.change(weight, { target: { value: "42" } });
     fireEvent.click(getAllByRole("button").find((b) => (b.textContent || "").includes("btn_add"))!);
     expect(onSave).toHaveBeenCalledTimes(1);
     const lot = onSave.mock.calls[0]![0];
     expect(lot.weightInitial).toBe("42");
-    expect(lot.weightG, "le solde ne suit pas le poids initial").toBe("42");
+    expect(lot.weightG, "the balance does not follow the initial weight").toBe("42");
   });
 
-  it("en édition, le poids initial ne touche PLUS au solde", () => {
-    // Le miroir est réservé à la création : en édition les deux champs sont
-    // visibles et distincts, et corriger le poids d'origine ne doit pas
-    // réécrire un solde que des séances ont déjà entamé.
+  it("in edit mode, the initial weight NO LONGER touches the balance", () => {
+    // The mirror is reserved for creation: in edit mode both fields are
+    // visible and distinct, and correcting the original weight must not
+    // rewrite a balance that sessions have already eaten into.
     const onSave = vi.fn();
     const lot = tob1.lots[0];
     const { container, getAllByRole } = renderWithCtx(
@@ -372,13 +373,13 @@ describe("LotFormModal — les deux boutons du bas et le miroir du poids", () =>
       { data: { tobaccos: [tob1], pipes: [], accessories: [], sessions: [], wishlist: [] } },
     );
     const weights = Array.from(container.querySelectorAll('input[step="0.1"]')) as HTMLInputElement[];
-    expect(weights.length, "les deux champs de poids doivent être visibles").toBeGreaterThanOrEqual(2);
+    expect(weights.length, "both weight fields must be visible").toBeGreaterThanOrEqual(2);
     fireEvent.change(weights[0]!, { target: { value: "80" } });
     fireEvent.click(getAllByRole("button").find((b) => (b.textContent || "").includes("btn_save"))!);
     expect(onSave.mock.calls[0]![0].weightG).toBe("50");
   });
 
-  it("Supprimer appelle onDelete, jamais onDuplicate", () => {
+  it("Supprimer calls onDelete, never onDuplicate", () => {
     const onDelete = vi.fn(); const onDuplicate = vi.fn();
     const { getByRole } = renderWithCtx(
       <CuratorLotFormModal open={true} data={{ tobacco: tob1, lot: tob1.lots[0], idx: 0 }}
@@ -388,15 +389,15 @@ describe("LotFormModal — les deux boutons du bas et le miroir du poids", () =>
     const dlg = getByRole("dialog") as HTMLElement;
     const del = (Array.from(dlg.querySelectorAll("[role='button'], button")) as HTMLElement[])
       .find((b) => b.getAttribute("aria-label") === "aria_delete_lot");
-    expect(del, "le bouton Supprimer est introuvable").toBeTruthy();
+    expect(del, "the Supprimer button cannot be found").toBeTruthy();
     fireEvent.click(del!);
     expect(onDelete).toHaveBeenCalledTimes(1);
     expect(onDuplicate).not.toHaveBeenCalled();
   });
 
-  it("Dupliquer appelle onDuplicate, jamais onDelete", () => {
-    // Le miroir : les deux boutons sont voisins dans la même barre du bas, et
-    // c'est précisément l'adjacence qui rend l'échange indolore à écrire.
+  it("Dupliquer calls onDuplicate, never onDelete", () => {
+    // The mirror case: the two buttons are neighbours in the same bottom bar,
+    // and it is precisely the adjacency that makes the swap painless to write.
     const onDelete = vi.fn(); const onDuplicate = vi.fn();
     const { getByRole } = renderWithCtx(
       <CuratorLotFormModal open={true} data={{ tobacco: tob1, lot: tob1.lots[0], idx: 0 }}
@@ -406,7 +407,7 @@ describe("LotFormModal — les deux boutons du bas et le miroir du poids", () =>
     const dlg = getByRole("dialog") as HTMLElement;
     const dup = (Array.from(dlg.querySelectorAll("[role='button'], button")) as HTMLElement[])
       .find((b) => /lot_duplicate|aria_duplicate/.test((b.textContent || "") + (b.getAttribute("aria-label") || "")));
-    expect(dup, "le bouton Dupliquer est introuvable").toBeTruthy();
+    expect(dup, "the Dupliquer button cannot be found").toBeTruthy();
     fireEvent.click(dup!);
     expect(onDuplicate).toHaveBeenCalledTimes(1);
     expect(onDelete).not.toHaveBeenCalled();

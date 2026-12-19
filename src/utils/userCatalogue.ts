@@ -349,8 +349,8 @@ export function parseCatalogueCsv(textRaw: string): CatalogueParseResult {
 
 /** One CSV cell, quoted only when it has to be. Mirrors the export side's
  *  rules so a template round-trips through a spreadsheet unchanged. */
-/** Le séparateur du modèle — voir le bloc au-dessus de
- * `buildCatalogueTemplateCsv` pour pourquoi il vaut `;` et non `,`. */
+/** The template's separator — see the block above
+ * `buildCatalogueTemplateCsv` for why it is `;` and not `,`. */
 
 function esc(v: string): string {
   var s = String(v == null ? "" : v);
@@ -358,28 +358,27 @@ function esc(v: string): string {
 }
 
 /**
- * LE SÉPARATEUR EST `;`, COMME CELUI DE LA CAVE — et l'unification est une
- * décision de convention, pas une correction de bug.
+ * THE SEPARATOR IS `;`, LIKE THE CELLAR'S — and the unification is a
+ * convention decision, not a bug fix.
  *
- * Ce modèle sortait en `,` tandis que le modèle et l'export de la CAVE sortent
- * en `;`. Ce n'était pas un défaut de correction : `detectDelim` renifle la
- * ligne d'en-tête et les deux lecteurs acceptent les deux, donc aucun fichier
- * n'a jamais été mal lu. Ce qui divergeait est le comportement dans un
- * TABLEUR — et c'est là que le coût est réel : dans une locale où la virgule
- * est le séparateur DÉCIMAL (fr, es, de, it, pt — cinq des six langues de
- * l'application), Excel ouvre un fichier séparé par des virgules en UNE SEULE
- * colonne. Le modèle sert précisément à être ouvert dans un tableur et rempli
- * à la main, donc la locale de l'utilisateur est le critère.
+ * This template used to come out in `,` while the CELLAR's template and export
+ * come out in `;`. That was not a correctness defect: `detectDelim` sniffs the
+ * header line and both readers accept both, so no file was ever misread. What
+ * diverged was the behaviour in a SPREADSHEET — and that is where the cost is
+ * real: in a locale where the comma is the DECIMAL separator (fr, es, de, it,
+ * pt — five of the application's six languages), Excel opens a comma-separated
+ * file as ONE SINGLE column. The template exists precisely to be opened in a
+ * spreadsheet and filled in by hand, so the user's locale is the criterion.
  *
- * `;` PLUTÔT QUE `,` ET NON L'INVERSE, pour trois raisons cumulées : la cave
- * l'utilise déjà et c'est le plus gros des deux formats ; cinq langues sur six
- * y gagnent ; et `esc` ci-dessus cite DÉJÀ sur `;` (sa classe est
- * `[",;\n\r]`), donc le changement ne peut pas casser une prose contenant un
- * point-virgule — la seule façon dont ce basculement aurait pu mal tourner.
+ * `;` RATHER THAN `,` AND NOT THE REVERSE, for three cumulative reasons: the
+ * cellar already uses it and it is the bigger of the two formats; five
+ * languages out of six gain from it; and `esc` above ALREADY quotes on `;` (its
+ * class is `[",;\n\r]`), so the change cannot break prose containing a
+ * semicolon — the only way this switch could have gone wrong.
  *
- * AUCUN CATALOGUE EXISTANT NE CASSE : `parseCatalogueCsv` détecte le
- * séparateur, donc un fichier en virgules déjà chargé, sauvegardé dans le
- * cloud ou exporté continue de se relire à l'identique. C'est asserté.
+ * NO EXISTING CATALOGUE BREAKS: `parseCatalogueCsv` detects the separator, so a
+ * comma file already loaded, saved to the cloud or exported keeps reading back
+ * identically. This is asserted.
  *
  * The fill-in template: the exact header the app reads, plus two example rows
  * that DEMONSTRATE the two things people get wrong — the pipe-separated alias
@@ -424,11 +423,11 @@ export function buildCatalogueTemplateCsv(): string {
     roomNote: "3",
     taste: "4",
     blend: "Dark Fired Kentucky, Virginia",
-    // Le point-virgule de cette phrase n'est PAS un hasard : il est le
-    // séparateur du fichier, donc cette cellule est ce qui DÉMONTRE la citation
-    // — pour le lecteur humain qui ouvre le modèle, et pour le test qui fait
-    // l'aller-retour. Sans elle, retirer `;` de la classe de `esc` ne faisait
-    // rougir aucun cas (sondé).
+    // The semicolon in this sentence is NOT an accident: it is the file's
+    // separator, so this cell is what DEMONSTRATES the quoting — for the human
+    // reader who opens the template, and for the test that does the round
+    // trip. Without it, removing `;` from `esc`'s class turned no case red
+    // (probed).
     description_fr: "Deuxième exemple : cette colonne est facultative ; laissez-la vide si besoin.",
     description_en: "Second example: this column is optional — leave it empty if you prefer.",
   }));

@@ -716,19 +716,20 @@ describe("cloud-newer banner: the dismiss is the bigger target", () => {
     expect((restore!.nextElementSibling as HTMLElement).getAttribute("aria-hidden")).toBe("true");
   });
 
-  // LA GÉOMÉTRIE ÉTAIT VERROUILLÉE, LA CIBLE NE L'ÉTAIT PAS.
+  // THE GEOMETRY WAS LOCKED, THE TARGET WAS NOT.
   //
-  // Tout le raisonnement au-dessus — le × au moins aussi gros que « Restaurer »,
-  // une gouttière entre les deux — protège contre un doigt qui rate. Il ne dit
-  // rien de ce que chaque bouton APPELLE. Recâbler le × sur
-  // `restoreCloudNewerBackup` ne rougissait nulle part : le geste destiné à
-  // faire disparaître la bannière remplacerait alors la cave entière par la
-  // sauvegarde distante, en un tap, sans confirmation.
+  // All the reasoning above — the × at least as big as « Restaurer », a gutter
+  // between the two — protects against a finger that misses. It says nothing
+  // about what each button CALLS. Rewiring the × to `restoreCloudNewerBackup`
+  // turned nothing red: the gesture meant to make the banner disappear would
+  // then replace the whole cellar with the remote backup, in one tap, without
+  // confirmation.
   //
-  // Les deux sens comptent. Un « Restaurer » recâblé sur le rejet serait un
-  // bouton mort plutôt qu'un désastre, mais c'est le même défaut vu de l'autre
-  // côté, et un seul des deux cas laisserait la moitié du couple libre.
-  it("le × REJETTE, et Restaurer RESTAURE", () => {
+  // Both directions matter. A « Restaurer » rewired to the dismissal would be
+  // a dead button rather than a disaster, but it is the same defect seen from
+  // the other side, and only one of the two cases would leave half of the
+  // pair free.
+  it("the × DISMISSES, and Restaurer RESTORES", () => {
     const dismissCloudNewerBackup = vi.fn();
     const restoreCloudNewerBackup = vi.fn();
     const { container } = renderWithCtx(<CuratorCloudNewerBanner />, {
@@ -739,7 +740,7 @@ describe("cloud-newer banner: the dismiss is the bigger target", () => {
 
     fireEvent.click(dismiss!);
     expect(dismissCloudNewerBackup).toHaveBeenCalledTimes(1);
-    expect(restoreCloudNewerBackup, "le × a remplacé la cave").not.toHaveBeenCalled();
+    expect(restoreCloudNewerBackup, "the × replaced the cellar").not.toHaveBeenCalled();
 
     dismissCloudNewerBackup.mockClear();
     fireEvent.click(restore!);

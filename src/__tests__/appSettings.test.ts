@@ -138,9 +138,10 @@ describe("every exported key is a documented preference", () => {
   it("appears in the CLAUDE.md storage-keys table", () => {
     // The keys table is the reference for what the app stores. A preference we
     // now COPY INTO USER FILES had better be described there.
-    // La table des clés a suivi la narration dans `docs/storage-keys.md` au
-    // découpage du document ; on lit la MÊME liste que la porte (`DOC_FILES`),
-    // sinon ce cas passerait en mesurant un fichier qui ne porte plus sa table.
+    // The keys table followed the narrative into `docs/storage-keys.md` when the
+    // document was split; we read the SAME list as the gate (`DOC_FILES`),
+    // otherwise this case would pass by measuring a file that no longer holds
+    // its table.
     const root = resolve(__dirname, "..", "..");
     const doc = (docChecks.DOC_FILES as string[])
       .map((f) => readFileSync(resolve(root, f), "utf8"))

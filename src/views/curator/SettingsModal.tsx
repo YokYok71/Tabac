@@ -934,10 +934,10 @@ export function CuratorSettingsModal() {
                 { kind: "cut", n: csvIssues.badCut, label: String(t("csv_issues_cut")).replace("{n}", String(csvIssues.badCut)).replace("{v}", autreLabel) },
                 { kind: "number", n: csvIssues.badNumber, label: String(t("csv_issues_num")).replace("{n}", String(csvIssues.badNumber)) },
                 { kind: "status", n: csvIssues.badStatus, label: String(t("csv_issues_status")).replace("{n}", String(csvIssues.badStatus)) },
-                // EN TÊTE DE LISTE SERAIT TENTANT et serait faux : les sections
-                // sont rendues dans cet ordre, et une colonne ignorée est la
-                // seule anomalie qui n'appartient à aucune ligne de données.
-                // Elle ferme la liste comme elle ferme la lecture du fichier.
+                // AT THE TOP OF THE LIST WOULD BE TEMPTING and would be wrong:
+                // the sections are rendered in this order, and an ignored
+                // column is the only anomaly that belongs to no data row. It
+                // closes the list just as it closes the reading of the file.
                 { kind: "column", n: csvIssues.badColumn || 0, label: String(t("csv_issues_cols")).replace("{n}", String(csvIssues.badColumn || 0)) },
               ]}
               issues={csvIssues.issues}
@@ -1145,11 +1145,11 @@ export function CuratorSettingsModal() {
           <Row label={(t ? t("lbl_watch_low_weight") : "Seuil stock bas") + ` (${weightUnit || "g"})`}
                sub={t ? t("watch_low_hint") : "En dessous, un tabac est signalé (sauf « à ne pas reprendre »)"}>
             <WatchThresholdInput
-              // LE « 25 » EN DUR ÉTAIT LA SIXIÈME COPIE DU SEUIL, ET LA SEULE
-              // QUI DIVERGEAIT : il ignorait l'unité, si bien qu'en onces le
-              // champ affichait 25 pendant que les cinq consommateurs
-              // appliquaient 0,9 — le réglage MENTAIT sur la valeur en vigueur,
-              // d'un facteur 28. Il passe par le même résolveur qu'eux.
+              // THE HARD-CODED « 25 » WAS THE SIXTH COPY OF THE THRESHOLD, AND
+              // THE ONLY ONE THAT DIVERGED: it ignored the unit, so in ounces
+              // the field showed 25 while the five consumers applied 0.9 —
+              // the setting LIED about the value in force, by a factor of 28.
+              // It goes through the same resolver as they do.
               value={watchLowWeight || String(lowStockThreshold("", weightUnit))}
               onCommit={(v) => saveWatchLowWeight && saveWatchLowWeight(v)}
               ariaLabel={(t ? t("lbl_watch_low_weight") : "Seuil stock bas") + " (" + (weightUnit || "g") + ")"}
@@ -1670,12 +1670,12 @@ function ImportConfirmPanel({
           {row(incoming.sessions,    0,                     tr("stat_sessions",     "Séances"))}
         </div>
 
-        {/* CE QUE LA LECTURE A COÛTÉ, AVANT D'APPLIQUER. Le bloc du dessus dit
-            ce qui va ENTRER ; celui-ci dit ce que le fichier a donné — lignes
-            lues, lots reconstruits, anomalies, colonnes ignorées. Ces chiffres
-            existaient déjà mais n'apparaissaient qu'APRÈS l'import, dans un
-            panneau que l'on découvrait une fois le mal fait. Les montrer ici
-            est tout l'intérêt d'avoir un aperçu. */}
+        {/* WHAT THE READ COST, BEFORE APPLYING. The block above says what is
+            going to COME IN; this one says what the file yielded — rows read,
+            lots rebuilt, anomalies, ignored columns. These numbers already
+            existed but only appeared AFTER the import, in a panel discovered
+            once the harm was done. Showing them here is the whole point of
+            having a preview. */}
         {csvSummary && (
           <div style={{
             padding: "8px 12px", marginBottom: 12, borderRadius: 8,
@@ -1712,12 +1712,12 @@ function ImportConfirmPanel({
           </div>
         )}
 
-        {/* LE FICHIER DESCEND DE CETTE CAVE (build 46). Sa généalogie contient
-            la révision actuelle de l'appareil : il a déjà tout ce qui est ici.
-            « Remplacer » rend les deux appareils identiques, alors que
-            « Fusionner » détacherait de leur lot les séances venues de l'autre
-            appareil — d'où la recommandation. Dans les deux cas rien ne repart
-            vers le cloud : c'est ce qui coupe l'écho. */}
+        {/* THE FILE DESCENDS FROM THIS CELLAR (build 46). Its lineage contains
+            the device's current revision: it already has everything here.
+            « Remplacer » makes the two devices identical, whereas
+            « Fusionner » would detach the sessions coming from the other
+            device from their lot — hence the recommendation. In both cases
+            nothing goes back up to the cloud: that is what cuts the echo. */}
         {lossless && !selectMode && (
           <div style={{
             padding: "8px 12px", marginBottom: 12, borderRadius: 8,
@@ -1745,10 +1745,10 @@ function ImportConfirmPanel({
             toggleSection={toggleSection}
             onConfirm={() => applyImport("merge", selectedSet)}
             onBack={() => { setSelectMode(false); setSelectedSet(new Set()); }}
-            /* `onBack` vide la sélection : on RESSORT de l'écran, et y revenir
-               la reconstruit entière. Garder l'ancien état serait pire que les
-               deux — ni tout coché, ni vierge, mais le reliquat d'une visite
-               précédente que rien ne rappelle. */
+            /* `onBack` clears the selection: we LEAVE the screen, and coming
+               back rebuilds it in full. Keeping the old state would be worse
+               than either — neither all ticked nor blank, but the leftover of
+               a previous visit that nothing points out. */
           />
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
@@ -1769,16 +1769,16 @@ function ImportConfirmPanel({
                 picks which entities from the imported payload to
                 bring in. Sessions ride with the merge as usual. */}
             <PressCard onClick={() => {
-              // TOUT EST COCHÉ À L'OUVERTURE, et c'est un changement demandé
-              // après un rapport d'usage qui vaut la peine d'être consigné :
-              // l'utilisateur avait conclu que l'import « n'amenait que les
-              // tabacs » alors qu'il n'avait coché qu'eux. La liste partait
-              // VIDE, donc le chemin facile — cocher la première section et
-              // valider — menait à en oublier, sur un écran qui ne dit nulle
-              // part qu'il en reste. Cocher d'abord inverse la charge : la
-              // sélection sert désormais à EXCLURE, ce qui correspond à
-              // l'intention dominante (on importe généralement tout) et rend
-              // l'oubli visible, puisqu'il faut décocher pour le produire.
+              // EVERYTHING IS TICKED ON OPENING, and it is a change requested
+              // after a usage report worth recording: the user had concluded
+              // that the import « n'amenait que les tabacs » (only brought in
+              // the tobaccos) when they had ticked only those. The list
+              // started EMPTY, so the easy path — tick the first section and
+              // confirm — led to leaving some out, on a screen that nowhere
+              // says any remain. Ticking first reverses the burden: the
+              // selection now serves to EXCLUDE, which matches the dominant
+              // intention (one usually imports everything) and makes the
+              // omission visible, since you have to untick to produce it.
               setSelectedSet(importAllKeys(parsed));
               setSelectMode(true);
             }} style={{
@@ -1794,37 +1794,38 @@ function ImportConfirmPanel({
               </div>
             </PressCard>
 
-            {/* LA SEULE DES TROIS CARTES QUI EFFACE, ET LA SEULE SANS FILET.
-                « Fusionner » n'efface rien, « Annuler » renonce ; celle-ci
-                remplace la cave entière, et la corbeille ne la rattrape PAS —
-                elle garde des suppressions unitaires, pas un remplacement de
-                base. C'est exactement la classe qui, dans ce dépôt, garde un
-                `window.confirm` : « Vider la corbeille » et « Retirer le
-                catalogue » en ont un pour la même raison. Ce n'est donc pas un
-                retour aux dialogues de confirmation retirés en 23 — ceux-là
-                gardaient des SOFT-deletes, qui ont un annuler de 8 s et une
-                corbeille de 30 jours derrière eux.
-                `window.confirm` et non une modale maison : c'est de la chrome
-                de navigateur, donc non recouvrable par un cadre hostile — la
-                raison déjà écrite pour la réinitialisation.
+            {/* THE ONLY ONE OF THE THREE CARDS THAT ERASES, AND THE ONLY ONE
+                WITHOUT A SAFETY NET. « Fusionner » erases nothing, « Annuler »
+                gives up; this one replaces the whole cellar, and the trash
+                does NOT catch it — it keeps individual deletions, not a
+                replacement of the base. It is exactly the class that, in this
+                repo, keeps a `window.confirm`: « Vider la corbeille » and
+                « Retirer le catalogue » have one for the same reason. So this
+                is not a return to the confirmation dialogs removed in 23 —
+                those guarded SOFT-deletes, which have an 8 s undo and a
+                30-day trash behind them.
+                `window.confirm` and not a home-made modal: it is browser
+                chrome, so it cannot be overlaid by a hostile frame — the
+                reason already written for the reset.
 
-                ELLE DISPARAÎT EN MODE FUSION SEULE, et c'est une question de
-                CONTENU. Une sauvegarde JSON porte toute la cave, donc la
-                remplacer par elle a un sens. Un CSV n'en porte qu'une part —
-                souvent les seuls tabacs : « Remplacer » y effacerait pipes,
-                séances et accessoires à partir d'un fichier qui n'en parle
-                pas. Le guide promet depuis toujours que l'import CSV ne
-                remplace jamais ; c'est ici que la promesse se tient, puisque
-                les deux chemins partagent désormais ce panneau. */}
+                IT DISAPPEARS IN MERGE-ONLY MODE, and that is a question of
+                CONTENT. A JSON backup carries the whole cellar, so replacing
+                with it makes sense. A CSV carries only part of it — often
+                just the tobaccos: « Remplacer » would erase pipes, sessions
+                and accessories on the strength of a file that says nothing
+                about them. The guide has always promised that the CSV import
+                never replaces; this is where the promise is kept, since both
+                paths now share this panel. */}
             {!mergeOnly && (
             <PressCard onClick={() => {
-              // Fail-CLOSED, comme les deux autres confirmations du dépôt : un
-              // `confirm` refusé — ou supprimé par le navigateur, qui rend
-              // alors `false` — ne remplace rien. Ouvrir par défaut serait la
-              // pire des deux erreurs sur une action irréversible.
-              // Le texte d'alarme ne s'applique pas à un fichier qui contient
-              // déjà tout : il dirait « effacés » de données qui reviennent.
-              // La confirmation, elle, reste — fail-closed dans les deux cas.
+              // Fail-CLOSED, like the repo's two other confirmations: a
+              // refused `confirm` — or one suppressed by the browser, which
+              // then returns `false` — replaces nothing. Failing open would
+              // be the worse of the two errors on an irreversible action.
+              // The alarming text does not apply to a file that already
+              // contains everything: it would say « effacés » (erased) of
+              // data that comes back. The confirmation itself stays —
+              // fail-closed in both cases.
               if (window.confirm(lossless
                 ? tr("import_replace_confirm_lossless",
                   "Remplacer votre cave par ce fichier ? Il contient déjà tout ce que cet appareil possède.")
@@ -1877,16 +1878,17 @@ function ImportConfirmPanel({
 // Session labels are resolved via the imported snapshot first
 // (tobaccoSnapshot / pipeSnapshot — frozen at save time), falling
 // back to a lookup in the imported tabacs/pipes arrays.
-/** Les genres SÉLECTIONNABLES d'une charge importée, et leurs fiches.
+/** The SELECTABLE kinds of an imported payload, and their entries.
  *
- *  UNE SEULE DÉFINITION, parce qu'il y a maintenant deux lecteurs : la liste
- *  qui les affiche, et le pré-cochage qui doit les connaître tous. Les redire
- *  dans le panneau aurait été une seconde liste de genres — la classe de liste
- *  figée que ce dépôt a payée six fois — et son mode de panne serait le plus
- *  pénible possible : un genre oublié du seeding resterait DÉCOCHÉ par défaut,
- *  donc absent de l'import, sur un écran qui affirme tout avoir pris.
+ *  A SINGLE DEFINITION, because there are now two readers: the list that
+ *  displays them, and the pre-ticking that must know all of them. Restating
+ *  them in the panel would have been a second list of kinds — the frozen-list
+ *  class this repo has paid for six times — and its failure mode would be the
+ *  most painful possible: a kind forgotten by the seeding would stay UNTICKED
+ *  by default, hence missing from the import, on a screen that claims to have
+ *  taken everything.
  *
- *  L'encodage « genre:id » est celui qu'attend `useImportConfirm.applyImport`. */
+ *  The « kind:id » encoding is the one `useImportConfirm.applyImport` expects. */
 export function importSelectableSections(parsed: any): Array<{ kind: string; items: any[] }> {
   return [
     { kind: "tobacco", items: (parsed.tobaccos || []).filter(Boolean) },
@@ -1897,7 +1899,7 @@ export function importSelectableSections(parsed: any): Array<{ kind: string; ite
   ].filter((x) => x.items.length > 0);
 }
 
-/** Toutes les clés d'une charge — l'état de départ de la sélection. */
+/** All the keys of a payload — the starting state of the selection. */
 export function importAllKeys(parsed: any): Set<string> {
   const out = new Set<string>();
   importSelectableSections(parsed).forEach((sec) => {
@@ -1943,9 +1945,9 @@ function ImportSelectionList({
   function entityRowLabel(it: any): string {
     return [it.brand, it.name].filter(Boolean).join(" — ") || "—";
   }
-  // L'ORDRE ET LES FICHES VIENNENT DE `importSelectableSections` ; ici on ne
-  // pose que l'habillage. Séparer les deux est ce qui garantit que le
-  // pré-cochage voit exactement les mêmes genres que l'affichage.
+  // THE ORDER AND THE ENTRIES COME FROM `importSelectableSections`; here we
+  // only add the presentation. Separating the two is what guarantees that the
+  // pre-ticking sees exactly the same kinds as the display.
   const HABILLAGE: Record<string, { label: string; accent: string; rowLabel: (it: any) => string }> = {
     tobacco:   { label: tr("nav_tobaccos",          "Tabacs"),      accent: C.brassHi,   rowLabel: entityRowLabel },
     pipe:      { label: tr("aria_pipes",            "Pipes"),       accent: C.oxbloodHi, rowLabel: entityRowLabel },

@@ -43,28 +43,27 @@ var useState = React.useState,
   useEffect = React.useEffect;
 
 export interface NoticeSlot { title?: string; body?: string }
-/** À QUI un avis s'adresse. Absent = tout le monde, le comportement d'avant.
+/** WHO a notice is addressed to. Absent = everyone, the previous behaviour.
  *
- *  Écrit pour un cas précis et réel : `apple-mobile-web-app-status-bar-style`
- *  est LU AU MOMENT OÙ l'app est ajoutée à l'écran d'accueil, pas au
- *  chargement. MESURÉ sur l'iPad de l'utilisateur — build 20 affiché, Safari
- *  net, app installée trouble, jamais réinstallée. Une installation antérieure
- *  au build 16 garde donc le voile d'iOS jusqu'à ce que l'icône soit retirée
- *  et remise, et AUCUN bump ne peut rien y faire (une mise à jour est un
- *  rechargement, et ce rechargement a déjà eu lieu). Il faut le DIRE à ces
- *  utilisateurs-là, et seulement à eux. */
+ *  Written for a precise, real case: `apple-mobile-web-app-status-bar-style`
+ *  is READ AT THE MOMENT the app is added to the Home Screen, not at load
+ *  time. MEASURED on the user's iPad — build 20 displayed, Safari sharp, the
+ *  installed app hazy, never reinstalled. An install older than build 16
+ *  therefore keeps the iOS veil until the icon is removed and added again,
+ *  and NO bump can do anything about it (an update is a reload, and that
+ *  reload has already happened). Those users must be TOLD, and only them. */
 export interface NoticeAudience {
-  /** L'avis ne s'affiche que dans l'app ajoutée à l'écran d'accueil sur iOS. */
+  /** The notice only shows in the app added to the Home Screen on iOS. */
   iosStandalone?: boolean;
-  /** …et seulement si l'installation EXISTAIT DÉJÀ au premier lancement de ce
-   *  build. Une installation neuve reçoit le bon réglage d'emblée : lui
-   *  montrer l'avis serait du bruit. */
+  /** …and only if the install ALREADY EXISTED at this build's first launch.
+   *  A fresh install gets the right setting from the start: showing it the
+   *  notice would be noise. */
   existingInstallOnly?: boolean;
-  /** …et, quand on le sait, seulement si elle est NÉE AVANT ce build.
+  /** …and, when known, only if it was BORN BEFORE this build.
    *
-   *  `existingInstallOnly` seul ne distingue pas « ancienne » de « lancée deux
-   *  fois » — voir `INSTALL_FIRST_BUILD`. Ce champ resserre lorsque la donnée
-   *  existe et ne change rien lorsqu'elle manque. */
+   *  `existingInstallOnly` alone does not distinguish "old" from "launched
+   *  twice" — see `INSTALL_FIRST_BUILD`. This field narrows when the data
+   *  exists and changes nothing when it is missing. */
   installedBefore?: string;
 }
 
@@ -94,61 +93,60 @@ export interface ActiveNotice {
 
 export var NOTICE_SEEN_KEY = "cave-notice-seen";
 
-/** « Cette installation existait-elle avant ce lancement ? »
+/** "Did this install exist before this launch?"
  *
- *  ÉVALUÉ À L'IMPORT, et c'est la seule chose qui rende la lecture fiable :
- *  `useAppUpdate` lit `cave-last-build` puis le RÉÉCRIT immédiatement avec
- *  `APP_BUILD`, dans un effet. Les effets React tournent après l'évaluation
- *  des modules, donc une constante de module voit la valeur d'AVANT
- *  l'écrasement, là où un `lsGet` fait depuis un effet verrait déjà la
- *  nouvelle. Ne pas transformer ceci en fonction appelée plus tard.
+ *  EVALUATED AT IMPORT, and that is the only thing that makes the read
+ *  reliable: `useAppUpdate` reads `cave-last-build` then REWRITES it
+ *  immediately with `APP_BUILD`, in an effect. React effects run after module
+ *  evaluation, so a module constant sees the value from BEFORE the overwrite,
+ *  whereas an `lsGet` made from an effect would already see the new one. Do
+ *  not turn this into a function called later.
  *
- *  Absent = première exécution de cette installation (ou données effacées).
- *  Présent = l'installation avait déjà tourné au moins une fois. */
+ *  Absent = first run of this install (or data cleared).
+ *  Present = the install had already run at least once. */
 export var INSTALL_PREEXISTED: boolean = (function () {
   try { return lsGet("cave-last-build") != null; } catch { return false; }
 })();
 
-/** Le build auquel cette installation a été vue pour la PREMIÈRE fois.
+/** The build at which this install was seen for the FIRST time.
  *
- *  `INSTALL_PREEXISTED` NE SUFFIT PAS, ET UN AUDIT L'A ÉTABLI. Il dit « cette
- *  installation a déjà tourné au moins une fois », pas « elle est antérieure au
- *  correctif » — `useAppUpdate` écrit `cave-last-build` INCONDITIONNELLEMENT au
- *  premier montage. Donc une icône posée aujourd'hui, saine puisqu'elle a lu la
- *  balise corrigée, échappait à l'avis au lancement 1 et le recevait au
- *  lancement 2 : on lui demandait de sauvegarder et de réinstaller pour rien,
- *  jusqu'à l'expiration de l'avis.
+ *  `INSTALL_PREEXISTED` IS NOT ENOUGH, AND AN AUDIT ESTABLISHED IT. It says
+ *  "this install has already run at least once", not "it predates the fix" —
+ *  `useAppUpdate` writes `cave-last-build` UNCONDITIONALLY on first mount. So
+ *  an icon added today, healthy since it read the corrected tag, escaped the
+ *  notice at launch 1 and received it at launch 2: it was asked to back up
+ *  and reinstall for nothing, until the notice expired.
  *
- *  Cette clé-ci est écrite UNE SEULE FOIS, à la première exécution, et ne bouge
- *  plus. Elle répond donc à la vraie question.
+ *  This key is written ONCE ONLY, on the first run, and never moves again. It
+ *  therefore answers the real question.
  *
- *  CE QU'ELLE NE RATTRAPE PAS, dit d'emblée : les installations créées AVANT
- *  son introduction n'ont rien d'enregistré, et aucune donnée du passé ne peut
- *  le leur redonner. Elles retombent sur `INSTALL_PREEXISTED`, c'est-à-dire sur
- *  le comportement d'avant — le filtre ne se resserre que vers l'avant. C'est
- *  la seule forme honnête : mieux vaut un avis de trop sur une fenêtre fermée
- *  qu'un avis manquant à quelqu'un qui en a besoin. */
+ *  WHAT IT DOES NOT CATCH, stated up front: installs created BEFORE it was
+ *  introduced have nothing recorded, and no data from the past can give it
+ *  back to them. They fall back on `INSTALL_PREEXISTED`, i.e. on the previous
+ *  behaviour — the filter only tightens going forward. It is the only honest
+ *  form: better one notice too many on a closed window than a missing notice
+ *  for someone who needs it. */
 export var INSTALL_FIRST_BUILD_KEY = "cave-first-build";
 export var INSTALL_FIRST_BUILD: string | null = (function () {
   try { return lsGet(INSTALL_FIRST_BUILD_KEY); } catch { return null; }
 })();
 
-/** Pose la marque si elle manque ET si l'installation est neuve.
+/** Sets the mark if it is missing AND the install is fresh.
  *
- *  LA CONDITION `!INSTALL_PREEXISTED` EST TOUT L'INTÉRÊT : sans elle, une
- *  installation ancienne se verrait tamponner le build d'AUJOURD'HUI au premier
- *  lancement qui suit la mise à jour, et passerait pour neuve — l'avis
- *  disparaîtrait précisément pour ceux à qui il s'adresse. Une installation qui
- *  a déjà tourné garde donc la clé absente, et son cas reste indécidable, ce
- *  qui est la vérité. */
+ *  THE `!INSTALL_PREEXISTED` CONDITION IS THE WHOLE POINT: without it, an old
+ *  install would get TODAY's build stamped on it at the first launch after
+ *  the update, and would pass for fresh — the notice would disappear for
+ *  precisely those it is addressed to. An install that has already run
+ *  therefore keeps the key absent, and its case stays undecidable, which is
+ *  the truth. */
 export function markFirstBuild(build: string): void {
   if (INSTALL_PREEXISTED) return;
   if (INSTALL_FIRST_BUILD != null) return;
-  try { lsSet(INSTALL_FIRST_BUILD_KEY, build); INSTALL_FIRST_BUILD = build; } catch { /* rien */ }
+  try { lsSet(INSTALL_FIRST_BUILD_KEY, build); INSTALL_FIRST_BUILD = build; } catch { /* nothing */ }
 }
 
-/** Pure, donc éprouvable sans navigateur : l'avis s'adresse-t-il à cet
- *  environnement ? Un champ absent ne restreint rien. */
+/** Pure, hence testable without a browser: is the notice addressed to this
+ *  environment? An absent field restricts nothing. */
 export function audienceMatches(
   audience: NoticeAudience | undefined,
   env: { iosStandalone: boolean; installPreexisted: boolean; firstBuild?: string | null },
@@ -157,14 +155,14 @@ export function audienceMatches(
   if (audience.iosStandalone === true && !env.iosStandalone) return false;
   if (audience.existingInstallOnly === true) {
     if (!env.installPreexisted) return false;
-    // Une installation qui SAIT être née à ce build ou après n'a pas le défaut
-    // que l'avis décrit. `installedBefore` reste facultatif : un avis qui ne le
-    // porte pas se comporte comme avant.
+    // An install that KNOWS it was born at this build or later does not have
+    // the defect the notice describes. `installedBefore` stays optional: a
+    // notice that does not carry it behaves as before.
     var seuil = audience.installedBefore;
     var ne = env.firstBuild;
     if (seuil != null && ne != null) {
       var n = parseInt(String(ne), 10), s = parseInt(String(seuil), 10);
-      // Une valeur illisible ne doit RIEN exclure : dans le doute on montre.
+      // An unreadable value must exclude NOTHING: when in doubt, show.
       if (isFinite(n) && isFinite(s) && n >= s) return false;
     }
   }
@@ -253,10 +251,10 @@ export function useStartupNotice(lang: string) {
   useEffect(
     function () {
       var cancelled = false;
-      // POSÉE AVANT LE FETCH, et non dans sa réponse : la marque doit exister
-      // même quand il n'y a aucun avis à montrer, sans quoi une installation
-      // née pendant une période calme resterait indécidable pour le PROCHAIN
-      // avis. C'est un no-op sur toute installation qui a déjà tourné.
+      // SET BEFORE THE FETCH, not in its response: the mark must exist even
+      // when there is no notice to show, otherwise an install born during a
+      // quiet period would stay undecidable for the NEXT notice. It is a no-op
+      // on any install that has already run.
       markFirstBuild(APP_BUILD);
       var url = "./notice.json?_v=" + Date.now();
       fetch(url, { cache: "no-store" })
@@ -266,9 +264,9 @@ export function useStartupNotice(lang: string) {
         })
         .then(function (raw: any) {
           if (cancelled) return;
-          // Le PUBLIC avant la langue et avant le rejet : un avis qui ne
-          // s'adresse pas à cet appareil ne doit ni s'afficher ni consommer
-          // son identifiant de rejet.
+          // The AUDIENCE before the language and before the dismissal: a
+          // notice not addressed to this device must neither display nor
+          // consume its dismissal id.
           if (!audienceMatches(raw && raw.audience, {
             iosStandalone: IS_IOS_STANDALONE,
             installPreexisted: INSTALL_PREEXISTED,

@@ -1,26 +1,27 @@
 /**
- * LES PUCES DE FAMILLE DE LA COURBE D'ÂGE NARROWISSENT VRAIMENT.
+ * THE AGE CURVE'S FAMILY CHIPS REALLY DO NARROW IT.
  *
- * `computeAgingSweetSpot` prend un `category` optionnel — « les familles
+ * `computeAgingSweetSpot` takes an optional `category` — « les familles
  * vieillissent très différemment, donc une courbe globale moyenne des
- * comportements contradictoires » — et `stats.test.ts` couvre ce paramètre.
- * Ce qui n'était gardé par rien, c'est que la VUE le lui passe : SONDÉ, retirer
- * l'argument au site d'appel laissait les 81 cas de `StatsView.test.tsx` +
- * `stats.test.ts` entièrement verts.
+ * comportements contradictoires » (families age very differently, so a global
+ * curve averages contradictory behaviours) — and `stats.test.ts` covers that
+ * parameter. What nothing guarded is that the VIEW passes it: PROBED, removing
+ * the argument at the call site left the 81 cases of `StatsView.test.tsx` +
+ * `stats.test.ts` entirely green.
  *
- * La conséquence est un CONTRÔLE MORT : la puce s'allume, la courbe ne bouge
- * pas. Ce dépôt a déjà payé cette forme sur la puce de collection des
- * accessoires, où c'était pire qu'inerte parce que le contrôle prétendait avoir
- * filtré.
+ * The consequence is a DEAD CONTROL: the chip lights up, the curve does not
+ * move. This repository has already paid for that shape on the accessories'
+ * collection chip, where it was worse than inert because the control claimed
+ * to have filtered.
  *
- * POURQUOI CE FICHIER À PART, ET POURQUOI ON ASSÈRE L'APPEL. Une première
- * version assérait le TEXTE rendu avant/après le clic et restait rouge pour une
- * raison sans rapport : avec des lots tous du même âge, `computeAgingSweetSpot`
- * rend son état vide diagnostique des DEUX côtés, donc le narrowing existait et
- * n'était pas observable. Le manque est ici un manque de CÂBLAGE, et l'appel est
- * le bon niveau pour l'épingler — comme pour `navToInvByRating` deux cas plus
- * loin. Le module est simulé, d'où le fichier séparé : les 17 autres cas de
- * `StatsView.test.tsx` doivent continuer à voir le vrai module.
+ * WHY A SEPARATE FILE, AND WHY WE ASSERT THE CALL. A first version asserted
+ * the rendered TEXT before/after the click and stayed red for an unrelated
+ * reason: with lots all of the same age, `computeAgingSweetSpot` returns its
+ * diagnostic empty state on BOTH sides, so the narrowing existed and was not
+ * observable. The gap here is a WIRING gap, and the call is the right level
+ * to pin it — as for `navToInvByRating` two cases further on. The module is
+ * mocked, hence the separate file: the 17 other cases of `StatsView.test.tsx`
+ * must keep seeing the real module.
  */
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
@@ -69,7 +70,7 @@ function rendre() {
   });
 }
 
-/** La catégorie passée au moteur lors du dernier appel. */
+/** The category passed to the engine on the last call. */
 function derniereCategorie(): unknown {
   const c = spyAging.mock.calls;
   return c.length ? c[c.length - 1]![2] : undefined;
@@ -77,36 +78,36 @@ function derniereCategorie(): unknown {
 
 beforeEach(() => { spyAging.mockClear(); });
 
-describe("StatsView — la courbe d'âge suit la famille choisie", () => {
-  it("NON-VACUITÉ : le moteur est bien appelé au rendu, et sans famille au départ", () => {
-    // Sans ce cas, celui d'après pourrait passer sur une vue qui n'appelle
-    // jamais le moteur — l'assertion « la famille est transmise » serait
-    // satisfaite par l'absence d'appel.
+describe("StatsView — the age curve follows the chosen family", () => {
+  it("NON-VACUITY: the engine is called on render, and with no family at first", () => {
+    // Without this case, the next one could pass on a view that never calls
+    // the engine — the « la famille est transmise » (the family is passed on)
+    // assertion would be satisfied by the absence of any call.
     rendre();
-    expect(spyAging.mock.calls.length, "le moteur doit être appelé").toBeGreaterThan(0);
-    expect(derniereCategorie(), "aucune famille choisie au premier rendu").toBe("");
+    expect(spyAging.mock.calls.length, "the engine must be called").toBeGreaterThan(0);
+    expect(derniereCategorie(), "no family chosen on first render").toBe("");
   });
 
-  it("LE DÉFAUT : taper une famille la TRANSMET au moteur", () => {
+  it("THE DEFECT: tapping a family PASSES it to the engine", () => {
     const { getAllByRole } = rendre();
     const puce = getAllByRole("button").find(
       (b) => (b.textContent || "").trim() === "Burley",
     );
-    expect(puce, "la puce de famille « Burley » doit être rendue").toBeTruthy();
+    expect(puce, "the « Burley » family chip must be rendered").toBeTruthy();
     fireEvent.click(puce!);
     expect(derniereCategorie()).toBe("Burley");
   });
 
-  it("« Tous » remet la courbe au global", () => {
-    // Le contre-cas : une transmission qui ne saurait pas revenir en arrière
-    // laisserait l'utilisateur enfermé dans la dernière famille tapée.
+  it("« Tous » resets the curve to global", () => {
+    // The counter-case: a hand-off that could not go back would leave the user
+    // stuck in the last family tapped.
     const { getAllByRole } = rendre();
     const boutons = () => getAllByRole("button");
     const burley = boutons().find((b) => (b.textContent || "").trim() === "Burley");
     fireEvent.click(burley!);
     expect(derniereCategorie()).toBe("Burley");
     const tous = boutons().find((b) => (b.textContent || "").trim() === "f_all");
-    expect(tous, "la puce « Tous » doit être rendue").toBeTruthy();
+    expect(tous, "the « Tous » chip must be rendered").toBeTruthy();
     fireEvent.click(tous!);
     expect(derniereCategorie()).toBe("");
   });

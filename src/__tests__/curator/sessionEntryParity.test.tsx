@@ -1,50 +1,48 @@
 /**
- * LES DEUX POINTS D'ENTRÉE D'UNE SÉANCE DOIVENT SE COMPORTER PAREIL —
- * ET C'ÉTAIT AFFIRMÉ EN PROSE, VÉRIFIÉ PAR RIEN.
+ * THE TWO ENTRY POINTS OF A SESSION MUST BEHAVE THE SAME —
+ * AND THAT WAS ASSERTED IN PROSE, CHECKED BY NOTHING.
  *
- * `SessionFormView` (saisie manuelle) et `TastingView` (dégustation en direct)
- * appellent les MÊMES trois règles, et le source le dit à chaque site :
- * « identical to SessionFormView so both session entry points behave the
- * same », « mirror of SessionFormView », « identical intent to
- * SessionFormView ». Cette phrase revient quatre fois. Personne ne la
- * vérifiait.
+ * `SessionFormView` (manual entry) and `TastingView` (live tasting) call the
+ * SAME three rules, and the source says so at each site: « identical to
+ * SessionFormView so both session entry points behave the same », « mirror
+ * of SessionFormView », « identical intent to SessionFormView ». That phrase
+ * appears four times. Nobody checked it.
  *
- * MESURÉ, en sondant `TastingView` règle par règle contre la suite ENTIÈRE
- * (5813 cas) :
+ * MEASURED, by probing `TastingView` rule by rule against the WHOLE suite
+ * (5813 cases):
  *
- *   pickSessionLot            → ROUGE  (untrackedLotUsable.test.ts)
- *   estimateSessionWeight     → VERT   ← non gardée
- *   computePipeGhostingRisk   → VERT   ← non gardée
- *   pipeHoursSinceLastSession → VERT   ← non gardée
+ *   pickSessionLot            → RED    (untrackedLotUsable.test.ts)
+ *   estimateSessionWeight     → GREEN  ← not guarded
+ *   computePipeGhostingRisk   → GREEN  ← not guarded
+ *   pipeHoursSinceLastSession → GREEN  ← not guarded
  *
- * Une sur quatre. Les trois autres pouvaient disparaître du côté dégustation
- * sans qu'une seule assertion bouge : le grammage retombant sur le défaut
- * global (donc un débit faux sur le lot à chaque bol), l'avertissement de
- * repos et l'avertissement de ghosting purement absents. C'est la forme que ce
- * dépôt paie en boucle — `chooseAutoSaveTarget`, `reDeductRestoredSessions`,
- * `findParityGaps` — une règle éprouvée là où elle est DÉFINIE et non gardée
- * là où elle est APPELÉE, sauf qu'ici il y a DEUX sites d'appel et que c'est
- * leur ACCORD qui est le contrat.
+ * One in four. The other three could disappear from the tasting side without
+ * a single assertion moving: the weight falling back to the global default
+ * (hence a wrong debit on the lot with every bowl), the rest warning and the
+ * ghosting warning simply absent. It is the shape this repo keeps paying for
+ * — `chooseAutoSaveTarget`, `reDeductRestoredSessions`, `findParityGaps` — a
+ * rule proven where it is DEFINED and not guarded where it is CALLED, except
+ * that here there are TWO call sites and it is their AGREEMENT that is the
+ * contract.
  *
- * POURQUOI UN FICHIER PLUTÔT QU'UN CAS PAR VUE. Un cas par vue verrouille deux
- * comportements ; il ne verrouille pas qu'ils sont LE MÊME. Ici la même
- * fixture traverse les deux vues et les deux résultats sont comparés l'un à
- * l'autre — c'est la seule forme qui puisse rougir quand l'un des deux dérive.
+ * WHY ONE FILE RATHER THAN ONE CASE PER VIEW. One case per view locks two
+ * behaviours; it does not lock that they are THE SAME. Here the same fixture
+ * runs through both views and the two results are compared with each other —
+ * it is the only shape that can go red when one of the two drifts.
  *
- * CE QUI N'EST DÉLIBÉRÉMENT PAS EXIGÉ, parce que ce sont de vraies différences
- * et qu'une garde trop stricte ferait réécrire du code correct :
+ * WHAT IS DELIBERATELY NOT REQUIRED, because these are real differences and
+ * an over-strict guard would get correct code rewritten:
  *
- *  - la PORTE diffère (`view === "addJ"` contre `stage === "setup"`) : le
- *    formulaire en ÉDITION garde le grammage enregistré, une dégustation n'a
- *    pas d'équivalent ;
- *  - l'INSTANT de référence du repos diffère (la date+heure de la séance
- *    saisie contre `Date.now()`) : une dégustation commence maintenant, par
- *    définition ;
- *  - le formulaire EXCLUT la séance en cours d'édition du calcul de repos ;
- *    une dégustation n'édite rien.
+ *  - the GATE differs (`view === "addJ"` versus `stage === "setup"`): the
+ *    form in EDIT mode keeps the recorded weight, a tasting has no
+ *    equivalent;
+ *  - the reference INSTANT for rest differs (the entered session's date+time
+ *    versus `Date.now()`): a tasting starts now, by definition;
+ *  - the form EXCLUDES the session being edited from the rest computation;
+ *    a tasting edits nothing.
  *
- * Ce qui est exigé est la moitié partagée : les deux consultent la règle, et
- * les deux en montrent le résultat.
+ * What is required is the shared half: both consult the rule, and both show
+ * its result.
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
@@ -53,28 +51,28 @@ import { CuratorSessionFormView } from "../../views/curator/SessionFormView";
 import { CuratorTastingView } from "../../views/curator/TastingView";
 import { estimateSessionWeight } from "../../utils/bowlEstimate";
 
-// ── La fixture, une seule, traversée par les deux vues ──────────────────────
+// ── The fixture, a single one, run through both views ───────────────────────
 //
-// Noms inventés : ce dépôt n'embarque plus de catalogue et sa prose de test ne
-// désigne aucun mélange réel.
+// Invented names: this repo no longer ships a catalogue and its test prose
+// names no real blend.
 
-/** Foyer 19 × 40 mm — de quoi produire une estimation qui DIFFÈRE du défaut
- *  global, ce qui est la seule façon de distinguer « la vue a estimé » de
- *  « la vue a laissé le repli ». */
+/** 19 × 40 mm chamber — enough to produce an estimate that DIFFERS from the
+ *  global default, which is the only way to tell "the view estimated" from
+ *  "the view left the fallback". */
 const PIPE = {
   id: 1, brand: "Halvorsen", name: "Foxtrot", shape: "Billiard",
   chamberDiameter: "19", chamberDepth: "40", status: "active",
 };
 
-/** Latakia — une des `GHOSTING_FAMILIES`. Trois séances de ce tabac dans la
- *  pipe suffisent à la déclarer dédiée (MIN_TOTAL 3, DOMINANT_SHARE 0.6). */
+/** Latakia — one of the `GHOSTING_FAMILIES`. Three sessions of this tobacco in
+ *  the pipe are enough to declare it dedicated (MIN_TOTAL 3, DOMINANT_SHARE 0.6). */
 const TOB_LATAKIA = {
   id: 10, brand: "R.T. Mallow", name: "Nightfall", category: "Latakia", cut: "Flake",
   lots: [{ id: "L10", status: "jar", weightG: "50", weightInitial: "50", dateOpened: "2024-01-15" }],
 };
 
-/** Virginia — famille DIFFÉRENTE, et non ghostante elle-même : c'est le tabac
- *  entrant qui déclenche l'avertissement dans une pipe à Latakia. */
+/** Virginia — a DIFFERENT family, and not ghosting itself: it is the incoming
+ *  tobacco that triggers the warning in a Latakia pipe. */
 const TOB_VIRGINIA = {
   id: 11, brand: "Vondel", name: "Goldleaf", category: "Virginia", cut: "Ribbon",
   lots: [{ id: "L11", status: "jar", weightG: "50", weightInitial: "50", dateOpened: "2024-02-01" }],
@@ -82,17 +80,17 @@ const TOB_VIRGINIA = {
 
 const TOBACCOS = [TOB_LATAKIA, TOB_VIRGINIA];
 
-/** Historique qui rend la pipe DÉDIÉE au Latakia, daté assez loin pour ne pas
- *  déclencher aussi l'avertissement de repos — les deux règles doivent pouvoir
- *  être observées séparément. */
+/** History that makes the pipe DEDICATED to Latakia, dated far enough back not
+ *  to trigger the rest warning as well — the two rules must be observable
+ *  separately. */
 const SESSIONS_DEDICATED = [
   { id: 1, date: "2024-03-01", time: "20:00", pipeId: 1, tobaccoId: 10, weightG: "2.5", lotId: "L10" },
   { id: 2, date: "2024-03-05", time: "20:00", pipeId: 1, tobaccoId: 10, weightG: "2.5", lotId: "L10" },
   { id: 3, date: "2024-03-09", time: "20:00", pipeId: 1, tobaccoId: 10, weightG: "2.5", lotId: "L10" },
 ];
 
-/** Une seule séance, il y a deux heures : sous les 24 h de repos, et trop peu
- *  nombreuse pour déclarer une dédication. */
+/** A single session, two hours ago: under the 24 h rest, and too few to
+ *  declare a dedication. */
 function sessionsSmokedHoursAgo(h: number) {
   const d = new Date(FIXED_NOW - h * 3600 * 1000);
   const iso = d.toISOString().slice(0, 10);
@@ -100,10 +98,10 @@ function sessionsSmokedHoursAgo(h: number) {
   return [{ id: 1, date: iso, time: hhmm, pipeId: 1, tobaccoId: 10, weightG: "2.5", lotId: "L10" }];
 }
 
-/** Horloge figée. Le repos se calcule contre `Date.now()` côté dégustation, et
- *  un test qui laisse courir l'horloge réelle bascule tout seul au fil de la
- *  journée — ce dépôt s'est déjà fait prendre par un cas dont le verdict
- *  dépendait de l'heure UTC. */
+/** Frozen clock. Rest is computed against `Date.now()` on the tasting side,
+ *  and a test that lets the real clock run flips on its own over the course
+ *  of the day — this repo has already been caught by a case whose verdict
+ *  depended on the UTC hour. */
 const FIXED_NOW = Date.UTC(2026, 5, 15, 21, 0, 0);
 
 const SESS_DEFAULT_WEIGHT = "3";
@@ -115,13 +113,13 @@ function dataWith(sessions: any[]) {
   };
 }
 
-/** Contexte du FORMULAIRE, mode ajout.
+/** FORM context, add mode.
  *
- *  Les clés sont `sessForm` / `setSessForm` — la vue les rebaptise en
- *  déstructurant (`sessForm: form`). Une première version passait `form` et
- *  `setForm` : la vue rendait le VIDE et trois cas accusaient le code alors
- *  que le tort était au lecteur. C'est la troisième fois que ce dépôt paie
- *  cette leçon — vider le DOM une fois coûte trente secondes. */
+ *  The keys are `sessForm` / `setSessForm` — the view renames them while
+ *  destructuring (`sessForm: form`). A first version passed `form` and
+ *  `setForm`: the view rendered NOTHING and three cases blamed the code when
+ *  the fault lay with the reader. It is the third time this repo has paid
+ *  for this lesson — dumping the DOM once costs thirty seconds. */
 function formCtx(over: Record<string, any> = {}) {
   const setForm = vi.fn();
   const form = {
@@ -146,7 +144,7 @@ function formCtx(over: Record<string, any> = {}) {
   };
 }
 
-/** Contexte de la DÉGUSTATION, étape setup. */
+/** TASTING context, setup stage. */
 function tastingCtx(over: Record<string, any> = {}) {
   const tastingSetupUpdate = vi.fn();
   const tasting = {
@@ -179,37 +177,37 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-// ── 1. Le grammage estimé ───────────────────────────────────────────────────
+// ── 1. The estimated weight ─────────────────────────────────────────────────
 
-describe("le grammage est ESTIMÉ des deux côtés, jamais laissé au défaut global", () => {
-  /** La valeur que la règle produit pour cette pipe et ce tabac. Calculée par
-   *  la vraie fonction plutôt qu'écrite en dur : la table de densités a bougé
-   *  plusieurs fois et un nombre figé ici rougirait à la prochaine passe sans
-   *  rien dire d'utile. Ce n'est pas circulaire — la vue peut n'appeler rien,
-   *  ou appeler avec les mauvais arguments (le défaut des millimètres pris
-   *  pour des pouces), et la comparaison l'attrape. */
+describe("the weight is ESTIMATED on both sides, never left at the global default", () => {
+  /** The value the rule produces for this pipe and this tobacco. Computed by
+   *  the real function rather than hard-coded: the density table has moved
+   *  several times and a number frozen here would go red on the next pass
+   *  without saying anything useful. It is not circular — the view may call
+   *  nothing, or call with the wrong arguments (the millimetres-taken-for-
+   *  inches defect), and the comparison catches it. */
   const EXPECTED = estimateSessionWeight(PIPE, TOB_LATAKIA, SESS_DEFAULT_WEIGHT, "g");
 
-  it("NON-VACUITÉ : l'estimation DIFFÈRE du défaut global", () => {
-    // Sans cette garde, une vue qui ignore complètement l'estimation et laisse
-    // le repli passerait tous les cas ci-dessous. C'est exactement la sonde
-    // qui est restée verte : `String(sessDefaultWeight)` à la place de
-    // l'appel.
+  it("NON-VACUITY: the estimate DIFFERS from the global default", () => {
+    // Without this guard, a view that completely ignores the estimate and
+    // leaves the fallback would pass every case below. It is exactly the
+    // probe that stayed green: `String(sessDefaultWeight)` instead of the
+    // call.
     expect(EXPECTED).not.toBe(SESS_DEFAULT_WEIGHT);
     expect(parseFloat(EXPECTED)).toBeGreaterThan(0);
   });
 
-  it("le formulaire de séance l'écrit dans sa copie de travail", () => {
+  it("the session form writes it into its working copy", () => {
     const { setForm, ctx } = formCtx({
       form: { pipeId: "1", tobaccoId: "10", lotId: "L10" },
     });
     renderWithCtx(<CuratorSessionFormView />, ctx);
     const written = setForm.mock.calls.map((c) => c[0] && c[0].weightG).filter(Boolean);
-    expect(written, "le formulaire n'a écrit aucun grammage").not.toHaveLength(0);
+    expect(written, "the form wrote no weight").not.toHaveLength(0);
     expect(written[written.length - 1]).toBe(EXPECTED);
   });
 
-  it("la dégustation écrit LA MÊME valeur", () => {
+  it("the tasting writes THE SAME value", () => {
     const { tastingSetupUpdate, ctx } = tastingCtx({
       tasting: { pipeId: "1", tobaccoId: "10", lotId: "L10" },
     });
@@ -217,17 +215,17 @@ describe("le grammage est ESTIMÉ des deux côtés, jamais laissé au défaut gl
     const written = tastingSetupUpdate.mock.calls
       .map((c) => c[0] && c[0].weightG)
       .filter((v: any) => v !== undefined && v !== "");
-    expect(written, "la dégustation n'a écrit aucun grammage").not.toHaveLength(0);
+    expect(written, "the tasting wrote no weight").not.toHaveLength(0);
     expect(written[written.length - 1]).toBe(EXPECTED);
   });
 });
 
-// ── 2. L'avertissement de repos ─────────────────────────────────────────────
+// ── 2. The rest warning ─────────────────────────────────────────────────────
 
-describe("l'avertissement de repos sort des DEUX côtés", () => {
+describe("the rest warning shows on BOTH sides", () => {
   const RECENT = sessionsSmokedHoursAgo(2);
 
-  it("le formulaire le montre quand la pipe a été fumée il y a 2 h", () => {
+  it("the form shows it when the pipe was smoked 2 h ago", () => {
     const { ctx } = formCtx({
       form: { pipeId: "1", tobaccoId: "10", lotId: "L10" },
       sessions: RECENT,
@@ -236,7 +234,7 @@ describe("l'avertissement de repos sort des DEUX côtés", () => {
     expect(container.textContent).toContain("pipe_rest_warn");
   });
 
-  it("la dégustation aussi", () => {
+  it("the tasting too", () => {
     const { ctx } = tastingCtx({
       tasting: { pipeId: "1", tobaccoId: "10", lotId: "L10" },
       sessions: RECENT,
@@ -245,10 +243,10 @@ describe("l'avertissement de repos sort des DEUX côtés", () => {
     expect(container.textContent).toContain("pipe_rest_warn");
   });
 
-  it("et NI L'UN NI L'AUTRE ne le montre quand la pipe a reposé", () => {
-    // Le contre-cas. Sans lui, une vue qui afficherait l'avertissement en
-    // permanence satisferait les deux cas au-dessus — un contrôle qui crie
-    // toujours ne dit rien.
+  it("and NEITHER shows it when the pipe has rested", () => {
+    // The counter-case. Without it, a view that always displayed the warning
+    // would satisfy both cases above — a check that always shouts says
+    // nothing.
     const rested = sessionsSmokedHoursAgo(72);
     const f = formCtx({ form: { pipeId: "1", tobaccoId: "10", lotId: "L10" }, sessions: rested });
     const g = tastingCtx({ tasting: { pipeId: "1", tobaccoId: "10", lotId: "L10" }, sessions: rested });
@@ -259,10 +257,10 @@ describe("l'avertissement de repos sort des DEUX côtés", () => {
   });
 });
 
-// ── 3. L'avertissement de ghosting ──────────────────────────────────────────
+// ── 3. The ghosting warning ─────────────────────────────────────────────────
 
-describe("l'avertissement de ghosting sort des DEUX côtés", () => {
-  it("le formulaire le montre : pipe dédiée au Latakia, on y met du Virginia", () => {
+describe("the ghosting warning shows on BOTH sides", () => {
+  it("the form shows it: a pipe dedicated to Latakia, Virginia going into it", () => {
     const { ctx } = formCtx({
       form: { pipeId: "1", tobaccoId: "11", lotId: "L11" },
       sessions: SESSIONS_DEDICATED,
@@ -271,7 +269,7 @@ describe("l'avertissement de ghosting sort des DEUX côtés", () => {
     expect(container.textContent).toContain("ghost_warn_body");
   });
 
-  it("la dégustation aussi", () => {
+  it("the tasting too", () => {
     const { ctx } = tastingCtx({
       tasting: { pipeId: "1", tobaccoId: "11", lotId: "L11" },
       sessions: SESSIONS_DEDICATED,
@@ -280,9 +278,9 @@ describe("l'avertissement de ghosting sort des DEUX côtés", () => {
     expect(container.textContent).toContain("ghost_warn_body");
   });
 
-  it("et NI L'UN NI L'AUTRE ne le montre quand on y remet le même tabac", () => {
-    // Contre-cas : même historique, mais le tabac entrant EST le Latakia
-    // auquel la pipe est dédiée. Il n'y a rien à avertir.
+  it("and NEITHER shows it when the same tobacco goes back in", () => {
+    // Counter-case: same history, but the incoming tobacco IS the Latakia the
+    // pipe is dedicated to. There is nothing to warn about.
     const f = formCtx({ form: { pipeId: "1", tobaccoId: "10", lotId: "L10" }, sessions: SESSIONS_DEDICATED });
     const g = tastingCtx({ tasting: { pipeId: "1", tobaccoId: "10", lotId: "L10" }, sessions: SESSIONS_DEDICATED });
     expect(renderWithCtx(<CuratorSessionFormView />, f.ctx).container.textContent)

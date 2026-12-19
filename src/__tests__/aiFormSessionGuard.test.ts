@@ -1,19 +1,18 @@
 /**
- * UNE RÉPONSE D'IA NE SE POSE PAS SUR LE FORMULAIRE SUIVANT.
+ * AN AI RESPONSE DOES NOT LAND ON THE NEXT FORM.
  *
- * L'appel au fournisseur dispose de 60 s, n'est pas annulé à la navigation, et
- * son résultat se pose sur la copie de travail COURANTE. La garde par `id`
- * règle les fiches en ÉDITION ; elle laissait un trou ÉNONCÉ pour deux
- * formulaires d'AJOUT successifs, qui portent tous deux `undefined` : ouvrir
- * « nouveau tabac », lancer la recherche, ressortir, rouvrir « nouveau tabac »,
- * et la première réponse atterrissait dans le second formulaire.
+ * The provider call has 60 s, is not cancelled on navigation, and its result
+ * lands on the CURRENT working copy. The `id` guard handles entries being
+ * EDITED; it left a STATED hole for two successive ADD forms, which both
+ * carry `undefined`: open « nouveau tabac », start the search, leave, reopen
+ * « nouveau tabac », and the first response landed in the second form.
  *
- * CE FICHIER ÉPINGLE LES DEUX MOITIÉS, parce qu'une seule ne vaut rien :
- * le MÉCANISME (`utils/formSession.ts`) et le CÂBLAGE — les sites qui ouvrent
- * une session et les trois écrivains qui la vérifient. C'est la forme
- * `chooseAutoSaveTarget`, testée et non câblée, que ce dépôt a payée quatre
- * fois : un compteur parfait derrière un `nav()` qui ne l'appelle pas ne
- * garde rien.
+ * THIS FILE PINS BOTH HALVES, because one alone is worth nothing: the
+ * MECHANISM (`utils/formSession.ts`) and the WIRING — the sites that open a
+ * session and the three writers that check it. It is the
+ * `chooseAutoSaveTarget` shape, tested and not wired, that this repo has paid
+ * for four times: a perfect counter behind a `nav()` that does not call it
+ * guards nothing.
  */
 
 import { describe, it, expect, beforeEach } from "vitest";
@@ -24,10 +23,10 @@ import {
   _resetFormSessionForTests,
 } from "../utils/formSession";
 
-/** Source COMMENTAIRES BLANCHIS. Indispensable ici : les commentaires que ce
- *  correctif ajoute citent `currentFormSession` et `bumpFormSession` en toutes
- *  lettres, donc une recherche brute trouverait la prose au lieu du code — le
- *  piège que ce dépôt a déjà rencontré trois fois. */
+/** Source with COMMENTS BLANKED. Essential here: the comments this fix adds
+ *  quote `currentFormSession` and `bumpFormSession` verbatim, so a raw search
+ *  would find the prose instead of the code — the trap this repo has already
+ *  hit three times. */
 function sourceSansCommentaires(p: string): string {
   const s = readFileSync(p, "utf8");
   return s
@@ -41,66 +40,66 @@ const INV = sourceSansCommentaires("src/views/curator/InventoryListView.tsx");
 
 beforeEach(() => { _resetFormSessionForTests(); });
 
-describe("formSession — le mécanisme", () => {
-  it("chaque ouverture donne une valeur NOUVELLE", () => {
+describe("formSession — the mechanism", () => {
+  it("each opening yields a NEW value", () => {
     const a = currentFormSession();
     const b = bumpFormSession();
     expect(b).not.toBe(a);
     expect(currentFormSession()).toBe(b);
   });
 
-  it("il ne recule jamais — deux ouvertures ne peuvent pas se confondre", () => {
-    // Une valeur qui se répéterait ferait exactement ce que la garde doit
-    // empêcher : deux sessions distinctes jugées identiques.
+  it("it never goes backwards — two openings cannot be confused", () => {
+    // A value that repeated would do exactly what the guard must prevent:
+    // two distinct sessions judged identical.
     const vus = new Set<number>();
     for (let i = 0; i < 50; i++) vus.add(bumpFormSession());
     expect(vus.size).toBe(50);
   });
 
-  it("sans ouverture, la session ne bouge pas", () => {
-    // Le contre-cas : un compteur qui avancerait tout seul jetterait des
-    // réponses que l'utilisateur attend, ce qui est le défaut symétrique.
+  it("without an opening, the session does not move", () => {
+    // The counter-case: a counter that advanced on its own would discard
+    // responses the user is waiting for, which is the symmetric defect.
     const a = currentFormSession();
     expect(currentFormSession()).toBe(a);
     expect(currentFormSession()).toBe(a);
   });
 });
 
-describe("…et le câblage, qui est la moitié qui pourrit", () => {
-  it("nav() ouvre une session", () => {
-    // Le goulot. Aucun nom de vue n'est listé — « l'utilisateur a navigué »
-    // suffit — donc c'est la PRÉSENCE de l'appel dans `nav` qui est la règle.
+describe("…and the wiring, which is the half that rots", () => {
+  it("nav() opens a session", () => {
+    // The bottleneck. No view name is listed — "the user navigated" is
+    // enough — so the PRESENCE of the call in `nav` is the rule.
     const i = APP.indexOf("function nav(");
-    expect(i, "nav() doit exister").toBeGreaterThan(-1);
+    expect(i, "nav() must exist").toBeGreaterThan(-1);
     const corps = APP.slice(i, i + 1400);
     expect(corps).toContain("bumpFormSession()");
   });
 
-  it("le calque « envie » l'ouvre lui-même, puisque nav() ne le voit pas", () => {
-    // Le formulaire d'envie n'est pas une vue : sans ces deux appels, deux
-    // « nouvelle envie » successives restent indistinguables.
+  it("the « envie » overlay opens it itself, since nav() does not see it", () => {
+    // The wish form is not a view: without these two calls, two successive
+    // « nouvelle envie » (new wish) forms stay indistinguishable.
     for (const ouvreur of ["openAddWish", "openEditWish"]) {
       const i = INV.indexOf("const " + ouvreur + " =");
-      expect(i, `${ouvreur} doit exister`).toBeGreaterThan(-1);
+      expect(i, `${ouvreur} must exist`).toBeGreaterThan(-1);
       expect(
         INV.slice(i, i + 700),
-        `${ouvreur} doit ouvrir une session`,
+        `${ouvreur} must open a session`,
       ).toContain("bumpFormSession()");
     }
   });
 
-  it("l'appel CAPTURE la session au départ", () => {
+  it("the call CAPTURES the session at the start", () => {
     expect(AI).toMatch(/\btargetSession\s*=\s*currentFormSession\(\)/);
   });
 
-  it("LES TROIS écrivains la vérifient — pas deux", () => {
-    // Une garde posée sur deux écrivains sur trois est un correctif pour les
-    // deux tiers du défaut. Le COMPTE est donc la règle, pas la présence :
-    // un quatrième écrivain ajouté plus tard sans garde fera rougir ce cas.
+  it("ALL THREE writers check it — not two", () => {
+    // A guard placed on two writers out of three is a fix for two thirds of
+    // the defect. The COUNT is therefore the rule, not the presence: a fourth
+    // writer added later without a guard will turn this case red.
     const gardes = AI.match(/currentFormSession\(\) !== targetSession/g) || [];
     expect(gardes.length).toBe(3);
-    // Et chacune reste couplée à la garde par `id` : la session seule ne
-    // distingue pas deux fiches ouvertes dans la même session de navigation.
+    // And each stays coupled to the `id` guard: the session alone does not
+    // distinguish two entries opened within the same navigation session.
     const couplees = AI.match(
       /f\.id !== targetId \|\| currentFormSession\(\) !== targetSession/g,
     ) || [];

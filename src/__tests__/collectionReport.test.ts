@@ -286,20 +286,20 @@ describe("buildCollectionReport — the caller owns the decimal separator", () =
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// LE DOCUMENT REMIS À UN TIERS — quatre défauts, et le premier est une garantie
-// qui se vérifiait sur un chemin que la production ne prend jamais.
+// THE DOCUMENT HANDED TO A THIRD PARTY — four defects, and the first is a
+// guarantee that was verified on a path production never takes.
 //
-// `money()` porte une garde 1e21 avec un commentaire promettant « above it the
-// digits are written out in full ». Vraie dans ce fichier, annulée dans l'app :
-// la chaîne repart dans `formatNumber`, qui est `fmtNum`, qui la RE-PARSE. Le
-// bloc ci-dessus est exactement l'endroit où ça s'est joué — il pilote un
-// formateur JOUET (`replace(".", ",")`), pas celui de l'application. MESURÉ sur
-// le document réellement produit : « 1e+24 » TROIS fois, la ligne, le
-// sous-total tabacs et le total général.
+// `money()` carries a 1e21 guard with a comment promising « above it the
+// digits are written out in full ». True in this file, cancelled in the app:
+// the string goes back into `formatNumber`, which is `fmtNum`, which RE-PARSES
+// it. The block above is exactly where it played out — it drives a TOY
+// formatter (`replace(".", ",")`), not the application's. MEASURED on the
+// document actually produced: « 1e+24 » THREE times, the row, the tobacco
+// subtotal and the grand total.
 //
-// La règle qui en sort : **une garantie doit être pilotée par le collaborateur
-// que la production injecte, pas par le défaut du module.**
-describe("le rapport tel que l'APPLICATION le produit", () => {
+// The rule that comes out of it: **a guarantee must be driven by the
+// collaborator production injects, not by the module's default.**
+describe("the report as the APPLICATION produces it", () => {
   const big = "1000000000000000000000000";
   const data = {
     tobaccos: [{ brand: "A", name: "Alpha", category: "Virginia",
@@ -307,30 +307,30 @@ describe("le rapport tel que l'APPLICATION le produit", () => {
     pipes: [], accessories: [],
   };
 
-  it("aucune notation exponentielle avec le VRAI formateur de l'app", async () => {
-    // Importé ici, pas en tête : le module sous test est délibérément neutre et
-    // n'a pas le droit de connaître `utils.ts`. C'est le TEST qui joue le rôle
-    // de l'appelant.
+  it("no exponential notation with the app's REAL formatter", async () => {
+    // Imported here, not at the top: the module under test is deliberately
+    // neutral and is not allowed to know `utils.ts`. It is the TEST that plays
+    // the caller's role.
     const { fmtNum } = await import("../utils.ts");
     const html = buildCollectionReport(data, {
       ...opts, formatNumber: (v: string) => fmtNum(v, "fr"),
     });
     expect(html).not.toMatch(/\de\+\d/i);
-    // Les chiffres en entier, séparateur du lecteur, dans les trois emplacements
-    // (ligne, sous-total, total général).
+    // The digits in full, with the reader's separator, in all three places
+    // (row, subtotal, grand total).
     expect((html.match(/1000000000000000000000000,00 €/g) || []).length).toBe(3);
   });
 
-  it("… et le formateur par défaut ne suffit PAS à le prouver (non-vacuité)", async () => {
-    // Sonde permanente : sans formateur le module est correct depuis toujours,
-    // donc un cas écrit sur le défaut aurait été vert avant comme après. C'est
-    // ce qui rend le cas précédent non redondant.
+  it("… and the default formatter is NOT enough to prove it (non-vacuity)", async () => {
+    // Permanent probe: without a formatter the module has always been correct,
+    // so a case written on the default would have been green before as after.
+    // That is what makes the previous case non-redundant.
     const html = buildCollectionReport(data, opts);
     expect(html).toContain("1000000000000000000000000.00 €");
   });
 });
 
-describe("le rapport se lit sur un téléphone et s'annonce", () => {
+describe("the report reads on a phone and announces itself", () => {
   const data = {
     tobaccos: [{ brand: "A", name: "Alpha", category: "Virginia",
       lots: [{ price: "10", weightG: "50", status: "cellar" }] }],
@@ -338,47 +338,47 @@ describe("le rapport se lit sur un téléphone et s'annonce", () => {
     accessories: [],
   };
 
-  it("chaque tableau défile DANS son conteneur, jamais la page", () => {
-    // MESURÉ dans Chromium avant correctif : le document débordait de 79 px à
-    // 390 et de 109 px à 360, et la colonne « Valeur » du tableau tabacs était
-    // visible à 0 % — sur un document dont c'est la raison d'être. Après : 0 px
-    // de débordement, et la colonne atteinte à 100 % en faisant glisser le
-    // tableau. jsdom ne met rien en page, donc on verrouille la DÉCLARATION.
+  it("each table scrolls INSIDE its container, never the page", () => {
+    // MEASURED in Chromium before the fix: the document overflowed by 79 px at
+    // 390 and by 109 px at 360, and the « Valeur » column of the tobacco table
+    // was 0 % visible — on a document whose very purpose it is. After: 0 px of
+    // overflow, and the column reached at 100 % by dragging the table. jsdom
+    // lays nothing out, so we lock the DECLARATION.
     const html = buildCollectionReport(data, opts);
     expect((html.match(/<div class="tw"><table>/g) || []).length).toBe(2);
     expect(html).toContain(".tw{overflow-x:auto");
-    // …et à l'impression le conteneur s'efface : la page fait 794 px, le
-    // tableau y rentre, et un conteneur de défilement COUPERAIT ce que l'écran
-    // laisse justement joindre.
+    // …and in print the container steps aside: the page is 794 px, the table
+    // fits in it, and a scroll container would CUT what the screen precisely
+    // lets one reach.
     expect(html).toMatch(/@media print\{[\s\S]*?\.tw\{overflow:visible\}/);
   });
 
-  it("porte un attribut lang, et refuse une valeur qui n'en est pas une", () => {
+  it("carries a lang attribute, and refuses a value that is not one", () => {
     expect(buildCollectionReport(data, { ...opts, lang: "de" }))
       .toContain("<html lang=\"de\">");
-    // La leçon de `public/reset.html`, qui écrivait `lang="constructor"` depuis
-    // un `cave-lang` corrompu : on valide, on ne recopie pas.
+    // The lesson of `public/reset.html`, which wrote `lang="constructor"` from
+    // a corrupted `cave-lang`: validate, do not copy.
     for (const bad of ["constructor", "__proto__", "", "fr-CH-x-evil", "<script>"]) {
       const h = buildCollectionReport(data, { ...opts, lang: bad });
       expect(h, bad).toContain("<!doctype html><html><head>");
     }
   });
 
-  it("un seul élément ne lit pas « 1 articles »", () => {
-    // Court-circuitait `plural()` dans cinq langues sur six ; l'anglais s'en
-    // tirait par hasard. Les deux formes arrivent traduites, le module choisit.
+  it("a single item does not read « 1 articles »", () => {
+    // Short-circuited `plural()` in five languages out of six; English got
+    // away with it by chance. Both forms arrive translated, the module picks.
     const html = buildCollectionReport(data, opts);
     expect((html.match(/1 article</g) || []).length).toBe(2);
     expect(html).not.toContain("1 articles");
   });
 
-  it("un sous-total ne s'appelle pas « Valeur d'achat totale »", () => {
-    // Le document affichait QUATRE fois le même libellé devant quatre nombres
-    // différents, dont trois ne sont pas un total.
+  it("a subtotal is not called « Valeur d'achat totale »", () => {
+    // The document showed the same label FOUR times in front of four
+    // different numbers, three of which are not a total.
     const html = buildCollectionReport(data, opts);
     expect((html.match(/Sous-total/g) || []).length).toBe(2);
-    // L'apostrophe est échappée par `esc` — le document est du HTML, pas de la
-    // prose, et une assertion sur la forme non échappée passerait à zéro.
+    // The apostrophe is escaped by `esc` — the document is HTML, not prose,
+    // and an assertion on the unescaped form would pass at zero.
     expect((html.match(/Valeur d&#39;achat totale/g) || []).length).toBe(1);
   });
 });

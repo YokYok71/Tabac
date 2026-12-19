@@ -236,24 +236,24 @@ describe("PipesListView — retired pipes stay readable", () => {
   });
 });
 
-// ── LA PUCE « À ENTRETENIR » N'ÉTAIT ASSERTÉE PAR RIEN ───────────────────────
+// ── THE « À ENTRETENIR » CHIP WAS ASSERTED BY NOTHING ───────────────────────
 //
-// Trouvée par mutation : neutraliser `maintDueSet.has(...)` — donc faire
-// disparaître la puce de TOUTES les cartes — laissait ce fichier entièrement
-// vert, et il ne contenait pas une seule occurrence du mot « entretien ».
+// Found by mutation: neutralising `maintDueSet.has(...)` — i.e. making the chip
+// disappear from ALL cards — left this file entirely green, and it did not
+// contain a single occurrence of the word « entretien ».
 //
-// Le rappel d'entretien existe sur TROIS surfaces (la section du Home, cette
-// puce, la Notice de la fiche) ; c'est celle-ci qu'on voit en parcourant sa
-// collection, et c'est la seule qui n'avait pas de filet. Deux règles sont en
-// jeu et elles se cassent séparément : le SEUIL décide quelles pipes sont
-// concernées, l'INTERRUPTEUR décide si le rappel existe du tout.
-describe("PipesListView — la puce d'entretien", () => {
+// The maintenance reminder exists on THREE surfaces (the Home section, this
+// chip, the detail page's Notice); this is the one you see when browsing your
+// collection, and the only one that had no safety net. Two rules are at play
+// and they break separately: the THRESHOLD decides which pipes are concerned,
+// the SWITCH decides whether the reminder exists at all.
+describe("PipesListView — the maintenance chip", () => {
   const PIPE = (id: string, name: string) => ({
     id, brand: "Halvorsen", name, status: "active",
     shape: "Billiard", maintenance: [], photos: [], rating: 0,
   });
-  // Cinq séances sur la pipe 1, aucune sur la 2 — au seuil par défaut (5) la
-  // première est due, la seconde non.
+  // Five sessions on pipe 1, none on pipe 2 — at the default threshold (5)
+  // the first is due, the second is not.
   const SESSIONS = Array.from({ length: 5 }, (_, i) => ({
     id: i + 1, date: "2026-08-0" + (i + 1), pipeId: "1", tobaccoId: "1",
     duration: 30, rating: 0, notes: "", weightG: "0", lotId: "",
@@ -269,36 +269,36 @@ describe("PipesListView — la puce d'entretien", () => {
     maintRemindersEnabled: true,
   }, over);
 
-  it("marque la pipe qui a dépassé le seuil, et elle SEULE", () => {
+  it("marks the pipe that crossed the threshold, and ONLY that one", () => {
     const { container } = renderWithCtx(<CuratorPipesListView />, base());
     const chips = Array.from(container.querySelectorAll("span"))
       .filter((e) => /maint_due|entretenir/i.test(e.textContent || ""));
     expect(chips.length,
-      "la puce d'entretien ne s'affiche pas, ou s'affiche sur toutes les pipes")
+      "the maintenance chip does not show, or shows on every pipe")
       .toBe(1);
   });
 
-  it("l'INTERRUPTEUR de rappels éteint la puce partout", () => {
-    // Le réglage doit supprimer le rappel, pas seulement le rendre discret :
-    // une puce ambre qui survit à son propre interrupteur est un réglage mort.
+  it("the reminders TOGGLE turns the chip off everywhere", () => {
+    // The setting must remove the reminder, not merely make it discreet: an
+    // amber chip that survives its own switch is a dead setting.
     const { container } = renderWithCtx(<CuratorPipesListView />,
       base({ maintRemindersEnabled: false }));
     expect(container.textContent,
-      "les rappels sont désactivés et la puce reste affichée")
+      "reminders are disabled and the chip stays shown")
       .not.toMatch(/maint_due|entretenir/i);
   });
 
-  it("le SEUIL décide vraiment — à 99, plus personne n'est dû", () => {
-    // Sans ce cas, une puce câblée en dur sur « toujours vrai » passerait le
-    // premier cas dès qu'il n'y a qu'une pipe concernée.
+  it("the THRESHOLD really decides — at 99, nobody is due any more", () => {
+    // Without this case, a chip hard-wired to "always true" would pass the
+    // first case as soon as only one pipe is concerned.
     const { container } = renderWithCtx(<CuratorPipesListView />,
       base({ maintReminderThreshold: 99 }));
     expect(container.textContent,
-      "le seuil n'est pas consulté — la puce est câblée")
+      "the threshold is not consulted — the chip is hard-wired")
       .not.toMatch(/maint_due|entretenir/i);
   });
 
-  it("une pipe RETIRÉE ne porte pas la puce — elle n'est plus en rotation", () => {
+  it("a RETIRED pipe does not carry the chip — it is no longer in rotation", () => {
     const retired = Object.assign(PIPE("1", "Trop fumée"), { status: "finished" });
     const { container } = renderWithCtx(<CuratorPipesListView />, base({
       filteredPipes: [retired],
@@ -306,42 +306,40 @@ describe("PipesListView — la puce d'entretien", () => {
       data: { pipes: [retired], tobaccos: [], accessories: [], sessions: SESSIONS, wishlist: [] },
     }));
     expect(container.textContent,
-      "une pipe hors rotation est signalée à entretenir")
+      "a pipe out of rotation is flagged for maintenance")
       .not.toMatch(/maint_due|entretenir/i);
   });
 });
 
-// ── L'ÉTAT VIDE DOIT SAVOIR QU'UN FILTRE NARROWE ────────────────────────────
-// `pipesFiltered` décide entre les DEUX états vides : « aucun résultat pour ces
-// filtres » + Réinitialiser, ou « aucune pipe » + Ajouter. Les EXCLUSIONS de ce
-// prédicat sont assertées ailleurs (`showFinishedPipes` élargit, donc le
-// réinitialiser retirerait des lignes que l'utilisateur venait de demander) —
-// les INCLUSIONS ne l'étaient pas : sondé, retirer `pTagFilter` du prédicat
-// laissait 1053 cas verts.
+// ── THE EMPTY STATE MUST KNOW THAT A FILTER NARROWS ─────────────────────────
+// `pipesFiltered` decides between the TWO empty states: "no result for these
+// filters" + Reset, or "no pipe" + Add. This predicate's EXCLUSIONS are
+// asserted elsewhere (`showFinishedPipes` widens, so resetting it would remove
+// rows the user had just asked for) — its INCLUSIONS were not: probed,
+// removing `pTagFilter` from the predicate left 1053 cases green.
 //
-// La conséquence est celle que ce dépôt a déjà documentée pour les trois
-// listes : l'utilisateur qui filtre par collection jusqu'à zéro lit la phrase
-// du PREMIER LANCEMENT et se voit offrir un bouton qui crée une pipe ne
-// correspondant pas au filtre — sans rien à l'écran disant qu'un filtre est
-// actif.
-describe("PipesListView — état vide : filtré ou vraiment vide", () => {
+// The consequence is the one this repository has already documented for the
+// three lists: the user who filters by collection down to zero reads the
+// FIRST-LAUNCH sentence and is offered a button that creates a pipe not
+// matching the filter — with nothing on screen saying a filter is active.
+describe("PipesListView — empty state: filtered or truly empty", () => {
   const base = {
     view: "pipes", pipeDet: null, filteredPipes: [],
     data: { pipes: [{ id: "1", brand: "Halvorsen", name: "Foxtrot", status: "active", tags: ["voyage"] }],
             tobaccos: [], accessories: [], sessions: [], wishlist: [] },
   };
 
-  it("un filtre COLLECTION qui ne rend rien propose de réinitialiser", () => {
+  it("a COLLECTION filter that returns nothing offers to reset", () => {
     const { container } = renderWithCtx(<CuratorPipesListView />, { ...base, pTagFilter: "voyage" });
-    expect(container.textContent, "l'état « premier lancement » s'affiche alors qu'un filtre est actif")
+    expect(container.textContent, "the « first launch » state shows while a filter is active")
       .toMatch(/list_no_match|Aucun résultat/);
     expect(container.textContent).toMatch(/btn_reset_filters|Réinitialiser/);
   });
 
-  it("sans filtre, c'est bien l'état « aucune pipe » avec l'ajout", () => {
-    // Le contre-sens : sans ce cas, un prédicat toujours-vrai passerait pour
-    // correct et le premier lancement offrirait « Réinitialiser » à un
-    // utilisateur qui n'a filtré sur rien.
+  it("without a filter, it is indeed the « no pipe » state with the add button", () => {
+    // The counter-case: without this case, an always-true predicate would pass
+    // as correct and the first launch would offer « Réinitialiser » (Reset) to
+    // a user who has filtered on nothing.
     const { container } = renderWithCtx(<CuratorPipesListView />, { ...base, pTagFilter: "" });
     expect(container.textContent).toMatch(/no_pipes|Aucune pipe/);
     expect(container.textContent).toMatch(/btn_add_pipe|Ajouter une pipe/);

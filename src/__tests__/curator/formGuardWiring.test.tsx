@@ -1,33 +1,32 @@
 /**
- * LA GARDE DES MODIFICATIONS NON ENREGISTRÉES ÉTAIT CÂBLÉE PAR RIEN.
+ * THE UNSAVED-CHANGES GUARD WAS WIRED BY NOTHING.
  *
- * `useUnsavedFormGuard` a sa propre suite (`useUnsavedFormGuard.test.tsx`) et
- * elle le couvre bien : l'instantané pris à l'entrée, la comparaison JSON, les
- * refs de dernière valeur. Ce qui n'était couvert par rien, ce sont ses CINQ
- * SITES D'APPEL — la forme que ce dépôt paie en boucle (`chooseAutoSaveTarget`,
- * `reDeductRestoredSessions`, `findParityGaps`) : une règle éprouvée là où elle
- * est DÉFINIE et non gardée là où elle est APPELÉE.
+ * `useUnsavedFormGuard` has its own suite (`useUnsavedFormGuard.test.tsx`) and
+ * it covers it well: the snapshot taken on entry, the JSON comparison, the
+ * latest-value refs. What nothing covered were its FIVE CALL SITES — the shape
+ * this repository keeps paying for (`chooseAutoSaveTarget`,
+ * `reDeductRestoredSessions`, `findParityGaps`): a rule proven where it is
+ * DEFINED and not guarded where it is CALLED.
  *
- * MESURÉ, chaque sonde confrontée à la SUITE ENTIÈRE (5818 cas) :
+ * MEASURED, each probe run against the WHOLE SUITE (5818 cases):
  *
- *   garde DÉSARMÉE sur PipeFormView        → 5818 verts
- *   garde DÉSARMÉE sur TobaccoFormView     → 5818 verts
- *   `submit` et `cancel` INTERVERTIS       → 5818 verts
+ *   guard DISARMED on PipeFormView         → 5818 green
+ *   guard DISARMED on TobaccoFormView      → 5818 green
+ *   `submit` and `cancel` SWAPPED          → 5818 green
  *
- * Les conséquences, dans l'ordre où elles font mal. Désarmée, on quitte un
- * formulaire modifié d'un geste de retour système **sans un mot** : la saisie
- * est perdue en silence, et c'est précisément le défaut que ce hook a été écrit
- * pour empêcher. Intervertie, c'est pire — la modale s'ouvre bien, mais son
- * bouton « Enregistrer » appelle `cancel` et JETTE la saisie, pendant que
- * « Quitter sans enregistrer » l'enregistre. Un utilisateur qui répond
- * correctement à la question perd son travail.
+ * The consequences, in the order they hurt. Disarmed, a modified form is left
+ * with a system back gesture **without a word**: the input is silently lost,
+ * and that is precisely the defect this hook was written to prevent. Swapped,
+ * it is worse — the modal does open, but its « Enregistrer » button calls
+ * `cancel` and DISCARDS the input, while « Quitter sans enregistrer » saves
+ * it. A user who answers the question correctly loses their work.
  *
- * Aucun invariant ne peut voir ça : les deux issues produisent des données
- * valides. Seul le CÂBLAGE distingue les deux.
+ * No invariant can see this: both outcomes produce valid data. Only the
+ * WIRING tells the two apart.
  *
- * CE FICHIER PILOTE LES VRAIES VUES et interroge ce qu'elles remettent à
- * `ctx.setFormGuard` — c'est le seul point où l'accord entre la vue et le hook
- * est observable.
+ * THIS FILE DRIVES THE REAL VIEWS and inspects what they hand to
+ * `ctx.setFormGuard` — it is the only point where the agreement between the
+ * view and the hook is observable.
  */
 
 import React from "react";
@@ -39,15 +38,15 @@ import { CuratorTobaccoFormView } from "../../views/curator/TobaccoFormView";
 import { CuratorPipeFormView } from "../../views/curator/PipeFormView";
 import { CuratorAccessoryFormView } from "../../views/curator/AccessoryFormView";
 
-/** Chaque formulaire : la vue, la clé de vue en mode AJOUT, les clés de
- *  contexte que la vue déstructure (elles ne portent PAS le nom que la vue leur
- *  donne en interne — `TobaccoFormView` lit `form`, `PipeFormView` lit
- *  `pipeForm`), et l'action d'écriture attendue. Vérifié dans le source avant
- *  d'être écrit ici : un contexte mal nommé rend le VIDE, et trois cas ont déjà
- *  accusé le code alors que le tort était au lecteur. */
-/** Les quelques clés que `renderWithCtx` fournit par défaut et dont les vues
- *  ont besoin. Le harnais à état ci-dessous fournit son propre Provider, donc
- *  il doit les porter lui-même. */
+/** Each form: the view, the view key in ADD mode, the context keys the view
+ *  destructures (they do NOT carry the name the view gives them internally —
+ *  `TobaccoFormView` reads `form`, `PipeFormView` reads `pipeForm`), and the
+ *  expected write action. Checked in the source before being written here: a
+ *  misnamed context yields NOTHING, and three cases have already accused the
+ *  code when the fault lay with the reader. */
+/** The few keys that `renderWithCtx` provides by default and that the views
+ *  need. The stateful harness below provides its own Provider, so it must
+ *  carry them itself. */
 const BASE_CTX = {
   t: (k: string) => k, xl: (v: string) => v, lang: "fr",
   weightUnit: "g", lengthUnit: "mm", dateFormat: "fr", currencySymbol: "\u20ac",
@@ -100,55 +99,54 @@ function monte(f: (typeof FORMULAIRES)[number], form: any) {
   return { setFormGuard, ecrire, nav, r };
 }
 
-/** La dernière garde remise au contexte (le hook la réenregistre à chaque
+/** The last guard handed to the context (the hook re-registers it on every
  *  activation). */
 function derniereGarde(setFormGuard: ReturnType<typeof vi.fn>) {
   const avec = setFormGuard.mock.calls.filter((c) => c[0]);
   return avec.length ? avec[avec.length - 1]![0] : null;
 }
 
-describe("chaque formulaire remet une garde au contexte", () => {
+describe("every form hands a guard to the context", () => {
   for (const f of FORMULAIRES) {
-    it(`${f.nom} — la garde est ENREGISTRÉE en mode ajout`, () => {
-      // La sonde qui a motivé ce fichier : `useUnsavedFormGuard(false, …)` sur
-      // n'importe laquelle de ces vues laissait la suite entière verte, et on
-      // quittait alors un formulaire modifié sans un mot.
+    it(`${f.nom} — the guard is REGISTERED in add mode`, () => {
+      // The probe that motivated this file: `useUnsavedFormGuard(false, …)` on
+      // any of these views left the whole suite green, and a modified form was
+      // then left without a word.
       const { setFormGuard } = monte(f, { ...f.base });
       const g = derniereGarde(setFormGuard);
-      expect(g, `${f.nom} : aucune garde enregistrée`).toBeTruthy();
+      expect(g, `${f.nom}: no guard registered`).toBeTruthy();
       expect(typeof g.isDirty).toBe("function");
       expect(typeof g.onSave).toBe("function");
       expect(typeof g.onDiscard).toBe("function");
     });
 
-    it(`${f.nom} — onSave ENREGISTRE, onDiscard n'enregistre pas`, () => {
-      // L'interversion `submit`/`cancel` est le défaut le plus coûteux des
-      // trois : la modale s'ouvre, l'utilisateur répond « Enregistrer », et la
-      // saisie est jetée. Les deux moitiés sont exigées, sinon un câblage qui
-      // appelle l'écriture des DEUX côtés passerait la première.
+    it(`${f.nom} — onSave SAVES, onDiscard does not save`, () => {
+      // The `submit`/`cancel` swap is the costliest defect of the three: the
+      // modal opens, the user answers « Enregistrer », and the input is
+      // discarded. Both halves are required, otherwise a wiring that calls the
+      // write on BOTH sides would pass the first.
       const a = monte(f, { ...f.base, ...f.modif });
       derniereGarde(a.setFormGuard).onSave();
-      expect(a.ecrire, `${f.nom} : onSave n'a pas enregistré`).toHaveBeenCalled();
+      expect(a.ecrire, `${f.nom}: onSave did not save`).toHaveBeenCalled();
 
       const b = monte(f, { ...f.base, ...f.modif });
       derniereGarde(b.setFormGuard).onDiscard();
-      expect(b.ecrire, `${f.nom} : onDiscard a ENREGISTRÉ — submit et cancel sont intervertis`)
+      expect(b.ecrire, `${f.nom}: onDiscard SAVED — submit and cancel are swapped`)
         .not.toHaveBeenCalled();
     });
 
-    it(`${f.nom} — isDirty est FAUX à l'entrée et VRAI après une saisie`, () => {
-      // Les deux moitiés sont exigées, et c'est le point : une garde TOUJOURS
-      // sale fait confirmer la sortie d'un formulaire auquel personne n'a
-      // touché — on apprend alors à taper « Quitter » sans lire, et la garde
-      // devient pire qu'absente — tandis qu'une garde JAMAIS sale ne demande
-      // rien du tout.
+    it(`${f.nom} — isDirty is FALSE on entry and TRUE after input`, () => {
+      // Both halves are required, and that is the point: an ALWAYS dirty
+      // guard makes the user confirm leaving a form nobody touched — one then
+      // learns to tap « Quitter » without reading, and the guard becomes worse
+      // than absent — while a NEVER dirty guard asks nothing at all.
       //
-      // MA PREMIÈRE VERSION DE CE CAS ÉTAIT CREUSE : elle assertait
-      // `typeof isDirty() === "boolean"`, satisfait par n'importe quoi. Dans un
-      // fichier dont le sujet EST le test creux, c'était la faute à ne pas
-      // commettre. Il faut un harnais À ÉTAT, parce que l'instantané est pris à
-      // l'ENTRÉE : monter directement sur une valeur modifiée ne donne pas un
-      // formulaire « sale », seulement un formulaire pré-rempli.
+      // MY FIRST VERSION OF THIS CASE WAS HOLLOW: it asserted
+      // `typeof isDirty() === "boolean"`, satisfied by anything. In a file
+      // whose subject IS the hollow test, that was the mistake not to make. A
+      // STATEFUL harness is needed, because the snapshot is taken on ENTRY:
+      // mounting directly on a modified value does not give a « dirty » form,
+      // only a pre-filled one.
       const setFormGuard = vi.fn();
       function Harnais() {
         const [form, setForm] = React.useState<any>({ ...f.base });
@@ -168,16 +166,16 @@ describe("chaque formulaire remet une garde au contexte", () => {
       const { container } = render(<Harnais />);
 
       const avant = derniereGarde(setFormGuard);
-      expect(avant, `${f.nom} : aucune garde`).toBeTruthy();
-      expect(avant.isDirty(), `${f.nom} : sale avant toute saisie`).toBe(false);
+      expect(avant, `${f.nom}: no guard`).toBeTruthy();
+      expect(avant.isDirty(), `${f.nom}: dirty before any input`).toBe(false);
 
-      // Une VRAIE modification de la copie de travail, par le chemin qu'emprunte
-      // la vue elle-même (`setForm`), suivie du rendu que React en fait.
+      // A REAL change to the working copy, through the path the view itself
+      // takes (`setForm`), followed by the render React makes of it.
       act(() => { (container.querySelector("[data-saisir]") as HTMLElement).click(); });
 
       expect(
         derniereGarde(setFormGuard).isDirty(),
-        `${f.nom} : la saisie n'a pas rendu le formulaire sale — on le quitterait sans un mot`,
+        `${f.nom}: input did not make the form dirty — it would be left without a word`,
       ).toBe(true);
     });
   }

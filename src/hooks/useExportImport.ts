@@ -244,16 +244,17 @@ export function useExportImport({
     return '"' + s + '"';
   }
 
-  // L'export s'écrit dans la LANGUE ACTIVE, et l'acquittement qui tenait ici
-  // disait le contraire. Sa raison — « le lecteur compare les en-têtes à une
-  // table d'alias FR+EN » — a cessé d'être vraie quand le lecteur a appris les
-  // six langues ; elle est conservée dans `CSV_COLUMNS` (utils/csvImport.ts)
-  // avec la mesure qui rend le basculement sûr, plutôt que supprimée.
+  // The export is written in the ACTIVE LANGUAGE, and the acknowledgement
+  // that stood here said the opposite. Its reason — « the reader compares the
+  // headers against an FR+EN alias table » — stopped being true when the
+  // reader learned all six languages; it is kept in `CSV_COLUMNS`
+  // (utils/csvImport.ts) with the measurement that makes the switch safe,
+  // rather than deleted.
   //
-  // Ni l'en-tête ni les valeurs ne sont écrits ici : `csvHeader` / `csvValue`
-  // vivent à côté de la table d'alias, pour que l'écrivain et le lecteur ne
-  // puissent pas diverger. La colonne Arômes reste du texte libre que le
-  // lecteur ne compare jamais.
+  // Neither the header nor the values are written here: `csvHeader` /
+  // `csvValue` live next to the alias table, so the writer and the reader
+  // cannot diverge. The Arômes column stays free text the reader never
+  // compares.
   function buildCsvLines() {
     var sep = CSV_DELIM;
     var lines: string[] = [];
@@ -415,11 +416,11 @@ export function useExportImport({
           w.agingMax || "",
           w.tastingNotes || "",
           w.notes || "",
-          // Clés LITTÉRALES, jamais `t("prio_" + v)` : une clé construite est
-          // invisible à la porte 9 de doc:check, et une clé manquante rend
-          // alors la clé BRUTE dans le fichier. C'est la règle du dépôt, et
-          // c'est aussi ce que font déjà les deux autres surfaces qui
-          // affichent une priorité (WishFormView, la carte d'envie).
+          // LITERAL keys, never `t("prio_" + v)`: a constructed key is
+          // invisible to doc:check gate 9, and a missing key then puts the RAW
+          // key in the file. It is the repository's rule, and it is also what
+          // the two other surfaces that show a priority already do
+          // (WishFormView, the wish card).
           w.priority === "high" ? String(t("prio_high"))
             : w.priority === "medium" ? String(t("prio_medium"))
               : w.priority === "low" ? String(t("prio_low"))
@@ -599,49 +600,48 @@ export function useExportImport({
       // `collectionReport.ts` language-neutral (its design premise) instead of
       // dragging the i18n machinery into a string-only module.
       formatNumber: function (v: string) { return fmtNum(v, lang); },
-      // `<html lang>` : le document n'en portait aucun. Validé dans le module,
-      // jamais recopié tel quel — un `cave-lang` corrompu écrivait déjà
-      // `lang="constructor"` sur `public/reset.html`.
+      // `<html lang>`: the document carried none. Validated in the module,
+      // never copied verbatim — a corrupted `cave-lang` already wrote
+      // `lang="constructor"` on `public/reset.html`.
       lang: lang,
     });
     dlFile(html, "t-cellar-rapport-" + compact + ".html", "text/html;charset=utf-8")
       .then(function (ok: boolean) { if (ok && markExported) markExported(); });
   }
 
-  // Le modèle CSV prêt à remplir.
+  // The ready-to-fill CSV template.
   //
-  // SON COMMENTAIRE PROMETTAIT « la même forme d'en-tête que l'export, donc ça
-  // fait l'aller-retour » — et l'export a VINGT-HUIT colonnes contre
-  // vingt-quatre ici. Diff complet des cinq écarts, parce que la nuance est
-  // tout le sujet : TROIS sont corrects et un seul était un manque.
+  // ITS COMMENT PROMISED « the same header shape as the export, so it round-
+  // trips » — and the export has TWENTY-EIGHT columns against twenty-four
+  // here. Full diff of the five gaps, because the nuance is the whole point:
+  // THREE are correct and only one was a gap.
   //
-  //   · `Age` — colonne CALCULÉE à l'export, et `HEADER_ALIASES` n'a
-  //     délibérément aucun mappage pour elle. La demander à l'utilisateur
-  //     serait lui faire calculer ce que l'app dérive.
-  //   · `Image URL` — le lecteur force `imageUrl: ""` (l'app n'a plus que des
-  //     photos locales), donc la colonne serait un champ sans effet.
-  //   · `Statut origine` — déduit par `migrateData` et purement informatif ;
-  //     le demander serait demander de deviner.
-  //   · `Éliminé` — lu par le lecteur, mais c'est le drapeau « jeté sans
-  //     l'avoir fumé » : hors sujet sur un modèle qui sert à SAISIR une cave.
-  //   · `Composition` — LE manque. Le lecteur la lit (`composition` → `blend`),
-  //     l'export l'écrit, et sans elle aucune voie CSV ne permet de renseigner
-  //     la composition d'un mélange. Ajoutée.
+  //   · `Age` — a column COMPUTED at export, and `HEADER_ALIASES` deliberately
+  //     has no mapping for it. Asking the user for it would make them compute
+  //     what the app derives.
+  //   · `Image URL` — the reader forces `imageUrl: ""` (the app only has local
+  //     photos now), so the column would be a field with no effect.
+  //   · `Statut origine` — inferred by `migrateData` and purely informative;
+  //     asking for it would be asking for a guess.
+  //   · `Éliminé` — read by the reader, but it is the « thrown away without
+  //     smoking it » flag: off topic on a template meant for ENTERING a cellar.
+  //   · `Composition` — THE gap. The reader reads it (`composition` → `blend`),
+  //     the export writes it, and without it no CSV route lets one fill in a
+  //     blend's composition. Added.
   //
-  // Donc ce n'est PAS la forme d'en-tête de l'export, et ça ne doit pas
-  // l'être : c'est le sous-ensemble qu'un humain peut remplir. Le commentaire
-  // est corrigé plutôt que supprimé — une promesse fausse en dit plus sur ce
-  // qui a dérivé qu'une absence de commentaire.
+  // So it is NOT the export's header shape, and it must not be: it is the
+  // subset a human can fill in. The comment is corrected rather than deleted
+  // — a false promise says more about what drifted than an absent comment.
   //
-  // Les unités et la devise des en-têtes suivent les préférences ; le lecteur
-  // retire les « (…) », donc n'importe quelle unité fait l'aller-retour.
+  // The units and currency in the headers follow the preferences; the reader
+  // strips the « (…) », so any unit round-trips.
   function doDownloadCsvTemplate() {
-    // LE MODÈLE EST LE SEUL FICHIER QUE PERSONNE NE RELIT AVANT DE LE REMPLIR,
-    // donc c'est lui qui bute en premier sur une langue étrangère : on le
-    // télécharge précisément parce qu'on ne sait pas quelles colonnes écrire.
-    // Il s'écrit dans la langue active depuis la MÊME table que l'export, pour
-    // qu'un utilisateur qui remplit le modèle puis exporte ne reçoive pas son
-    // propre fichier dans une autre langue que celui qu'il vient de remplir.
+    // THE TEMPLATE IS THE ONLY FILE NOBODY READS BACK BEFORE FILLING IT IN,
+    // so it is the first to stumble on a foreign language: one downloads it
+    // precisely because one does not know which columns to write. It is
+    // written in the active language from the SAME table as the export, so a
+    // user who fills in the template and then exports does not get their own
+    // file back in a different language from the one they just filled in.
     //
     // The two lifecycle columns. This template's own comment says
     // it uses "the same header shape the export uses" — and it did not: the
@@ -678,10 +678,10 @@ export function useExportImport({
     // still has to be demonstrated. The retailer is real and stays — a seller
     // is neither an attribute of the blend nor anyone's research, and it is the
     // clearest way to show what the "Site vendeur" column wants.
-    // Les deux cellules de prose portent le mot « exemple » traduit ; les
-    // valeurs fermées (Statut, À reprendre) passent par la même table que
-    // l'export, donc le modèle DÉMONTRE au lecteur le mot que l'app attend
-    // dans sa langue au lieu de l'obliger à le deviner.
+    // The two prose cells carry the word « exemple » translated; the closed
+    // values (Statut, À reprendre) go through the same table as the export,
+    // so the template SHOWS the reader the word the app expects in their
+    // language instead of making them guess it.
     var exDesc = String(t ? t("csv_tpl_desc") : "Exemple : votre description du blend.");
     var exNotes = String(t ? t("csv_tpl_notes") : "Exemple : vos notes de degustation.");
     var ex1 = ["Halvorsen", "Duskfall", "Virginia/Burley", "Virginia, Burley", "Flake", "3", "2", "3", "4",
@@ -736,12 +736,12 @@ export function useExportImport({
             if (!tb || !Array.isArray(tb.lots)) return;
             tb.lots.forEach(function (l: any) { if (l) l.id = monotonicId(); });
           });
-          // LES TROIS AUTRES SECTIONS ONT LA MÊME CONTRAINTE, POUR LA MÊME
-          // RAISON. `parseTobaccoCsv` est pure et déterministe (elle est
-          // fuzzée), donc elle frappe ses identifiants depuis une base fixe :
-          // deux imports successifs produiraient les MÊMES identifiants sous
-          // des fiches différentes. Ce qui était vrai des lots l'est de chaque
-          // pipe, envie et accessoire dès lors que le lecteur les produit.
+          // THE THREE OTHER SECTIONS HAVE THE SAME CONSTRAINT, FOR THE SAME
+          // REASON. `parseTobaccoCsv` is pure and deterministic (it is
+          // fuzzed), so it mints its ids from a fixed base: two successive
+          // imports would produce the SAME ids under different records. What
+          // was true of lots is true of every pipe, wish and accessory as soon
+          // as the reader produces them.
           [parsed.pipes, parsed.wishlist, parsed.accessories].forEach(function (arr: any[]) {
             (arr || []).forEach(function (e: any) { if (e) e.id = monotonicId(); });
           });
@@ -763,20 +763,19 @@ export function useExportImport({
             // Computed BEFORE the import because it decides
             // whether Settings stays open — the row-level panel renders there,
             // and `_runImport` closes the modal for a "file" source.
-            // `badColumn` COMPTE ICI, et c'est la moitié qui donne au rapport sa
-            // raison d'être : un fichier dont trois colonnes sont ignorées peut
-            // n'avoir AUCUNE ligne fautive — chaque ligne importée est correcte,
-            // simplement amputée. Sans ce terme, l'import le plus silencieusement
-            // incomplet resterait celui qui ne montre aucun panneau.
+            // `badColumn` COUNTS HERE, and it is the half that gives the report
+            // its reason to exist: a file with three ignored columns can have
+            // NO faulty row — every imported row is correct, just truncated.
+            // Without this term, the most silently incomplete import would
+            // remain the one that shows no panel.
             var _coerced = (parsed.badCategory || 0) + (parsed.badCut || 0) + (parsed.badNumber || 0) + (parsed.badStatus || 0) + (parsed.badColumn || 0);
             var _hasIssues = parsed.skipped > 0 || _coerced > 0;
-            // LE RÉCAPITULATIF EST DEVENU UN RAPPEL, ET IL LE FALLAIT. Il
-            // s'exécutait juste après `stageImport`, ce qui ne marchait que
-            // parce que l'import s'appliquait tout seul : maintenant que
-            // l'utilisateur voit d'abord un aperçu, le moment où l'on peut dire
-            // ce qui a été fait est celui où il a dit oui. Un récapitulatif
-            // laissé en place aurait annoncé un import avant qu'il existe — et
-            // il l'aurait annoncé même sur un refus.
+            // THE RECAP BECAME A CALLBACK, AND IT HAD TO. It ran right after
+            // `stageImport`, which only worked because the import applied
+            // itself: now that the user first sees a preview, the moment one
+            // can say what was done is the moment they said yes. A recap left
+            // in place would have announced an import before it existed — and
+            // would have announced it even on a refusal.
             var _recap = function (_summary: any) {
             // An IMPORT does not count as a backup. This called
             // `markExported()`, which bumps `cave-last-export-ts` and silences
@@ -831,11 +830,11 @@ export function useExportImport({
               done += "\n\n" + String(t ? t("merge_recap_trashed") : "{n} élément(s) sont déjà dans votre corbeille : rien n'a été ajouté. Restaurez-les depuis la corbeille si vous les voulez de nouveau.")
                 .replace("{n}", String(_summary.trashedSkipped));
             }
-            // LES TROIS AUTRES SECTIONS, quand le fichier en portait. Compté
-            // depuis ce que la LECTURE a produit et non depuis la fusion : le
-            // récapitulatif des tabacs dit déjà, ligne suivante, ce que la
-            // fusion a fait des doublons, et mélanger les deux mesures dans une
-            // seule phrase est ce qui avait rendu « 1 tabac déjà présent » faux.
+            // THE THREE OTHER SECTIONS, when the file carried any. Counted from
+            // what the READ produced and not from the merge: the tobacco recap
+            // already says, on the next line, what the merge did with the
+            // duplicates, and mixing the two measurements in one sentence is
+            // what had made « 1 tabac déjà présent » false.
             var _secN = (parsed.pipes || []).length + (parsed.wishlist || []).length
               + (parsed.accessories || []).length;
             if (_secN > 0) {
@@ -844,9 +843,10 @@ export function useExportImport({
                 .replace("{w}", String((parsed.wishlist || []).length))
                 .replace("{a}", String((parsed.accessories || []).length));
             }
-            // LA SEULE SECTION QUE LE LECTEUR LAISSE PASSER, et l'avertissement
-            // ne sort que si le fichier en portait une — `hadSessions` et non
-            // `sectioned`, qui serait vrai d'un export sans la moindre séance.
+            // THE ONLY SECTION THE READER LETS THROUGH, and the warning only
+            // shows if the file carried one — `hadSessions` and not
+            // `sectioned`, which would be true of an export without a single
+            // session.
             if (parsed.hadSessions) {
               done += "\n\n" + (t ? t("csv_import_sections") : "Les séances ne s'importent pas depuis un CSV : elles portent un débit de poids sur un lot précis, que le fichier ne nomme pas. Pour les retrouver, utilisez une sauvegarde JSON.");
             }
@@ -898,7 +898,7 @@ export function useExportImport({
                 truncated: !!parsed.issuesTruncated,
               });
             }
-            } catch (_e2) { /* un récapitulatif qui échoue ne doit pas défaire l'import */ }
+            } catch (_e2) { /* a failing recap must not undo the import */ }
             };
             stageImport({
               tobaccos: parsed.tobaccos,
@@ -906,14 +906,14 @@ export function useExportImport({
               wishlist: parsed.wishlist,
               accessories: parsed.accessories,
             }, "file", {
-              // FUSION SEULE, ET CE N'EST PAS UNE PRÉCAUTION DE PRINCIPE. Le
-              // panneau propose « Remplacer » au JSON parce qu'une sauvegarde
-              // JSON contient TOUTE la cave. Un CSV de tabacs n'en contient
-              // qu'une part : offrir « Remplacer » dessus effacerait pipes,
-              // séances et accessoires à partir d'un fichier qui n'en parle
-              // pas. Le guide promet depuis toujours que l'import CSV ne
-              // remplace jamais ; cette option est ce qui tient la promesse
-              // maintenant que le CSV passe par le même panneau.
+              // MERGE ONLY, AND IT IS NOT A PRECAUTION ON PRINCIPLE. The panel
+              // offers « Remplacer » for JSON because a JSON backup contains
+              // the WHOLE cellar. A tobacco CSV contains only part of it:
+              // offering « Remplacer » on it would erase pipes, sessions and
+              // accessories on the strength of a file that says nothing about
+              // them. The guide has always promised that the CSV import never
+              // replaces; this option is what keeps the promise now that the
+              // CSV goes through the same panel.
               mergeOnly: true,
               csvSummary: {
                 rows: parsed.rows || 0,
@@ -1080,30 +1080,29 @@ export function useExportImport({
     var script = document.createElement("script");
     script.src =
       "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.2/jszip.min.js";
-    // LE HASH A ÉTÉ DÉRIVÉ DU PAQUET npm, PAS DE cdnjs, ET C'EST VÉRIFIABLE.
-    // L'environnement de travail n'atteint ni `cdnjs.cloudflare.com` ni
-    // `api.cdnjs.com` (le proxy de sortie refuse le CONNECT, 403), donc la
-    // recette habituelle — télécharger le fichier et le hacher — n'était pas
-    // possible. cdnjs sert le `dist/jszip.min.js` du paquet npm, joignable lui ;
-    // le hash ci-dessous en vient (`npm pack jszip@3.10.2`, sha384, base64).
+    // THE HASH WAS DERIVED FROM THE npm PACKAGE, NOT FROM cdnjs, AND THAT IS
+    // VERIFIABLE. The working environment reaches neither `cdnjs.cloudflare.com`
+    // nor `api.cdnjs.com` (the egress proxy refuses the CONNECT, 403), so the
+    // usual recipe — download the file and hash it — was not possible. cdnjs
+    // serves the npm package's `dist/jszip.min.js`, which IS reachable; the hash
+    // below comes from it (`npm pack jszip@3.10.2`, sha384, base64).
     //
-    // CE QUI LE VALIDE : la MÊME opération sur `jszip@3.10.1` rend
+    // WHAT VALIDATES IT: the SAME operation on `jszip@3.10.1` yields
     // `sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG`,
-    // c'est-à-dire exactement le hash qui était épinglé ici et qui fonctionne en
-    // production contre cdnjs. npm et cdnjs servent donc le même octet pour
-    // cette bibliothèque, et la dérivation est bonne pour 3.10.2 aussi.
+    // i.e. exactly the hash that was pinned here and that works in production
+    // against cdnjs. npm and cdnjs therefore serve the same bytes for this
+    // library, and the derivation holds for 3.10.2 too.
     //
-    // SI CE HASH EST FAUX, L'EXPORT ZIP NE DÉGRADE PAS : le SRI échoue FERMÉ,
-    // le navigateur refuse le script, `onerror` tire et l'utilisateur voit
-    // `err_jszip`. C'est pourquoi on ne devine jamais cette valeur.
+    // IF THIS HASH IS WRONG, THE ZIP EXPORT DOES NOT DEGRADE: SRI fails CLOSED,
+    // the browser refuses the script, `onerror` fires and the user sees
+    // `err_jszip`. That is why this value is never guessed.
     //
-    // ET C'EST CE QUI REND LA CONFIRMATION CONCLUANTE : un export ZIP réussi a
-    // été rapporté sur appareil après le déploiement du build 33. Comme le SRI
-    // échoue fermé, un export qui produit un fichier prouve que le navigateur a
-    // accepté le script servi par cdnjs SOUS ce hash — donc que la dérivation
-    // par npm donnait bien l'octet de cdnjs. La chaîne n'est plus « dérivée et
-    // recoupée » mais vérifiée de bout en bout, ce que l'environnement de
-    // développement ne pouvait pas faire.
+    // AND THAT IS WHAT MAKES THE CONFIRMATION CONCLUSIVE: a successful ZIP export
+    // was reported on a device after build 33 was deployed. Since SRI fails
+    // closed, an export that produces a file proves the browser accepted the
+    // script served by cdnjs UNDER this hash — hence that the npm derivation
+    // gave cdnjs's bytes. The chain is no longer "derived and cross-checked"
+    // but verified end to end, which the development environment could not do.
     script.integrity =
       "sha384-DdGlNq+wVXAn83gXqwyeFHB7iyXy6L0rLrNzgDmhKWPjiJLg9vj6qosYmZmkMfQ+";
     script.crossOrigin = "anonymous";

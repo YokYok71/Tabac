@@ -465,17 +465,17 @@ describe("WishFormView — catalogue lock", () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────
-// Même trou que dans le formulaire d'accessoire, et pour la même raison :
-// ce fichier ne contenait aucune occurrence d'`addWish` ni d'`updateWish`.
-// Inverser la ternaire fait qu'une MODIFICATION crée un doublon (nouvel `id`,
-// nouvel `uid`, donc une seconde identité de fusion inter-appareils) et qu'un
-// AJOUT écrase. Les deux produisent des données valides, donc rien ne rougit.
+// Same hole as in the accessory form, and for the same reason: this file
+// contained no occurrence of `addWish` or `updateWish`. Inverting the ternary
+// makes an EDIT create a duplicate (new `id`, new `uid`, hence a second
+// cross-device merge identity) and an ADD overwrite. Both produce valid data,
+// so nothing goes red.
 //
-// Le garde `if (!form.name) return` est épinglé à part, avec sa raison :
-// `updateWish`/`addWish` sont tous deux inertes sur un nom vide, mais `save()`
-// fermait quand même la surcouche et effaçait `editWishId` — donc taper
-// « Enregistrer » avec le Nom effacé JETAIT silencieusement la modification.
-describe("WishFormView — l'écriture", () => {
+// The `if (!form.name) return` guard is pinned separately, with its reason:
+// `updateWish`/`addWish` are both inert on an empty name, but `save()` still
+// closed the overlay and cleared `editWishId` — so tapping « Enregistrer »
+// with the Name erased silently DISCARDED the edit.
+describe("WishFormView — the write", () => {
   const filled = { ...emptyWish, brand: "Vondel", name: "Nº 7" };
 
   function form(over: Record<string, any> = {}) {
@@ -501,25 +501,25 @@ describe("WishFormView — l'écriture", () => {
       .find(b => /btn_add|btn_save/.test(b.textContent || ""));
   }
 
-  it("en AJOUT, le bouton crée — il ne met pas à jour", () => {
+  it("in ADD mode, the button creates — it does not update", () => {
     const { ctx, container } = form();
     const btn = saveBtn(container as HTMLElement);
-    expect(btn, "le bouton d'enregistrement doit être rendu").toBeTruthy();
+    expect(btn, "the save button must be rendered").toBeTruthy();
     fireEvent.click(btn!);
     expect(ctx.addWish).toHaveBeenCalledTimes(1);
     expect(ctx.updateWish).not.toHaveBeenCalled();
-    expect(ctx.setShowWishForm, "la surcouche doit se refermer").toHaveBeenCalledWith(false);
+    expect(ctx.setShowWishForm, "the overlay must close").toHaveBeenCalledWith(false);
   });
 
-  it("en ÉDITION, le bouton met à jour — il ne crée pas", () => {
+  it("in EDIT mode, the button updates — it does not create", () => {
     const { ctx, container } = form({ editWishId: 7 });
     fireEvent.click(saveBtn(container as HTMLElement)!);
     expect(ctx.updateWish).toHaveBeenCalledTimes(1);
     expect(ctx.addWish,
-      "créer ici duplique l'envie ET son uid de fusion").not.toHaveBeenCalled();
+      "creating here duplicates the wish AND its merge uid").not.toHaveBeenCalled();
   });
 
-  it("un nom vide n'écrit rien ET ne ferme pas — la modification n'est pas jetée", () => {
+  it("an empty name writes nothing AND does not close — the edit is not thrown away", () => {
     const { ctx, container } = form({ wishForm: { ...emptyWish, brand: "Vondel" } });
     const btn = saveBtn(container as HTMLElement);
     expect(btn!.getAttribute("aria-disabled")).toBe("true");
@@ -527,37 +527,37 @@ describe("WishFormView — l'écriture", () => {
     expect(ctx.addWish).not.toHaveBeenCalled();
     expect(ctx.updateWish).not.toHaveBeenCalled();
     expect(ctx.setShowWishForm,
-      "fermer ici jetterait silencieusement la saisie").not.toHaveBeenCalled();
+      "closing here would silently throw away the input").not.toHaveBeenCalled();
   });
 
-  // LA PORTE QUE `canSave` NE COUVRE PAS, et c'est elle qui rend le garde
-  // `if (!form.name) return` porteur. Sondé par le bouton seul, le retirer
-  // laisse la suite verte : `canSave={!!form.name}` empêche déjà le clic
-  // d'atteindre `save()`. Mais `useUnsavedFormGuard` enregistre ce MÊME `save`
-  // comme `onSave`, et la modale « modifications non enregistrées » l'appelle
-  // DIRECTEMENT — sans passer par le bouton ni par `canSave`. C'est le chemin
-  // que le commentaire du hook décrit : taper « Enregistrer » sur le garde
-  // avec le Nom effacé fermait la surcouche et jetait la saisie.
+  // THE DOOR THAT `canSave` DOES NOT COVER, and it is what makes the
+  // `if (!form.name) return` guard load-bearing. Probed through the button
+  // alone, removing it leaves the suite green: `canSave={!!form.name}`
+  // already stops the click from reaching `save()`. But `useUnsavedFormGuard`
+  // registers this SAME `save` as `onSave`, and the "unsaved changes" modal
+  // calls it DIRECTLY — without going through the button or `canSave`. That
+  // is the path the hook's comment describes: tapping « Enregistrer » on the
+  // guard with the Name erased closed the overlay and discarded the input.
   //
-  // Quand une sonde reste verte, trouver la couche qui absorbe — puis vérifier
-  // s'il existe une porte qu'elle ne couvre pas.
-  it("le garde système n'écrit ni ne ferme non plus sur un nom vide", () => {
+  // When a probe stays green, find the layer that absorbs it — then check
+  // whether there is a door it does not cover.
+  it("the system guard neither writes nor closes on an empty name either", () => {
     const setFormGuard = vi.fn();
     const { ctx } = form({
       wishForm: { ...emptyWish, brand: "Vondel" },
       setFormGuard,
     });
-    expect(setFormGuard, "le formulaire doit s'enregistrer auprès du garde").toHaveBeenCalled();
+    expect(setFormGuard, "the form must register with the guard").toHaveBeenCalled();
     const guard = setFormGuard.mock.calls[setFormGuard.mock.calls.length - 1]![0];
-    expect(typeof guard?.onSave, "le garde doit porter un onSave").toBe("function");
+    expect(typeof guard?.onSave, "the guard must carry an onSave").toBe("function");
     guard.onSave();
     expect(ctx.addWish).not.toHaveBeenCalled();
     expect(ctx.updateWish).not.toHaveBeenCalled();
     expect(ctx.setShowWishForm,
-      "c'est ce chemin qui jetait la saisie sans rien dire").not.toHaveBeenCalled();
+      "this is the path that threw the input away without a word").not.toHaveBeenCalled();
   });
 
-  it("… et il écrit bien quand le nom est là — le contre-cas", () => {
+  it("… and it does write when the name is there — the counter-case", () => {
     const setFormGuard = vi.fn();
     const { ctx } = form({ setFormGuard, editWishId: 7 });
     const guard = setFormGuard.mock.calls[setFormGuard.mock.calls.length - 1]![0];

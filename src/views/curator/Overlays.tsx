@@ -508,13 +508,13 @@ export function CuratorUndoToast() {
     : "";
   const undo = t ? t("btn_undo") : "Annuler";
   return (
-    // CE TOAST EST LE SEUL FILET D'UNE SUPPRESSION SANS CONFIRMATION, et il
-    // n'était annoncé nulle part. Tout ce qui s'efface dans cette app part sans
-    // question — c'est un choix, adossé au toast de 8 s et à la corbeille de 30
-    // jours — donc un lecteur d'écran qui ne l'entend pas n'a AUCUN signal que
-    // quelque chose vient de disparaître, ni que la marche arrière existe.
-    // `polite` : l'utilisateur vient d'agir délibérément, il attend un retour,
-    // il n'a pas besoin qu'on lui coupe la parole.
+    // THIS TOAST IS THE ONLY SAFETY NET OF A DELETE WITHOUT CONFIRMATION, and
+    // it was announced nowhere. Everything erased in this app goes without a
+    // question — that is a choice, backed by the 8 s toast and the 30-day
+    // trash — so a screen reader that does not hear it has NO signal that
+    // something has just disappeared, nor that a way back exists.
+    // `polite`: the user has just acted deliberately, they expect feedback,
+    // they do not need to be interrupted.
     <div role="status" aria-live="polite" data-undo-toast=""
       onFocus={() => { if (!autoFocusRef.current && setUndoHeld) setUndoHeld(true); }}
       onBlur={(e) => {
@@ -936,11 +936,11 @@ export function CuratorCloudNewerBanner() {
   return (
     <div
       data-top-banner=""
-      // `status`/`polite` et non `alert` : ce n'est pas un échec, c'est une
-      // OFFRE — et `alert` est assertif, donc il couperait la parole au lecteur
-      // d'écran pour annoncer quelque chose que l'utilisateur n'a pas demandé.
-      // Les trois bannières d'erreur du haut portent `alert`, le rappel de
-      // sauvegarde `status` ; celle-ci ne portait RIEN, seule des cinq.
+      // `status`/`polite` and not `alert`: this is not a failure, it is an
+      // OFFER — and `alert` is assertive, so it would interrupt the screen
+      // reader to announce something the user did not ask for. The three
+      // error banners at the top carry `alert`, the backup reminder `status`;
+      // this one carried NOTHING, the only one of the five.
       role="status"
       aria-live="polite"
       style={{

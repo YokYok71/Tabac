@@ -16,93 +16,91 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.2/jszip.min.js https://accounts.google.com https://apis.google.com; connect-src 'self' https://api.anthropic.com https://api.openai.com https://generativelanguage.googleapis.com https://www.googleapis.com https://accounts.google.com https://oauth2.googleapis.com https://api.dropboxapi.com https://content.dropboxapi.com https://nominatim.openstreetmap.org; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self'; object-src 'none'; base-uri 'self'; worker-src 'self'; form-action 'self' https://accounts.google.com; frame-src https://www.openstreetmap.org; frame-ancestors 'none'; upgrade-insecure-requests;">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<!-- `default` ET NON `black-translucent`, et ce n'est pas une préférence
-     esthétique : c'est la seule chose qui puisse retirer le voile qu'iOS
-     peignait sur la barre du haut.
+<!-- `default` AND NOT `black-translucent`, and this is not an aesthetic
+     preference: it is the only thing that can remove the veil iOS used to
+     paint over the top bar.
 
-     CE QUI A ÉTÉ OBSERVÉ. Sur un iPad passé à iOS 27, la barre du haut de
-     l'app INSTALLÉE est apparue trouble — texte et icônes ternis, comme sous
-     une brume. La MÊME page, le MÊME build, ouverte dans Safari sur le même
-     appareil : nette. C'est cette paire de captures qui a tranché, et elle a
-     tué au passage deux diagnostics défendus ici-même : la transparence du
-     fond des barres (rendue opaque au build 15, sans effet) et la promotion
-     de couche due au `transform` de l'escamotage (présent aussi dans Safari,
-     qui est net). Une cause qui ne distingue pas standalone de navigateur ne
-     peut pas expliquer une différence entre standalone et navigateur.
+     WHAT WAS OBSERVED. On an iPad updated to iOS 27, the top bar of the
+     INSTALLED app appeared blurry — text and icons dulled, as if under a
+     haze. The SAME page, the SAME build, opened in Safari on the same device:
+     sharp. That pair of screenshots settled it, and along the way it killed
+     two diagnoses defended right here: the transparency of the bars'
+     background (made opaque in build 15, no effect) and the layer promotion
+     caused by the hide-on-scroll `transform` (present in Safari too, which is
+     sharp). A cause that does not distinguish standalone from browser cannot
+     explain a difference between standalone and browser.
 
-     POURQUOI. Avec `black-translucent`, le contenu web passe SOUS la barre
-     d'état et iOS dessine la sienne par-dessus — en posant un voile pour que
-     l'heure et la batterie restent lisibles quel que soit le fond. Ce voile
-     tombe exactement sur la bande où vit la barre du haut. Dans Safari la
-     chrome du navigateur occupe cette bande, donc rien n'est superposé. Et
-     c'est aussi pourquoi AUCUN CSS de l'app ne pouvait le corriger : le voile
-     est peint après toute la composition de la page.
+     WHY. With `black-translucent`, the web content goes UNDER the status bar
+     and iOS draws its own on top — laying down a veil so that the clock and
+     battery stay legible whatever the background. That veil falls exactly on
+     the strip where the top bar lives. In Safari the browser chrome occupies
+     that strip, so nothing is overlaid. And that is also why NO CSS in the
+     app could fix it: the veil is painted after the whole page has been
+     composited.
 
-     `default` PLUTÔT QUE `black`, qui aurait aussi réservé la bande : `black`
-     la figerait en noir, alors que cette app a un MODE CLAIR. La balise
-     `theme-color` est déjà tenue en phase avec le mode choisi par App.tsx
-     (voir THEME_COLOR_META), et son propre commentaire la nomme « iOS status
-     bar / letterbox » — `default` laisse donc cette synchronisation, déjà
-     correcte, piloter la bande, là où `black` la contredirait la moitié du
-     temps.
+     `default` RATHER THAN `black`, which would also have reserved the strip:
+     `black` would freeze it in black, whereas this app has a LIGHT MODE. The
+     `theme-color` tag is already kept in step with the mode chosen by App.tsx
+     (see THEME_COLOR_META), and its own comment calls it « iOS status bar /
+     letterbox » — so `default` lets that already-correct synchronisation drive
+     the strip, where `black` would contradict it half the time.
 
-     CE QUE ÇA COÛTE, dit plutôt que découvert : l'app ne s'étend plus sous la
-     barre d'état. `viewport-fit=cover` RESTE — il porte encore les côtés en
-     paysage et l'indicateur d'accueil en bas. FAUX, ET MESURÉ DEPUIS : j'avais écrit ici que « l'inset
-     haut retombe à 0 une fois la bande réservée, donc le plancher de 14 px
-     reprend la main, sans double marge ». `env(safe-area-inset-top)` vaut
-     ~59 pt sur un iPhone à îlot dynamique, réservation ou non — il mesure
-     jusqu'au BAS DE L'ÎLOT, pas jusqu'au bas du texte de la barre d'état.
-     Résultat mesuré sur un écran de 395 x 859 pt : les glyphes système
-     s'arrêtent à 39 pt, le premier pixel du titre de l'app est à 88 pt,
-     soit 50 pt d'espace libre. Le build 17 en reprend 12 via `safeTop()`
-     (theme-curator.ts), qui est désormais la SEULE définition de cette marge
-     — quatorze fichiers l'écrivaient à la main.
+     WHAT IT COSTS, stated rather than discovered: the app no longer extends
+     under the status bar. `viewport-fit=cover` STAYS — it still carries the
+     sides in landscape and the home indicator at the bottom. FALSE, AND
+     MEASURED SINCE: I had written here that "the top inset falls back to 0
+     once the strip is reserved, so the 14 px floor takes over again, with no
+     double margin". `env(safe-area-inset-top)` is ~59 pt on a Dynamic Island
+     iPhone, reservation or not — it measures down to the BOTTOM OF THE
+     ISLAND, not to the bottom of the status bar text. Result measured on a
+     395 x 859 pt screen: the system glyphs end at 39 pt, the first pixel of
+     the app's title is at 88 pt, i.e. 50 pt of free space. Build 17 takes back
+     12 of them via `safeTop()` (theme-curator.ts), which is now the ONLY
+     definition of that margin — fourteen files used to write it by hand.
 
-     VÉRIFIÉ DEPUIS : le voile disparaît, et la barre du haut est alors PIXEL
-     POUR PIXEL identique à Safari (rgb(224,195,145), luminance 198 des deux
-     côtés).
+     VERIFIED SINCE: the veil disappears, and the top bar is then PIXEL FOR
+     PIXEL identical to Safari (rgb(224,195,145), luminance 198 on both
+     sides).
 
-     ET L'HISTOIRE NE S'ARRÊTE PAS LÀ — dit ici parce que c'est ici qu'on vient
-     la lire. `default` a retiré LE VOILE ; il reste, sur iOS 26/27, une BANDE
-     FLOUE au bord haut de l'écran (l'effet « scroll edge » de Liquid Glass),
-     qui n'apparaît qu'après un premier défilement et ne repart plus. Elle est
-     d'une autre nature : le voile teintait uniformément, celle-ci FLOUTE en
-     dégradé — mesurée sur le liseré d'un seul bouton, elle en efface le haut et
-     laisse le bas identique octet pour octet. Aucune CSS ne la désactive.
-     La parade est dans `theme-curator.ts` (HEADER_TOP_FLOOR) : on ne retire pas
-     la bande, on cesse d'y mettre du texte. Voir le commentaire de cette
-     constante pour les mesures et le raisonnement.
+     AND THE STORY DOES NOT END THERE — told here because this is where people
+     come to read it. `default` removed THE VEIL; on iOS 26/27 there remains a
+     BLURRED STRIP at the top edge of the screen (Liquid Glass's "scroll edge"
+     effect), which appears only after a first scroll and never goes away
+     again. It is of a different nature: the veil tinted uniformly, this one
+     BLURS in a gradient — measured on the outline of a single button, it
+     erases the top of it and leaves the bottom identical byte for byte. No
+     CSS disables it. The workaround is in `theme-curator.ts`
+     (HEADER_TOP_FLOOR): we do not remove the strip, we stop putting text in
+     it. See that constant's comment for the measurements and the reasoning.
 
-     LA RÉINSTALLATION EST REQUISE, ET J'AI ÉCRIT DEUX FOIS LE CONTRAIRE ICI.
-     Mesure qui tranche, sur l'iPad de l'utilisateur : **build 20 affiché dans
-     Réglages, Safari NET sur le même appareil, app installée TROUBLE, jamais
-     réinstallée**. Trois faits au même instant, sur la même machine : la
-     balise n'est donc PAS relue au chargement — elle est figée au moment où
-     l'app est ajoutée à l'écran d'accueil. Une mise à jour ordinaire ne la
-     change pas.
+     REINSTALLING IS REQUIRED, AND I WROTE THE OPPOSITE HERE TWICE. The
+     deciding measurement, on the user's iPad: **build 20 shown in Settings,
+     Safari SHARP on the same device, installed app BLURRY, never
+     reinstalled**. Three facts at the same moment, on the same machine: the
+     tag is therefore NOT re-read on load — it is frozen at the moment the app
+     is added to the home screen. An ordinary update does not change it.
 
-     CE QUI M'A FAIT ÉCRIRE L'INVERSE, parce que l'erreur est instructive : un
-     SECOND iPhone montrait la barre correcte sans réinstallation, et j'en ai
-     conclu « la réinstallation n'est pas requise ». Ce test reposait sur une
-     hypothèse que j'avais SIGNALÉE en l'écrivant — que cet iPhone avait l'app
-     installée AVANT le build 16 — et que je n'avais pas vérifiée. Une
-     installation neuve reçoit `default` d'emblée et ne prouve donc rien.
-     **Signaler une hypothèse ne la vérifie pas**, et écrire la conclusion
-     comme établie par-dessus une hypothèse ouverte est l'erreur, pas le fait
-     de l'avoir eue. Voir la RÈGLE ZÉRO de CLAUDE.md.
+     WHAT MADE ME WRITE THE OPPOSITE, because the mistake is instructive: a
+     SECOND iPhone showed the correct bar without reinstalling, and I
+     concluded "reinstalling is not required". That test rested on an
+     assumption I had FLAGGED while writing it — that this iPhone had the app
+     installed BEFORE build 16 — and had not verified. A fresh install gets
+     `default` from the start and therefore proves nothing. **Flagging an
+     assumption does not verify it**, and writing the conclusion as
+     established on top of an open assumption is the mistake, not having had
+     the assumption. See the RÈGLE ZÉRO (rule zero) in CLAUDE.md.
 
-     CONSÉQUENCE UTILISATEUR, ET ELLE EST RÉELLE : toute installation
-     antérieure au build 16 garde le voile jusqu'à ce que l'icône soit retirée
-     et remise. Le changelog le dit désormais dans les six langues — avec
-     « sauvegardez d'abord », parce qu'il n'est PAS établi que retirer l'icône
-     préserve le stockage du site (les sources secondaires divergent, et ce
-     n'est pas une chose à faire supposer à quelqu'un sur sa vraie cave).
-     UNE PISTE NON PRISE, énoncée pour qu'on ne la redécouvre pas : l'app POURRAIT
-     détecter ce cas et le dire. En standalone, une installation encore figée sur
-     `black-translucent` garde un `env(safe-area-inset-top)` non nul là où
-     `default` le met à 0 — le signal est donc mesurable depuis la page. Non
-     construit, non mesuré sur appareil : c'est une hypothèse, pas un fait. -->
+     USER CONSEQUENCE, AND IT IS REAL: every installation older than build 16
+     keeps the veil until the icon is removed and added back. The changelog now
+     says so in all six languages — with "back up first", because it is NOT
+     established that removing the icon preserves the site's storage
+     (secondary sources disagree, and it is not something to make someone
+     assume about their real cellar).
+     A PATH NOT TAKEN, stated so nobody rediscovers it: the app COULD detect
+     this case and say so. In standalone mode, an installation still frozen on
+     `black-translucent` keeps a non-zero `env(safe-area-inset-top)` where
+     `default` sets it to 0 — so the signal is measurable from the page. Not
+     built, not measured on a device: it is a hypothesis, not a fact. -->
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="t-cellar.app">
 <meta name="theme-color" content="#0e1311">
@@ -122,33 +120,34 @@
 <link rel="preload" href="%BASE_URL%fonts/newsreader-var.woff2" as="font" type="font/woff2" crossorigin>
 <style>@font-face{font-family:'DM Sans';font-style:normal;font-weight:400 700;font-display:swap;src:url('%BASE_URL%fonts/dm-sans-var.woff2') format('woff2-variations');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-family:'Newsreader';font-style:normal;font-weight:400 600;font-display:swap;src:url('%BASE_URL%fonts/newsreader-var.woff2') format('woff2-variations');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-family:'Newsreader';font-style:italic;font-weight:400 500;font-display:swap;src:url('%BASE_URL%fonts/newsreader-italic-var.woff2') format('woff2-variations');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-family:'IBM Plex Mono';font-style:normal;font-weight:400;font-display:swap;src:url('%BASE_URL%fonts/ibm-plex-mono-400.woff2') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-family:'IBM Plex Mono';font-style:normal;font-weight:500;font-display:swap;src:url('%BASE_URL%fonts/ibm-plex-mono-500.woff2') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-family:'IBM Plex Mono';font-style:normal;font-weight:600;font-display:swap;src:url('%BASE_URL%fonts/ibm-plex-mono-600.woff2') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-family:'IBM Plex Mono';font-style:normal;font-weight:700;font-display:swap;src:url('%BASE_URL%fonts/ibm-plex-mono-700.woff2') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{background:var(--c-bg,#0e1311);font-family:'DM Sans',-apple-system,system-ui,sans-serif;overflow-x:clip}#root{min-height:100vh}button{touch-action:manipulation}</style>
 
-<!-- MOUVEMENT RÉDUIT — la préférence système, honorée en un seul endroit.
+<!-- REDUCED MOTION — the system preference, honoured in a single place.
 
-     iOS (Réglages → Accessibilité → Mouvement) et Android (Supprimer les
-     animations) exposent un réglage que le navigateur transmet ici. Les gens qui
-     l'activent ne le font pas par goût : troubles vestibulaires, migraines
-     déclenchées par le mouvement, mal des transports. Une animation qu'ils n'ont
-     pas demandée est un symptôme.
+     iOS (Settings → Accessibility → Motion) and Android (Remove animations)
+     expose a setting that the browser passes on here. People who turn it on
+     do not do so out of taste: vestibular disorders, motion-triggered
+     migraines, motion sickness. An animation they did not ask for is a
+     symptom.
 
-     POURQUOI ICI ET PAS DANS LES COMPOSANTS. L'app porte 68 transitions inline,
-     dont 33 comportent un mouvement. Faire passer un `usePrefersReducedMotion`
-     dans chacune serait 33 endroits à ne pas oublier, aujourd'hui et à chaque
-     ajout. Une règle CSS globale les couvre toutes, y compris celles qui
-     n'existent pas encore — c'est la seule forme qui ne se périme pas.
+     WHY HERE AND NOT IN THE COMPONENTS. The app carries 68 inline
+     transitions, 33 of which involve movement. Threading a
+     `usePrefersReducedMotion` through each one would be 33 places not to
+     forget, today and with every addition. A global CSS rule covers them all,
+     including those that do not exist yet — it is the only shape that does not
+     go stale.
 
-     CE QU'ELLE NE CASSE PAS, vérifié : aucun code de l'app n'écoute
-     `transitionend` ni `animationend`, donc rien n'attend la fin d'une animation
-     pour continuer. Aucun `scroll-behavior: smooth` non plus (choix déjà
-     assumé dans FilterControls), donc rien à neutraliser de ce côté.
+     WHAT IT DOES NOT BREAK, verified: no app code listens for `transitionend`
+     or `animationend`, so nothing waits for an animation to finish before
+     continuing. No `scroll-behavior: smooth` either (a choice already made in
+     FilterControls), so nothing to neutralise on that side.
 
-     `0.01ms` ET NON `0` : une durée nulle empêche l'évènement de fin d'être
-     émis par certains moteurs. La valeur reste imperceptible tout en gardant
-     l'animation formellement existante.
+     `0.01ms` AND NOT `0`: a zero duration prevents the end event from being
+     emitted by some engines. The value stays imperceptible while keeping the
+     animation formally in existence.
 
-     `usePrefersReducedMotion` (hooks/useChromeAutoHide.ts) SURVIT et n'est pas
-     redondant : l'escamotage de la chrome lit la préférence en JavaScript pour
-     poser sa variable `--chrome-ms`, ce qu'une feuille de style ne peut pas
-     faire à sa place. Les deux visent le même résultat par deux chemins. -->
+     `usePrefersReducedMotion` (hooks/useChromeAutoHide.ts) SURVIVES and is not
+     redundant: the chrome hide-on-scroll reads the preference in JavaScript to
+     set its `--chrome-ms` variable, which a stylesheet cannot do in its place.
+     Both aim at the same result by two paths. -->
 <style>@media (prefers-reduced-motion: reduce){*,*::before,*::after{transition-duration:0.01ms !important;animation-duration:0.01ms !important}}</style>
 </head>
 <body>

@@ -57,22 +57,24 @@ export function CuratorStartupNoticeModal() {
   const heading = notice.title || (t ? t("notice_default_title") : "Information");
 
   return (
-    // `capHeight` + un corps `flex:1; minHeight:0; overflowY:auto` — la forme
-    // maison pour toute modale dont le contenu peut dépasser l'écran.
+    // `capHeight` + a `flex:1; minHeight:0; overflowY:auto` body — the house
+    // pattern for any modal whose content may exceed the screen.
     //
-    // ELLE MANQUAIT ICI, ET LE SYMPTÔME N'EST PAS « ça déborde » MAIS « on ne
-    // peut pas scroller », signalé depuis un iPhone. Le fond de `Modal` porte
-    // `overflowY:auto` ET `alignItems:center` : un enfant plus haut que son
-    // conteneur centré déborde des DEUX côtés, et un conteneur qui défile ne
-    // peut pas atteindre ce qui dépasse AVANT son origine. Le haut du texte
-    // devenait donc inatteignable — pas seulement inconfortable, illisible.
-    // C'est la raison d'être de `capHeight`, et cet appelant ne l'utilisait pas.
+    // IT WAS MISSING HERE, AND THE SYMPTOM IS NOT « ça déborde » (it
+    // overflows) BUT « on ne peut pas scroller » (you cannot scroll), reported
+    // from an iPhone. The `Modal` backdrop carries `overflowY:auto` AND
+    // `alignItems:center`: a child taller than its centred container overflows
+    // on BOTH sides, and a scrolling container cannot reach what sticks out
+    // BEFORE its origin. The top of the text therefore became unreachable —
+    // not merely uncomfortable, unreadable. That is the reason `capHeight`
+    // exists, and this caller was not using it.
     //
-    // Un avis diffusé est précisément le contenu dont la longueur n'est PAS
-    // connue à l'écriture du composant : il vient de notice.json et peut
-    // changer sans rebuild. Cette modale doit donc supposer le débordement,
-    // jamais en dépendre. En-tête et bouton restent hors du défilement — le
-    // « C'est noté » doit rester atteignable sans avoir à parcourir le texte.
+    // A broadcast notice is precisely the content whose length is NOT known
+    // when the component is written: it comes from notice.json and can change
+    // without a rebuild. This modal must therefore assume overflow, never
+    // depend on its absence. Header and button stay outside the scroll — the
+    // « C'est noté » button must stay reachable without reading through the
+    // text.
     <Modal
       open={open}
       onClose={close}
@@ -92,13 +94,13 @@ export function CuratorStartupNoticeModal() {
           <Orn color={accent} />
         </div>
 
-        {/* `flex` + `margin: 0 auto`, PAS `inline-flex`. MESURÉ dans Chromium :
-            en inline-flex la pastille se posait à x=212 alors que le bandeau
-            « ◆ NOTICE ◆ » finissait à x=212 — les deux sur la MÊME ligne,
-            collées, la pastille mordant le losange de droite. Deux frères
-            inline s'enchaînent, et le `marginBottom` que chacun portait dit
-            bien qu'ils étaient pensés empilés. Antérieur à ce correctif : les
-            deux `display` sont identiques dans la version précédente. */}
+        {/* `flex` + `margin: 0 auto`, NOT `inline-flex`. MEASURED in Chromium:
+            as inline-flex the badge sat at x=212 while the « ◆ NOTICE ◆ »
+            strip ended at x=212 — both on the SAME line, touching, the badge
+            biting into the right-hand diamond. Two inline siblings flow one
+            after the other, and the `marginBottom` each of them carried shows
+            they were meant to be stacked. Predates this fix: both `display`
+            values are identical in the previous version. */}
         <div style={{
           display: "flex", alignItems: "center", justifyContent: "center",
           width: 52, height: 52, borderRadius: 26,
@@ -118,9 +120,10 @@ export function CuratorStartupNoticeModal() {
       </div>
 
       {notice.body && (
-        // `minHeight:0` est porteur : un enfant flex vaut `min-height:auto` et
-        // refuse de descendre sous la hauteur de son contenu — sans lui, la
-        // région ne défile pas et le débordement revient tel quel.
+        // `minHeight:0` is load-bearing: a flex child defaults to
+        // `min-height:auto` and refuses to shrink below its content's height
+        // — without it, the region does not scroll and the overflow comes
+        // straight back.
         <div style={{
           flex: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain",
           padding: "0 24px",
@@ -129,12 +132,11 @@ export function CuratorStartupNoticeModal() {
             fontSize: fs(15), color: C.tx2, lineHeight: 1.55,
             maxWidth: 380, margin: "0 auto",
             fontFamily: F.body, whiteSpace: "pre-wrap",
-            // ALIGNÉ À GAUCHE, contre le centrage du titre. Un avis peut être
-            // une phrase — centrée, elle allait bien — mais celui-ci porte
-            // quatre étapes numérotées, et des lignes centrées font perdre le
-            // début de chacune. Le composant ne connaît pas la longueur de ce
-            // qu'il affiche : la gauche est le seul alignement correct pour
-            // les deux cas.
+            // LEFT-ALIGNED, against the centred title. A notice may be a
+            // single sentence — centred, it looked fine — but this one carries
+            // four numbered steps, and centred lines lose the start of each
+            // one. The component does not know the length of what it shows:
+            // left is the only alignment correct for both cases.
             textAlign: "left",
           }}>
             {notice.body}

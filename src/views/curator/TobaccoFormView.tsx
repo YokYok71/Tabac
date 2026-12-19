@@ -111,7 +111,7 @@ export function CuratorTobaccoFormView() {
   // genuinely nothing to fill.
   const dbHinted = useMemo(() => {
     if (!form || !dbReady) return false;
-    if (view !== "addT") return false;   // édition → le bandeau détaillé prend le relais
+    if (view !== "addT") return false;   // edit mode → the detailed banner takes over
     // THE GATE KEYS ON WHAT THE TAP WILL ACTUALLY DO, not on the setting.
     // Under "ai" the tap goes to the provider first, so promising an instant
     // catalogue fill would mislead — but `autofillSource` only describes that

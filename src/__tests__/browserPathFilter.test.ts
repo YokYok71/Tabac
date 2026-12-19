@@ -1,26 +1,27 @@
-// LE FILTRE PAR CHEMINS DES CAMPAGNES NAVIGATEUR — et pourquoi il ne peut pas
-// être laissé à la relecture.
+// THE PATH FILTER OF THE BROWSER CAMPAIGNS — and why it cannot be left to
+// review.
 //
-// `.github/workflows/browser.yml` ne se déclenche que sur les fichiers qui
-// peuvent changer un pixel rendu. L'économie est modeste et MESURÉE — quatre
-// exécutions sur vingt, toutes des commits purement tests ou documentation —
-// mais le mécanisme, lui, est une LISTE DE CHEMINS ÉCRITE À LA MAIN, c'est-à-
-// dire exactement la classe de liste figée que ce dépôt a trouvée six fois
-// (les six repliants silencieux de langue, le défaut du vérificateur de mise en
-// page, la liste de `reset.html`, celle de `useStartupNotice`…). Son mode de
-// panne est le pire qui soit : **elle continue de paraître verte tout en ayant
-// cessé de couvrir**, puisqu'un workflow ignoré ne rapporte rien du tout.
+// `.github/workflows/browser.yml` only triggers on files that can change a
+// rendered pixel. The saving is modest and MEASURED — four runs out of
+// twenty, all of them pure test or documentation commits — but the mechanism
+// itself is a HAND-WRITTEN LIST OF PATHS, i.e. exactly the class of frozen
+// list this repository has found six times (the six silent language
+// fallbacks, the layout checker's default, the `reset.html` list, the
+// `useStartupNotice` one…). Its failure mode is the worst there is: **it
+// keeps looking green after it has stopped covering**, since a workflow that
+// is not triggered reports nothing at all.
 //
-// LA CHARGE EST DONC INVERSÉE. Le test ne redit pas la liste — ce serait une
-// deuxième source de vérité, la dérive que ce dépôt paie en boucle. Il parcourt
-// les fichiers SUIVIS par git et exige que chacun soit dans l'un de deux états :
+// THE BURDEN IS THEREFORE INVERTED. The test does not restate the list — that
+// would be a second source of truth, the drift this repository keeps paying
+// for. It walks the files TRACKED by git and requires each one to be in one
+// of two states:
 //
-//   · couvert par un motif du filtre → il déclenche la campagne ;
-//   · couvert par une exemption NOMMÉE ci-dessous, portant sa raison.
+//   · covered by a filter pattern → it triggers the campaign;
+//   · covered by a NAMED exemption below, carrying its reason.
 //
-// Tout ce qui n'est ni l'un ni l'autre fait échouer la suite en se nommant. Un
-// nouveau fichier sous `src/` est donc couvert d'office ; un septième
-// répertoire de premier niveau ne peut pas sortir de la couverture en silence.
+// Anything that is neither fails the suite, naming itself. A new file under
+// `src/` is therefore covered automatically; a seventh top-level directory
+// cannot drop out of coverage silently.
 
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
@@ -31,54 +32,54 @@ const WF = ".github/workflows/browser.yml";
 const wf = readFileSync(WF, "utf8");
 
 /**
- * Les motifs, et le moteur qui les applique, sont ceux de
- * `scripts/browserScope.cjs` — le script qui décide AU DÉPLOIEMENT si la
- * campagne tourne. Ce fichier en avait sa propre copie, écrite pour lui seul ;
- * depuis que la même liste sert aussi à `deploy.yml`, deux moteurs auraient pu
- * diverger, et le test aurait gardé un filtre que le déploiement n'applique
- * pas. Un seul moteur : celui qui tourne est celui qui est vérifié.
+ * The patterns, and the engine that applies them, are those of
+ * `scripts/browserScope.cjs` — the script that decides AT DEPLOY TIME whether
+ * the campaign runs. This file used to have its own copy, written for itself
+ * alone; since the same list also serves `deploy.yml`, two engines could have
+ * diverged, and the test would have guarded a filter the deploy does not
+ * apply. A single engine: the one that runs is the one that is checked.
  *
- * Il reste volontairement pauvre (un chemin littéral, ou un préfixe suivi de
- * `**`, éventuellement nié) et LÈVE sur toute autre forme, sans quoi une
- * syntaxe plus riche introduite plus tard rendrait ce garde silencieux.
+ * It stays deliberately poor (a literal path, or a prefix followed by `**`,
+ * optionally negated) and THROWS on any other form, otherwise a richer syntax
+ * introduced later would make this guard silent.
  */
 const scope = createRequire(import.meta.url)("../../scripts/browserScope.cjs") as {
   patterns: (wf: string) => string[];
   triggers: (file: string, pats: string[]) => boolean;
 };
 function patterns(): string[] {
-  expect(wf.indexOf("paths: &browser_paths"), "l'ancre `&browser_paths` a disparu du workflow").toBeGreaterThan(-1);
+  expect(wf.indexOf("paths: &browser_paths"), "the `&browser_paths` anchor has disappeared from the workflow").toBeGreaterThan(-1);
   return scope.patterns(wf);
 }
 const triggers = scope.triggers;
 
 /**
- * CE QUI NE PEUT PAS CHANGER UN PIXEL — chaque entrée est une décision, pas une
- * commodité. Court par construction : dès qu'une exemption demande une phrase
- * embarrassée, c'est que le fichier devrait déclencher la campagne.
+ * WHAT CANNOT CHANGE A PIXEL — each entry is a decision, not a convenience.
+ * Short by construction: as soon as an exemption needs an awkward sentence,
+ * the file should be triggering the campaign.
  */
 const INERT: Array<{ re: RegExp; why: string }> = [
-  { re: /^src\/__tests__\//, why: "les tests n'entrent pas dans le bundle mesuré" },
-  { re: /^CLAUDE\.md$/, why: "documentation interne, jamais rendue" },
-  // Les six fichiers dans lesquels la narration de `CLAUDE.md` a été déplacée
-  // au découpage : même nature, même raison. Ils sont lus par `doc:check`
-  // (`docChecks.DOC_FILES`), jamais par le bundle.
-  { re: /^docs\/.*\.md$/, why: "documentation interne, jamais rendue" },
-  { re: /^README|^LICENSE|^SECURITY\.md$/, why: "documentation de dépôt" },
-  // Le CNAME de la RACINE, à ne pas confondre avec `public/CNAME`, qui est
-  // copié dans `dist/` et déclenche donc la campagne via `public/**`. Celui-ci
-  // est le domaine que GitHub Pages lit ; il ne construit rien.
-  { re: /^CNAME$/, why: "domaine GitHub Pages, hors de l'artefact construit" },
-  { re: /^\.github\/workflows\/(?!browser\.yml|deploy\.yml)/, why: "les autres workflows ne construisent pas l'artefact mesuré" },
-  { re: /^\.github\/(?!workflows\/)/, why: "configuration de dépôt (dependabot, modèles)" },
-  { re: /^scripts\//, why: "outillage — les CINQ scripts qui portent les campagnes sont, eux, dans le filtre" },
-  { re: /^eslint-rules\//, why: "règles de lint : elles échouent à la compilation, elles ne rendent rien" },
-  // Ce test lit `git ls-files` : un fichier NON SUIVI y échappe, si bien qu'il
-  // est passé en local avant le commit qui ajoutait `workers/` et n'a rougi
-  // qu'en CI. Lancer la suite APRÈS `git add` quand on ajoute des fichiers.
-  { re: /^workers\//, why: "Worker Cloudflare déployé à part, jamais copié dans dist/" },
+  { re: /^src\/__tests__\//, why: "tests do not enter the measured bundle" },
+  { re: /^CLAUDE\.md$/, why: "internal documentation, never rendered" },
+  // The six files the `CLAUDE.md` narrative was moved into at the split: same
+  // nature, same reason. They are read by `doc:check` (`docChecks.DOC_FILES`),
+  // never by the bundle.
+  { re: /^docs\/.*\.md$/, why: "internal documentation, never rendered" },
+  { re: /^README|^LICENSE|^SECURITY\.md$/, why: "repository documentation" },
+  // The ROOT CNAME, not to be confused with `public/CNAME`, which is copied
+  // into `dist/` and therefore triggers the campaign via `public/**`. This one
+  // is the domain GitHub Pages reads; it builds nothing.
+  { re: /^CNAME$/, why: "GitHub Pages domain, outside the built artifact" },
+  { re: /^\.github\/workflows\/(?!browser\.yml|deploy\.yml)/, why: "the other workflows do not build the measured artifact" },
+  { re: /^\.github\/(?!workflows\/)/, why: "repository configuration (dependabot, templates)" },
+  { re: /^scripts\//, why: "tooling — the FIVE scripts that carry the campaigns are themselves in the filter" },
+  { re: /^eslint-rules\//, why: "lint rules: they fail at build time, they render nothing" },
+  // This test reads `git ls-files`: an UNTRACKED file escapes it, so it passed
+  // locally before the commit that added `workers/` and only went red in CI.
+  // Run the suite AFTER `git add` when adding files.
+  { re: /^workers\//, why: "Cloudflare Worker deployed separately, never copied into dist/" },
   { re: /^(eslint\.config\.js|tsconfig[^/]*\.json|knip\.json|vitest[^/]*|\.npmrc|\.gitignore|\.lighthouserc\.json)$/,
-    why: "configuration d'outillage, hors chaîne de construction de dist/" },
+    why: "tooling configuration, outside the dist/ build chain" },
 ];
 
 function inertReason(file: string): string | null {
@@ -89,80 +90,81 @@ function inertReason(file: string): string | null {
 const tracked = execFileSync("git", ["ls-files"], { encoding: "utf8" })
   .split("\n").map((s) => s.trim()).filter(Boolean);
 
-describe("le filtre par chemins des campagnes navigateur", () => {
+describe("the path filter of the browser campaigns", () => {
   const pats = patterns();
 
-  it("la liste est lisible et non vide (non-vacuité)", () => {
-    // Sans ça, une ancre renommée ferait passer TOUT le balayage ci-dessous
-    // pour cause de zéro motif — vert en n'ayant rien vérifié.
+  it("the list is readable and non-empty (non-vacuity)", () => {
+    // Without this, a renamed anchor would make the WHOLE sweep below pass for
+    // lack of any pattern — green having checked nothing.
     expect(pats.length).toBeGreaterThanOrEqual(10);
     expect(pats).toContain("src/**");
     expect(pats).toContain("public/**");
   });
 
-  it("le dépôt est lisible (non-vacuité)", () => {
+  it("the repository is readable (non-vacuity)", () => {
     expect(tracked.length).toBeGreaterThan(300);
   });
 
-  it("chaque fichier suivi déclenche la campagne OU porte une exemption", () => {
+  it("every tracked file triggers the campaign OR carries an exemption", () => {
     const orphans = tracked.filter((f) => !triggers(f, pats) && !inertReason(f));
     expect(orphans,
-      "ces fichiers ne déclencheraient PAS les campagnes et ne sont déclarés inertes nulle part — " +
-      "soit les ajouter au filtre, soit inscrire la raison dans INERT")
+      "these files would NOT trigger the campaigns and are declared inert nowhere — " +
+      "either add them to the filter, or record the reason in INERT")
       .toEqual([]);
   });
 
-  it("aucune exemption n'est morte", () => {
-    // Une exemption qui ne couvre plus rien est une licence dormante : elle ne
-    // protège aucun fichier et blanchira le premier qui tombera dessus.
+  it("no exemption is dead", () => {
+    // An exemption that no longer covers anything is a dormant licence: it
+    // protects no file and will whitewash the first one that falls under it.
     const dead = INERT.filter((e) => !tracked.some((f) => e.re.test(f)));
     expect(dead.map((e) => String(e.re))).toEqual([]);
   });
 
-  it("les cinq scripts qui PORTENT les campagnes déclenchent la campagne", () => {
-    // L'exemption `^scripts/` est large ; ces quatre-là doivent en sortir, ou
-    // un vérificateur élargi partirait sans jamais avoir été exercé — « le
-    // câblage est ce qui pourrit », encore.
+  it("the five scripts that CARRY the campaigns trigger the campaign", () => {
+    // The `^scripts/` exemption is broad; these four must be carved out of it,
+    // or a widened checker would ship without ever having been exercised —
+    // « le câblage est ce qui pourrit » (the wiring is what rots), again.
     for (const s of ["scripts/i18n-layout.cjs", "scripts/theme-contrast.cjs",
                      "scripts/parallelRun.cjs", "scripts/distFreshness.cjs",
-                     // Le cinquième décide AU DÉPLOIEMENT de lancer la campagne et
-                     // la découpe ; deploy.yml la porte. Les deux sont son câblage.
+                     // The fifth decides AT DEPLOY TIME to run the campaign and
+                     // splits it; deploy.yml carries it. Both are its wiring.
                      "scripts/browserScope.cjs", ".github/workflows/deploy.yml",
-                     // Le vérificateur du lancement hors ligne (build 57).
+                     // The offline-launch checker (build 57).
                      "scripts/offline-launch.cjs"]) {
-      expect(triggers(s, pats), s + " ne déclenche pas les campagnes").toBe(true);
+      expect(triggers(s, pats), s + " does not trigger the campaigns").toBe(true);
     }
   });
 
-  it("un commit purement tests n'allume rien, un commit de vue si", () => {
-    // Les deux sens de la décision, en une ligne chacun : sans le second, un
-    // filtre qui n'attraperait plus rien passerait pour économe.
+  it("a tests-only commit triggers nothing, a view commit does", () => {
+    // Both directions of the decision, one line each: without the second, a
+    // filter that no longer caught anything would pass for thrifty.
     expect(triggers("src/__tests__/curator/HomeViewV2.test.tsx", pats)).toBe(false);
     expect(triggers("src/views/curator/HomeViewV2.tsx", pats)).toBe(true);
     expect(triggers("src/hooks/useGdriveSync.ts", pats),
-      "un hook peut écrire un statut que Réglages affiche — et Réglages est un écran de la matrice").toBe(true);
+      "a hook can write a status that Réglages displays — and Réglages is a screen of the matrix").toBe(true);
     expect(triggers("public/help.html", pats),
-      "le guide EST un écran de la matrice").toBe(true);
+      "the guide IS a screen of the matrix").toBe(true);
   });
 
-  it("ce workflow ne se déclenche PLUS sur push — c'est deploy.yml qui garde main", () => {
-    // RENVERSEMENT, consigné sur l'assertion plutôt que réécrit en silence.
-    // Ce cas exigeait `push:` en soutenant qu'« un filtre limité aux pull
+  it("this workflow NO LONGER fires on push — deploy.yml guards main", () => {
+    // REVERSAL, recorded on the assertion rather than rewritten silently.
+    // This case required `push:`, arguing that « un filtre limité aux pull
     // requests ne se déclencherait presque jamais, la convention étant de
-    // pousser directement sur main ». L'argument tenait, et il a été résolu
-    // par l'autre bout : sur main les campagnes tournent DANS `deploy.yml`, où
-    // elles retiennent l'artefact. Les garder ici aussi ferait tourner 864
-    // rendus deux fois pour un seul commit.
+    // pousser directement sur main » (a filter limited to pull requests would
+    // almost never fire, the convention being to push straight to main). The
+    // argument held, and it was resolved from the other end: on main the
+    // campaigns run INSIDE `deploy.yml`, where they hold the artifact back.
+    // Keeping them here too would run 864 renders twice for a single commit.
     const code = wf.replace(/^\s*#[^\n]*$/gm, "");
-    expect(code, "le déclencheur push est revenu : les campagnes tourneraient en double sur main")
+    expect(code, "the push trigger is back: the campaigns would run twice on main")
       .not.toMatch(/^\s*push:\s*$/m);
     expect(wf).toMatch(/^\s*pull_request:\s*$/m);
     expect(wf).toMatch(/^\s*workflow_dispatch:\s*$/m);
   });
 
-  it("et deploy.yml porte bien les campagnes à la place", () => {
-    // Sans ce cas, le retrait ci-dessus vaudrait suppression de la couverture :
-    // vert en n'ayant plus rien qui mesure main.
+  it("and deploy.yml does carry the campaigns instead", () => {
+    // Without this case, the removal above would amount to deleting the
+    // coverage: green with nothing left measuring main.
     const dep = readFileSync(".github/workflows/deploy.yml", "utf8");
     expect(dep).toContain("npm run theme:contrast");
     expect(dep).toContain("npm run i18n:layout");

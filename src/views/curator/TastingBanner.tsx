@@ -48,15 +48,15 @@ export function CuratorTastingBanner({ onHeight, topInset }: { onHeight?: (h: nu
   // banner's own safe-area top padding: the view's TopBar re-provides the
   // notch clearance, so subtracting it avoids a double safe-area gap. When
   // the banner is hidden (returns null below) we report 0.
-  // `HTMLElement` et non `HTMLDivElement` : les deux branches ne rendent pas la
-  // même balise — la bannière DÉPASSEMENT est un `<div>` (elle contient déjà
-  // ses deux boutons), celle EN COURS est elle-même un `<button>`. La ref ne
-  // sert qu'à mesurer la hauteur, donc l'ancêtre commun suffit.
+  // `HTMLElement` and not `HTMLDivElement`: the two branches do not render the
+  // same tag — the OVERTIME banner is a `<div>` (it already contains its two
+  // buttons), the IN-PROGRESS one is itself a `<button>`. The ref only serves
+  // to measure the height, so the common ancestor is enough.
   const rootRef = useRef<HTMLElement | null>(null);
-  // Une ref de RAPPEL, parce que `Ref<T>` est invariant en TypeScript : un
-  // `RefObject<HTMLElement>` ne s'assigne ni à `Ref<HTMLDivElement>` ni à
-  // `Ref<HTMLButtonElement>`. Une fonction qui ACCEPTE le type large convient
-  // aux deux, et rien n'est élargi au-delà de ce que la mesure demande.
+  // A CALLBACK ref, because `Ref<T>` is invariant in TypeScript: a
+  // `RefObject<HTMLElement>` is assignable neither to `Ref<HTMLDivElement>` nor
+  // to `Ref<HTMLButtonElement>`. A function that ACCEPTS the wide type suits
+  // both, and nothing is widened beyond what the measurement needs.
   const setRoot = (el: HTMLElement | null) => { rootRef.current = el; };
   const running = !!tasting && tasting.stage === "running";
   const onTastingView = view === "tasting";
@@ -128,34 +128,34 @@ export function CuratorTastingBanner({ onHeight, topInset }: { onHeight?: (h: nu
   // Hide regular in-progress banner while on the dedicated tasting screen
   if (view === "tasting") return null;
 
-  // UN VRAI <button>, ET C'EST LE FOND DU CORRECTIF.
+  // A REAL <button>, AND THAT IS THE HEART OF THE FIX.
   //
-  // C'était un `<div onClick>` sans `role`, sans `tabIndex`, sans gestionnaire
-  // clavier, et — vérifié — SANS AUCUN DESCENDANT FOCALISABLE : la branche
-  // « en cours » ne contient qu'une icône, un libellé et un chrono. Elle
-  // s'affiche sur les cinq vues où la dégustation n'est pas à l'écran (tabacs,
-  // pipes, accessoires, journal, stats), en se présentant comme le RACCOURCI
-  // pour y revenir — et au clavier ce raccourci n'existait pas. Le détour
-  // restait possible (Accueil, puis son propre appel à l'action), donc ce
-  // n'était pas une impasse ; c'était un contrôle qui promet un chemin court
-  // et ne l'offre qu'à la souris.
+  // It was a `<div onClick>` with no `role`, no `tabIndex`, no keyboard
+  // handler, and — verified — WITHOUT ANY FOCUSABLE DESCENDANT: the
+  // « in progress » branch contains only an icon, a label and a timer. It
+  // shows on the five views where the tasting is not on screen (tobaccos,
+  // pipes, accessories, journal, stats), presenting itself as the SHORTCUT
+  // back to it — and from the keyboard that shortcut did not exist. The detour
+  // remained possible (Home, then its own call to action), so it was not a
+  // dead end; it was a control that promises a short path and offers it only
+  // to the mouse.
   //
-  // `<button>` plutôt que `role="button"` + `tabIndex` + `onKeyDown` : Entrée
-  // ET Espace viennent avec, l'anneau de focus aussi, et il n'y a rien à
-  // synchroniser. La branche DÉPASSEMENT au-dessus portait déjà deux vrais
-  // boutons, donc pas d'imbrication interactive ici. Les valeurs par défaut du
-  // navigateur (bordure, fond, police, alignement) sont écrasées explicitement
-  // pour que le rendu reste identique au pixel.
+  // `<button>` rather than `role="button"` + `tabIndex` + `onKeyDown`: Enter
+  // AND Space come with it, the focus ring too, and there is nothing to keep
+  // in sync. The OVERTIME branch above already carried two real buttons, so
+  // there is no interactive nesting here. The browser defaults (border,
+  // background, font, alignment) are explicitly overridden so the rendering
+  // stays pixel-identical.
   return (
     <button
       type="button"
       ref={setRoot}
-      // PAS d'`aria-label` — et c'est délibéré. Un libellé posé sur le
-      // conteneur REMPLACE tout son sous-arbre dans le nom accessible : on
-      // entendrait « Reprendre, bouton » à la place de « Séance en cours
-      // 12:34 », c'est-à-dire qu'on perdrait l'état et le chrono, qui sont la
-      // seule chose que cette bannière apporte. Son contenu EST son nom, et
-      // « bouton » vient du rôle.
+      // NO `aria-label` — and deliberately so. A label set on the container
+      // REPLACES its whole subtree in the accessible name: one would hear
+      // « Reprendre, bouton » instead of « Séance en cours 12:34 », that is,
+      // one would lose the state and the timer, which are the only thing this
+      // banner brings. Its content IS its name, and « bouton » comes from the
+      // role.
       onClick={() => {
         if (tastingResume) tastingResume();
         else if (nav) nav("tasting");

@@ -21,17 +21,17 @@ import { createRequire } from "node:module";
 const ROOT = resolve(__dirname, "../..");
 const deploy = readFileSync(resolve(ROOT, ".github/workflows/deploy.yml"), "utf8");
 const checks = readFileSync(resolve(ROOT, ".github/workflows/checks.yml"), "utf8");
-// Les deux campagnes navigateur ont DÉMÉNAGÉ de `checks.yml` vers leur propre
-// fichier. Ce n'est pas un rangement : `paths:` est un filtre de WORKFLOW et
-// non de job, donc les séparer est ce qui permet de ne les lancer que quand un
-// fichier peut réellement changer un pixel. Voir `browserPathFilter.test.ts`,
-// qui garde ce filtre — la liste de chemins est écrite à la main, c'est-à-dire
-// la classe de liste figée que ce dépôt a trouvée six fois.
+// The two browser campaigns MOVED out of `checks.yml` into their own file.
+// This is not tidying: `paths:` is a WORKFLOW filter, not a job filter, so
+// splitting them out is what lets them run only when a file can actually
+// change a pixel. See `browserPathFilter.test.ts`, which guards that filter —
+// the path list is written by hand, i.e. the class of frozen list this repo
+// has found six times.
 const browser = readFileSync(resolve(ROOT, ".github/workflows/browser.yml"), "utf8");
 
-// Les jobs de deploy.yml, lus par leur en-tête à deux espaces sous `jobs:`.
-// Pas de YAML (voir plus haut) : la question posée est « quel texte appartient
-// à quel job », à laquelle l'indentation répond directement.
+// The jobs of deploy.yml, read by their header two spaces under `jobs:`.
+// No YAML (see above): the question asked is « which text belongs to which
+// job », which the indentation answers directly.
 const jobsText = deploy.slice(deploy.indexOf("\njobs:\n"));
 function jobNames(): string[] {
   return [...jobsText.matchAll(/^ {2}([a-z][\w-]*):\s*$/gm)].map((m) => m[1]!);
@@ -65,14 +65,14 @@ const GATES = [
   "npm run lint",
   "npm run prune",
   "npm run size:check",
-  // Les deux campagnes navigateur, entrées dans le chemin de déploiement pour
-  // fermer la fenêtre où le build était sur le téléphone sans avoir été
-  // mesuré. Elles sont des portes au même titre que les quatre au-dessus :
-  // elles doivent précéder le téléversement.
+  // The two browser campaigns, brought into the deploy path to close the
+  // window in which the build was on the phone without having been
+  // measured. They are gates just like the four above: they must precede
+  // the upload.
   "npm run theme:contrast",
   "npm run i18n:layout",
-  // Le lancement hors ligne (build 57) : deux défauts rapportés depuis
-  // l'iPhone, reproduits, corrigés — et rejoués avant chaque publication.
+  // The offline launch (build 57): two defects reported from the iPhone,
+  // reproduced, fixed — and replayed before every release.
   "npm run offline:check",
 ];
 // `npm run catalogue:check` was a sixth gate. It read the
@@ -198,88 +198,89 @@ describe("deploy.yml — the gates gate the deploy", () => {
     });
   });
 
-  // ── LES CAMPAGNES, CÔTÉ DÉPLOIEMENT ───────────────────────────────────────
+  // ── THE CAMPAIGNS, DEPLOY SIDE ───────────────────────────────────────────
   //
-  // La boucle GATES ci-dessus vérifie qu'elles précèdent le téléversement. Ce
-  // bloc-ci vérifie qu'elles mesurent quelque chose de RÉEL une fois arrivées
-  // là — c'est le câblage qui pourrit, et une campagne rétrécie ou lancée sans
-  // navigateur rapporte vert en n'ayant rien vu.
-  describe("les campagnes navigateur dans deploy.yml", () => {
+  // The GATES loop above checks that they precede the upload. This block
+  // checks that they measure something REAL once they get there — it is the
+  // wiring that rots, and a narrowed campaign, or one launched without a
+  // browser, reports green having seen nothing.
+  describe("the browser campaigns in deploy.yml", () => {
     const from = deploy.indexOf("- name: Install playwright-core");
     const zone = from < 0 ? "" : deploy.slice(from, deploy.indexOf(UPLOAD));
 
-    it("la zone est repérable (non-vacuité)", () => {
-      expect(from, "l'étape d'installation du navigateur a disparu").toBeGreaterThan(-1);
+    it("the zone can be located (non-vacuity)", () => {
+      expect(from, "the browser install step has disappeared").toBeGreaterThan(-1);
     });
 
-    it("aucun axe n'est rétréci", () => {
-      // Rétrécir est légitime en itération et doit ne jamais devenir le
-      // défaut CI : un passage sur `--langs de` rapporte vert en ayant mesuré
-      // une langue sur six, et se lit comme une couverture complète.
-      expect(zone, "un axe est rétréci — la CI rapporterait sur une tranche")
+    it("no axis is narrowed", () => {
+      // Narrowing is legitimate while iterating and must never become the CI
+      // default: a run over `--langs de` reports green having measured one
+      // language of six, and reads as full coverage.
+      expect(zone, "an axis is narrowed — CI would report on a slice")
         .not.toMatch(/--langs|--scales|--widths|THEME_CONTRAST_THEMES|THEME_CONTRAST_MODES|THEME_CONTRAST_LANG/);
     });
 
-    it("installe Chromium — les campagnes sautent le shell headless", () => {
+    it("installs Chromium — the campaigns skip the headless shell", () => {
       expect(zone).toContain("npm i --no-save playwright-core");
       expect(zone).toMatch(/playwright-core install[^\n]*chromium/);
     });
 
-    it("mesure le dist/ que `bundle` a construit — et que `deploy` publiera", () => {
-      // Les deux vérificateurs REFUSENT un dist/ plus vieux que src/, et
-      // c'était la raison de la mise EN SÉRIE : « un job séparé devrait
-      // reconstruire ». RENVERSEMENT CONSIGNÉ : un artefact du RUN satisfait la
-      // même exigence sans la série. `bundle` le téléverse, chaque morceau de
-      // la campagne le télécharge, et `deploy` publie ce même artefact — ce
-      // qui est mesuré est ce qui part, à l'octet près.
+    it("measures the dist/ that `bundle` built — and that `deploy` will publish", () => {
+      // Both checkers REFUSE a dist/ older than src/, and that was the reason
+      // for running them IN SERIES: « a separate job would have to rebuild ».
+      // REVERSAL ON RECORD: a RUN artifact satisfies the same requirement
+      // without the series. `bundle` uploads it, every shard of the campaign
+      // downloads it, and `deploy` publishes that same artifact — what is
+      // measured is what ships, byte for byte.
       expect(deploy.indexOf("npm run build")).toBeLessThan(deploy.indexOf("npm run theme:contrast"));
       expect(jobBlock("bundle")).toMatch(/upload-artifact@[^\n]*\n\s+if:[^\n]*\n\s+with:\n\s+name: dist\n\s+path: dist\n/);
       for (const j of ["browser", "deploy"]) {
-        expect(jobBlock(j), j + " ne télécharge pas l'artefact du build")
+        expect(jobBlock(j), j + " does not download the build artifact")
           .toMatch(/download-artifact@[^\n]*\n\s+with:\n\s+name: dist\n\s+path: dist\n/);
       }
       expect(jobBlock("deploy")).toMatch(/upload-pages-artifact@[^\n]*\n\s+with:\n\s+path: dist\n/);
     });
 
-    it("chaque morceau rapporte même si un autre a échoué", () => {
-      // RE-SCOPED : les deux campagnes étaient deux étapes d'un job, chacune
-      // sous `!cancelled()`. Elles sont des jobs d'une matrice maintenant, et
-      // l'équivalent est `fail-fast: false` — sans lui, le premier morceau
-      // rouge annule les autres et un push ne dit qu'une classe.
+    it("every shard reports even if another one failed", () => {
+      // RE-SCOPED: the two campaigns were two steps of one job, each under
+      // `!cancelled()`. They are matrix jobs now, and the equivalent is
+      // `fail-fast: false` — without it, the first red shard cancels the
+      // others and a push reports only one class.
       expect(jobBlock("browser")).toMatch(/^\s+fail-fast: false$/m);
     });
 
-    it("se tait quand le build a échoué, comme size:check", () => {
-      // Même raison exactement : sans dist/, la campagne imprimerait une
-      // erreur de fraîcheur en DERNIER dans le journal, donc la première chose
-      // que lit un humain. La garde `steps.build.outcome` ne peut pas traverser
-      // un job ; `needs: bundle` la remplace — un job dont la dépendance a
-      // échoué ne démarre pas.
+    it("stays silent when the build failed, like size:check", () => {
+      // Exactly the same reason: without dist/, the campaign would print a
+      // freshness error LAST in the log, hence the first thing a human reads.
+      // The `steps.build.outcome` guard cannot cross a job boundary;
+      // `needs: bundle` replaces it — a job whose dependency failed does not
+      // start.
       expect(jobBlock("browser")).toMatch(/^ {4}needs: bundle$/m);
     });
   });
 
-  // ── LE DÉCOUPAGE, ET LE SEUL JOB QUI PUBLIE ───────────────────────────────
+  // ── THE SPLIT, AND THE ONLY JOB THAT PUBLISHES ────────────────────────────
   //
-  // Un seul job faisait tout en série, ~11 min 30 dont 5 min 28 pour la seule
-  // mise en page. Cinq jobs maintenant : `bundle`, `gates` et `tests` (la
-  // suite en deux moitiés) en parallèle, les campagnes découpées en un job par
-  // langue × largeur dès que dist/ existe, puis `deploy`. La GARANTIE est celle d'avant — rien ne part qu'un contrôle a
-  // refusé — et ce bloc la lit sur la forme nouvelle, parce que c'est le
-  // câblage qui pourrit : un job oublié dans `needs` publierait sans attendre.
-  describe("cinq jobs, une seule publication", () => {
-    it("chaque porte vit dans un job dont `deploy` dépend", () => {
+  // A single job did everything in series, ~11 min 30 of which 5 min 28 for
+  // the layout check alone. Five jobs now: `bundle`, `gates` and `tests` (the
+  // suite in two halves) in parallel, the campaigns split into one job per
+  // language × width as soon as dist/ exists, then `deploy`. The GUARANTEE is
+  // the one from before — nothing ships that a check refused — and this block
+  // reads it on the new shape, because it is the wiring that rots: a job
+  // forgotten in `needs` would publish without waiting.
+  describe("five jobs, a single publication", () => {
+    it("every gate lives in a job that `deploy` depends on", () => {
       const needs = (jobBlock("deploy").match(/^ {4}needs: \[([^\]]*)\]$/m) || [])[1] || "";
       const deps = needs.split(",").map((x) => x.trim()).filter(Boolean);
-      expect(deps.length, "deploy n'a plus de `needs` lisible").toBeGreaterThanOrEqual(3);
+      expect(deps.length, "deploy no longer has a readable `needs`").toBeGreaterThanOrEqual(3);
       GATES.forEach((cmd) => {
         const j = jobNames().find((n) => n !== "deploy" && jobBlock(n).includes(cmd));
-        expect(j, cmd + " n'est dans aucun job").toBeDefined();
-        expect(deps, cmd + " vit dans `" + j + "`, que deploy n'attend pas").toContain(j);
+        expect(j, cmd + " is in no job").toBeDefined();
+        expect(deps, cmd + " lives in `" + j + "`, which deploy does not wait for").toContain(j);
       });
     });
 
-    it("seul `deploy` publie, et seulement si tout le reste a réussi", () => {
+    it("only `deploy` publishes, and only if everything else succeeded", () => {
       jobNames().filter((n) => n !== "deploy").forEach((n) => {
         expect(jobBlock(n)).not.toContain("upload-pages-artifact");
         expect(jobBlock(n)).not.toContain("deploy-pages");
@@ -289,94 +290,93 @@ describe("deploy.yml — the gates gate the deploy", () => {
       expect(cond).toContain("needs.gates.result == 'success'");
       expect(cond).toContain("needs.tests.result == 'success'");
       expect(cond).toContain("needs.browser.result == 'success'");
-      // Le SEUL saut accepté : celui que `bundle` a décidé. Un `browser` sauté
-      // alors que la mesure était demandée ne publie pas.
+      // The ONLY accepted skip: the one `bundle` decided. A `browser` skipped
+      // while the measurement was requested does not publish.
       expect(cond).toContain("needs.browser.result == 'skipped' && needs.bundle.outputs.browser == 'false'");
-      // Sur une autre branche (lancement manuel), répétition à blanc.
+      // On another branch (manual dispatch), a dry run.
       expect(cond).toContain("github.ref == 'refs/heads/main'");
     });
 
-    it("la matrice vient de `bundle` — aucune langue n'est écrite dans le workflow", () => {
-      // Une matrice littérale est la liste figée qui a déjà fait sauter le
-      // portugais au vérificateur : elle est DÉRIVÉE du registre.
+    it("the matrix comes from `bundle` — no language is written in the workflow", () => {
+      // A literal matrix is the frozen list that already made the checker drop
+      // Portuguese: it is DERIVED from the registry.
       const job = jobBlock("browser");
       expect(job).toContain("${{ fromJSON(needs.bundle.outputs.shards) }}");
       const langs = registryLangs();
-      langs.forEach((l) => expect(job, "langue « " + l + " » écrite en dur").not.toMatch(new RegExp("[\"' ]" + l + "[\"',\\]]")));
-      // La seule langue et la seule largeur que la campagne voit sont celles de
-      // son morceau.
+      langs.forEach((l) => expect(job, "language \"" + l + "\" hard-coded").not.toMatch(new RegExp("[\"' ]" + l + "[\"',\\]]")));
+      // The only language and the only width the campaign sees are those of
+      // its shard.
       expect((job.match(/I18N_LAYOUT_LANGS:[^\n]*/g) || [])).toEqual(["I18N_LAYOUT_LANGS: ${{ matrix.shard.langs }}"]);
       expect((job.match(/I18N_LAYOUT_WIDTHS:[^\n]*/g) || [])).toEqual(["I18N_LAYOUT_WIDTHS: ${{ matrix.shard.widths }}"]);
-      expect(job, "une largeur écrite en dur").not.toMatch(/\b(360|820)\b/);
+      expect(job, "a hard-coded width").not.toMatch(/\b(360|820)\b/);
     });
 
-    it("l'union des morceaux est la matrice complète — chaque langue × chaque largeur une fois, le contraste une fois", () => {
+    it("the union of the shards is the full matrix — every language × every width once, contrast once", () => {
       const list = scope.shards(registryLangs(), DEFAULT_WIDTHS);
       expect(list.filter((x) => x.check === "theme:contrast")).toHaveLength(1);
       const layout = list.filter((x) => x.check === "i18n:layout").map((x) => x.langs + "@" + x.widths).sort();
       const want: string[] = [];
       registryLangs().forEach((l) => DEFAULT_WIDTHS.forEach((w) => want.push(l + "@" + w)));
       expect(layout).toEqual(want.sort());
-      // Non-vacuité : les deux largeurs du vérificateur, pas une seule.
+      // Non-vacuity: both of the checker's widths, not just one.
       expect(DEFAULT_WIDTHS.length).toBeGreaterThanOrEqual(2);
       expect(list.filter((x) => x.check === "offline:check")).toHaveLength(1);
       expect(list.every((x) => ["theme:contrast", "i18n:layout", "offline:check"].includes(x.check))).toBe(true);
     });
 
-    it("un morceau qu'aucune étape ne reconnaît ÉCHOUE au lieu de passer vert", () => {
+    it("a shard that no step recognises FAILS instead of passing green", () => {
       const job = jobBlock("browser");
       const i = job.indexOf("- name: Refuse an unknown shard");
       expect(i).toBeGreaterThan(-1);
       expect(job.slice(i)).toMatch(/exit 1/);
     });
 
-    it("la base du filtre est le dernier DÉPLOIEMENT réussi, pas le push précédent", () => {
-      // `github.event.before` a le trou documenté : `cancel-in-progress`
-      // annule les runs intermédiaires, et le survivant ne verrait que le
-      // dernier push. Commentaires blanchis : ils CITENT ce nom pour
-      // expliquer pourquoi il n'est pas utilisé.
+    it("the filter's base is the last successful DEPLOYMENT, not the previous push", () => {
+      // `github.event.before` has the documented hole: `cancel-in-progress`
+      // cancels the intermediate runs, and the survivor would only see the
+      // last push. Comments blanked: they QUOTE that name to explain why it is
+      // not used.
       const code = deploy.replace(/^\s*#[^\n]*$/gm, "");
       expect(code).not.toContain("github.event.before");
       expect(code).toContain("actions/workflows/deploy.yml/runs?branch=main&status=success");
       expect(code).toContain("BROWSER_SCOPE_BASE=");
     });
 
-    describe("la décision de portée est FAIL-CLOSED", () => {
+    describe("the scope decision is FAIL-CLOSED", () => {
       const pats = scope.patterns(readFileSync(resolve(ROOT, ".github/workflows/browser.yml"), "utf8"));
       const d = (o: object) => scope.decide(Object.assign({ event: "push", base: "abc1234def", changed: [], pats }, o)).browser;
-      it("lancement manuel → mesure", () => expect(d({ event: "workflow_dispatch" })).toBe(true));
-      it("aucun déploiement réussi → mesure", () => expect(d({ base: "" })).toBe(true));
-      it("diff impossible → mesure", () => expect(d({ changed: null })).toBe(true));
-      it("un fichier rendu parmi d'autres → mesure", () =>
+      it("manual run → measure", () => expect(d({ event: "workflow_dispatch" })).toBe(true));
+      it("no successful deployment → measure", () => expect(d({ base: "" })).toBe(true));
+      it("diff failed → measure", () => expect(d({ changed: null })).toBe(true));
+      it("one rendered file among others → measure", () =>
         expect(d({ changed: ["docs/history.md", "src/views/curator/HomeViewV2.tsx"] })).toBe(true));
-      it("le guide est un écran → mesure", () => expect(d({ changed: ["public/help.html"] })).toBe(true));
-      it("le câblage lui-même → mesure", () => expect(d({ changed: [".github/workflows/deploy.yml"] })).toBe(true));
-      it("seulement documentation interne et tests → saute", () =>
+      it("the guide is a screen → measure", () => expect(d({ changed: ["public/help.html"] })).toBe(true));
+      it("the wiring itself → measure", () => expect(d({ changed: [".github/workflows/deploy.yml"] })).toBe(true));
+      it("only internal documentation and tests → skip", () =>
         expect(d({ changed: ["docs/history.md", "CLAUDE.md", "src/__tests__/x.test.ts"] })).toBe(false));
     });
   });
 
-  // ── Les deux vérifications NAVIGATEUR sont enfin lancées quelque part ──────
+  // ── The two BROWSER checks are finally run somewhere ──────────────────────
   //
-  // Elles voient ce qu'aucune autre porte ne voit — une étiquette rognée, un
-  // conteneur qui glisse latéralement, une paire de couleurs illisible — et
-  // elles étaient opt-in parce qu'elles coûtaient ~55 min et ~45 min. Elles
-  // tournaient donc quelques fois par an, à la main : l'état que ce dépôt
-  // nomme « une porte que personne ne lance est de la documentation ».
+  // They see what no other gate sees — a clipped label, a container that
+  // slides sideways, an unreadable colour pair — and they were opt-in because
+  // they cost ~55 min and ~45 min. So they ran a few times a year, by hand:
+  // the state this repo calls « a gate nobody runs is documentation ».
   //
-  // Ce qui a changé est mesuré : le fan-out (un processus par langue, un par
-  // palette, sur un serveur d'aperçu partagé) les ramène à ~10 min et ~3 min
-  // sur une machine 4 vCPU — la forme d'`ubuntu-latest`. Ce bloc épingle le
-  // câblage, parce que c'est LUI qui pourrit : la campagne peut rester
-  // parfaite pendant qu'un déclencheur disparaît, et un tableau de bord vert
-  // ne dit rien de ce qui n'a pas tourné.
-  // RENVERSEMENT CONSIGNÉ : ce bloc exigeait le job `browser` DANS
-  // `checks.yml`, et il est maintenant dans `browser.yml`. Ce qu'il garde n'a
-  // pas changé d'un iota — la campagne complète, le build avant elle, le
-  // navigateur installé, chaque campagne rapportant même si l'autre a échoué,
-  // les deux déclencheurs, et la place hors de `deploy.yml` — seule la LECTURE
-  // a suivi le fichier. L'assertion « le job est parti de checks.yml » est
-  // inversée plutôt que supprimée, pour qu'un retour en arrière se signale.
+  // What changed is measured: the fan-out (one process per language, one per
+  // palette, on a shared preview server) brings them down to ~10 min and
+  // ~3 min on a 4 vCPU machine — the shape of `ubuntu-latest`. This block pins
+  // the wiring, because THAT is what rots: the campaign can stay perfect
+  // while a trigger disappears, and a green dashboard says nothing about what
+  // did not run.
+  // REVERSAL ON RECORD: this block required the `browser` job IN
+  // `checks.yml`, and it is now in `browser.yml`. What it guards has not
+  // changed one iota — the full campaign, the build before it, the browser
+  // installed, each campaign reporting even if the other failed, both
+  // triggers, and the place outside `deploy.yml` — only the READING followed
+  // the file. The assertion « the job left checks.yml » is inverted rather
+  // than deleted, so that a rollback announces itself.
   describe("the two browser checks run in CI", () => {
     const jobIdx = browser.indexOf("\n  browser:");
     const job = jobIdx < 0 ? "" : browser.slice(jobIdx);
@@ -385,18 +385,17 @@ describe("deploy.yml — the gates gate the deploy", () => {
       expect(jobIdx, "the `browser` job is gone from browser.yml").toBeGreaterThan(-1);
     });
 
-    it("et il n'est PLUS dans checks.yml, qui redevient la voie rapide", () => {
-      // Le laisser aux deux endroits doublerait chaque exécution et ferait de
-      // la voie rapide un job de quinze minutes.
+    it("and it is NO LONGER in checks.yml, which is the fast lane again", () => {
+      // Leaving it in both places would double every run and turn the fast
+      // lane into a fifteen-minute job.
       expect(checks).not.toContain("\n  browser:");
-      // COMMENTAIRES BLANCHIS D'ABORD. Ma première version cherchait
-      // `npm run build` dans le fichier brut et rougissait sur l'en-tête
-      // HISTORIQUE, qui cite cette commande pour expliquer ce que deploy.yml
-      // faisait autrefois — une garde qui lit de la prose comme de la donnée
-      // produit une absurdité confiante, et le correctif s'applique alors au
-      // code juste. C'est la cinquième fois que ce dépôt le note.
+      // COMMENTS BLANKED FIRST. My first version looked for `npm run build`
+      // in the raw file and went red on the HISTORICAL header, which quotes
+      // that command to explain what deploy.yml used to do — a guard that
+      // reads prose as data produces a confident absurdity, and the fix is
+      // then applied to correct code. This is the fifth time this repo notes it.
       const code = checks.replace(/^\s*#[^\n]*$/gm, "");
-      expect(code, "la voie rapide s'est remise à construire").not.toContain("npm run build");
+      expect(code, "the fast lane has started building again").not.toContain("npm run build");
     });
 
     it("runs the offline launch too — the PR lane must not be the one that misses it", () => {
@@ -431,33 +430,33 @@ describe("deploy.yml — the gates gate the deploy", () => {
         "one failing campaign hides the other").toBeGreaterThanOrEqual(2);
     });
 
-    it("ne se déclenche PLUS sur push : ce fichier est la voie des pull requests", () => {
-      // RENVERSEMENT CONSIGNÉ. Ce cas exigeait `push:` — « la convention ici
-      // est de pousser directement sur main, donc une porte limitée aux pull
-      // requests ne se déclencherait presque jamais ». Vrai, et résolu par
-      // l'autre bout : sur main les campagnes sont dans `deploy.yml`. Les
-      // garder ici aussi ferait 864 rendus deux fois par commit.
+    it("NO LONGER fires on push: this file is the pull-request lane", () => {
+      // REVERSAL ON RECORD. This case required `push:` — « the convention here
+      // is to push directly to main, so a gate limited to pull requests would
+      // almost never fire ». True, and solved from the other end: on main the
+      // campaigns are in `deploy.yml`. Keeping them here too would make 864
+      // renders twice per commit.
       const code = browser.replace(/^\s*#[^\n]*$/gm, "");
-      expect(code, "push est revenu : double exécution sur main")
+      expect(code, "push is back: double run on main")
         .not.toMatch(/^\s*push:\s*$/m);
       expect(browser).toMatch(/^\s*pull_request:\s*$/m);
     });
 
-    it("ENTRE dans le chemin de déploiement — la fenêtre non mesurée est fermée", () => {
-      // RENVERSEMENT CONSIGNÉ, et il était PRÉVU : ce cas exigeait l'absence
-      // des campagnes dans `deploy.yml`, sous un commentaire disant « si une
-      // régression de mise en page atteint un jour les utilisateurs sur main,
-      // la déplacer et payer les 15 min ». Ce n'est pas une régression qui a
-      // tranché mais l'utilisateur : hors du chemin de déploiement, les
-      // campagnes laissaient une fenêtre d'environ neuf minutes où le build
-      // était sur le téléphone sans avoir été mesuré. Le coût est payé.
+    it("is IN the deployment path — the unmeasured window is closed", () => {
+      // REVERSAL ON RECORD, and it was ANTICIPATED: this case required the
+      // campaigns to be absent from `deploy.yml`, under a comment saying « if a
+      // layout regression ever reaches users on main, move it and pay the
+      // 15 min ». It was not a regression that decided but the user: outside
+      // the deploy path, the campaigns left a window of about nine minutes in
+      // which the build was on the phone without having been measured. The
+      // cost is paid.
       expect(deploy).toContain("npm run theme:contrast");
       expect(deploy).toContain("npm run i18n:layout");
     });
 
-    it("la voie rapide existe toujours et reste rapide", () => {
-      // Le point de la séparation : les portes qui répondent en secondes ne
-      // doivent jamais attendre derrière une campagne de treize minutes.
+    it("the fast lane still exists and stays fast", () => {
+      // The point of the split: the gates that answer in seconds must never
+      // wait behind a thirteen-minute campaign.
       expect(checks).toContain("\n  checks:");
       expect(checks).toContain("npm run typecheck");
       expect(checks).toContain("npm run lint");

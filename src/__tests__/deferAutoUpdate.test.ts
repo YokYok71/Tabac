@@ -93,16 +93,16 @@ describe("deferAutoUpdate covers every surface holding unsaved input", () => {
     // as completely as anything else.
     expect(DEFER).toContain("maintFormOpen");
     const PIPES = readFileSync("src/views/curator/PipesDetailView.tsx", "utf8");
-    // CETTE ASSERTION ÉTAIT CREUSE, ET C'EST ELLE QUI PRÉTENDAIT GARANTIR LE
-    // SIGNAL. Elle cherchait `setMaintFormOpen` n'importe où dans le fichier —
-    // or la chaîne survit dans la déclaration (`const setMaintFormOpen =
-    // ctx.setMaintFormOpen`) ET dans le nettoyage ci-dessous, si bien que
-    // SONDÉ, supprimer l'appel qui signale l'OUVERTURE laissait les 17 cas
-    // verts. Elle exige maintenant l'appel avec son argument, ce qui est
-    // strictement plus fort. **Mais ce n'est pas ici que le signal est
-    // garanti** : le bloc « la modale d'entretien se déclare » de
-    // `PipesDetailView.test.tsx` pilote le vrai composant et rougit sur cette
-    // mutation. Ce fichier verrouille le CÂBLAGE, l'autre le COMPORTEMENT.
+    // THIS ASSERTION WAS HOLLOW, AND IT WAS THE ONE CLAIMING TO GUARANTEE THE
+    // SIGNAL. It looked for `setMaintFormOpen` anywhere in the file — but the
+    // string survives in the declaration (`const setMaintFormOpen =
+    // ctx.setMaintFormOpen`) AND in the cleanup below, so that, PROBED,
+    // removing the call that signals the OPENING left all 17 cases green. It
+    // now requires the call with its argument, which is strictly stronger.
+    // **But this is not where the signal is guaranteed**: the « la modale
+    // d'entretien se déclare » block of `PipesDetailView.test.tsx` drives the
+    // real component and turns red on this mutation. This file locks the
+    // WIRING, the other one the BEHAVIOUR.
     expect(PIPES).toContain("setMaintFormOpen(maintFormIsOpen)");
     // …and it must CLEAR on unmount, or leaving the fiche with the modal open
     // would block every future update for the rest of the session.

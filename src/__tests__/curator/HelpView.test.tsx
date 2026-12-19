@@ -134,16 +134,16 @@ describe("parseHelpHtml", () => {
   });
 });
 
-// ── LE REPLI DES SECTIONS EST UN ÉTAT PERSISTÉ, ET IL DOIT AGIR ─────────────
-// `collapsedHelpSections` vit dans `cave-help-sections` et son défaut (clé
-// absente) est DÉPLIÉ. Sondé : forcer `collapsed` à false laissait 1053 cas
-// verts — le guide fait ~74 Ko de prose dense, donc tout déplier en
-// permanence rend la page inutilisable au défilement, et le réglage que
-// l'utilisateur a posé n'a plus aucun effet visible.
+// ── SECTION COLLAPSE IS PERSISTED STATE, AND IT MUST TAKE EFFECT ────────────
+// `collapsedHelpSections` lives in `cave-help-sections` and its default (key
+// absent) is EXPANDED. Probed: forcing `collapsed` to false left 1053 cases
+// green — the guide is ~74 KB of dense prose, so expanding everything
+// permanently makes the page unusable to scroll, and the setting the user
+// chose no longer has any visible effect.
 //
-// La recherche force l'ouverture des sections qui correspondent (pour voir le
-// résultat en contexte) ; sans requête, un repli doit rester un repli.
-describe("CuratorHelpView — le repli des sections agit", () => {
+// Search forces open the sections that match (to see the result in context);
+// without a query, a collapse must stay a collapse.
+describe("CuratorHelpView — collapsing sections takes effect", () => {
   const HTML = `
     <html><body>
       <div id="sec-fr">
@@ -158,25 +158,25 @@ describe("CuratorHelpView — le repli des sections agit", () => {
     const realFetch = globalThis.fetch;
     (globalThis as any).fetch = () => Promise.resolve({ ok: true, text: () => Promise.resolve(HTML) });
     const r = renderWith({ ...baseCtx, collapsedHelpSections: collapsed });
-    // Laisse la promesse du fetch et le rendu qui suit se poser.
+    // Let the fetch promise and the render that follows settle.
     await new Promise((res) => setTimeout(res, 0));
     await new Promise((res) => setTimeout(res, 0));
     (globalThis as any).fetch = realFetch;
     return r;
   }
 
-  it("une section repliée ne rend PAS son corps", async () => {
+  it("a collapsed section does NOT render its body", async () => {
     const { container } = await renderLoaded({ concepts: true });
-    // Non-vacuité : le document a bien été chargé et parsé, sinon l'absence
-    // du corps ne prouverait rien.
-    expect(container.textContent, "le guide n'a pas été chargé").toContain("Concepts de base");
-    expect(container.textContent, "une section repliée affiche quand même son corps")
+    // Non-vacuity: the document was indeed loaded and parsed, otherwise the
+    // absence of the body would prove nothing.
+    expect(container.textContent, "the guide was not loaded").toContain("Concepts de base");
+    expect(container.textContent, "a collapsed section still shows its body")
       .not.toContain("CORPS-CONCEPTS-FR");
   });
 
-  it("une section dépliée rend son corps", async () => {
-    // Le contre-sens : sans lui, une vue qui ne rendrait JAMAIS de corps
-    // satisferait l'assertion ci-dessus.
+  it("an expanded section renders its body", async () => {
+    // The counter-case: without it, a view that NEVER rendered a body would
+    // satisfy the assertion above.
     const { container } = await renderLoaded({});
     expect(container.textContent).toContain("CORPS-CONCEPTS-FR");
   });

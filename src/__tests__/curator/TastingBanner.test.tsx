@@ -300,21 +300,20 @@ describe("TastingBanner — onHeight reporting", () => {
   });
 });
 
-// LA BANNIÈRE « EN COURS » EST UN RACCOURCI, ET AU CLAVIER ELLE N'EN ÉTAIT PAS
-// UN.
+// THE « IN PROGRESS » BANNER IS A SHORTCUT, AND FROM THE KEYBOARD IT WAS NOT
+// ONE.
 //
-// Elle s'affiche sur les cinq vues où la dégustation n'est pas à l'écran et se
-// présente comme le chemin pour y revenir. C'était un `<div onClick>` sans
-// `role`, sans `tabIndex`, sans gestionnaire clavier — et, vérifié, SANS AUCUN
-// descendant focalisable : la branche ne contient qu'une icône, un libellé et
-// un chrono. Le détour par l'Accueil restait praticable, donc ce n'était pas
-// une impasse ; c'était un contrôle qui promet un chemin court et ne l'offre
-// qu'à la souris.
+// It shows on the five views where the tasting is not on screen and presents
+// itself as the way back to it. It was a `<div onClick>` with no `role`, no
+// `tabIndex`, no keyboard handler — and, verified, WITHOUT ANY focusable
+// descendant: the branch contains only an icon, a label and a timer. The
+// detour through Home remained usable, so it was not a dead end; it was a
+// control that promises a short path and offers it only to the mouse.
 //
-// Ce qui est verrouillé ici, c'est la PROPRIÉTÉ, pas la balise : « le raccourci
-// est actionnable au clavier ». Un futur passage qui reviendrait à un `<div>`
-// avec `role`/`tabIndex`/`onKeyDown` corrects passerait — et ce serait juste.
-describe("TastingBanner — le raccourci est joignable au clavier", () => {
+// What is locked here is the PROPERTY, not the tag: « the shortcut can be
+// actioned from the keyboard ». A future pass that went back to a `<div>`
+// with correct `role`/`tabIndex`/`onKeyDown` would pass — and rightly so.
+describe("TastingBanner — the shortcut is reachable from the keyboard", () => {
   const ctxFor = (resume: () => void) => ({
     view: "journal",
     tasting: runningTasting,
@@ -323,40 +322,40 @@ describe("TastingBanner — le raccourci est joignable au clavier", () => {
     tastingResume: resume,
   });
 
-  it("la bannière en cours est un contrôle, pas un div cliquable", () => {
+  it("the in-progress banner is a control, not a clickable div", () => {
     const { getByRole } = renderWithCtx(<CuratorTastingBanner />, ctxFor(() => {}) as any);
-    // `getByRole` échoue de lui-même si rien ne porte le rôle bouton.
+    // `getByRole` fails on its own if nothing carries the button role.
     expect(getByRole("button")).toBeTruthy();
   });
 
-  it("Entrée l'active", () => {
+  it("Enter activates it", () => {
     const resume = vi.fn();
     const { getByRole } = renderWithCtx(<CuratorTastingBanner />, ctxFor(resume) as any);
     const el = getByRole("button") as HTMLElement;
     el.focus();
     expect(document.activeElement).toBe(el);
-    // Un `<button>` natif transforme Entrée et Espace en clic ; jsdom ne le
-    // simule pas, donc on active comme le navigateur le ferait à l'arrivée du
-    // clavier. Ce que le cas garantit est l'ENCHAÎNEMENT : focalisable, puis
-    // activable — un `<div>` nu échoue dès la ligne au-dessus.
+    // A native `<button>` turns Enter and Space into a click; jsdom does not
+    // simulate that, so we activate it as the browser would on the keyboard
+    // event. What the case guarantees is the SEQUENCE: focusable, then
+    // activatable — a bare `<div>` fails at the line above already.
     el.click();
     expect(resume).toHaveBeenCalledTimes(1);
   });
 
-  it("son nom accessible porte l'état ET le chrono", () => {
-    // Pas d'`aria-label` sur le conteneur : il REMPLACERAIT tout le sous-arbre,
-    // donc on entendrait « Reprendre » au lieu de « Séance en cours 01:00 » —
-    // c'est-à-dire qu'on perdrait la seule information que la bannière apporte.
+  it("its accessible name carries the state AND the timer", () => {
+    // No `aria-label` on the container: it would REPLACE the whole subtree, so
+    // one would hear « Reprendre » instead of « Séance en cours 01:00 » — that
+    // is, one would lose the only information the banner brings.
     const { getByRole } = renderWithCtx(<CuratorTastingBanner />, ctxFor(() => {}) as any);
     const name = (getByRole("button") as HTMLElement).textContent || "";
     expect(name).toContain("tasting_in_progress");
     expect(name).toMatch(/\d\d:\d\d/);
   });
 
-  it("la branche DÉPASSEMENT garde ses deux vrais boutons", () => {
-    // Non-vacuité dans l'autre sens : cette branche-là était déjà correcte, et
-    // un correctif trop large qui l'aurait convertie en un seul bouton lui
-    // ferait perdre le choix « Continuer » / « Terminer ».
+  it("the OVERTIME branch keeps its two real buttons", () => {
+    // Non-vacuity in the other direction: that branch was already correct,
+    // and an over-broad fix that converted it into a single button would make
+    // it lose the « Continuer » / « Terminer » choice.
     const { getAllByRole } = renderWithCtx(<CuratorTastingBanner />, {
       view: "journal",
       tasting: runningTasting,

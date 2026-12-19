@@ -23,11 +23,11 @@ import { CSV_DELIM } from "../utils/csvImport.ts";
 import { CATS, CUTS } from "../constants.ts";
 import { FAMILY_AGING_MAX } from "../utils.ts";
 
-// LES FIXTURES RESTENT EN VIRGULES, ET C'EST DÉLIBÉRÉ depuis que le MODÈLE est
-// passé au point-virgule : elles sont ce qui prouve qu'un catalogue déjà chargé,
-// sauvegardé dans le cloud ou exporté avant ce changement se relit à
-// l'identique. Les aligner sur le modèle ferait disparaître cette garantie sans
-// que rien ne rougisse — l'assertion du modèle, elle, est explicite plus bas.
+// THE FIXTURES STAY COMMA-SEPARATED, DELIBERATELY, since the TEMPLATE switched
+// to semicolons: they are what proves that a catalogue already loaded, saved
+// to the cloud or exported before that change reads back identically.
+// Aligning them on the template would make that guarantee vanish with nothing
+// going red — the template's own assertion is explicit further down.
 const HEAD = CATALOGUE_COLUMNS.join(",");
 /** One CSV row from a sparse field map, in the template's column order. */
 function row(vals: Record<string, string>): string {
@@ -234,46 +234,46 @@ describe("failure modes are named, never a silent empty catalogue", () => {
 
 describe("the template", () => {
   it("carries the exact header the parser reads", () => {
-    // RENVERSEMENT CONSIGNÉ : ce cas comparait à `HEAD`, en VIRGULES. Le modèle
-    // sort désormais en POINTS-VIRGULES, comme celui de la cave — voir le bloc
-    // au-dessus de `buildCatalogueTemplateCsv`. Les COLONNES et leur ordre sont
-    // inchangés, ce que cette assertion continue de garder.
+    // REVERSAL RECORDED: this case compared against `HEAD`, in COMMAS. The
+    // template now comes out in SEMICOLONS, like the cellar's — see the block
+    // above `buildCatalogueTemplateCsv`. The COLUMNS and their order are
+    // unchanged, which this assertion keeps guarding.
     expect(buildCatalogueTemplateCsv().split("\n")[0])
       .toBe(CATALOGUE_COLUMNS.join(CSV_DELIM));
   });
 
-  it("emploie le MÊME séparateur que le modèle de la cave", () => {
-    // La divergence unifiée : la cave sortait en `;`, le catalogue en `,`.
-    // Aucun des deux n'était mal lu (`detectDelim` renifle l'en-tête), mais
-    // dans une locale à virgule décimale — cinq des six langues — un tableur
-    // ouvre un fichier à virgules en UNE colonne, et un modèle sert justement
-    // à être ouvert dans un tableur.
+  it("uses the SAME separator as the cellar template", () => {
+    // The divergence that was unified: the cellar came out in `;`, the
+    // catalogue in `,`. Neither was misread (`detectDelim` sniffs the header),
+    // but in a decimal-comma locale — five of the six languages — a
+    // spreadsheet opens a comma-separated file in ONE column, and a template
+    // exists precisely to be opened in a spreadsheet.
     expect(CSV_DELIM).toBe(";");
     const head = buildCatalogueTemplateCsv().split("\n")[0]!;
-    expect(head.includes(";"), "le modèle n'est plus en points-virgules").toBe(true);
+    expect(head.includes(";"), "the template is no longer semicolon-separated").toBe(true);
   });
 
-  it("une cellule contenant le SÉPARATEUR est citée, et se relit entière", () => {
-    // La garantie sur laquelle repose tout le basculement — `esc` cite déjà sur
-    // `;` — n'était asservie par RIEN : sondé, retirer `;` de sa classe laissait
-    // 80 cas verts, faute d'une seule fixture portant un point-virgule. La
-    // couche absorbante était l'absence de données, pas une autre protection.
+  it("a cell containing the SEPARATOR is quoted, and reads back whole", () => {
+    // The guarantee the whole switch rests on — `esc` already quotes on `;` —
+    // was enforced by NOTHING: probed, removing `;` from its class left 80
+    // cases green, for lack of a single fixture carrying a semicolon. The
+    // absorbing layer was the absence of data, not another protection.
     const parsed = parseCatalogueCsv(buildCatalogueTemplateCsv());
     const withSemi = Object.keys(parsed.db!.blends)
       .map((k) => parsed.db!.blends[k]!)
       .filter((b) => String(b.description?.fr || "").includes(";"));
     expect(withSemi.length,
-      "aucune ligne d'exemple ne contient le séparateur — la citation n'est démontrée nulle part")
+      "no example row contains the separator — quoting is demonstrated nowhere")
       .toBeGreaterThan(0);
-    // Entière : une citation manquante couperait la phrase au point-virgule et
-    // décalerait toutes les colonnes suivantes.
+    // Whole: a missing quote would cut the sentence at the semicolon and shift
+    // every following column.
     expect(withSemi[0]!.description!.fr).toContain("laissez-la vide si besoin");
   });
 
-  it("un catalogue en VIRGULES se relit toujours — rien d'existant ne casse", () => {
-    // La moitié qui compte le plus : un catalogue chargé avant ce changement
-    // vit encore dans IndexedDB et dans le flux cloud, en virgules. Sans ce
-    // cas, basculer le séparateur ET le lecteur passerait inaperçu.
+  it("a COMMA-separated catalogue still reads back — nothing existing breaks", () => {
+    // The half that matters most: a catalogue loaded before this change still
+    // lives in IndexedDB and in the cloud stream, in commas. Without this
+    // case, switching the delimiter AND the reader would go unnoticed.
     const commaCsv = [HEAD, row({ brand_key: "Halvorsen", brand_name: "Halvorsen",
       blend_name: "Duskfall", category: "Anglais", cut: "Ribbon" })].join("\n") + "\n";
     const r = parseCatalogueCsv(commaCsv);

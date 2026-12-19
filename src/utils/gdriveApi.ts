@@ -927,28 +927,27 @@ export function pruneByType(
   }, Promise.resolve());
 }
 
-// ── QUI REFUSE, ET POURQUOI ─────────────────────────────────────────────────
+// ── WHO REFUSES, AND WHY ────────────────────────────────────────────────────
 //
-// « Le serveur refuse » n'est pas « votre session a expiré », et le code ne
-// regardait que `code`. Or Google rend **403** pour les deux : un Drive plein
-// et une autorisation insuffisante. MESURÉ en pilotant le vrai hook, les deux
-// aboutissaient au même endroit — jeton JETÉ, écran bloqué sur « Connexion… ».
+// « The server refuses » is not « your session has expired », and the code
+// looked only at `code`. Yet Google returns **403** for both: a full Drive and
+// an insufficient authorisation. MEASURED by driving the real hook, both ended
+// up in the same place — token DISCARDED, screen stuck on « Connexion… ».
 //
-// Ce que coûtait la confusion : un Drive plein faisait jeter un jeton VALIDE
-// puis relancer une authentification — sur iOS standalone une redirection OAuth
-// complète — donc l'utilisateur repassait par Google, en boucle, pour un
-// problème sans rapport avec sa session, et on ne lui disait jamais que son
-// Drive était plein. C'est la forme d'échec la plus consignée ici : envoyer
-// l'utilisateur au mauvais remède. Le quota gratuit de Drive étant partagé avec
-// Gmail et Photos, le saturer est ordinaire.
+// What the confusion cost: a full Drive made a VALID token get discarded and
+// then re-ran an authentication — on iOS standalone a full OAuth redirect — so
+// the user went back through Google, in a loop, for a problem unrelated to
+// their session, and was never told their Drive was full. It is the failure
+// shape most recorded here: sending the user to the wrong remedy. Drive's free
+// quota being shared with Gmail and Photos, filling it up is ordinary.
 //
-// **ON NE RECLASSE QUE CE QU'ON SAIT NOMMER**, et c'est ce qui rend le
-// changement sûr : un 401, et un 403 dont la raison n'est pas reconnue, restent
-// `auth` — exactement l'ancien comportement. Seules les raisons explicitement
-// listées sortent du chemin d'authentification.
+// **WE RECLASSIFY ONLY WHAT WE CAN NAME**, and that is what makes the change
+// safe: a 401, and a 403 whose reason is not recognised, stay `auth` —
+// exactly the old behaviour. Only the explicitly listed reasons leave the
+// authentication path.
 export type CloudRefusal = "auth" | "quota" | "rate" | "other";
 
-// Google met le discriminant dans `error.errors[].reason`.
+// Google puts the discriminant in `error.errors[].reason`.
 var GOOGLE_QUOTA_REASONS = ["storagequotaexceeded", "quotaexceeded"];
 var GOOGLE_RATE_REASONS = ["ratelimitexceeded", "userratelimitexceeded"];
 
@@ -957,27 +956,28 @@ export function cloudRefusalKind(err: any): CloudRefusal {
   var code = Number((err as any).code);
   var msg = String((err as any).message || "").toLowerCase();
 
-  // Dropbox : `dropboxProvider` normalise en `{code: <statut HTTP>, message:
-  // "Dropbox: " + error_summary}`, donc le marqueur est dans le MESSAGE.
+  // Dropbox: `dropboxProvider` normalises to `{code: <HTTP status>, message:
+  // "Dropbox: " + error_summary}`, so the marker is in the MESSAGE.
   //
-  // LE STATUT EST 409, ET LE 507 D'ORIGINE ÉTAIT UNE SUPPOSITION. La chaîne
-  // `path/insufficient_space/...` venait de l'API réelle ; le statut avait été
-  // deviné. L'API v2 documente que TOUTE erreur spécifique à un point d'accès
-  // rend 409 — Dropbox l'a choisi précisément parce qu'il n'a pas de sens
-  // défini dans la spec HTTP, si bien que proxies et bibliothèques clientes le
-  // relaient intact. Sous 409, l'écran affichait donc la prose anglaise brute
-  // au lieu du remède traduit, sur le seul refus où le remède compte.
+  // THE STATUS IS 409, AND THE ORIGINAL 507 WAS A GUESS. The string
+  // `path/insufficient_space/...` came from the real API; the status had been
+  // guessed. API v2 documents that EVERY endpoint-specific error returns 409 —
+  // Dropbox chose it precisely because it has no defined meaning in the HTTP
+  // spec, so proxies and client libraries relay it untouched. Under 409, the
+  // screen therefore showed the raw English prose instead of the translated
+  // remedy, on the one refusal where the remedy matters.
   //
-  // DONC LE MARQUEUR PORTE LA DÉCISION, PAS LE STATUT : 409 est aussi celui de
-  // `path/conflict`, `path/not_found` et de tout le reste, et un 409 sans
-  // marqueur reconnu doit rester `other`. C'est cette garde qui rend
-  // l'élargissement sûr. 507 est gardé — le retirer changerait le comportement
-  // sur un cas que rien ici ne peut mesurer contre l'API vivante, et un
-  // `error_summary` qui dit `insufficient_space` dit exactement cela.
+  // SO THE MARKER CARRIES THE DECISION, NOT THE STATUS: 409 is also the status
+  // of `path/conflict`, `path/not_found` and everything else, and a 409
+  // without a recognised marker must stay `other`. That guard is what makes
+  // the widening safe. 507 is kept — removing it would change behaviour on a
+  // case nothing here can measure against the live API, and an
+  // `error_summary` that says `insufficient_space` means exactly that.
   //
-  // `too_many_write_operations` sous 409 est le même oubli, et le dépôt le
-  // savait déjà : le commentaire de `dropboxProvider.remove` énumère « 429 …
-  // ou 409 (sous le tag lock_conflict) », que le classifieur ne voyait pas.
+  // `too_many_write_operations` under 409 is the same oversight, and the
+  // repository already knew it: the comment on `dropboxProvider.remove` lists
+  // « 429 … or 409 (under the lock_conflict tag) », which the classifier did
+  // not see.
   if (code === 409 || code === 507) {
     if (msg.indexOf("insufficient_space") >= 0) return "quota";
     if (msg.indexOf("too_many_write_operations") >= 0) return "rate";
@@ -1004,9 +1004,9 @@ export function cloudRefusalKind(err: any): CloudRefusal {
   return "other";
 }
 
-/** Le refus est-il une question d'AUTHENTIFICATION — donc « jeter le jeton et
- *  se réauthentifier » ? Tout le reste doit garder le jeton : le jeter envoie
- *  l'utilisateur réparer ce qui n'est pas cassé. */
+/** Is the refusal a matter of AUTHENTICATION — hence « discard the token and
+ *  re-authenticate »? Everything else must keep the token: discarding it sends
+ *  the user to repair what is not broken. */
 export function isAuthRefusal(err: any): boolean {
   return cloudRefusalKind(err) === "auth";
 }

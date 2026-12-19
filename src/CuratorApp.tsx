@@ -122,10 +122,10 @@ export function CuratorApp() {
   // when the wishlist form is taking over the screen. See dockVisibility.ts.
   const showDock = shouldShowDock(view, { showWishForm, editWishId });
 
-  // Escamotage au défilement — composé AVEC `showDock`, jamais en parallèle :
-  // la visibilité du dock garde UNE définition, à laquelle celle-ci s'ajoute.
-  // Le périmètre (quatre racines de liste) et la règle vivent dans
-  // `utils/chromeAutoHide.ts` ; ici on ne fait que les brancher.
+  // Hide-on-scroll — composed WITH `showDock`, never alongside it: the dock's
+  // visibility keeps ONE definition, to which this one is added. The scope
+  // (four list roots) and the rule live in `utils/chromeAutoHide.ts`; here we
+  // only wire them in.
   const chromeHidden = useChromeAutoHide(canAutoHideChrome(view, { showWishForm, editWishId }));
   const chromeMs = usePrefersReducedMotion() ? "0ms" : "220ms";
 
@@ -159,19 +159,19 @@ export function CuratorApp() {
         display: "flex", justifyContent: "center",
         fontFamily: F.body, color: C.tx,
       }}>
-        {/* `<main>`, ET C'ÉTAIT LE SEUL REPÈRE MANQUANT DE TOUTE L'APP.
-            Un balayage l'a confirmé : `BottomDock` porte un `<nav>` et il n'y
-            avait RIEN d'autre — donc un lecteur d'écran n'offrait aucun saut
-            « aller au contenu » et la seule façon d'atteindre la page était de
-            traverser la barre du haut à chaque fois.
+        {/* `<main>`, AND IT WAS THE ONLY LANDMARK MISSING IN THE WHOLE APP.
+            A sweep confirmed it: `BottomDock` carries a `<nav>` and there was
+            NOTHING else — so a screen reader offered no « skip to content »
+            jump and the only way to reach the page was to traverse the top
+            bar every time.
 
-            La colonne ENTIÈRE plutôt que le seul bloc des vues : les modales
-            qu'elle contient sont toutes `role="dialog"` + `aria-modal`, ce qui
-            fait ignorer le reste du document tant qu'elles sont ouvertes, donc
-            la question ne se pose pas pour elles. Et `<main>` n'a aucun style
-            propre qui diffère d'un `<div>` — la mise en page ne bouge pas d'un
-            pixel, ce qui compte sur une colonne dont les invariants de
-            positionnement ont été gagnés à la main. */}
+            The WHOLE column rather than just the views block: the modals it
+            contains are all `role="dialog"` + `aria-modal`, which makes the
+            rest of the document ignored while they are open, so the question
+            does not arise for them. And `<main>` has no style of its own that
+            differs from a `<div>` — the layout does not move by a pixel, which
+            matters on a column whose positioning invariants were won by
+            hand. */}
         <main style={{
           // The column caps at 760 (was 600) so tablets /
           // large screens (iPad, desktop) use more horizontal space. Phones
@@ -195,11 +195,11 @@ export function CuratorApp() {
           // tasting banner is offset by `topInset` so it sits below whichever
           // top banner is up, instead of the two sharing one rectangle.
           paddingTop: (topBannerH + bannerH) || undefined,
-          // La TopBar est un PRIMITIF partagé par toutes les vues, y compris
-          // les formulaires : elle ne peut donc pas décider elle-même de
-          // s'escamoter. La coquille pose une propriété personnalisée que la
-          // barre se contente d'honorer — un seul endroit décide, et sur les
-          // vues non éligibles la variable vaut `none`, donc rien ne bouge.
+          // The TopBar is a PRIMITIVE shared by every view, forms included:
+          // so it cannot decide by itself to hide. The shell sets a custom
+          // property that the bar merely honours — one single place decides,
+          // and on ineligible views the variable is `none`, so nothing
+          // moves.
           ...({ "--chrome-shift": chromeHidden ? "translateY(-100%)" : "none", "--chrome-ms": chromeMs } as React.CSSProperties),
         }}>
           {/* List & detail views — each returns null when not active.

@@ -106,7 +106,7 @@ export function CuratorWishFormView() {
   // genuinely nothing to fill.
   const dbHinted = useMemo(() => {
     if (!form || !dbReady) return false;
-    if (editWishId) return false;        // édition → le bandeau détaillé prend le relais
+    if (editWishId) return false;        // editing → the detailed banner takes over
     // See the identical note in TobaccoFormView — the setting only
     // describes the tap when there IS a key to call, so gating on it alone hid
     // the offer on every fresh install, where the tap fills from the catalogue.

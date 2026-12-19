@@ -1,17 +1,17 @@
-// LE CHEMIN QUI EFFACE LA CAVE.
+// THE PATH THAT ERASES THE CELLAR.
 //
-// Le MERGE est ce qu'il y a de mieux couvert dans ce dépôt — un test de
-// propriété multi-appareils, six propriétés, 120 ordonnancements — parce qu'il
-// a été réparé sept fois. Le REPLACE, lui, a bien moins d'attention, et c'est
-// la branche qui EFFACE : elle jette la cave locale, adopte les préférences du
-// fichier, réécrit la clé d'API, et relance l'application.
+// MERGE is the best-covered thing in this repo — a multi-device property
+// test, six properties, 120 orderings — because it has been repaired seven
+// times. REPLACE gets much less attention, and it is the branch that ERASES:
+// it throws away the local cellar, adopts the file's preferences, rewrites
+// the API key, and restarts the application.
 //
-// L'asymétrie est facile à expliquer et mauvaise à garder : un merge peut se
-// tromper de mille manières subtiles, donc il attire les tests ; un replace ne
-// peut se tromper que d'une manière, mais elle est totale.
+// The asymmetry is easy to explain and wrong to keep: a merge can go wrong in
+// a thousand subtle ways, so it attracts tests; a replace can go wrong in
+// only one way, but that way is total.
 //
-// Ce fichier épingle ce qui distingue le replace du merge, et rien d'autre —
-// les règles de fusion ont leurs propres suites.
+// This file pins what distinguishes replace from merge, and nothing else —
+// the merge rules have their own suites.
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
@@ -58,34 +58,34 @@ beforeEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("un REPLACE remplace vraiment, et rien de plus", () => {
-  it("la cave locale disparaît, celle du fichier prend sa place", async () => {
+describe("a REPLACE really replaces, and nothing more", () => {
+  it("the local cellar goes away, the file's takes its place", async () => {
     const { result, save } = mk();
     await act(async () => {
       (result.current as any).stageImport(BACKUP(), "file", { autoApply: "replace" });
     });
     const next = save.mock.calls[0]![0];
-    expect(next.tobaccos.length, "le replace a fusionné au lieu de remplacer").toBe(1);
+    expect(next.tobaccos.length, "the replace merged instead of replacing").toBe(1);
     expect(next.tobaccos[0].name).toBe("Fiche du fichier");
   });
 
-  it("les COMPTEURS sont reconstruits au-dessus des ids du fichier", async () => {
-    // Sinon le prochain ajout réutilise un id vivant — la classe que
-    // `bumpCounterPastMaxId` existe pour fermer, et le replace est le chemin
-    // où les ids viennent entièrement d'ailleurs.
+  it("the COUNTERS are rebuilt above the file's ids", async () => {
+    // Otherwise the next addition reuses a live id — the class that
+    // `bumpCounterPastMaxId` exists to close, and replace is the path where
+    // the ids come entirely from elsewhere.
     const { result, save } = mk();
     await act(async () => {
       (result.current as any).stageImport(
         BACKUP({ tobaccos: [TOB(9, "a"), TOB(40, "b")] }), "file", { autoApply: "replace" });
     });
     const next = save.mock.calls[0]![0];
-    expect(next.nxT, "le compteur peut réémettre un id déjà pris").toBeGreaterThan(40);
+    expect(next.nxT, "the counter can re-issue an id already taken").toBeGreaterThan(40);
   });
 
-  it("un fichier VIDE sur une cave PLEINE est refusé", async () => {
-    // La garde qui existe parce qu'un fichier forgé aux tableaux vides
-    // effaçait la cave sans un mot. Le sélecteur affiche les compteurs, donc
-    // un humain voit « 0 tabacs » ; `autoApply` n'a personne dans la boucle.
+  it("an EMPTY file over a FULL cellar is refused", async () => {
+    // The guard that exists because a forged file with empty arrays erased
+    // the cellar without a word. The picker displays the counts, so a human
+    // sees « 0 tabacs »; `autoApply` has nobody in the loop.
     const alert = vi.spyOn(window, "alert").mockImplementation(() => {});
     const { result, save } = mk();
     await act(async () => {
@@ -93,13 +93,13 @@ describe("un REPLACE remplace vraiment, et rien de plus", () => {
         { tobaccos: [], pipes: [], accessories: [], sessions: [], wishlist: [] },
         "file", { autoApply: "replace" });
     });
-    expect(save, "un fichier vide a effacé une cave pleine").not.toHaveBeenCalled();
+    expect(save, "an empty file wiped a full cellar").not.toHaveBeenCalled();
     expect(alert).toHaveBeenCalled();
   });
 
-  it("le refus couvre une cave dont la SEULE donnée est une envie", async () => {
-    // Compter uniquement tabacs/pipes/séances laissait un utilisateur dont
-    // tout le contenu est envies + accessoires se faire effacer en silence.
+  it("the refusal covers a cellar whose ONLY data is a wish", async () => {
+    // Counting only tobaccos/pipes/sessions let a user whose whole content is
+    // wishes + accessories be erased silently.
     const alert = vi.spyOn(window, "alert").mockImplementation(() => {});
     const { result, save } = mk({
       data: cellar({ wishlist: [{ id: 1, name: "une envie", brand: "H" }] }),
@@ -109,63 +109,63 @@ describe("un REPLACE remplace vraiment, et rien de plus", () => {
         { tobaccos: [], pipes: [], accessories: [], sessions: [], wishlist: [] },
         "file", { autoApply: "replace" });
     });
-    expect(save, "une cave d'envies a été effacée par un fichier vide").not.toHaveBeenCalled();
+    expect(save, "a cellar of wishes was wiped by an empty file").not.toHaveBeenCalled();
     expect(alert).toHaveBeenCalled();
   });
 
-  it("un fichier vide sur une cave VIDE passe — il n'y a rien à perdre", async () => {
+  it("an empty file over an EMPTY cellar goes through — there is nothing to lose", async () => {
     const { result, save } = mk({ data: cellar() });
     await act(async () => {
       (result.current as any).stageImport(
         { tobaccos: [], pipes: [], accessories: [], sessions: [], wishlist: [] },
         "file", { autoApply: "replace" });
     });
-    expect(save, "la garde est devenue un refus général").toHaveBeenCalled();
+    expect(save, "the guard has become a blanket refusal").toHaveBeenCalled();
   });
 
-  it("un fichier qui n'est pas une sauvegarde est REFUSÉ, et il le dit", async () => {
-    // `stageImport` retournait en silence sur un `isPlausibleBackup` faux : un
-    // corps `{error}` de Drive fermait le sélecteur et ne faisait rien —
-    // indiscernable d'un import réussi.
+  it("a file that is not a backup is REFUSED, and says so", async () => {
+    // `stageImport` returned silently on a false `isPlausibleBackup`: a Drive
+    // `{error}` body closed the picker and did nothing — indistinguishable
+    // from a successful import.
     const alert = vi.spyOn(window, "alert").mockImplementation(() => {});
     const { result, save } = mk();
     await act(async () => {
       (result.current as any).stageImport({ error: "quota" }, "drive", { autoApply: "replace" });
     });
     expect(save).not.toHaveBeenCalled();
-    expect(alert, "un fichier invalide est refusé sans rien dire").toHaveBeenCalled();
+    expect(alert, "an invalid file is refused without a word").toHaveBeenCalled();
   });
 });
 
-describe("ce que le REPLACE adopte, et ce qu'un MERGE refuse d'adopter", () => {
+describe("what a REPLACE adopts, and what a MERGE refuses to adopt", () => {
   const SETTINGS = { "cave-lang": "de", "cave-weight-unit": "oz" };
 
-  it("REPLACE adopte les préférences du fichier", async () => {
+  it("REPLACE adopts the file's preferences", async () => {
     const { result } = mk();
     await act(async () => {
       (result.current as any).stageImport(
         BACKUP({ _settings: SETTINGS }), "file", { autoApply: "replace" });
     });
     expect(localStorage.getItem("cave-lang"),
-      "un replace doit rendre cet appareil semblable à la sauvegarde").toBe("de");
+      "a replace must make this device match the backup").toBe("de");
     expect(localStorage.getItem("cave-weight-unit")).toBe("oz");
   });
 
-  it("MERGE ne les adopte PAS — combiner deux caves n'est pas une raison " +
-     "d'hériter de la langue de l'autre appareil", async () => {
+  it("MERGE does NOT adopt them — combining two cellars is no reason " +
+     "to inherit the other device's language", async () => {
     const { result } = mk();
     await act(async () => {
       (result.current as any).stageImport(
         BACKUP({ _settings: SETTINGS }), "file", { autoApply: "merge" });
     });
     expect(localStorage.getItem("cave-lang"),
-      "un merge a changé la langue de l'appareil").toBeNull();
+      "a merge changed the device's language").toBeNull();
     expect(localStorage.getItem("cave-weight-unit")).toBeNull();
   });
 
-  it("le bloc de préférences ne se retrouve JAMAIS dans la cave enregistrée", async () => {
-    // Sinon `_settings` deviendrait un champ fantôme sur les données, réécrit
-    // à chaque sauvegarde et réexporté.
+  it("the preferences block NEVER ends up in the saved cellar", async () => {
+    // Otherwise `_settings` would become a ghost field on the data, rewritten
+    // on every save and re-exported.
     const { result, save } = mk();
     await act(async () => {
       (result.current as any).stageImport(
@@ -175,14 +175,14 @@ describe("ce que le REPLACE adopte, et ce qu'un MERGE refuse d'adopter", () => {
     const next = save.mock.calls[0]![0];
     for (const k of ["_settings", "_apiKey", "_apiKeyProvider", "_schemaVersion", "_imageData", "_savedAt", "_saveType"]) {
       expect(Object.prototype.hasOwnProperty.call(next, k),
-        k + " a été enregistré comme champ de la cave").toBe(false);
+        k + " was saved as a cellar field").toBe(false);
     }
   });
 
-  it("une préférence FORGÉE est rejetée par l'allowlist", async () => {
-    // `sanitizeSettings` valide la clé ET la valeur : `cave-font-scale` part
-    // droit dans une variable CSS, donc une valeur inventée rendrait l'app
-    // inutilisable.
+  it("a FORGED preference is rejected by the allowlist", async () => {
+    // `sanitizeSettings` validates the key AND the value: `cave-font-scale`
+    // goes straight into a CSS variable, so an invented value would make the
+    // app unusable.
     const { result } = mk();
     await act(async () => {
       (result.current as any).stageImport(
@@ -190,21 +190,21 @@ describe("ce que le REPLACE adopte, et ce qu'un MERGE refuse d'adopter", () => {
         "file", { autoApply: "replace" });
     });
     expect(localStorage.getItem("cave-font-scale"),
-      "une échelle de police inventée a été écrite").not.toBe("999");
+      "an invented font scale was written").not.toBe("999");
     expect(localStorage.getItem("gdrive-tk"),
-      "un jeton a voyagé dans le bloc de préférences").toBeNull();
+      "a token travelled in the preferences block").toBeNull();
     expect(localStorage.getItem("cave-weight-unit"),
-      "une unité hors de l'ensemble fermé a été acceptée").not.toBe("kg");
+      "a unit outside the closed set was accepted").not.toBe("kg");
   });
 });
 
-describe("la clé d'API n'est écrite que sur un REPLACE", () => {
-  // La règle a été tranchée par l'utilisateur : un MERGE est précisément
-  // comment on accepte le fichier de QUELQU'UN D'AUTRE, et sa clé deviendrait
-  // la vôtre — appels facturés sur son compte, votre clé écrasée sans recours.
+describe("the API key is written only on a REPLACE", () => {
+  // The rule was decided by the user: a MERGE is precisely how you accept
+  // SOMEONE ELSE's file, and their key would become yours — calls billed to
+  // their account, your key overwritten with no recourse.
   const KEY = "sk-ant-api03-" + "z".repeat(80);
 
-  it("REPLACE : la clé du fichier est adoptée", async () => {
+  it("REPLACE: the file's key is adopted", async () => {
     const saveApiKey = vi.fn();
     const { result } = mk({ saveApiKey });
     await act(async () => {
@@ -215,7 +215,7 @@ describe("la clé d'API n'est écrite que sur un REPLACE", () => {
     expect(String(saveApiKey.mock.calls[0]![0])).toBe(KEY);
   });
 
-  it("MERGE : elle ne l'est PAS", async () => {
+  it("MERGE: it is NOT", async () => {
     const saveApiKey = vi.fn();
     const { result } = mk({ saveApiKey });
     await act(async () => {
@@ -223,29 +223,29 @@ describe("la clé d'API n'est écrite que sur un REPLACE", () => {
         BACKUP({ _apiKey: KEY, _apiKeyProvider: "anthropic" }), "file", { autoApply: "merge" });
     });
     expect(saveApiKey,
-      "accepter le fichier de quelqu'un d'autre a redirigé vos appels IA vers son compte")
+      "accepting someone else's file redirected your AI calls to their account")
       .not.toHaveBeenCalled();
   });
 });
 
-describe("le REPLACE survit à un fichier hostile sans emporter l'app", () => {
-  it("un élément PRIMITIF dans une collection ne fait pas jeter migrateData", async () => {
-    // Le chemin `autoApply` n'a aucune garde autour de `migrateData`, donc un
-    // jet ici tuait le tap sans rien afficher. `pipes` est la collection qui
-    // jetait réellement.
+describe("the REPLACE survives a hostile file without taking the app down", () => {
+  it("a PRIMITIVE element in a collection does not make migrateData throw", async () => {
+    // The `autoApply` path has no guard around `migrateData`, so a throw here
+    // killed the tap without displaying anything. `pipes` is the collection
+    // that actually threw.
     const { result, save } = mk();
     await act(async () => {
       (result.current as any).stageImport(
         BACKUP({ pipes: [5, "x", null, { id: 2, name: "vraie pipe", maintenance: [] }] }),
         "file", { autoApply: "replace" });
     });
-    expect(save, "un fichier avec une ligne primitive a tué l'import en silence").toHaveBeenCalled();
+    expect(save, "a file with a primitive row silently killed the import").toHaveBeenCalled();
     const next = save.mock.calls[0]![0];
-    expect(next.pipes.length, "les lignes primitives n'ont pas été écartées").toBe(1);
+    expect(next.pipes.length, "the primitive rows were not discarded").toBe(1);
     expect(next.pipes[0].name).toBe("vraie pipe");
   });
 
-  it("un imageUrl forgé est blanchi avant d'atteindre le rendu", async () => {
+  it("a forged imageUrl is blanked before it reaches rendering", async () => {
     const { result, save } = mk();
     await act(async () => {
       (result.current as any).stageImport(
@@ -255,11 +255,11 @@ describe("le REPLACE survit à un fichier hostile sans emporter l'app", () => {
     });
     const next = save.mock.calls[0]![0];
     for (const tb of next.tobaccos) {
-      expect(tb.imageUrl, "une référence d'image étrangère a survécu à l'import").toBe("");
+      expect(tb.imageUrl, "a foreign image reference survived the import").toBe("");
     }
   });
 
-  it("des compteurs non numériques sont ramenés à un entier ≥ 1", async () => {
+  it("non-numeric counters are brought back to an integer ≥ 1", async () => {
     const { result, save } = mk();
     await act(async () => {
       (result.current as any).stageImport(
@@ -267,7 +267,7 @@ describe("le REPLACE survit à un fichier hostile sans emporter l'app", () => {
     });
     const next = save.mock.calls[0]![0];
     for (const k of ["nxT", "nxP", "nxA", "nxJ", "nxW"]) {
-      expect(Number.isInteger(next[k]), k + " n'est pas un entier").toBe(true);
+      expect(Number.isInteger(next[k]), k + " is not an integer").toBe(true);
       expect(next[k], k).toBeGreaterThanOrEqual(1);
     }
   });

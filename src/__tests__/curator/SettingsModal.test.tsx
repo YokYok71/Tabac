@@ -1597,25 +1597,26 @@ describe("SettingsModal — the CSV import panel", () => {
   });
 });
 
-// « EFFACER TOUTES LES DONNÉES » N'ÉTAIT ASSERTÉ PAR AUCUN TEST DE VUE.
+// « EFFACER TOUTES LES DONNÉES » (ERASE ALL DATA) WAS ASSERTED BY NO VIEW TEST.
 //
-// Les seules occurrences de `resetAll` dans toute la suite sont dans trois
-// tests de HOOK (`resetWipesCredentials`, `useExportImport`,
-// `resetAllDisarmsAutoSave`) : la FONCTION est couverte sous toutes les
-// coutures — elle efface la cave, les photos, les identifiants cloud, les clés
-// API — et son APPEL ne l'était pas. C'est la forme « the wiring is what rots »
-// que ce dépôt a déjà payée sur `chooseAutoSaveTarget` et sur
-// `reDeductRestoredSessions` : un assistant testé derrière un câblage muet.
+// The only occurrences of `resetAll` in the whole suite are in three HOOK
+// tests (`resetWipesCredentials`, `useExportImport`,
+// `resetAllDisarmsAutoSave`): the FUNCTION is covered from every angle — it
+// wipes the cellar, the photos, the cloud credentials, the API keys — and its
+// CALL was not. It is the "the wiring is what rots" shape this repository has
+// already paid for on `chooseAutoSaveTarget` and on
+// `reDeductRestoredSessions`: a tested helper behind silent wiring.
 //
-// Le miroir compte autant que l'endroit : sans ce cas, n'importe quel bouton
-// anodin de cette modale pouvait être recâblé sur `resetAll` sans rien rougir.
+// The mirror counts as much as the right place: without this case, any
+// harmless button in this modal could be rewired to `resetAll` without
+// anything turning red.
 //
-// PAS DE `if (btn)` ici. Le fichier en contient déjà un — la forme creuse n°1
-// documentée dans CLAUDE.md, qui transforme « le contrôle a disparu » en
-// succès — et ce serait le pire endroit pour en ajouter un second : sur le seul
-// bouton irréversible de l'application, « je n'ai pas trouvé le bouton » doit
-// être un échec bruyant.
-describe("SettingsModal — le bouton d'effacement total", () => {
+// NO `if (btn)` here. The file already contains one — hollow shape no. 1
+// documented in CLAUDE.md, which turns "the control has disappeared" into a
+// success — and this would be the worst place to add a second: on the
+// application's only irreversible button, "I did not find the button" must be
+// a loud failure.
+describe("SettingsModal — the full-reset button", () => {
   const renderData = (over: any) => renderWithCtx(<CuratorSettingsModal />, {
     importModal: true,
     settingsTab: "data",
@@ -1628,57 +1629,56 @@ describe("SettingsModal — le bouton d'effacement total", () => {
   const findReset = (container: HTMLElement): HTMLElement => {
     const all = Array.from(container.querySelectorAll("[role='button']")) as HTMLElement[];
     const hits = all.filter((b) => /btn_reset_all_data|Effacer toutes les données/i.test(b.textContent || ""));
-    expect(hits.length, "le bouton d'effacement total est introuvable").toBe(1);
+    expect(hits.length, "the full-reset button cannot be found").toBe(1);
     return hits[0]!;
   };
 
-  it("le taper appelle resetAll", () => {
+  it("tapping it calls resetAll", () => {
     const resetAll = vi.fn();
     const { container } = renderData({ resetAll });
     fireEvent.click(findReset(container));
     expect(resetAll).toHaveBeenCalledTimes(1);
   });
 
-  it("aucun AUTRE bouton de l'onglet n'appelle resetAll", () => {
-    // Le miroir. Si un contrôle voisin était recâblé dessus, le compte
-    // deviendrait supérieur à un et personne ne le verrait — et la cave part
-    // sans qu'aucune corbeille ne la rattrape.
+  it("no OTHER button in the tab calls resetAll", () => {
+    // The mirror. If a neighbouring control were rewired to it, the count
+    // would rise above one and nobody would see it — and the cellar goes with
+    // no trash to catch it.
     const resetAll = vi.fn();
     const { container } = renderData({ resetAll });
     const target = findReset(container);
     const others = (Array.from(container.querySelectorAll("[role='button']")) as HTMLElement[])
       .filter((b) => b !== target && !b.contains(target) && !target.contains(b));
-    // Trois, mesuré : sous ce contexte minimal la plupart des contrôles de
-    // l'onglet sont conditionnés à un état que le cas ne fournit pas (un
-    // catalogue chargé, un cloud connecté). Le plancher est bas et volontaire —
-    // épingler le compte exact reviendrait à verrouiller un détail qui n'est le
-    // sujet de personne, alors que ce qui compte est qu'au moins un voisin soit
-    // réellement éprouvé.
-    expect(others.length, "aucun autre bouton à éprouver").toBeGreaterThanOrEqual(3);
+    // Three, measured: in this minimal context most of the tab's controls are
+    // conditional on a state the case does not supply (a loaded catalogue, a
+    // connected cloud). The floor is low and deliberate — pinning the exact
+    // count would lock down a detail that is nobody's subject, whereas what
+    // matters is that at least one neighbour is genuinely exercised.
+    expect(others.length, "no other button to exercise").toBeGreaterThanOrEqual(3);
     for (const b of others) fireEvent.click(b);
     expect(resetAll).not.toHaveBeenCalled();
   });
 });
 
 // ─────────────────────────────────────────────────────────────────────────
-// Deux contrôles de la clé d'API et un contrôle destructeur du catalogue, tous
-// trois assertés par rien : sondés, échanger « enregistrer » et « effacer »,
-// débrancher « effacer », ou retirer la confirmation avant de supprimer le
-// catalogue passaient tous au vert.
+// Two API-key controls and one destructive catalogue control, all three
+// asserted by nothing: probed, swapping « enregistrer » (save) and « effacer »
+// (clear), unplugging « effacer », or removing the confirmation before
+// deleting the catalogue all went green.
 //
-// Ce que cela coûte, dans l'ordre. La paire de la clé fait partir les requêtes
-// d'auto-remplissage — et, via « Scanner la boîte », les photos de tins — vers
-// un compte de fournisseur ; les deux boutons sont adjacents, et rien ne
-// distinguait « j'enregistre ma clé » de « je l'efface ». Le catalogue est un
-// FICHIER DE L'UTILISATEUR (un vrai en mesure 3,77 Mo) qu'aucune corbeille ne
-// rattrape : sa confirmation est la seule chose entre un tap et sa disparition.
+// What that costs, in order. The key pair sends the auto-fill requests — and,
+// via « Scanner la boîte » (scan the tin), the tin photos — to a provider
+// account; the two buttons are adjacent, and nothing distinguished "I am
+// saving my key" from "I am clearing it". The catalogue is a USER FILE (a
+// real one measures 3.77 MB) that no trash catches: its confirmation is the
+// only thing between a tap and its disappearance.
 //
-// À NE PAS refaire : la ligne « Effacer toutes les données » EST couverte, et
-// le filtre `keepId` du panneau de doublons est une ceinture — `mergeDuplicates`
-// exclut lui-même la ligne gardée, et cette exclusion-là rougit dans sa propre
-// suite. La sonde sur l'appelant reste verte parce que le MOTEUR absorbe, pas
-// parce que la règle manque.
-describe("les contrôles qui ne pardonnent pas", () => {
+// DO NOT redo: the « Effacer toutes les données » row IS covered, and the
+// duplicates panel's `keepId` filter is a belt — `mergeDuplicates` itself
+// excludes the kept row, and that exclusion turns red in its own suite. The
+// probe on the caller stays green because the ENGINE absorbs it, not because
+// the rule is missing.
+describe("the unforgiving controls", () => {
   function aiCtx(over: Record<string, any> = {}): Record<string, any> {
     return {
       importModal: true,
@@ -1696,45 +1696,45 @@ describe("les contrôles qui ne pardonnent pas", () => {
     return container.querySelector(`[aria-label="${label}"]`);
   }
 
-  it("enregistrer la clé transmet CE QUI EST TAPÉ, pas une chaîne vide", () => {
+  it("saving the key passes WHAT WAS TYPED, not an empty string", () => {
     const ctx = aiCtx();
     const { container } = renderWithCtx(<CuratorSettingsModal />, ctx);
     const field = byLabel(container as HTMLElement, trFr("lbl_api_key")) as HTMLInputElement;
-    expect(field, "le champ de clé doit être rendu dans l'onglet Données").toBeTruthy();
+    expect(field, "the key field must be rendered in the Données tab").toBeTruthy();
     fireEvent.change(field, { target: { value: "  sk-ant-nouvelle  " } });
     const save = byLabel(container as HTMLElement, trFr("btn_save_key"))
       || byLabel(container as HTMLElement, trFr("btn_save"));
-    expect(save, "le bouton d'enregistrement doit porter un nom accessible").toBeTruthy();
+    expect(save, "the save button must carry an accessible name").toBeTruthy();
     fireEvent.click(save as Element);
     expect(ctx.saveApiKey).toHaveBeenCalledTimes(1);
     expect(ctx.saveApiKey).toHaveBeenCalledWith("sk-ant-nouvelle");
   });
 
-  it("effacer la clé transmet une chaîne VIDE — et vide le champ", () => {
+  it("clearing the key passes an EMPTY string — and empties the field", () => {
     const ctx = aiCtx();
     const { container } = renderWithCtx(<CuratorSettingsModal />, ctx);
     const clear = byLabel(container as HTMLElement, trFr("btn_clear"));
-    expect(clear, "le bouton d'effacement n'apparaît qu'avec une clé enregistrée").toBeTruthy();
+    expect(clear, "the clear button appears only with a saved key").toBeTruthy();
     fireEvent.click(clear as Element);
     expect(ctx.saveApiKey).toHaveBeenCalledTimes(1);
     expect(ctx.saveApiKey).toHaveBeenCalledWith("");
     const field = byLabel(container as HTMLElement, trFr("lbl_api_key")) as HTMLInputElement;
-    expect(field.value, "laisser la clé à l'écran après l'avoir effacée est un mensonge").toBe("");
+    expect(field.value, "leaving the key on screen after clearing it is a lie").toBe("");
   });
 
-  it("sans clé enregistrée, il n'y a rien à effacer", () => {
-    // Contre-cas : le bouton d'effacement est conditionnel. Sans lui, le cas
-    // ci-dessus passerait aussi sur un rendu qui l'affiche toujours.
+  it("with no saved key, there is nothing to clear", () => {
+    // Counter-case: the clear button is conditional. Without this case, the
+    // case above would also pass on a render that always shows it.
     const ctx = aiCtx({ apiKey: "" });
     const { container } = renderWithCtx(<CuratorSettingsModal />, ctx);
     expect(byLabel(container as HTMLElement, trFr("btn_clear"))).toBeNull();
   });
 
-  // Un rendu PAR réponse, et non deux clics sur le même bouton : le premier
-  // relâchement d'un `PressCard` installe un écouteur de capture à usage unique
-  // qui avale le clic suivant (la défense contre le clic fantôme), donc le
-  // second tap n'atteint jamais le gestionnaire et le cas échouerait pour une
-  // raison qui n'a rien à voir avec la règle.
+  // One render PER answer, and not two clicks on the same button: the first
+  // release of a `PressCard` installs a one-shot capture listener that
+  // swallows the next click (the defence against the ghost click), so the
+  // second tap never reaches the handler and the case would fail for a reason
+  // that has nothing to do with the rule.
   function tapRemoveCatalogue(answer: boolean) {
     const ctx = aiCtx({
       catalogueMeta: { blends: 3, brands: 3, loadedAt: 1, fileName: "cat.csv" },
@@ -1745,7 +1745,7 @@ describe("les contrôles qui ne pardonnent pas", () => {
       const { container } = renderWithCtx(<CuratorSettingsModal />, ctx);
       const btn = Array.from(container.querySelectorAll("button, [role=button]"))
         .find(b => (b.textContent || "").includes(trFr("btn_cat_remove")));
-      expect(btn, "le bouton n'est offert que si un catalogue est chargé").toBeTruthy();
+      expect(btn, "the button is offered only when a catalogue is loaded").toBeTruthy();
       fireEvent.click(btn as Element);
       return { asked: confirmSpy.mock.calls.length, cleared: ctx.clearCatalogue.mock.calls.length };
     } finally {
@@ -1753,15 +1753,15 @@ describe("les contrôles qui ne pardonnent pas", () => {
     }
   }
 
-  it("« Retirer le catalogue » DEMANDE avant de supprimer, et respecte un refus", () => {
+  it("« Retirer le catalogue » ASKS before deleting, and respects a refusal", () => {
     const no = tapRemoveCatalogue(false);
-    expect(no.asked, "supprimer un fichier de l'utilisateur sans demander").toBeGreaterThan(0);
-    expect(no.cleared, "un refus doit tout laisser en place").toBe(0);
+    expect(no.asked, "deleting a user's file without asking").toBeGreaterThan(0);
+    expect(no.cleared, "a refusal must leave everything in place").toBe(0);
   });
 
-  it("… et supprime bien quand la réponse est oui", () => {
-    // La moitié positive : sans elle, débrancher `clearCatalogue` laisserait le
-    // cas ci-dessus vert — un contrôle mort passe le test du refus.
+  it("… and does delete when the answer is yes", () => {
+    // The positive half: without it, unplugging `clearCatalogue` would leave
+    // the case above green — a dead control passes the refusal test.
     const yes = tapRemoveCatalogue(true);
     expect(yes.asked).toBeGreaterThan(0);
     expect(yes.cleared).toBe(1);

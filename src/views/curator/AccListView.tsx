@@ -160,8 +160,8 @@ export function CuratorAccListView() {
   // per accessory with nothing capping it, which is what « Listes groupées par
   // défaut » OFF gives on every visit. Hook above the early return.
   const flat = useProgressiveList(visible);
-  // ET LE GROUPÉ : un TYPE déplié rend tous ses accessoires — même porte que le
-  // branchement plat, voir `useProgressiveGroups`.
+  // AND THE GROUPED one: an expanded TYPE renders all its accessories — same
+  // gate as the flat branch, see `useProgressiveGroups`.
   const groupRows = useProgressiveGroups();
 
   if (view !== "acc" || accDet) return null;

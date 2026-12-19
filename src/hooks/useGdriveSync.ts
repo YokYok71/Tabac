@@ -498,44 +498,44 @@ export function recordAutosaveDiag(stage: string, detail?: string): void {
 }
 
 /**
- * REFUS CONSÉCUTIFS DE L'AUTO-SAVE — le compteur qui rompt le silence.
+ * CONSECUTIVE AUTO-SAVE REFUSALS — the counter that breaks the silence.
  *
- * `recordAutosaveDiag` juste au-dessus dit ce qui s'est passé, mais SEULEMENT
- * dans une ligne de Réglages → Données que l'utilisateur doit aller chercher.
- * MESURÉ en pilotant le vrai hook à travers quatre tentatives refusées faute
- * de place, sur les DEUX fournisseurs (Drive 403 `storageQuotaExceeded`,
- * Dropbox 507 `insufficient_space`) : `gdriveStatus` reste `null`,
- * `setSaveError` et `setSaveWarn` ne sont appelés aucune fois. La cave cesse
- * d'atteindre le cloud et l'application ne dit rien, indéfiniment.
+ * `recordAutosaveDiag` just above says what happened, but ONLY in a line of
+ * Settings → Data that the user has to go looking for. MEASURED by driving
+ * the real hook through four attempts refused for lack of space, on BOTH
+ * providers (Drive 403 `storageQuotaExceeded`, Dropbox 507
+ * `insufficient_space`): `gdriveStatus` stays `null`, `setSaveError` and
+ * `setSaveWarn` are not called once. The cellar stops reaching the cloud and
+ * the application says nothing, indefinitely.
  *
- * La bannière « session expirée » ne peut pas prendre le relais : elle exige
- * un jeton EXPIRÉ, et un refus de quota garde le jeton valide — c'est le
- * correctif du build 53 lui-même. Côté Dropbox elle rend `null` sans
- * condition, donc là le silence est total quelle qu'en soit la cause.
+ * The « session expired » banner cannot take over: it requires an EXPIRED
+ * token, and a quota refusal keeps the token valid — that is build 53's fix
+ * itself. On the Dropbox side it returns `null` unconditionally, so there the
+ * silence is total whatever the cause.
  *
- * POURQUOI UN COMPTEUR ET NON UNE ALERTE AU PREMIER ÉCHEC : absorber un raté
- * passager est exactement le travail d'un filet continu et non surveillé —
- * c'est la raison d'être de ce chemin silencieux, et crier au premier 500
- * apprendrait à l'utilisateur à ignorer le message. Ce qui mérite d'être dit
- * est qu'il ne s'agit PLUS d'un raté : trois refus d'affilée veulent dire que
- * l'auto-save a cessé de fonctionner et qu'attendre n'y changera rien.
+ * WHY A COUNTER AND NOT AN ALERT ON THE FIRST FAILURE: absorbing a transient
+ * miss is exactly the job of a continuous, unwatched safety net — it is the
+ * reason this silent path exists, and crying out at the first 500 would teach
+ * the user to ignore the message. What deserves saying is that it is NO
+ * LONGER a miss: three refusals in a row mean the auto-save has stopped
+ * working and waiting will not change anything.
  *
- * PERSISTÉ, parce qu'un auto-save cassé l'est d'un lancement à l'autre : un
- * compteur en mémoire repartirait de zéro à chaque ouverture et n'atteindrait
- * jamais le seuil sur un appareil qu'on ouvre deux minutes.
+ * PERSISTED, because a broken auto-save stays broken from one launch to the
+ * next: an in-memory counter would restart from zero at every opening and
+ * would never reach the threshold on a device opened for two minutes.
  *
- * PAR FOURNISSEUR, comme `cave-autosave-ts-*` : changer de destination ne doit
- * pas hériter du compteur de l'autre, sinon le premier échec de la nouvelle
- * destination lèverait immédiatement une alerte qu'elle n'a pas méritée.
+ * PER PROVIDER, like `cave-autosave-ts-*`: switching destination must not
+ * inherit the other one's counter, otherwise the new destination's first
+ * failure would immediately raise an alert it did not earn.
  *
- * CE QUI N'EST PAS COMPTÉ, et c'est la moitié qui évite d'empiler deux
- * bannières ambre : les échecs d'AUTHENTIFICATION. Ils ont déjà leur surface
- * (la bannière « session Drive expirée ») et leur ré-essai silencieux, donc
- * les compter ici dirait deux fois la même chose à deux endroits de l'écran —
- * exactement la classe que `bannerStack.ts` existe pour fermer. Le
- * rafraîchissement Dropbox échoué (`dropbox-token-failed`) EST compté, lui,
- * parce que Dropbox n'a aucune bannière d'authentification.
- * Jamais dans les sauvegardes.
+ * WHAT IS NOT COUNTED, and it is the half that avoids stacking two amber
+ * banners: AUTHENTICATION failures. They already have their surface (the
+ * « session Drive expirée » banner) and their silent retry, so counting them
+ * here would say the same thing twice in two places on the screen — exactly
+ * the class `bannerStack.ts` exists to close. A failed Dropbox refresh
+ * (`dropbox-token-failed`) IS counted, though, because Dropbox has no
+ * authentication banner.
+ * Never in backups.
  */
 export var AUTOSAVE_FAIL_ALERT = 3;
 export function autosaveFailKey(isDbx: boolean): string {
@@ -547,8 +547,8 @@ export function readAutosaveFailures(isDbx: boolean): number {
 }
 export function bumpAutosaveFailures(isDbx: boolean): number {
   var n = readAutosaveFailures(isDbx) + 1;
-  // Borné : la valeur ne sert qu'à comparer à un seuil, la laisser croître
-  // sans fin sur un appareil hors ligne depuis des mois n'apporte rien.
+  // Bounded: the value is only compared against a threshold, letting it grow
+  // without end on a device offline for months brings nothing.
   if (n > 999) n = 999;
   lsSet(autosaveFailKey(isDbx), String(n));
   return n;
@@ -576,33 +576,33 @@ export var CLOUD_CHECK_PENDING_KEY = "cave-cloud-check-pending";
 export var PENDING_RESUME_MAX_MS = 120000;
 
 /**
- * QUEL BOUTON A LANCÉ LA REDIRECTION « list » — une décision, deux dispatchers.
+ * WHICH BUTTON LAUNCHED THE « list » REDIRECT — one decision, two dispatchers.
  *
- * Quatre boutons peuvent émettre une redirection OAuth sous l'action `list` :
- * « Voir mes sauvegardes », le diagnostic multi-appareils, « Vérifier les
- * sauvegardes cloud » et la SUPPRESSION d'une sauvegarde. L'action seule ne
- * peut pas les distinguer, donc chacun des trois non-défauts laisse un marqueur
- * one-shot que le retour relit.
+ * Four buttons can issue an OAuth redirect under the `list` action:
+ * « Voir mes sauvegardes », the multi-device diagnostic, « Vérifier les
+ * sauvegardes cloud » and DELETING a backup. The action alone cannot tell
+ * them apart, so each of the three non-default ones leaves a one-shot marker
+ * that the return reads back.
  *
- * Le dispatcher Google lisait les trois ; le dispatcher Dropbox faisait
- * `if (ac === "list") runSyncDiagnostic()` et n'en lisait aucun — alors que
- * `gdriveDeleteBackupById` écrit son marqueur SANS regarder le fournisseur
- * (il passe par `getCloudToken("list")`, qui redirige des deux côtés quand il
- * n'y a pas de jeton). Donc sur Dropbox une suppression que l'utilisateur
- * venait de confirmer ne se produisait pas : le fichier restait dans le cloud,
- * le panneau se réaffichait avec la ligne intacte, et rien ne le disait.
+ * The Google dispatcher read all three; the Dropbox dispatcher did
+ * `if (ac === "list") runSyncDiagnostic()` and read none — even though
+ * `gdriveDeleteBackupById` writes its marker WITHOUT looking at the provider
+ * (it goes through `getCloudToken("list")`, which redirects on both sides
+ * when there is no token). So on Dropbox a deletion the user had just
+ * confirmed did not happen: the file stayed in the cloud, the panel
+ * re-displayed with the row intact, and nothing said so.
  *
- * La règle était écrite deux fois et la seconde copie n'a pas reçu le
- * correctif — la forme la plus fréquente de ce dépôt. Une seule décision
- * désormais, pour qu'un troisième fournisseur ne puisse pas rouvrir le trou.
+ * The rule was written twice and the second copy did not get the fix — the
+ * most frequent shape in this repo. A single decision now, so that a third
+ * provider cannot reopen the hole.
  *
- * L'ORDRE EST PORTANT : la suppression d'abord, parce que c'est la seule qui
- * MUTE — un décalage d'une milliseconde ne doit jamais laisser un chemin de
- * lecture l'avaler. Chaque marqueur est LU avant d'être effacé (l'invariant
- * que la règle ESLint `no-storage-read-after-remove` existe pour protéger), et
- * un marqueur périmé n'agit pas. Comme le code d'origine, on retourne dès le
- * premier marqueur frais SANS effacer les suivants : une seule redirection est
- * en vol à la fois, et la fraîcheur borne le reste.
+ * THE ORDER IS LOAD-BEARING: deletion first, because it is the only one that
+ * MUTATES — a one-millisecond offset must never let a read path swallow it.
+ * Each marker is READ before being cleared (the invariant the ESLint rule
+ * `no-storage-read-after-remove` exists to protect), and a stale marker does
+ * not act. Like the original code, we return at the first fresh marker
+ * WITHOUT clearing the following ones: only one redirect is in flight at a
+ * time, and freshness bounds the rest.
  */
 export type ListResume =
   | { kind: "delete"; id: string }
@@ -635,7 +635,7 @@ export function consumeListResume(nowMs: number): ListResume {
     diagPend = lsGet("cave-sync-diag-pending");
     if (diagPend) lsRemove("cave-sync-diag-pending");
   } catch (_e) {}
-  void diagPend; // le diagnostic EST le défaut : le marqueur n'est lu que pour être consommé
+  void diagPend; // the diagnostic IS the default: the marker is read only to be consumed
   return { kind: "diag" };
 }
 
@@ -925,12 +925,12 @@ export function useGdriveSync({
   drivePassphrase?: string | null;
   setDrivePassphrase?: (pw: string | null) => void;
   requestDrivePassphrase?: (mode: "setup" | "unlock") => Promise<string | null>;
-  // Le canal ambre partagé d'App.tsx. Le chemin d'auto-save est
-  // silencieux par construction, donc c'est la SEULE façon pour lui de dire
-  // qu'il a cessé de fonctionner — et uniquement après plusieurs refus
-  // d'affilée (voir AUTOSAVE_FAIL_ALERT). Optionnel : sans lui le hook se
-  // comporte exactement comme avant, ce qui est ce que doit faire un appelant
-  // qui ne câble pas la bannière.
+  // App.tsx's shared amber channel. The auto-save path is silent by
+  // construction, so this is the ONLY way for it to say it has stopped
+  // working — and only after several refusals in a row (see
+  // AUTOSAVE_FAIL_ALERT). Optional: without it the hook behaves exactly as
+  // before, which is what a caller that does not wire the banner must
+  // get.
   setSaveWarn?: ((m: string | null) => void) | undefined;
   // Active backup destination — "gdrive" (default) or
   // "dropbox". Owned by App.tsx (cave-cloud-provider localStorage).
@@ -1038,14 +1038,14 @@ export function useGdriveSync({
   var gdriveGetToken = auth.gdriveGetToken;
   var gdriveReconnect = auth.gdriveReconnect;
   var triggerIosAutosaveReauthGdrive = auth.triggerIosAutosaveReauth;
-  // NOMMER CE QU'ON SAIT NOMMER. Le message du fournisseur est de la prose
-  // ANGLAISE — « The user's Drive storage quota has been exceeded. » — et il
-  // remonte verbatim dans `gdriveStatus`, donc un utilisateur francophone lisait
-  // « Erreur : » suivi d'anglais, sur le seul refus où le remède compte
-  // (libérer de la place, pas se reconnecter). On traduit les deux cas qu'on
-  // sait classer et on laisse le message brut pour tout le reste : inventer une
-  // traduction d'un refus qu'on n'a pas identifié dirait à l'utilisateur
-  // quelque chose qu'on ne sait pas.
+  // NAME WHAT WE KNOW HOW TO NAME. The provider's message is ENGLISH prose —
+  // « The user's Drive storage quota has been exceeded. » — and it comes up
+  // verbatim in `gdriveStatus`, so a French-speaking user read « Erreur : »
+  // followed by English, on the one refusal where the remedy matters (free up
+  // space, not reconnect). We translate the two cases we know how to classify
+  // and leave the raw message for everything else: inventing a translation of
+  // a refusal we have not identified would tell the user something we do not
+  // know.
   function refusalMessage(err: any): string {
     var kind = cloudRefusalKind(err);
     if (kind === "quota") return t("err_cloud_full");
@@ -1054,7 +1054,7 @@ export function useGdriveSync({
   }
 
   var quietSaveInProgressRef = useRef(false);
-  // « L'alerte de refus répété a déjà été levée pour la série en cours. »
+  // « The alert for repeated refusals has already been raised for the current streak. »
   var autosaveAlertRef = useRef(false);
   // A SKIPPED QUIET SAVE NEVER RESCHEDULED ITSELF. A save requested while
   // another held the lock was dropped, on the bet that the one in flight would
@@ -1419,14 +1419,13 @@ export function useGdriveSync({
     var cached = preTk || getCachedCloudToken();
     if (cached) tokenPromise = Promise.resolve(cached);
     else if (isDbx) {
-      // Dropbox ESCALADE lui aussi. Il s'arrêtait à `getTokenSilent`, donc
-      // avec un jeton de rafraîchissement mort ce bouton devenait un
-      // cul-de-sac — pour toute réponse un message nommant le mauvais
-      // service. Escalader n'est sans danger que depuis deux correctifs : le
-      // dispatcher lit maintenant les marqueurs one-shot, donc le retour route
-      // vers CE bouton et non vers le panneau des sauvegardes ; et une panne
-      // RÉSEAU ne redirige plus, donc une coupure passagère ne peut plus
-      // éjecter l'utilisateur vers dropbox.com.
+      // Dropbox ESCALATES too. It stopped at `getTokenSilent`, so with a dead
+      // refresh token this button became a dead end — its only answer a
+      // message naming the wrong service. Escalating is only safe since two
+      // fixes: the dispatcher now reads the one-shot markers, so the return
+      // routes to THIS button and not to the backups panel; and a NETWORK
+      // outage no longer redirects, so a transient drop can no longer eject
+      // the user to dropbox.com.
       lsSet(CLOUD_CHECK_PENDING_KEY, String(Date.now()));
       tokenPromise = dbx.getTokenSilent()
         .catch(function () { return dbx.getToken("list"); }) as Promise<string | null>;
@@ -1559,36 +1558,36 @@ export function useGdriveSync({
     setSyncDiagErr(null);
   }
   /**
-   * « SESSION DRIVE EXPIRÉE » CHEZ UN UTILISATEUR DROPBOX.
+   * « SESSION DRIVE EXPIRÉE » FOR A DROPBOX USER.
    *
-   * Quatre sites jetaient `err_drive_expired` en dur, et les QUATRE sont
-   * atteignables sur Dropbox : la vérification cloud, le diagnostic, la
-   * restauration depuis la bannière, et le téléchargement différé du
-   * sélecteur. Le message nommait donc le mauvais service, dans les six
-   * langues — invisible à la parité i18n (la clé existe et est traduite) comme
-   * aux contrats d'étiquettes, qui comparent le guide au dictionnaire et non
-   * le dictionnaire au fournisseur actif.
+   * Four sites threw `err_drive_expired` hard-coded, and ALL FOUR are
+   * reachable on Dropbox: the cloud check, the diagnostic, the restore from
+   * the banner, and the picker's deferred download. The message therefore
+   * named the wrong service, in all six languages — invisible to the i18n
+   * parity check (the key exists and is translated) as well as to the label
+   * contracts, which compare the guide with the dictionary and not the
+   * dictionary with the active provider.
    *
-   * Un helper plutôt qu'un ternaire répété : ce qui pourrit est le NOMBRE de
-   * copies, et quatre copies dont aucune ne regardait le fournisseur, c'est
-   * exactement la forme que ce dépôt paie le plus souvent.
+   * A helper rather than a repeated ternary: what rots is the NUMBER of
+   * copies, and four copies none of which looked at the provider is exactly
+   * the shape this repo pays for most often.
    */
   function cloudExpiredMessage(): string {
     return t(isDbx ? "err_dropbox_expired" : "err_drive_expired");
   }
 
   /**
-   * Exécute la décision de `consumeListResume`. L'ORDRE et la FRAÎCHETÉ sont
-   * dans la fonction pure ; ici il ne reste que l'exécution, identique pour les
-   * deux fournisseurs. `preTk` n'existe que côté Google, où le jeton vient
-   * d'être capturé dans le fragment ; côté Dropbox le hook d'authentification
-   * l'a déjà mis en cache.
+   * Executes the decision of `consumeListResume`. The ORDER and the FRESHNESS
+   * live in the pure function; all that remains here is the execution,
+   * identical for both providers. `preTk` exists only on the Google side,
+   * where the token has just been captured from the fragment; on the Dropbox
+   * side the authentication hook has already cached it.
    */
   function resumeListAction(job: ListResume, preTk?: string) {
     if (job.kind === "delete") {
-      // L'utilisateur a tapé 🗑 et CONFIRMÉ avant la redirection : reprendre,
-      // c'est honorer une intention explicite — bornée à un seul id de fichier
-      // et à la fraîcheur du marqueur.
+      // The user tapped 🗑 and CONFIRMED before the redirect: resuming means
+      // honouring an explicit intention — bounded to a single file id and to
+      // the marker's freshness.
       setGdriveStatus(t("st_connecting"));
       gdriveDeleteBackupById(job.id)
         .then(function () { setGdriveStatus(null); })
@@ -1617,11 +1616,11 @@ export function useGdriveSync({
       // raw English "no refresh token" as « Erreur : no refresh token » in
       // every UI language.
       //
-      // Et le repli ne rend plus `null` : il ESCALADE, comme Drive. Rendre
-      // null menait au message d'expiration, qui nommait Drive à un
-      // utilisateur Dropbox et ne proposait aucune sortie. Voir la note
-      // jumelle dans `checkCloudNewerNow` pour les deux correctifs qui rendent
-      // l'escalade sûre.
+      // And the fallback no longer returns `null`: it ESCALATES, like Drive.
+      // Returning null led to the expiry message, which named Drive to a
+      // Dropbox user and offered no way out. See the twin note in
+      // `checkCloudNewerNow` for the two fixes that make the escalation
+      // safe.
       else if (isDbx) {
         lsSet("cave-sync-diag-pending", String(Date.now()));
         tokenPromise = dbx.getTokenSilent()
@@ -2745,10 +2744,11 @@ export function useGdriveSync({
     } catch (_e) { /* storage blocked — proceed without the lock */ }
     var _saveAttempt = nextAutosaveAttempt();
     recordAutosaveDiag("saving-start", isDbx ? "dropbox" : "drive");
-    // Un échec est NOTÉ une fois par tentative : `_noted` évite qu'une erreur
-    // déjà classée (une liste refusée, relancée pour terminer le pipeline) soit
-    // recomptée par le `.catch` terminal, qui est aussi le seul filet d'un
-    // rejet réseau — et qui, avant, avalait ce rejet sans laisser AUCUNE trace.
+    // A failure is NOTED once per attempt: `_noted` stops an already
+    // classified error (a refused list, re-thrown to finish the pipeline) from
+    // being counted again by the terminal `.catch`, which is also the only net
+    // for a network rejection — and which, before, swallowed that rejection
+    // without leaving ANY trace.
     var _noted = false;
     // Photos that could not be read. Recorded when it happens and then, until
     // this change, overwritten by « uploaded » and « ok » in the same attempt —
@@ -2762,20 +2762,19 @@ export function useGdriveSync({
       if (!counts) return;
       var n = bumpAutosaveFailures(isDbx);
       if (n < AUTOSAVE_FAIL_ALERT || autosaveAlertRef.current) return;
-      // UNE fois par série : redire à chaque tentative une alerte que
-      // l'utilisateur vient de fermer serait du harcèlement. Le drapeau est
-      // remis à zéro par un succès — et il vit dans un ref, donc un nouveau
-      // lancement le réarme : une session neuve, toujours cassée, mérite
-      // qu'on le dise une fois.
+      // ONCE per streak: repeating on every attempt an alert the user has
+      // just closed would be harassment. The flag is reset by a success — and
+      // it lives in a ref, so a new launch re-arms it: a fresh session, still
+      // broken, deserves to be told once.
       autosaveAlertRef.current = true;
       if (setSaveWarn) setSaveWarn(t("cloud_autosave_failing"));
     }
-    // Le filet terminal. `fetch` REJETTE sur une coupure réseau, un DNS mort
-    // ou le délai de garde — et ces trois `.catch` ne faisaient que relâcher
-    // le verrou, donc un auto-save qui n'atteignait jamais le serveur ne
-    // laissait pas même une ligne de diagnostic. `_noted` fait que l'erreur
-    // déjà classée plus haut (une liste refusée, relancée pour terminer le
-    // pipeline) n'est pas comptée deux fois.
+    // The terminal net. `fetch` REJECTS on a network drop, a dead DNS or the
+    // guard timeout — and these three `.catch` only released the lock, so an
+    // auto-save that never reached the server did not leave even one
+    // diagnostic line. `_noted` makes sure the error already classified above
+    // (a refused list, re-thrown to finish the pipeline) is not counted
+    // twice.
     function _quietFailed(e: any) {
       noteFailure("network-error", String((e && (e as any).message) || e || "").slice(0, 60), true);
       releaseQuietLock();
@@ -2938,8 +2937,8 @@ export function useGdriveSync({
         lsSet("cave-last-save-type-" + (isDbx ? "dropbox" : "gdrive"), "auto");
         // The revision of the snapshot that went up (see cloudSavedRevKey).
         if (revAtSnap) lsSet(cloudSavedRevKey(isDbx), revAtSnap);
-        // Une sauvegarde qui aboutit remet la série à zéro ET réarme
-        // l'alerte : si le cloud recasse plus tard, il faudra le redire.
+        // A save that succeeds resets the streak AND re-arms the alert: if
+        // the cloud breaks again later, it will have to be said again.
         clearAutosaveFailures(isDbx);
         autosaveAlertRef.current = false;
         // The uploaded body is `rawSnap`, frozen

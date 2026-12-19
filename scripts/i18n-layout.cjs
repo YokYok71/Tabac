@@ -1024,14 +1024,14 @@ const SCREENS = [
 // ── The in-page measurement (serialised into the browser) ───────────────────
 function measure() {
   const out = { docOverflow: document.documentElement.scrollWidth - window.innerWidth, clipped: [], rows: [], cards: 0, fields: 0, hscroll: [], cutOff: [] };
-  // LE DENOMINATEUR. Ce script concluait « no clipped text, nothing cut off »
-  // sans jamais dire sur COMBIEN d'elements — une affirmation purement
-  // negative, sans portee. C'est le defaut que theme:contrast avait deja paye
-  // en pire (la il manquait le total des omissions ; ici il manquait aussi
-  // celui des mesures). MESURE la premiere fois qu'il a ete compte :
-  // **59 352 elements de texte examines** sur les 864 rendus, et aucun ecran
-  // a zero. Un ecran silencieusement non mesure est la panne que ce chiffre
-  // rend visible.
+  // THE DENOMINATOR. This script concluded « no clipped text, nothing cut off »
+  // without ever saying over HOW MANY elements — a purely negative claim, with
+  // no scope. It is the defect theme:contrast had already paid for, worse
+  // (there the total of skips was missing; here the total of measurements was
+  // missing too). MEASURED the first time it was counted:
+  // **59 352 text elements examined** across the 864 renders, and no screen
+  // at zero. A screen silently left unmeasured is the failure this number
+  // makes visible.
   out.examined = 0;
   // The document is not the only thing that can slide sideways.
   // A modal panel has its own scroll container, so a row too wide for it made
@@ -1100,8 +1100,8 @@ function measure() {
   // of a rounded `overflow: hidden` card is the intended use of that property,
   // and reporting it would be the over-strict mistake this file keeps
   // recording. What is never intended is a WORD cut in half.
-  // L'ANCETRE COUPANT, extrait pour que le texte PROPRE d'un noeud mixte soit
-  // juge exactement comme celui d'une feuille — voir la boucle ci-dessous.
+  // THE CLIPPING ANCESTOR, extracted so that the OWN text of a mixed node is
+  // judged exactly like a leaf's — see the loop below.
   const clipAncestorOf = (start) => {
     for (let p = start; p; p = p.parentElement) {
       if (p.hasAttribute("data-hscroll")) return null;
@@ -1136,36 +1136,36 @@ function measure() {
 
   for (const el of document.querySelectorAll("span, div, button, a, label, h1, h2, h3, p, li")) {
     if (el.children.length > 0) {
-      // LE TEXTE PROPRE D'UN NOEUD MIXTE — l'angle mort que « feuilles
-      // seulement » laissait beant, et c'est la MEME forme qui avait motive
-      // cette quatrieme regle. Le defaut « BEARBE » venait d'une rangee qui
-      // n'etait pas une feuille ; la regle ecrite pour lui est restee
-      // `leaves only`, ce qui est juste quand le texte vit dans un ENFANT et
-      // aveugle quand il vit DIRECTEMENT dans le noeud.
+      // THE OWN TEXT OF A MIXED NODE — the blind spot that « leaves only »
+      // left wide open, and it is the SAME shape that had motivated this
+      // fourth rule. The « BEARBE » defect came from a row that was not a
+      // leaf; the rule written for it stayed `leaves only`, which is right
+      // when the text lives in a CHILD and blind when it lives DIRECTLY in
+      // the node.
       //
-      // MESURE avant de l'ecrire : **13 792 elements, 18,9 % de la population
-      // porteuse de texte**, qu'aucune des quatre regles ne regardait. Et
-      // **zero coupe reelle** aujourd'hui : c'est ce qui rend l'ajout gratuit,
-      // pas ce qui le rend inutile. Non-vacuite prouvee en abaissant le
-      // seuil — 489 detections sur fr/m/360 seul, donc le zero est un vrai
-      // zero et non un detecteur muet ; et la demonstration qui porte est le
-      // defaut INJECTE (257 px hors d'un ancetre de 40 px), invisible avant,
-      // nomme apres.
+      // MEASURED before writing it: **13 792 elements, 18.9 % of the
+      // text-bearing population**, which none of the four rules looked at.
+      // And **zero real clipping** today: that is what makes the addition
+      // free, not what makes it useless. Non-vacuity proven by lowering the
+      // threshold — 489 detections on fr/m/360 alone, so the zero is a real
+      // zero and not a mute detector; and the demonstration that carries
+      // weight is the INJECTED defect (257 px outside a 40 px ancestor),
+      // invisible before, named after.
       //
-      // J'AVAIS ILLUSTRE CE TROU AVEC LES PUCES DE FILTRE, ET C'ETAIT FAUX.
-      // « Tous » / « En cave » figurent bien parmi les 13 792 — mais y figurer
-      // veut seulement dire « du texte propre PLUS des enfants », et ne dit
-      // RIEN d'une etroitesse. MESURE ensuite, en allemand a grande taille sur
-      // 360 px : leur rangee porte `data-hscroll` et `overflowX: auto`, elle
-      // deborde DEJA de 554 px et defile, chaque puce est dimensionnee a son
-      // contenu (75 a 176 px) et aucune ne coupe son propre texte. Un libelle
-      // plus long fait defiler un peu plus loin, rien d'autre — et cette regle
-      // les blanchit de toute facon au `data-hscroll`. Deduire un risque de
-      // l'appartenance a une population est exactement l'erreur que ce
-      // verificateur existe pour ne plus commettre.
+      // I HAD ILLUSTRATED THIS HOLE WITH THE FILTER CHIPS, AND IT WAS WRONG.
+      // « Tous » / « En cave » are indeed among the 13 792 — but being there
+      // only means « own text PLUS children », and says NOTHING about being
+      // cramped. MEASURED afterwards, in German at large size on 360 px:
+      // their row carries `data-hscroll` and `overflowX: auto`, it ALREADY
+      // overflows by 554 px and scrolls, each chip is sized to its content
+      // (75 to 176 px) and none clips its own text. A longer label scrolls a
+      // little further, nothing else — and this rule clears them at
+      // `data-hscroll` anyway. Inferring a risk from membership of a
+      // population is exactly the mistake this checker exists to stop
+      // making.
       //
-      // Un Range par noeud de texte direct : le rectangle de l'ELEMENT
-      // engloberait ses enfants, et c'est le texte propre qui est en cause.
+      // One Range per direct text node: the ELEMENT's rectangle would
+      // enclose its children, and it is the own text that is at issue.
       let own = "", right = -Infinity;
       for (const n of el.childNodes) {
         if (n.nodeType !== 3) continue;
@@ -1404,8 +1404,8 @@ async function main() {
         totalCards += r.cards;
         totalExamined += r.examined;
         if (r.examined === 0) failures.push(
-          `${width}px/${scale}/${lang}/${scr.name}: 0 element de texte examine — ` +
-          "l'ecran n'a rien mesure, donc son vert ne veut rien dire");
+          `${width}px/${scale}/${lang}/${scr.name}: 0 text elements examined — ` +
+          "the screen measured nothing, so its green means nothing");
         const where = `${width}px/${scale}/${lang}/${scr.name}`;
         if (r.docOverflow > 0) {
           failures.push(`${where}: page overflows horizontally by ${r.docOverflow}px`);
@@ -1456,9 +1456,9 @@ async function main() {
     for (const f of failures) console.log("  ✗ " + f);
     process.exit(1);
   }
-  // LA PORTEE AVEC LE VERDICT. « Rien n'est coupe » ne veut rien dire sans le
-  // nombre d'elements regardes : c'est ce chiffre qui distingue une campagne
-  // complete d'une campagne qui n'a rien vu.
+  // THE SCOPE WITH THE VERDICT. « Nothing is clipped » means nothing without
+  // the number of elements looked at: that number is what tells a complete
+  // campaign from a campaign that saw nothing.
   console.log(`${DIM}  ${totalExamined} text elements examined (leaves + the own text of mixed nodes)${OFF}`);
   console.log(`\n${GRN}i18n:layout OK${OFF} — ${LANGS.length} languages × ${SCREENS.length} screens × ${SCALES.length} text size(s) × ${WIDTHS.length} width(s) (${WIDTHS.join("/")}px): no overflow, no clipped text, no stray horizontal scroller, nothing cut off by a hidden-overflow ancestor.`);
 }
@@ -1493,11 +1493,11 @@ module.exports = {
   // `theme-contrast` came to reuse the `inv-long` screen without ever being
   // able to reach it. Both, or neither.
   BIG_LIST_ROWS, bigListCellar, setCellar,
-  // `settle` / `awaitMarker` / `awaitBoot` / `awaitPaint` vont ENSEMBLE :
-  // ce sont les quatre conditions qui ont remplacé les sommeils fixes, et
-  // `theme-contrast` parcourt la même liste d'écrans avec la même
-  // navigation. N'en exporter qu'une partie, c'est le manque-au-voisin que
-  // ce fichier a déjà payé sur `setCellar` et sur `markerText`.
+  // `settle` / `awaitMarker` / `awaitBoot` / `awaitPaint` go TOGETHER:
+  // they are the four conditions that replaced the fixed sleeps, and
+  // `theme-contrast` walks the same screen list with the same navigation.
+  // Exporting only some of them is the missing-from-the-neighbour gap this
+  // file has already paid for on `setCellar` and on `markerText`.
   markerText, settle, awaitMarker, awaitBoot, awaitPaint,
   setCatalogue, CATALOGUE_CSV,
 };

@@ -1,32 +1,34 @@
-// TOUTE SURFACE QUI APPARAÎT SEULE DOIT S'ANNONCER — et quatre des neuf ne le
-// faisaient pas.
+// EVERY SURFACE THAT APPEARS ON ITS OWN MUST ANNOUNCE ITSELF — and four of the
+// nine did not.
 //
-// Neuf composants d'`Overlays.tsx` se montrent sans que l'utilisateur les ait
-// ouverts : les cinq bannières de `TOP_BANNER_ORDER` et les quatre toasts de
-// `BOTTOM_TOAST_ORDER`. Pour quelqu'un qui regarde l'écran, apparaître SUFFIT.
-// Pour un lecteur d'écran, un nœud inséré sans région vivante n'existe pas.
+// Nine components of `Overlays.tsx` show up without the user having opened
+// them: the five banners of `TOP_BANNER_ORDER` and the four toasts of
+// `BOTTOM_TOAST_ORDER`. For someone looking at the screen, appearing IS
+// ENOUGH. For a screen reader, a node inserted without a live region does not
+// exist.
 //
-// MESURÉ avant correctif : `saveError`, `saveWarn` et `photoErr` portaient
-// `role="alert"`, `exportReminder` `role="status"` — et `cloudNewer`, seule des
-// cinq, RIEN. En bas, seul `importRecap` en avait un : ni l'annulation, ni le
-// toast de mise à jour, ni la détection de langue.
+// MEASURED before the fix: `saveError`, `saveWarn` and `photoErr` carried
+// `role="alert"`, `exportReminder` `role="status"` — and `cloudNewer`, alone of
+// the five, NOTHING. At the bottom, only `importRecap` had one: not the undo,
+// not the update toast, not the language detection.
 //
-// LE PLUS COÛTEUX EST L'ANNULATION. Cette app supprime sans jamais demander
-// confirmation — un choix assumé, adossé au toast de 8 s et à la corbeille de
-// 30 jours. Muet, ce toast laisse un lecteur d'écran sans AUCUN signal que
-// quelque chose vient de disparaître, ni que la marche arrière existe et
-// qu'elle expire.
+// THE COSTLIEST IS THE UNDO. This app deletes without ever asking for
+// confirmation — a deliberate choice, backed by the 8 s toast and the 30-day
+// trash. Silent, that toast leaves a screen reader with NO signal that
+// something just disappeared, nor that the way back exists and that it
+// expires.
 //
-// POURQUOI UNE RÈGLE SUR L'ENSEMBLE PLUTÔT QUE QUATRE ATTRIBUTS. C'est
-// exactement la forme que `bannerStack.ts` et `bottomToast.ts` ont déjà fermée
-// deux fois : une décision appliquée à certains frères et pas aux autres, avec
-// rien qui regarde le groupe. Les deux listes d'ORDRE existent, donc l'ensemble
-// est nommable ; un dixième ajouté demain rougit ici au lieu de partir muet.
+// WHY A RULE OVER THE WHOLE SET RATHER THAN FOUR ATTRIBUTES. It is exactly
+// the shape that `bannerStack.ts` and `bottomToast.ts` have already closed
+// twice: a decision applied to some siblings and not to others, with nothing
+// looking at the group. The two ORDER lists exist, so the set is nameable; a
+// tenth added tomorrow goes red here instead of shipping silent.
 //
-// CE QUE LA RÈGLE NE JUGE PAS : le registre. `alert` est assertif et coupe la
-// parole, `status` attend une pause — le bon choix dépend de ce que la surface
-// dit, pas de sa position dans une liste. Les trois échecs gardent `alert`, les
-// six informations `status`. La règle exige une région vivante, jamais laquelle.
+// WHAT THE RULE DOES NOT JUDGE: the register. `alert` is assertive and
+// interrupts, `status` waits for a pause — the right choice depends on what
+// the surface says, not on its position in a list. The three failures keep
+// `alert`, the six informational ones `status`. The rule requires a live
+// region, never which one.
 
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
@@ -36,13 +38,13 @@ import { BOTTOM_TOAST_ORDER } from "../../utils/bottomToast.ts";
 const SRC = "src/views/curator/Overlays.tsx";
 
 /**
- * id de la liste d'ordre → composant qui le rend.
+ * id from the order list → component that renders it.
  *
- * Prototype nul : `tabac-local/no-dynamic-index-plain-map` a fait rougir la
- * première version, et elle a raison de demander le remède plutôt qu'une
- * exception — la clé vient bien d'une union fermée ici, mais la règle ne peut
- * pas le voir, et un `Object.create(null)` coûte une ligne contre une
- * dérogation qui apprendrait à faire taire la règle.
+ * Null prototype: `tabac-local/no-dynamic-index-plain-map` turned the first
+ * version red, and it is right to ask for the remedy rather than an
+ * exception — the key does come from a closed union here, but the rule cannot
+ * see that, and an `Object.create(null)` costs one line versus an exemption
+ * that would teach people to silence the rule.
  */
 const COMPONENT: Record<string, string> = Object.assign(Object.create(null), {
   saveError: "CuratorSaveErrorBanner",
@@ -57,59 +59,59 @@ const COMPONENT: Record<string, string> = Object.assign(Object.create(null), {
 });
 
 /**
- * Le corps d'un composant, commentaires BLANCHIS.
+ * A component's body, with comments BLANKED.
  *
- * Le blanchiment n'est pas une précaution de style : les commentaires de ce
- * fichier CITENT `role="status"` et `role="alert"` pour expliquer le choix, si
- * bien qu'une recherche naïve trouve la prose et déclare la surface couverte.
- * C'est le piège que ce dépôt a déjà rencontré quatre fois. La longueur est
- * préservée pour que les décalages restent lisibles.
+ * Blanking is not a stylistic precaution: this file's comments QUOTE
+ * `role="status"` and `role="alert"` to explain the choice, so a naive search
+ * finds the prose and declares the surface covered. It is the trap this repo
+ * has already hit four times. Length is preserved so that offsets stay
+ * readable.
  */
 function body(src: string, name: string): string {
   const blanked = src
     .replace(/\/\*[\s\S]*?\*\//g, (m) => " ".repeat(m.length))
     .replace(/(^|[^:])\/\/[^\n]*/g, (m, p1) => p1 + " ".repeat(m.length - p1.length));
   const start = blanked.indexOf("export function " + name);
-  expect(start, name + " est introuvable dans " + SRC).toBeGreaterThan(-1);
+  expect(start, name + " not found in " + SRC).toBeGreaterThan(-1);
   const next = blanked.indexOf("\nexport function ", start + 1);
   return blanked.slice(start, next > 0 ? next : blanked.length);
 }
 
-describe("chaque bannière et chaque toast s'annonce", () => {
+describe("every banner and every toast announces itself", () => {
   const src = readFileSync(SRC, "utf8");
   const ids = [...TOP_BANNER_ORDER, ...BOTTOM_TOAST_ORDER];
 
-  it("les deux listes d'ordre sont couvertes, et l'inverse aussi", () => {
-    // Sans ça la table pourrait perdre une entrée en silence et le balayage
-    // ci-dessous se réduirait sans rien dire — la vacuité, encore.
+  it("both order lists are covered, and the reverse too", () => {
+    // Without this the table could silently lose an entry and the sweep
+    // below would shrink without a word — vacuity, again.
     for (const id of ids) {
-      expect(COMPONENT[id], "aucun composant déclaré pour « " + id + " »").toBeTruthy();
+      expect(COMPONENT[id], "no component declared for « " + id + " »").toBeTruthy();
     }
     expect(Object.keys(COMPONENT).sort()).toEqual([...ids].sort());
     expect(ids.length).toBe(9);
   });
 
   for (const id of ids) {
-    it(`« ${id} » porte une région vivante`, () => {
+    it(`« ${id} » carries a live region`, () => {
       const b = body(src, COMPONENT[id]!);
-      // LA RÈGLE PORTE SUR LA PROPRIÉTÉ, PAS SUR UNE CONVENTION DE MAISON.
-      // `role="alert"` et `role="status"` déclarent chacun une région vivante
-      // à eux seuls — la spécification leur associe `assertive` et `polite`
-      // implicitement — donc exiger EN PLUS un `aria-live` écrit serait exiger
-      // un attribut redondant. Ma première version le faisait et a rougi sur
-      // `exportReminder`, qui était juste : c'est la garde trop stricte qui
-      // fait réécrire du code correct pour lui plaire, et ce dépôt l'a déjà
-      // payée ailleurs. Cinq des six `status` portent l'attribut explicite,
-      // hérité de `importRecap` ; c'est inoffensif et ce n'est pas la règle.
-      expect(b, COMPONENT[id] + " n'a aucune région vivante")
+      // THE RULE IS ABOUT THE PROPERTY, NOT ABOUT A HOUSE CONVENTION.
+      // `role="alert"` and `role="status"` each declare a live region on
+      // their own — the specification implicitly gives them `assertive` and
+      // `polite` — so ALSO requiring a written `aria-live` would be requiring
+      // a redundant attribute. My first version did so and went red on
+      // `exportReminder`, which was correct: it is the over-strict guard that
+      // gets correct code rewritten to please it, and this repo has already
+      // paid for that elsewhere. Five of the six `status` carry the explicit
+      // attribute, inherited from `importRecap`; it is harmless and not the rule.
+      expect(b, COMPONENT[id] + " has no live region")
         .toMatch(/role="(alert|status)"|aria-live="(polite|assertive)"/);
     });
   }
 
-  it("un échec parle assertivement, une information poliment", () => {
-    // Le REGISTRE n'est pas jugé par la règle ci-dessus, mais il n'est pas
-    // arbitraire non plus : les trois surfaces qui signalent un échec coupent
-    // la parole, les six autres attendent.
+  it("a failure speaks assertively, information politely", () => {
+    // The REGISTER is not judged by the rule above, but it is not arbitrary
+    // either: the three surfaces that report a failure interrupt, the six
+    // others wait.
     for (const id of ["saveError", "saveWarn", "photoErr"]) {
       expect(body(src, COMPONENT[id]!), id).toMatch(/role="alert"/);
     }

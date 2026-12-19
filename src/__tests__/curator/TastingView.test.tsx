@@ -329,21 +329,21 @@ describe("TastingView — opening the tobacco / pipe from a running session", ()
   });
 });
 
-// ALLUMER SANS LOT RÉSOLUBLE — la survivante dont CLAUDE.md documente la
-// correction avec un commentaire de douze lignes, et que rien ne verrouillait.
+// IGNITING WITHOUT A RESOLVABLE LOT — the survivor whose fix CLAUDE.md
+// documents with a twelve-line comment, and which nothing locked down.
 //
-// `canIgnite` exige que le lot RÉSOLVE, pas seulement que `lotId` soit non
-// vide : une dégustation persiste dans `cave-tasting-active` et survit aux
-// relancements, donc un `lotId` gardé d'une mise en place abandonnée peut
-// pointer vers un lot terminé ou supprimé depuis. Ce que coûte l'oubli est
-// écrit à côté : la dégustation s'allume en pointant vers rien, et 95 min plus
-// tard la clôture automatique DÉTRUIT la séance — `_persistSession` refuse un
-// poids positif sans lot résoluble, et le chemin auto vide l'état quoi qu'il
-// arrive. Une dégustation entière perdue, sous une phrase de succès.
+// `canIgnite` requires the lot to RESOLVE, not merely that `lotId` be
+// non-empty: a tasting persists in `cave-tasting-active` and survives
+// relaunches, so a `lotId` kept from an abandoned setup can point at a lot
+// finished or deleted since. What forgetting it costs is written next to it:
+// the tasting ignites pointing at nothing, and 95 min later the automatic
+// close DESTROYS the session — `_persistSession` refuses a positive weight
+// without a resolvable lot, and the auto path clears the state whatever
+// happens. A whole tasting lost, under a success message.
 //
-// Retirer `&& !!selectedLot` était donc à un coup d'éditeur de rouvrir le
-// défaut sans rien rougir.
-describe("TastingView — l'allumage exige un lot qui EXISTE", () => {
+// Removing `&& !!selectedLot` was therefore one editor keystroke away from
+// reopening the defect without turning anything red.
+describe("TastingView — lighting up requires a lot that EXISTS", () => {
   const tob = {
     id: 7, name: "Duskfall", brand: "Brackwater",
     lots: [{ id: "L1", status: "jar", weightG: "50", dateOpened: "2026-01-04" }],
@@ -357,26 +357,26 @@ describe("TastingView — l'allumage exige un lot qui EXISTE", () => {
     accountingEnabled: true,
   });
 
-  it("un lotId périmé n'allume pas", () => {
-    // « L9 » n'existe dans aucun lot : c'est exactement l'état qu'une mise en
-    // place persistée peut porter après la disparition du lot.
+  it("a stale lotId does not light up", () => {
+    // « L9 » exists in no lot: it is exactly the state a persisted setup can
+    // carry after the lot has disappeared.
     const tastingIgnite = vi.fn();
     const { getByText } = renderWithCtx(<CuratorTastingView />, { ...setup("L9"), tastingIgnite } as any);
     fireEvent.click(getByText("tasting_ignite"));
     expect(tastingIgnite).not.toHaveBeenCalled();
   });
 
-  it("le même contexte avec un lot RÉSOLUBLE allume", () => {
-    // Non-vacuité : sans ce cas, une garde qui refuserait TOUT passerait.
+  it("the same context with a RESOLVABLE lot lights up", () => {
+    // Non-vacuity: without this case, a guard that refused EVERYTHING would pass.
     const tastingIgnite = vi.fn();
     const { getByText } = renderWithCtx(<CuratorTastingView />, { ...setup("L1"), tastingIgnite } as any);
     fireEvent.click(getByText("tasting_ignite"));
     expect(tastingIgnite).toHaveBeenCalledTimes(1);
   });
 
-  it("hors comptabilité, le lot périmé n'empêche plus rien", () => {
-    // La garde est conditionnée à la comptabilité : en mode hors comptabilité
-    // aucun gramme n'est déduit, donc exiger un lot enfermerait l'utilisateur.
+  it("with accounting off, the stale lot no longer prevents anything", () => {
+    // The guard is conditional on accounting: with accounting off no gram is
+    // deducted, so requiring a lot would lock the user in.
     const tastingIgnite = vi.fn();
     const { getByText } = renderWithCtx(<CuratorTastingView />, {
       ...setup("L9"), accountingEnabled: false, tastingIgnite,
@@ -387,23 +387,23 @@ describe("TastingView — l'allumage exige un lot qui EXISTE", () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────
-// Les deux gardes de l'allumage, et le couple pause / reprise.
+// The two ignition guards, and the pause / resume pair.
 //
-// `canIgnite` est la SEULE chose entre un tap et une séance en cours. Sondé,
-// deux de ses trois termes passaient au vert : sans la pipe, on démarre une
-// dégustation qui n'en a pas (le journal affichera « — » à sa place, pour
-// toujours) ; sans le poids, comptabilité ACTIVE, on enregistre un bol à 0 g
-// et le lot n'est jamais débité — la cave cesse de compter, silencieusement.
-// Le troisième terme (le lot doit RÉSOUDRE, pas seulement porter un id) était
-// déjà gardé, et c'est lui qui rendait les deux autres invisibles : un fixture
-// qui échoue toujours sur le même terme n'exerce jamais les autres.
+// `canIgnite` is the ONLY thing between a tap and a running session. Probed,
+// two of its three terms stayed green: without the pipe, a tasting starts
+// that has none (the journal will show « — » in its place, for ever); without
+// the weight, accounting ON, a 0 g bowl is recorded and the lot is never
+// debited — the cellar stops counting, silently. The third term (the lot must
+// RESOLVE, not merely carry an id) was already guarded, and it is what made
+// the other two invisible: a fixture that always fails on the same term never
+// exercises the others.
 //
-// Et le bouton pause/reprise porte les DEUX actions sur un seul contrôle,
-// choisies par `paused`. Les inverser ne casse rien de visible dans une suite :
-// le bouton existe, il est nommé, il appelle quelque chose. Il fait
-// simplement l'inverse de son libellé — et sur un chrono, mettre en pause en
-// croyant reprendre fausse la durée enregistrée.
-describe("TastingView — allumer, et le couple pause/reprise", () => {
+// And the pause/resume button carries BOTH actions on a single control,
+// chosen by `paused`. Swapping them breaks nothing visible in a suite: the
+// button exists, it is named, it calls something. It simply does the
+// opposite of its label — and on a stopwatch, pausing while believing you are
+// resuming falsifies the recorded duration.
+describe("TastingView — lighting up, and the pause/resume pair", () => {
   const tob = {
     id: 7, name: "Duskfall", brand: "Brackwater", category: "Anglais", cut: "Ribbon",
     lots: [{ id: "L1", status: "jar", weightG: "50", originalStatus: "jar" }],
@@ -431,27 +431,27 @@ describe("TastingView — allumer, et le couple pause/reprise", () => {
         b.getAttribute("aria-label") || b.textContent || ""));
   }
 
-  it("tout est choisi : le bouton est ACTIF et allume", () => {
+  it("everything is picked: the button is ENABLED and lights up", () => {
     const { ctx, container } = setup();
     const btn = igniteBtn(container as HTMLElement);
-    expect(btn, "le bouton d'allumage doit être rendu").toBeTruthy();
+    expect(btn, "the light-up button must be rendered").toBeTruthy();
     expect(btn!.getAttribute("aria-disabled")).not.toBe("true");
     fireEvent.click(btn!);
     expect(ctx.tastingIgnite).toHaveBeenCalledTimes(1);
   });
 
-  it("sans PIPE, on n'allume pas", () => {
+  it("without a PIPE, it does not light up", () => {
     const { ctx, container } = setup({
       tasting: { stage: "setup", tobaccoId: 7, pipeId: "", lotId: "L1", weightG: "2.5" },
     });
     const btn = igniteBtn(container as HTMLElement);
     expect(btn!.getAttribute("aria-disabled"),
-      "un contrôle indisponible doit l'ANNONCER, pas seulement le paraître").toBe("true");
+      "an unavailable control must ANNOUNCE it, not merely look it").toBe("true");
     fireEvent.click(btn!);
     expect(ctx.tastingIgnite).not.toHaveBeenCalled();
   });
 
-  it("comptabilité ACTIVE et poids à zéro : on n'allume pas non plus", () => {
+  it("accounting ON and weight at zero: it does not light up either", () => {
     const { ctx, container } = setup({
       tasting: { stage: "setup", tobaccoId: 7, pipeId: 3, lotId: "L1", weightG: "0" },
     });
@@ -461,9 +461,9 @@ describe("TastingView — allumer, et le couple pause/reprise", () => {
     expect(ctx.tastingIgnite).not.toHaveBeenCalled();
   });
 
-  it("comptabilité DÉSACTIVÉE, le poids ne bloque plus — la moitié qui doit rester", () => {
-    // Contre-cas : sans lui, exiger le poids inconditionnellement passerait le
-    // cas ci-dessus et rendrait l'écran inutilisable comptabilité coupée.
+  it("accounting DISABLED, the weight no longer blocks — the half that must stay", () => {
+    // Counter-case: without it, requiring the weight unconditionally would pass
+    // the case above and make the screen unusable with accounting off.
     const { ctx, container } = setup({
       accountingEnabled: false,
       tasting: { stage: "setup", tobaccoId: 7, pipeId: 3, lotId: "L1", weightG: "0" },
@@ -496,19 +496,19 @@ describe("TastingView — allumer, et le couple pause/reprise", () => {
     return { ctx, ...renderWithCtx(<CuratorTastingView />, ctx) };
   }
 
-  it("en marche, le bouton MET EN PAUSE", () => {
+  it("while running, the button PAUSES", () => {
     const { ctx, container } = runningCtx(false);
     const btn = container.querySelector('[aria-label="aria_pause_tasting"]');
-    expect(btn, "en marche, le contrôle doit s'annoncer comme une pause").toBeTruthy();
+    expect(btn, "while running, the control must announce itself as a pause").toBeTruthy();
     fireEvent.click(btn as Element);
     expect(ctx.tastingPause).toHaveBeenCalledTimes(1);
     expect(ctx.tastingUnpause).not.toHaveBeenCalled();
   });
 
-  it("en pause, le MÊME bouton reprend", () => {
+  it("while paused, the SAME button resumes", () => {
     const { ctx, container } = runningCtx(true);
     const btn = container.querySelector('[aria-label="aria_resume_tasting"]');
-    expect(btn, "en pause, il doit s'annoncer comme une reprise").toBeTruthy();
+    expect(btn, "while paused, it must announce itself as a resume").toBeTruthy();
     fireEvent.click(btn as Element);
     expect(ctx.tastingUnpause).toHaveBeenCalledTimes(1);
     expect(ctx.tastingPause).not.toHaveBeenCalled();

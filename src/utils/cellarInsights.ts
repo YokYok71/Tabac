@@ -262,7 +262,7 @@ export function computeCellarPeaks(
   return out.slice(0, Math.max(0, max));
 }
 
-// ── Consommation de l'année + tendance vs. l'année précédente ────────────────
+// ── This year's consumption + trend vs. the previous year ────────────────────
 export interface YearConsumption {
   thisYear: number;         // grams consumed in `year`
   lastYear: number;         // grams consumed in `year - 1`

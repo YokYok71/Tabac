@@ -98,21 +98,19 @@ describe("AccessoryFormView — tag editor", () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────
-// Le bouton Enregistrer n'était jamais tapé — pour la QUATRIÈME fois.
+// The Save button was never tapped — for the FOURTH time.
 //
-// Une campagne antérieure a fermé exactement ce trou dans trois formulaires
-// (séance, tabac, pipe) : ces suites rendaient la vue, vérifiaient des
-// pré-remplissages et des états `aria-disabled`, et n'exerçaient jamais
-// l'écriture. Les DEUX qui restaient — accessoire et envie — sont ici, et le
-// fichier ne contenait aucune occurrence d'`addAccessory` ni
-// d'`updateAccessory`.
+// An earlier campaign closed exactly this hole in three forms (session,
+// tobacco, pipe): those suites rendered the view, checked prefills and
+// `aria-disabled` states, and never exercised the write. The TWO that
+// remained — accessory and wish — are here, and the file contained not a
+// single occurrence of `addAccessory` or `updateAccessory`.
 //
-// Ce que cela laissait passer tient en une ligne : `(isEdit ? updateAccessory
-// : addAccessory)()` inversé. **Modifier CRÉE un doublon** — nouvel `id`,
-// nouvel `uid`, donc une seconde identité de fusion inter-appareils — et
-// **ajouter ÉCRASE**. Aucun invariant ne le voit : les deux résultats sont des
-// données parfaitement valides.
-describe("AccessoryFormView — l'écriture", () => {
+// What that let through fits in one line: `(isEdit ? updateAccessory
+// : addAccessory)()` inverted. **Editing CREATES a duplicate** — new `id`, new
+// `uid`, hence a second cross-device merge identity — and **adding
+// OVERWRITES**. No invariant sees it: both outcomes are perfectly valid data.
+describe("AccessoryFormView — the write", () => {
   const filled = { ...emptyAcc, brand: "Marlow & Finch", name: "Bourre-pipe" };
 
   function form(over: Record<string, any> = {}) {
@@ -135,26 +133,26 @@ describe("AccessoryFormView — l'écriture", () => {
       .find(b => /btn_add|btn_save/.test(b.textContent || ""));
   }
 
-  it("en AJOUT, le bouton crée — il ne met pas à jour", () => {
+  it("in ADD mode, the button creates — it does not update", () => {
     const { ctx, container } = form();
     const btn = saveBtn(container as HTMLElement);
-    expect(btn, "le bouton d'enregistrement doit être rendu").toBeTruthy();
+    expect(btn, "the save button must be rendered").toBeTruthy();
     fireEvent.click(btn!);
     expect(ctx.addAccessory).toHaveBeenCalledTimes(1);
-    expect(ctx.updateAccessory, "écraser une autre fiche").not.toHaveBeenCalled();
+    expect(ctx.updateAccessory, "overwriting another record").not.toHaveBeenCalled();
   });
 
-  it("en ÉDITION, le bouton met à jour — il ne crée pas", () => {
+  it("in EDIT mode, the button updates — it does not create", () => {
     const { ctx, container } = form({ view: "editA" });
     fireEvent.click(saveBtn(container as HTMLElement)!);
     expect(ctx.updateAccessory).toHaveBeenCalledTimes(1);
     expect(ctx.addAccessory,
-      "créer ici duplique la fiche ET son uid de fusion").not.toHaveBeenCalled();
+      "creating here duplicates the record AND its merge uid").not.toHaveBeenCalled();
   });
 
-  it("sans identité, le bouton est inerte et l'ANNONCE", () => {
-    // `canSave` est `brand || name` : le contre-cas qui empêche de « corriger »
-    // les deux précédents en appelant l'écriture inconditionnellement.
+  it("without an identity, the button is inert and SAYS SO", () => {
+    // `canSave` is `brand || name`: the counter-case that prevents "fixing" the
+    // two previous ones by calling the write unconditionally.
     const { ctx, container } = form({ accForm: emptyAcc });
     const btn = saveBtn(container as HTMLElement);
     expect(btn!.getAttribute("aria-disabled")).toBe("true");

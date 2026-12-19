@@ -569,7 +569,7 @@ describe("TobaccoFormView — catalogue lock", () => {
     expect(box!.getAttribute("aria-describedby"), "the hint must be wired as the description").toBeTruthy();
   });
 
-  it("reflects a fiche that is already locked", () => {
+  it("reflects a record that is already locked", () => {
     const { container } = renderWithCtx(<CuratorTobaccoFormView />, { view: "addT", form: { ...emptyForm, catalogueLock: true }, setForm: vi.fn() });
     expect(findLock(container)!.getAttribute("aria-checked")).toBe("true");
   });
@@ -605,24 +605,24 @@ describe("TobaccoFormView — « Plus disponible à l'achat »", () => {
   });
 });
 
-// LE BOUTON ENREGISTRER N'ÉTAIT JAMAIS TAPÉ — ce fichier ne contenait aucune
-// occurrence d'`addTobacco` ni d'`updateTobacco`. Même trou dans les deux autres
-// formulaires, et c'est ce qui explique douze des quarante-cinq mutations
-// survivantes d'une campagne sur les vues.
+// THE SAVE BUTTON WAS NEVER TAPPED — this file contained no occurrence of
+// `addTobacco` or `updateTobacco`. Same gap in the other two forms, and it is
+// what explains twelve of the forty-five surviving mutations of a campaign
+// over the views.
 //
-// Ce que ça laissait passer se lit en une ligne : `(isEdit ? updateTobacco :
-// addTobacco)()` inversé. Éditer une fiche CRÉERAIT alors un doublon — nouvel
-// `id`, nouvel `uid`, donc une seconde identité de fusion inter-appareils — et
-// ajouter ÉCRASERAIT la fiche ouverte. Aucun invariant ne le voit : les deux
-// résultats sont des données parfaitement valides.
-describe("TobaccoFormView — le chemin d'écriture", () => {
+// What it let through reads in one line: `(isEdit ? updateTobacco :
+// addTobacco)()` swapped. Editing a record would then CREATE a duplicate — new
+// `id`, new `uid`, hence a second cross-device merge identity — and adding
+// would OVERWRITE the open record. No invariant sees it: both outcomes are
+// perfectly valid data.
+describe("TobaccoFormView — the write path", () => {
   const ready = { ...emptyForm, brand: "Halvorsen", name: "Foxtrot Reserve" };
   const renderForm = (over: any) => renderWithCtx(<CuratorTobaccoFormView />, {
     view: "addT", form: ready, data: { tobaccos: [], pipes: [], sessions: [], accessories: [], wishlist: [] },
     ...over,
   } as any);
 
-  it("Ajouter appelle addTobacco, jamais updateTobacco", () => {
+  it("Ajouter calls addTobacco, never updateTobacco", () => {
     const add = vi.fn(); const upd = vi.fn();
     const { getByText } = renderForm({ view: "addT", editId: null, addTobacco: add, updateTobacco: upd });
     fireEvent.click(getByText("btn_add"));
@@ -630,7 +630,7 @@ describe("TobaccoFormView — le chemin d'écriture", () => {
     expect(upd).not.toHaveBeenCalled();
   });
 
-  it("Enregistrer appelle updateTobacco, jamais addTobacco", () => {
+  it("Enregistrer calls updateTobacco, never addTobacco", () => {
     const add = vi.fn(); const upd = vi.fn();
     const { getByText } = renderForm({ view: "editT", editId: "T1", form: { ...ready, id: "T1" }, addTobacco: add, updateTobacco: upd });
     fireEvent.click(getByText("btn_save"));
@@ -638,10 +638,10 @@ describe("TobaccoFormView — le chemin d'écriture", () => {
     expect(add).not.toHaveBeenCalled();
   });
 
-  it("sans marque ni nom, rien n'est écrit", () => {
-    // Le garde `canSave` : l'identité est ce sur quoi la fusion inter-appareils
-    // s'appuie (`dupKey` est `brand|name`), donc une fiche sans identité n'est
-    // pas rattrapable après coup.
+  it("with neither brand nor name, nothing is written", () => {
+    // The `canSave` guard: identity is what the cross-device merge relies on
+    // (`dupKey` is `brand|name`), so a record without an identity cannot be
+    // recovered afterwards.
     const add = vi.fn();
     const { getByText } = renderForm({ form: emptyForm, addTobacco: add });
     fireEvent.click(getByText("btn_add"));

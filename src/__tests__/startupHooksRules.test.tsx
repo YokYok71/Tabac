@@ -1,17 +1,17 @@
-// LES QUATRE MACHINES QUI TOURNENT SANS QUE PERSONNE NE REGARDE.
+// THE FOUR MACHINES THAT RUN WITHOUT ANYONE WATCHING.
 //
-// `useOrphanPhotoGC`, `useStorageQuotaWarning`, `useLotIntegrityProbe` et
-// `useProgressiveList` partagent une classe de danger : elles démarrent seules
-// au lancement (ou tournent en continu pendant qu'on fait défiler une liste),
-// et leur rupture ne produit AUCUN message. Une photo disparaît, un
-// avertissement de stockage ne se lève plus jamais, un compteur de diagnostic
-// s'emballe, une liste redevient le gel de treize secondes qu'elle était censée
-// empêcher — et rien à l'écran ne le dit.
+// `useOrphanPhotoGC`, `useStorageQuotaWarning`, `useLotIntegrityProbe` and
+// `useProgressiveList` share one class of danger: they start on their own at
+// launch (or run continuously while a list is being scrolled), and their
+// breakage produces NO message. A photo disappears, a storage warning never
+// rises again, a diagnostic counter runs away, a list becomes once more the
+// thirteen-second freeze it was supposed to prevent — and nothing on screen
+// says so.
 //
-// Chacune des quatre règles ci-dessous a été SONDÉE : la règle a été rompue
-// dans le code de production, la suite ENTIÈRE relancée, et elle est restée
-// verte. Aucune couche ne les absorbait. Les cas sont écrits par CONSÉQUENCE :
-// ce qu'ils décrivent, c'est ce que l'utilisateur perd.
+// Each of the four rules below was PROBED: the rule was broken in production
+// code, the ENTIRE suite re-run, and it stayed green. No layer absorbed them.
+// The cases are written by CONSEQUENCE: what they describe is what the user
+// loses.
 
 import { render, renderHook, act } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
@@ -23,16 +23,16 @@ import { useProgressiveList } from "../hooks/useProgressiveList.ts";
 import { ProgressiveMore } from "../components/curator/ProgressiveMore.tsx";
 import { LOCALSTORAGE_BUDGET_CHARS } from "../constants.ts";
 
-// Les deux modules espionnés sont ÉTENDUS depuis l'original (`importOriginal`)
-// et non remplacés : `src/utils.ts` importe `isLocalPhotoRef` du même module
-// que `gcOrphans`, et un mock qui n'exporterait que la fonction observée
-// casserait `isWithinDays` — donc le hook de quota — dans ce même fichier.
+// The two spied modules are EXTENDED from the original (`importOriginal`)
+// rather than replaced: `src/utils.ts` imports `isLocalPhotoRef` from the same
+// module as `gcOrphans`, and a mock that exported only the observed function
+// would break `isWithinDays` — hence the quota hook — in this very file.
 const { gcCalls } = vi.hoisted(() => ({ gcCalls: [] as Array<Set<string>> }));
 vi.mock("../utils/imgCache.ts", async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>();
   return {
     ...actual,
-    // Cloné : chaque assertion doit voir l'ensemble tel qu'il était à l'appel.
+    // Cloned: each assertion must see the set as it was at call time.
     gcOrphans: (referenced: Set<string>) => {
       gcCalls.push(new Set(referenced));
       return Promise.resolve(0);
@@ -61,23 +61,23 @@ vi.mock("../utils/diagnostic.ts", async (importOriginal) => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// 1. LE RAMASSE-MIETTES DE PHOTOS OUBLIE LES ACCESSOIRES
+// 1. THE PHOTO GARBAGE COLLECTOR FORGETS THE ACCESSORIES
 // ─────────────────────────────────────────────────────────────────────────────
 //
-// CE QUE COÛTE LA RUPTURE : `gcOrphans` supprime de IndexedDB toute clé
-// `local-photo-*` absente de l'ensemble « référencé ». La marche de référence
-// visite tabacs, pipes, envies, ACCESSOIRES et instantanés de séances. Si la
-// branche accessoires disparaît, la photo de chaque briquet, cure-pipe ou étui
-// devient un orphelin : elle est effacée au prochain démarrage à froid, quatre
-// secondes après le lancement, sans un mot. L'utilisateur retrouve une fiche
-// accessoire sans image et n'a aucun moyen de savoir quand ni pourquoi — la
-// seule issue est de restaurer une sauvegarde cloud.
+// WHAT THE BREAKAGE COSTS: `gcOrphans` deletes from IndexedDB every
+// `local-photo-*` key absent from the « referenced » set. The reference walk
+// visits tobaccos, pipes, wishes, ACCESSORIES and session snapshots. If the
+// accessories branch disappears, the photo of every lighter, pipe cleaner or
+// case becomes an orphan: it is erased at the next cold start, four seconds
+// after launch, without a word. The user finds an accessory sheet with no
+// image and has no way of knowing when or why — the only way out is to
+// restore a cloud backup.
 //
-// SONDE : `collect(d.accessories);` supprimé → suite entière VERTE. Les trois
-// autres marches sont verrouillées (imgGcGating.test.tsx couvre tabacs, pipes,
-// envies, instantanés et lignes en corbeille) ; celle-ci ne l'était pas, parce
-// que toutes les données de test y portent `accessories: []`.
-describe("useOrphanPhotoGC — la marche de référence n'oublie personne", () => {
+// PROBE: `collect(d.accessories);` removed → entire suite GREEN. The other
+// three walks are locked (imgGcGating.test.tsx covers tobaccos, pipes,
+// wishes, snapshots and trashed rows); this one was not, because all the test
+// data there carries `accessories: []`.
+describe("useOrphanPhotoGC — the reference walk leaves nobody out", () => {
   beforeEach(() => { gcCalls.length = 0; vi.useFakeTimers(); });
   afterEach(() => { vi.useRealTimers(); });
 
@@ -86,15 +86,15 @@ describe("useOrphanPhotoGC — la marche de référence n'oublie personne", () =
     return null;
   }
 
-  it("référence la photo d'un ACCESSOIRE, vivant ou en corbeille", () => {
+  it("references an ACCESSORY's photo, live or in the trash", () => {
     const data = {
       tobaccos: [{ id: 1, imageUrl: "local-photo-tob" }],
       pipes: [],
       wishlist: [],
       accessories: [
         { id: 1, name: "Briquet", imageUrl: "local-photo-acc-vivant" },
-        // Une ligne en corbeille reste restaurable trente jours : sa photo doit
-        // survivre au balayage exactement comme celle d'une ligne vivante.
+        // A trashed row stays restorable for thirty days: its photo must
+        // survive the sweep exactly like that of a live row.
         { id: 2, name: "Cure-pipe", imageUrl: "local-photo-acc-corbeille",
           deletedAt: "2026-08-01T00:00:00Z" },
       ],
@@ -103,45 +103,44 @@ describe("useOrphanPhotoGC — la marche de référence n'oublie personne", () =
     render(<GcHarness data={data} loading={false} />);
     vi.advanceTimersByTime(5_000);
 
-    // Borne sur la CONDITION : si le balayage n'a pas tourné du tout, rien
-    // au-dessous n'aurait de sens et ce cas doit échouer ici.
-    expect(gcCalls, "le balayage n'a jamais tourné").toHaveLength(1);
+    // Bound on the CONDITION: if the sweep did not run at all, nothing
+    // below would make sense and this case must fail here.
+    expect(gcCalls, "the sweep never ran").toHaveLength(1);
     const seen = gcCalls[0]!;
     expect(seen.has("local-photo-acc-vivant"),
-      "la photo d'un accessoire vivant sera effacée au prochain démarrage").toBe(true);
+      "a live accessory's photo will be wiped at the next start").toBe(true);
     expect(seen.has("local-photo-acc-corbeille"),
-      "la photo d'un accessoire en corbeille sera effacée avant sa restauration").toBe(true);
+      "a trashed accessory's photo will be wiped before it is restored").toBe(true);
     expect(seen.has("local-photo-tob")).toBe(true);
-    // Non-vacuité : une marche qui référencerait tout et n'importe quoi
-    // protégerait les accessoires en désarmant le ramasse-miettes entier.
-    expect(seen.size, "la marche référence plus que les clés local-photo-*").toBe(3);
+    // Non-vacuity: a walk that referenced anything and everything would
+    // protect the accessories by disarming the whole garbage collector.
+    expect(seen.size, "the walk references more than the local-photo-* keys").toBe(3);
   });
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// 2. LA MISE EN SOURDINE DU STOCKAGE DOIT EXPIRER
+// 2. THE STORAGE SNOOZE MUST EXPIRE
 // ─────────────────────────────────────────────────────────────────────────────
 //
-// CE QUE COÛTE LA RUPTURE : quand l'un des deux budgets dépasse 80 %, le hook
-// lève « pensez à exporter avant que le navigateur ne refuse d'écrire ». Fermer
-// la bannière écrit `cave-quota-warn-dismissed` et met l'alerte en sourdine
-// SEPT JOURS — une durée, pas un interrupteur. La branche qui efface ce drapeau
-// ne s'exécute que si l'usage REDESCEND sous la barre ; sur une cave qui ne
-// fait que grossir, elle ne s'exécute jamais. Si la fenêtre de sourdine
-// s'allonge (ou cesse d'expirer), la seule protection contre une écriture
-// refusée est désarmée définitivement, en silence, par un geste que
-// l'utilisateur a fait une fois. Et l'échec qui suit n'est pas un simple refus :
-// `save()` appelle `setData` AVANT d'écrire, donc la modification reste en
-// mémoire et A DISPARU au prochain lancement.
+// WHAT THE BREAKAGE COSTS: when either of the two budgets exceeds 80 %, the
+// hook raises « consider exporting before the browser refuses to write ».
+// Closing the banner writes `cave-quota-warn-dismissed` and snoozes the alert
+// for SEVEN DAYS — a duration, not a switch. The branch that clears this flag
+// runs only if usage DROPS BACK below the bar; on a cellar that only grows, it
+// never runs. If the snooze window gets longer (or stops expiring), the only
+// protection against a refused write is disarmed for good, silently, by a
+// gesture the user made once. And the failure that follows is not a mere
+// refusal: `save()` calls `setData` BEFORE writing, so the change stays in
+// memory and HAS VANISHED at the next launch.
 //
-// SONDE : `isWithinDays(dismissedAt, 7)` porté à 700 → suite entière VERTE.
-// Les cas existants (useStorageQuotaWarning.test.ts, localStorageBudget.test.ts)
-// ne posent que des sourdines datées de MAINTENANT : elles vérifient que la
-// sourdine fonctionne, jamais qu'elle prend fin.
-describe("useStorageQuotaWarning — la sourdine de 7 jours prend fin", () => {
+// PROBE: `isWithinDays(dismissedAt, 7)` raised to 700 → entire suite GREEN.
+// The existing cases (useStorageQuotaWarning.test.ts, localStorageBudget.test.ts)
+// only set snoozes dated NOW: they check that the snooze works, never that it
+// ends.
+describe("useStorageQuotaWarning — the 7-day mute comes to an end", () => {
   const DAY = 24 * 3600 * 1000;
-  // Un vrai gabarit : avec un `t` qui renvoie sa clé, `{pct}` ne s'interpole
-  // pas et une assertion sur le pourcentage lirait pareil quoi qu'il arrive.
+  // A real template: with a `t` that returns its key, `{pct}` is not
+  // interpolated and an assertion on the percentage would read the same no matter what.
   const T = (k: string) => k === "warn_storage_high"
     ? "Stockage à {pct}% ({used} Mo / {quota} Mo). Pensez à exporter." : k;
   const realStorage = Object.getOwnPropertyDescriptor(navigator, "storage");
@@ -153,9 +152,9 @@ describe("useStorageQuotaWarning — la sourdine de 7 jours prend fin", () => {
     else delete (navigator as any).storage;
   });
 
-  // Sans `storage.estimate`, le hook mesure le budget localStorage de façon
-  // SYNCHRONE dans le corps de l'effet : le résultat est lisible dès le retour
-  // de `renderHook`, sans attendre le moindre délai.
+  // Without `storage.estimate`, the hook measures the localStorage budget
+  // SYNCHRONOUSLY in the effect body: the result is readable as soon as
+  // `renderHook` returns, without waiting for any delay.
   function raisedWith(dismissedAgoMs: number | null): any[] {
     delete (navigator as any).storage;
     if (dismissedAgoMs === null) localStorage.removeItem("cave-quota-warn-dismissed");
@@ -167,49 +166,49 @@ describe("useStorageQuotaWarning — la sourdine de 7 jours prend fin", () => {
     return setSaveWarn.mock.calls.filter((c) => c[0]);
   }
 
-  it("se tait pendant la semaine, puis reparle après", () => {
-    // Contrôle positif : sans sourdine, ce harnais lève bien l'alerte. C'est
-    // lui qui empêche les deux assertions suivantes d'être satisfaites par un
-    // hook qui ne dirait jamais rien.
-    expect(raisedWith(null), "le harnais ne lève même pas l'alerte sans sourdine")
+  it("stays quiet for the week, then speaks up again", () => {
+    // Positive control: with no snooze, this harness does raise the alert. It
+    // is what stops the next two assertions from being satisfied by a hook
+    // that would never say anything.
+    expect(raisedWith(null), "the harness does not even raise the alert without a mute")
       .toHaveLength(1);
 
-    // Un jour : encore en sourdine, l'utilisateur a fermé la bannière hier.
-    expect(raisedWith(1 * DAY), "la sourdine ne dure pas jusqu'au lendemain")
+    // One day: still snoozed, the user closed the banner yesterday.
+    expect(raisedWith(1 * DAY), "the mute does not last until the next day")
       .toHaveLength(0);
 
-    // Huit jours : la sourdine a EXPIRÉ. C'est la moitié de la règle que
-    // personne ne gardait — sans elle, une bannière fermée une fois désarme la
-    // protection pour toujours.
+    // Eight days: the snooze has EXPIRED. This is the half of the rule that
+    // nobody guarded — without it, a banner closed once disarms the
+    // protection forever.
     const late = raisedWith(8 * DAY);
-    expect(late, "la sourdine ne prend jamais fin : l'alerte est perdue à jamais")
+    expect(late, "the mute never ends: the alert is lost for good")
       .toHaveLength(1);
-    // Et elle reparle avec le bon chiffre, pas avec un message vide.
+    // And it speaks again with the right figure, not with an empty message.
     expect(String(late[0]![0]),
-      "l'alerte revient sans dire de combien la cave est pleine").toContain("95");
+      "the alert comes back without saying how full the cellar is").toContain("95");
   });
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// 3. LA SONDE D'INTÉGRITÉ NE RECOMPTE PAS CE QUI EST DÉJÀ COMPTÉ
+// 3. THE INTEGRITY PROBE DOES NOT RECOUNT WHAT IS ALREADY COUNTED
 // ─────────────────────────────────────────────────────────────────────────────
 //
-// CE QUE COÛTE LA RUPTURE : `assertLotInvariants` tourne à chaque `save()` et
-// incrémente un compteur PERSISTÉ (`cave-diagnostic-v1`) plus une trace des 20
-// dernières violations. La sonde de démarrage n'est là que pour le cas où
-// l'utilisateur ouvre l'app sur des données déjà corrompues sans jamais
-// enregistrer. D'où la règle : si le compteur persisté est DÉJÀ non nul, la
-// sonde vérifie l'état courant et s'arrête là — elle ne réenregistre rien.
-// Sans cet arrêt, chaque lancement recompte les mêmes violations : le compteur
-// grimpe tout seul, la trace se remplit de doublons, et l'écran Réglages →
-// Diagnostic annonce une corruption qui s'aggrave alors que rien n'a bougé. Un
-// compteur qui monte sans cause est un compteur qu'on cesse de lire.
+// WHAT THE BREAKAGE COSTS: `assertLotInvariants` runs on every `save()` and
+// increments a PERSISTED counter (`cave-diagnostic-v1`) plus a trail of the
+// last 20 violations. The startup probe exists only for the case where the
+// user opens the app on already-corrupted data without ever saving. Hence the
+// rule: if the persisted counter is ALREADY non-zero, the probe checks the
+// current state and stops there — it records nothing again. Without that
+// stop, every launch recounts the same violations: the counter climbs on its
+// own, the trail fills with duplicates, and the Settings → Diagnostic screen
+// announces a worsening corruption while nothing has moved. A counter that
+// rises for no reason is a counter people stop reading.
 //
-// SONDE : le `return;` qui clôt cette branche supprimé → suite entière VERTE.
-// lotIntegrityProbeGating.test.tsx couvre l'AUTRE sens (ne pas faire tomber à
-// tort un diagnostic vivant) et n'observe jamais `assertLotInvariants` sur ce
-// chemin.
-describe("useLotIntegrityProbe — un compteur déjà rempli n'est pas re-rempli", () => {
+// PROBE: the `return;` that closes this branch removed → entire suite GREEN.
+// lotIntegrityProbeGating.test.tsx covers the OTHER direction (not wrongly
+// dropping a live diagnostic) and never observes `assertLotInvariants` on
+// this path.
+describe("useLotIntegrityProbe — an already-filled counter is not refilled", () => {
   const LOADED = {
     tobaccos: [{ id: 1, lots: [] }], pipes: [], wishlist: [], accessories: [], sessions: [],
   };
@@ -226,57 +225,56 @@ describe("useLotIntegrityProbe — un compteur déjà rempli n'est pas re-rempli
     return null;
   }
 
-  it("ne réenregistre pas des violations qu'un save() a déjà comptées", () => {
-    diag.count = 2;                                  // un compteur persisté
-    diag.violations = [{ code: "lot-balance-overflow" }];  // toujours corrompu
+  it("does not re-record violations a save() has already counted", () => {
+    diag.count = 2;                                  // a persisted counter
+    diag.violations = [{ code: "lot-balance-overflow" }];  // still corrupted
     render(<ProbeHarness data={LOADED} loading={false} />);
     vi.advanceTimersByTime(1_500);
 
-    // Borne sur la CONDITION : la sonde a bien tourné et a bien pris la branche
-    // « compteur non vide ». Sans cette ligne, l'assertion suivante serait
-    // satisfaite par une sonde qui ne démarre plus du tout.
-    expect(diag.checkAll, "la sonde n'a pas tourné").toHaveLength(1);
+    // Bound on the CONDITION: the probe did run and did take the « non-empty
+    // counter » branch. Without this line, the next assertion would be
+    // satisfied by a probe that no longer starts at all.
+    expect(diag.checkAll, "the probe did not run").toHaveLength(1);
     expect(diag.assert,
-      "les mêmes violations sont recomptées à chaque lancement").toHaveLength(0);
-    expect(diag.clear, "un diagnostic vivant a été effacé").toBe(0);
+      "the same violations are recounted at every launch").toHaveLength(0);
+    expect(diag.clear, "a live diagnostic was wiped").toBe(0);
   });
 
-  it("ne recompte rien non plus quand elle vient de faire tomber le compteur", () => {
-    // L'autre sortie de la même branche : les données sont redevenues saines,
-    // le compteur est remis à zéro — et surtout pas ré-alimenté dans la foulée
-    // par un `assertLotInvariants` qui repartirait de zéro pour rien.
+  it("does not recount anything either when it has just cleared the counter", () => {
+    // The other exit of the same branch: the data is healthy again, the
+    // counter is reset to zero — and above all not re-fed right after by an
+    // `assertLotInvariants` that would start again from zero for nothing.
     diag.count = 2;
     diag.violations = [];
     render(<ProbeHarness data={LOADED} loading={false} />);
     vi.advanceTimersByTime(1_500);
 
-    expect(diag.checkAll, "la sonde n'a pas tourné").toHaveLength(1);
-    expect(diag.clear, "le compteur périmé n'est pas tombé").toBe(1);
+    expect(diag.checkAll, "the probe did not run").toHaveLength(1);
+    expect(diag.clear, "the stale counter was not cleared").toBe(1);
     expect(diag.assert,
-      "la sonde repart pour un tour après avoir remis le compteur à zéro").toHaveLength(0);
+      "the probe goes round again after resetting the counter to zero").toHaveLength(0);
   });
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// 4. LA SENTINELLE DE LA FENÊTRE PRÉCÉDENTE EST DÉBRANCHÉE
+// 4. THE PREVIOUS WINDOW'S SENTINEL IS DISCONNECTED
 // ─────────────────────────────────────────────────────────────────────────────
 //
-// CE QUE COÛTE LA RUPTURE : l'effet reconstruit son `IntersectionObserver` à
-// chaque agrandissement de la fenêtre (un observateur ne signale qu'un
-// CHANGEMENT, et un pas court peut laisser la sentinelle immobile dans la marge
-// de 600 px). Le nettoyage `io.disconnect()` est ce qui empêche les
-// observateurs de s'EMPILER sur le même nœud sentinelle. S'il saute, le
-// deuxième passage de la sentinelle fait feu sur deux observateurs, le
-// troisième sur trois : la fenêtre double à chaque coup d'œil et la liste plate
-// rend d'un bloc les 20 000 lignes que ce hook existe pour borner — le gel de
-// treize secondes, revenu par la porte de derrière, sans rien à l'écran pour le
-// dire. (Chaque observateur fuité retient en plus le nœud qu'il observe.)
+// WHAT THE BREAKAGE COSTS: the effect rebuilds its `IntersectionObserver` on
+// every enlargement of the window (an observer only reports a CHANGE, and a
+// short step can leave the sentinel motionless within the 600 px margin). The
+// `io.disconnect()` cleanup is what stops observers from STACKING on the same
+// sentinel node. If it goes, the sentinel's second crossing fires on two
+// observers, the third on three: the window doubles at every glance and the
+// flat list renders in one block the 20,000 rows this hook exists to bound —
+// the thirteen-second freeze, back through the back door, with nothing on
+// screen to say so. (Each leaked observer also retains the node it observes.)
 //
-// SONDE : `return function () { io.disconnect(); };` remplacé par `return;` →
-// suite entière VERTE. progressiveList.test.tsx a un faux observateur dont le
-// `disconnect` est un no-op et qui ne garde qu'un seul rappel : par
-// construction il ne peut pas voir un empilement.
-describe("useProgressiveList — un franchissement de sentinelle ne vaut qu'un pas", () => {
+// PROBE: `return function () { io.disconnect(); };` replaced by `return;` →
+// entire suite GREEN. progressiveList.test.tsx has a fake observer whose
+// `disconnect` is a no-op and which keeps only one callback: by construction
+// it cannot see a stack-up.
+describe("useProgressiveList — one sentinel crossing is worth only one step", () => {
   type Fake = { fire: () => void; disconnected: boolean; el: Element | null };
   let ios: Fake[] = [];
 
@@ -294,8 +292,8 @@ describe("useProgressiveList — un franchissement de sentinelle ne vaut qu'un p
   });
   afterEach(() => { delete (globalThis as any).IntersectionObserver; });
 
-  // Ceux qu'un vrai navigateur ferait encore feu : branchés sur un nœud, et pas
-  // débranchés.
+  // The ones a real browser would still fire: attached to a node, and not
+  // disconnected.
   const live = () => ios.filter((o) => o.el && !o.disconnected);
   const shown = () => document.querySelector("[data-count]")!.textContent;
 
@@ -312,28 +310,28 @@ describe("useProgressiveList — un franchissement de sentinelle ne vaut qu'un p
     );
   }
 
-  it("débranche l'observateur de la fenêtre précédente au lieu de l'empiler", () => {
+  it("disconnects the previous window's observer instead of stacking it", () => {
     render(<Host n={100} />);
     expect(shown()).toBe("10");
-    expect(ios, "la sentinelle n'a jamais été observée").toHaveLength(1);
+    expect(ios, "the sentinel was never observed").toHaveLength(1);
 
-    // Premier franchissement : un pas.
+    // First crossing: one step.
     act(() => { live().forEach((o) => o.fire()); });
-    expect(shown(), "le premier franchissement n'a pas agrandi la fenêtre").toBe("20");
+    expect(shown(), "the first crossing did not grow the window").toBe("20");
 
-    // Non-vacuité : l'observateur A BIEN été reconstruit pour la nouvelle
-    // fenêtre. Sans cette ligne, l'assertion suivante passerait aussi dans un
-    // monde où plus aucun observateur n'est jamais créé.
-    expect(ios.length, "l'observateur n'a pas été reconstruit après l'agrandissement")
+    // Non-vacuity: the observer WAS indeed rebuilt for the new window.
+    // Without this line, the next assertion would also pass in a world where
+    // no observer is ever created any more.
+    expect(ios.length, "the observer was not rebuilt after the growth")
       .toBeGreaterThan(1);
     expect(ios[0]!.disconnected,
-      "l'observateur de la fenêtre précédente est resté branché sur la sentinelle")
+      "the previous window's observer stayed connected to the sentinel")
       .toBe(true);
 
-    // La conséquence, mesurée : un SEUL franchissement de plus ne doit valoir
-    // qu'un pas de plus. Avec des observateurs empilés, il en vaut autant qu'il
-    // y en a — et la borne s'effondre en quelques coups d'œil.
+    // The consequence, measured: ONE more crossing must be worth only one
+    // more step. With stacked observers, it is worth as many as there are —
+    // and the bound collapses in a few glances.
     act(() => { live().forEach((o) => o.fire()); });
-    expect(shown(), "un franchissement a révélé plusieurs pas d'un coup").toBe("30");
+    expect(shown(), "one crossing revealed several steps at once").toBe("30");
   });
 });

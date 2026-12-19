@@ -191,48 +191,48 @@ describe("tobaccoDb", () => {
       expect(hit!.name).toBe("Crown of the North");
     });
 
-    // un alias de FABRICANT ne doit pas masquer une marque réelle.
+    // a MANUFACTURER alias must not mask a real brand.
     //
-    // Le catalogue met le fabricant en `brand_aliases` (le `brand_key` est le
-    // nom porté par la boîte). La résolution rendait le premier trouvé, alias
-    // ou clé, donc l'ORDRE des clés décidait : « Marlow & Finch » tombait sur
-    // `captain earle's`, « Lane Limited » sur `captain black`, « Pellworm »
-    // sur `caporal` — ce dernier déjà faux AVANT la livraison qui l'a révélé,
-    // et jamais signalé parce qu'aucun test ne tapait la marque la plus
-    // fréquente du catalogue.
+    // The catalogue puts the manufacturer in `brand_aliases` (the `brand_key`
+    // is the name carried by the tin). Resolution returned the first one found,
+    // alias or key, so the ORDER of the keys decided: « Marlow & Finch » landed
+    // on `captain earle's`, « Lane Limited » on `captain black`, « Pellworm »
+    // on `caporal` — the last one already wrong BEFORE the release that
+    // revealed it, and never reported because no test typed the most frequent
+    // brand in the catalogue.
     //
-    // le cas est désormais SYNTHÉTIQUE, et il fallait le
-    // construire avec soin. Il s'appuyait sur des marques précises du
-    // catalogue livré ; l'app n'en livre plus, et l'extrait de 28 lignes ne
-    // reproduit pas la collision. Surtout, la version d'origine dépendait de
-    // l'ordre des clés d'un fichier que nous ne contrôlons plus — alors que ce
-    // qu'il faut garantir, c'est justement que l'ordre ne décide rien.
+    // the case is now SYNTHETIC, and it had to be built with care. It relied
+    // on specific brands of the shipped catalogue; the app no longer ships
+    // one, and the 28-row extract does not reproduce the collision. Above all,
+    // the original version depended on the key order of a file we no longer
+    // control — whereas what must be guaranteed is precisely that the order
+    // decides nothing.
     //
-    // LE COURT-CIRCUIT EXACT EN MINUSCULES PASSE AVANT LES TROIS PASSES.
-    // Un premier essai tapait le nom de marque tel quel : il sortait sur ce
-    // court-circuit sans jamais atteindre le code testé, et la sonde (revenir
-    // à une passe unique) restait VERTE. On tape donc une forme qui ne diffère
-    // que par la PONCTUATION, ce qui est exactement le terrain des passes —
-    // et l'alias est placé EN PREMIER dans le fichier, donc sous l'ancien code
-    // il gagnait.
-    it("une marque réelle bat un alias de fabricant, quel que soit l'ordre des clés", async () => {
+    // THE EXACT LOWER-CASE SHORT-CIRCUIT RUNS BEFORE THE THREE PASSES.
+    // A first attempt typed the brand name as is: it exited on that
+    // short-circuit without ever reaching the code under test, and the probe
+    // (going back to a single pass) stayed GREEN. So we type a form that
+    // differs only in PUNCTUATION, which is exactly the passes' territory —
+    // and the alias is placed FIRST in the file, so under the old code it
+    // won.
+    it("a real brand beats a manufacturer alias, whatever the key order", async () => {
       const HEAD = "brand_key,brand_name,blend_name,category,cut,force,roomNote,taste,agingMax,blend,description_fr,description_en,brand_aliases,blend_aliases";
       useCatalogueCsv([
         HEAD,
-        // La marque qui PORTE l'alias vient en premier dans le fichier.
+        // The brand that CARRIES the alias comes first in the file.
         'Captain Earle,Captain Earle,Ten Russians,Anglais,Ribbon,4,3,4,,Latakia,fr,en,"Marlow&Finch",',
         'Marlow & Finch,Marlow & Finch,Adagio,Aromatique,Ribbon,2,3,3,,Cavendish,fr,en,,',
       ].join("\n"));
       await loadTobaccoDb();
       const hit = tobaccoDbLookupSync("Marlow&Finch", "Adagio", "fr");
-      expect(hit, "« Marlow&Finch | Adagio » ne résout plus").not.toBeNull();
-      expect(hit!.brandDisplay, "une marque réelle doit battre un alias").toBe("Marlow & Finch");
+      expect(hit, "« Marlow&Finch | Adagio » no longer resolves").not.toBeNull();
+      expect(hit!.brandDisplay, "a real brand must beat an alias").toBe("Marlow & Finch");
     });
 
-    it("un alias reste actif quand aucune marque ne porte ce nom", async () => {
+    it("an alias stays active when no brand carries that name", async () => {
       await loadTobaccoDb();
-      // « M&F » n'est le nom d'aucune marque : l'alias doit toujours jouer,
-      // sinon le correctif ci-dessus aurait cassé ce que les alias de marque apportent.
+      // « M&F » is the name of no brand: the alias must still apply,
+      // otherwise the fix above would have broken what brand aliases provide.
       const hit = tobaccoDbLookupSync("M&F", "Crown of the North", "fr");
       expect(hit).not.toBeNull();
       expect(hit!.brandDisplay).toBe("Marlow & Finch");

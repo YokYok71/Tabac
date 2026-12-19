@@ -697,7 +697,7 @@ function GroupedPipeList({
     });
     return Object.keys(g).sort((a, b) => String(a).localeCompare(String(b))).map(k => ({ name: k, items: g[k] || [] }));
   }, [pipes, noBrandLbl]);
-  // Une marque dépliée rend toutes ses pipes — voir `useProgressiveGroups`.
+  // An expanded brand renders all its pipes — see `useProgressiveGroups`.
   const groupRows = useProgressiveGroups();
 
   return (

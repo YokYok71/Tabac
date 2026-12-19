@@ -88,27 +88,27 @@ export function AICard({
       // missed it — they grepped `${C.x}AA` (suffix inline) and `C.x + "AA"`.
       border: `1px solid ${alpha(C.brass, hasKey ? "55" : "25")}`, borderRadius: 10,
       position: "relative", overflow: "hidden",
-      // PAS d'`opacity` globale ici, et ce n'est pas un allègement : elle
-      // portait `hasKey ? 1 : 0.7` et éteignait TOUT le contenu de la carte,
-      // y compris `ai_no_key_hint` — « Ajoute une clé API dans Paramètres →
-      // IA », c'est-à-dire la seule phrase qui dit comment réactiver la
-      // fonction. MESURÉ par `theme:contrast` une fois les dégradés encadrés
-      // (voir ce script) : le texte d'aide tombait à **3,15:1 pour 4,5
-      // requis** en sombre sur les six palettes et cinq écrans de formulaire,
-      // « Auto-compléter » à 3,31-3,34:1 en clair. Le message le plus utile
-      // de la carte en était le moins lisible.
+      // NO global `opacity` here, and it is not a trimming: it carried
+      // `hasKey ? 1 : 0.7` and dimmed ALL of the card's content, including
+      // `ai_no_key_hint` — « Ajoute une clé API dans Paramètres → IA » (add an
+      // API key in Settings → AI), i.e. the only sentence that says how to
+      // turn the feature back on. MEASURED by `theme:contrast` once gradients
+      // were bracketed (see that script): the help text fell to **3.15:1 for
+      // the 4.5 required** in dark mode across all six palettes and five form
+      // screens, « Auto-compléter » to 3.31-3.34:1 in light mode. The card's
+      // most useful message was its least readable.
       //
-      // RIEN NE SE PERD DU SIGNAL « inactif », parce qu'il n'a jamais été
-      // porté par cette ligne : les deux commandes déclarent `ariaDisabled`,
-      // portent leur propre `opacity: 0.6` et un curseur `not-allowed` — WCAG
-      // 1.4.3 exempte les composants INACTIFS, et elles seules le sont. La
-      // bordure de la carte s'assourdit déjà (`"25"` au lieu de `"55"`). Ce
-      // 0.7 se multipliait d'ailleurs avec le 0.6 des boutons (0,42), ce que
-      // la doc décrivait comme « 0.7 × 0.6 » sans relever qu'il s'appliquait
-      // aussi au texte d'information.
+      // NOTHING OF THE « inactive » SIGNAL IS LOST, because it was never
+      // carried by this line: both commands declare `ariaDisabled`, carry
+      // their own `opacity: 0.6` and a `not-allowed` cursor — WCAG 1.4.3
+      // exempts INACTIVE components, and they alone are. The card's border
+      // already mutes (`"25"` instead of `"55"`). That 0.7 also multiplied
+      // with the buttons' 0.6 (0.42), which the docs described as
+      // « 0.7 × 0.6 » without noticing that it also applied to the
+      // informational text.
       //
-      // Un état désactivé se signale sur la COMMANDE, pas sur la notice qui
-      // explique comment en sortir.
+      // A disabled state is signalled on the COMMAND, not on the notice that
+      // explains how to get out of it.
     }}>
       <div style={{
         position: "absolute", top: 0, left: 0, right: 0, height: 2,

@@ -119,75 +119,75 @@ describe("useProgressiveList — the window is bounded and it grows", () => {
   });
 });
 
-describe("useProgressiveGroups — un groupe déplié est borné lui aussi", () => {
-  it("rend un pas par défaut, et compte par CLÉ", () => {
+describe("useProgressiveGroups — an expanded group is capped too", () => {
+  it("renders one step by default, and counts per KEY", () => {
     const { result } = renderHook(() => useProgressiveGroups(10));
     expect(result.current.shownFor("aout")).toBe(10);
     expect(result.current.shownFor("septembre")).toBe(10);
     act(() => { result.current.revealMoreIn("aout"); });
     expect(result.current.shownFor("aout")).toBe(20);
-    // Le point de tout l'exercice : déplier un groupe ne déplie pas les autres.
-    expect(result.current.shownFor("septembre"), "révéler dans un groupe a bougé un autre").toBe(10);
+    // The point of the whole exercise: expanding one group does not expand the others.
+    expect(result.current.shownFor("septembre"), "revealing in one group moved another").toBe(10);
   });
 
-  it("cumule les révélations successives dans le même groupe", () => {
+  it("accumulates successive reveals in the same group", () => {
     const { result } = renderHook(() => useProgressiveGroups(10));
     act(() => { result.current.revealMoreIn("a"); });
     act(() => { result.current.revealMoreIn("a"); });
     expect(result.current.shownFor("a")).toBe(30);
   });
 
-  it("un pas invalide retombe sur la valeur par défaut", () => {
+  it("an invalid step falls back to the default value", () => {
     expect(renderHook(() => useProgressiveGroups(0)).result.current.shownFor("x")).toBe(PROGRESSIVE_STEP);
     expect(renderHook(() => useProgressiveGroups(-3 as any)).result.current.shownFor("x")).toBe(PROGRESSIVE_STEP);
     expect(renderHook(() => useProgressiveGroups()).result.current.shownFor("x")).toBe(PROGRESSIVE_STEP);
   });
 
-  it("survit à une clé qui est un membre de Object.prototype", () => {
-    // La clé est une MARQUE issue du CSV de l'utilisateur (ou un mois). Sur un
-    // objet ordinaire, `shown["__proto__"]` rend `Object.prototype` — un objet,
-    // donc pas un nombre — et `revealMoreIn` écrirait à travers le SETTER
-    // `__proto__`, qui ignore une valeur non-objet : le groupe ne se déplierait
-    // JAMAIS, quel que soit le nombre de taps. C'est le défaut déjà rencontré
-    // sur la carte `collapsed` de CatalogView, à l'identique.
+  it("survives a key that is a member of Object.prototype", () => {
+    // The key is a BRAND taken from the user's CSV (or a month). On an
+    // ordinary object, `shown["__proto__"]` returns `Object.prototype` — an
+    // object, hence not a number — and `revealMoreIn` would write through the
+    // `__proto__` SETTER, which ignores a non-object value: the group would
+    // NEVER expand, however many taps. It is the defect already met on
+    // CatalogView's `collapsed` map, identically.
     const { result } = renderHook(() => useProgressiveGroups(10));
     for (const k of ["__proto__", "constructor", "toString", "hasOwnProperty"]) {
-      expect(result.current.shownFor(k), k + " ne rend pas un nombre").toBe(10);
+      expect(result.current.shownFor(k), k + " does not return a number").toBe(10);
     }
     act(() => { result.current.revealMoreIn("__proto__"); });
-    expect(result.current.shownFor("__proto__"), "le groupe ne se déplie jamais").toBe(20);
-    // …et il n'a pas empoisonné les autres au passage.
+    expect(result.current.shownFor("__proto__"), "the group never expands").toBe(20);
+    // …and it did not poison the others along the way.
     expect(result.current.shownFor("marque-ordinaire")).toBe(10);
     expect(({} as any).__proto__ === Object.prototype).toBe(true);
   });
 });
 
-describe("les branches GROUPÉES sont câblées dessus", () => {
-  // Par FICHIER, comme le bloc plat au-dessus, et pour la même raison : ce qui
-  // pourrit est une liste qui cesse de passer par le plafond. Les cinq listes
-  // groupées partagent le défaut — mesuré, un seul groupe déplié rend 140 000 à
-  // 200 000 nœuds — donc les cinq doivent être câblées.
+describe("the GROUPED branches are wired to it", () => {
+  // Per FILE, like the flat block above, and for the same reason: what rots
+  // is a list that stops going through the cap. The five grouped lists share
+  // the defect — measured, a single expanded group renders 140,000 to
+  // 200,000 nodes — so all five must be wired.
   const VIEWS: Array<[string, string]> = [
     ["src/views/curator/CatalogView.tsx", "catalogue"],
     ["src/views/curator/JournalView.tsx", "journal"],
-    ["src/views/curator/InventoryListView.tsx", "inventaire + wishlist"],
+    ["src/views/curator/InventoryListView.tsx", "inventory + wishlist"],
     ["src/views/curator/PipesListView.tsx", "pipes"],
-    ["src/views/curator/AccListView.tsx", "accessoires"],
+    ["src/views/curator/AccListView.tsx", "accessories"],
   ];
   for (const [file, what] of VIEWS) {
-    it(`${what} borne le contenu d'un groupe déplié`, () => {
+    it(`${what} caps the content of an expanded group`, () => {
       const src = blankComments(readFileSync(file, "utf8"));
-      expect(src, `${file} n'appelle pas useProgressiveGroups`).toMatch(/useProgressiveGroups\(/);
-      expect(src, `${file} borne sans le dire`).toMatch(/shownFor\(/);
-      expect(src, `${file} plafonne sans donner d'issue`).toMatch(/revealMoreIn\(/);
+      expect(src, `${file} does not call useProgressiveGroups`).toMatch(/useProgressiveGroups\(/);
+      expect(src, `${file} caps without saying so`).toMatch(/shownFor\(/);
+      expect(src, `${file} caps without offering a way through`).toMatch(/revealMoreIn\(/);
     });
   }
 
-  it("le catalogue borne AUSSI ses en-têtes", () => {
-    // La seule des cinq où le NOMBRE de groupes n'est pas borné par le monde
-    // réel : la clé de groupe est le `brand_key` du fichier de l'utilisateur.
+  it("the catalogue caps its headers TOO", () => {
+    // The only one of the five where the NUMBER of groups is not bounded by
+    // the real world: the group key is the `brand_key` from the user's file.
     const src = blankComments(readFileSync("src/views/curator/CatalogView.tsx", "utf8"));
-    expect(src, "les en-têtes ne passent pas par un préfixe borné")
+    expect(src, "the headers do not go through a capped prefix")
       .toMatch(/useProgressiveList\(groupedView\)/);
   });
 });
@@ -301,35 +301,34 @@ describe("the flat branches are wired to it", () => {
   }
 
   it("every ProgressiveMore is handed a reveal, and every FLAT one a sentinel", () => {
-    // AFFAIBLI SUR UNE MOITIÉ, ET LA MOITIÉ COMPTE. La règle d'origine — toute
-    // ProgressiveMore porte une sentinelle — a été écrite quand tous les pieds
-    // de page appartenaient à une liste PLATE. Il en existe deux sortes
-    // maintenant : le pied plat (sentinelle + bouton) et le pied de GROUPE, qui
-    // n'a délibérément pas d'observateur — lui en donner un voudrait dire une
-    // ref de rappel par clé alimentant un observateur partagé, soit de la
-    // machinerie pour l'accélérateur et non pour la garantie (voir
-    // `useProgressiveGroups`).
+    // WEAKENED ON ONE HALF, AND THE HALF MATTERS. The original rule — every
+    // ProgressiveMore carries a sentinel — was written when every footer
+    // belonged to a FLAT list. There are two kinds now: the flat footer
+    // (sentinel + button) and the GROUP footer, which deliberately has no
+    // observer — giving it one would mean a callback ref per key feeding a
+    // shared observer, i.e. machinery for the accelerator and not for the
+    // guarantee (see `useProgressiveGroups`).
     //
-    // Ce qui reste UNIVERSEL, et ce que ce cas protège vraiment : un plafond
-    // sans issue est un cul-de-sac. `onMore` est donc exigé partout.
+    // What stays UNIVERSAL, and what this case really protects: a cap with no
+    // way through is a dead end. `onMore` is therefore required everywhere.
     //
-    // On distingue les deux par le SENS, pas par le fichier : un pied de groupe
-    // est celui dont `onMore` appelle `revealMoreIn`.
+    // The two are told apart by MEANING, not by file: a group footer is one
+    // whose `onMore` calls `revealMoreIn`.
     for (const [file] of VIEWS) {
       const src = blankComments(readFileSync(file, "utf8"));
       const uses = src.match(/<ProgressiveMore[\s\S]*?\/>/g) || [];
       expect(uses.length, `${file} renders no ProgressiveMore`).toBeGreaterThan(0);
       for (const u of uses) {
         expect(u, `${file}: a footer with no way through`).toMatch(/onMore=/);
-        if (/revealMoreIn\(/.test(u)) continue; // pied de GROUPE : bouton seul
+        if (/revealMoreIn\(/.test(u)) continue; // GROUP footer: button only
         expect(u, `${file}: a FLAT footer with no sentinel`).toMatch(/sentinelRef=/);
       }
     }
   });
 
-  it("les deux formes existent réellement — la distinction n'est pas une échappatoire", () => {
-    // Non-vacuité : si plus aucun pied ne portait de sentinelle, ou si aucun
-    // n'était un pied de groupe, le cas ci-dessus passerait en n'exigeant rien.
+  it("both shapes really exist — the distinction is not a loophole", () => {
+    // Non-vacuity: if no footer carried a sentinel any more, or if none were
+    // a group footer, the case above would pass while requiring nothing.
     let flat = 0, group = 0;
     for (const [file] of VIEWS) {
       const src = blankComments(readFileSync(file, "utf8"));
@@ -337,7 +336,7 @@ describe("the flat branches are wired to it", () => {
         if (/revealMoreIn\(/.test(u)) group++; else flat++;
       }
     }
-    expect(flat, "plus aucun pied plat : la sentinelle n'est exigée nulle part").toBeGreaterThan(0);
-    expect(group, "plus aucun pied de groupe : l'exemption ne sert à rien").toBeGreaterThan(0);
+    expect(flat, "no flat footer left: the sentinel is required nowhere").toBeGreaterThan(0);
+    expect(group, "no group footer left: the exemption serves no purpose").toBeGreaterThan(0);
   });
 });

@@ -1,19 +1,19 @@
 /**
- * LE CÂBLAGE DE L'ESCAMOTAGE — ce que la règle pure ne peut pas attester.
+ * THE WIRING OF THE AUTO-HIDE — what the pure rule cannot attest.
  *
- * `chromeAutoHide.test.ts` éprouve la DÉCISION ; ce fichier éprouve ce que le
- * hook en fait. La distinction n'est pas de principe : les deux défauts que ce
- * fichier garde ont vécu dans le hook, pas dans la règle.
+ * `chromeAutoHide.test.ts` proves the DECISION; this file proves what the hook
+ * does with it. The distinction is not one of principle: the two defects this
+ * file guards against lived in the hook, not in the rule.
  *
- *  • LA MESURE PAR TRAME. La règle sait cumuler une course, encore faut-il
- *    qu'on lui repasse son propre état d'une trame à l'autre. Si le hook
- *    repartait d'un état neuf à chaque mesure, le cumul vaudrait le pas et le
- *    glissement posé ne masquerait toujours pas — la règle, elle, resterait
- *    verte.
- *  • LA RÉVÉLATION À L'ARRÊT. `setHidden(false)` seul ne suffit PAS : la
- *    mémoire de la règle vit dans une ref que le minuteur doit remettre à zéro
- *    aussi, sinon la trame suivante retrouve son ancrage d'avant l'arrêt,
- *    remasque aussitôt, et le minuteur paraît ne rien faire.
+ *  • PER-FRAME MEASUREMENT. The rule can accumulate a travel, provided its own
+ *    state is passed back to it from one frame to the next. If the hook
+ *    started from a fresh state on every measurement, the total would equal
+ *    the step and a slow, steady scroll would still not hide — while the rule
+ *    itself would stay green.
+ *  • REVEAL ON STOP. `setHidden(false)` alone is NOT enough: the rule's memory
+ *    lives in a ref that the timer must reset too, otherwise the next frame
+ *    finds its pre-stop anchor again, hides again at once, and the timer
+ *    seems to do nothing.
  */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
@@ -25,16 +25,16 @@ import { CHROME_IDLE_REVEAL_MS, CHROME_REVEAL_TOP_PX, CHROME_HIDE_DELTA_PX }
 
 const BAS = CHROME_REVEAL_TOP_PX + 500;
 
-/** Une page franchement plus longue que l'écran — sinon la règle refuse de
- *  masquer et tous les cas ci-dessous passeraient pour rien. */
+/** A page clearly longer than the screen — otherwise the rule refuses to hide
+ *  and every case below would pass for nothing. */
 function pageLongue() {
   Object.defineProperty(window, "innerHeight", { value: 800, configurable: true });
   Object.defineProperty(document.documentElement, "scrollHeight", { value: 4000, configurable: true });
 }
 
-/** Une trame : on déplace le défilement, on émet l'évènement, on laisse le
- *  rappel d'animation passer. `advanceTimersByTime` fait avancer les deux —
- *  vitest simule `requestAnimationFrame` avec les minuteurs. */
+/** One frame: move the scroll position, dispatch the event, let the animation
+ *  callback run. `advanceTimersByTime` advances both — vitest simulates
+ *  `requestAnimationFrame` with timers. */
 function trame(y: number) {
   act(() => {
     Object.defineProperty(window, "scrollY", { value: y, configurable: true });
@@ -47,39 +47,39 @@ describe("useChromeAutoHide", () => {
   beforeEach(() => { vi.useFakeTimers(); pageLongue(); Object.defineProperty(window, "scrollY", { value: 0, configurable: true }); });
   afterEach(() => { vi.useRealTimers(); });
 
-  it("UN GLISSEMENT POSÉ finit par masquer — l'état survit d'une trame à l'autre", () => {
-    // Le rapport d'usage, rejoué au plus près : cinq trames de 3 px, chacune
-    // INDIVIDUELLEMENT sous le seuil. Si le hook n'accumulait pas, on aurait
-    // ici le comportement livré — jamais masqué, quel que soit le temps passé
-    // à glisser.
+  it("A STEADY SWIPE ends up hiding — the state survives from one frame to the next", () => {
+    // The usage report, replayed as closely as possible: five 3 px frames,
+    // each INDIVIDUALLY under the threshold. If the hook did not accumulate,
+    // we would get the shipped behaviour here — never hidden, however long
+    // one keeps scrolling.
     expect(3).toBeLessThan(CHROME_HIDE_DELTA_PX);
-    // On MONTE déjà en bas de page : sinon la première trame serait un saut de
-    // 580 px depuis le sommet, qui masque à bon droit et rendrait le cas creux.
+    // We MOUNT already down the page: otherwise the first frame would be a
+    // 580 px jump from the top, which rightly hides and would make the case hollow.
     Object.defineProperty(window, "scrollY", { value: BAS, configurable: true });
     const { result } = renderHook(() => useChromeAutoHide(true));
     expect(result.current).toBe(false);
     for (let i = 1; i <= 5; i++) trame(BAS + i * 3);
-    expect(result.current, "cinq pas de 3 px n'ont pas masqué").toBe(true);
+    expect(result.current, "five 3 px steps did not hide").toBe(true);
   });
 
-  it("l'arrêt révèle, ET LA COURSE REPART DE ZÉRO", () => {
+  it("stopping reveals, AND THE TRAVEL STARTS AGAIN FROM ZERO", () => {
     const { result } = renderHook(() => useChromeAutoHide(true));
     trame(BAS);
     trame(BAS + 300);
     expect(result.current).toBe(true);
 
     act(() => { vi.advanceTimersByTime(CHROME_IDLE_REVEAL_MS + 10); });
-    expect(result.current, "le minuteur d'immobilité n'a pas révélé").toBe(false);
+    expect(result.current, "the idle timer did not reveal").toBe(false);
 
-    // LA MOITIÉ QUI COMPTE. Un pixel de plus, très en deçà du seuil : si la
-    // mémoire de la règle avait gardé son ancrage d'avant l'arrêt, le cumul
-    // dépasserait encore et la barre repartirait aussitôt. L'utilisateur
-    // verrait un clignotement, pas une révélation.
+    // THE HALF THAT MATTERS. One more pixel, far below the threshold: if the
+    // rule's memory had kept its pre-stop anchor, the total would still exceed
+    // it and the bar would leave again at once. The user would see a flicker,
+    // not a reveal.
     trame(BAS + 301);
-    expect(result.current, "la chrome se remasque au premier pixel après l'arrêt").toBe(false);
+    expect(result.current, "the chrome hides again on the first pixel after stopping").toBe(false);
   });
 
-  it("une vue hors périmètre ne s'escamote jamais, quoi qu'on défile", () => {
+  it("a view outside the scope never auto-hides, whatever the scrolling", () => {
     const { result } = renderHook(() => useChromeAutoHide(false));
     trame(BAS);
     trame(BAS + 500);
@@ -87,40 +87,40 @@ describe("useChromeAutoHide", () => {
   });
 });
 
-describe("mouvement réduit — la préférence système", () => {
-  // POURQUOI CE CAS VIT ICI. `usePrefersReducedMotion` (même module que le hook
-  // ci-dessus) couvre UNE animation : celle de la chrome, parce qu'elle passe
-  // par une variable CSS qu'il faut poser en JavaScript. Les 67 autres
-  // transitions de l'app sont inline et hors de sa portée — c'est une règle
-  // globale dans `index.html` qui les couvre. Les deux moitiés visent le même
-  // résultat ; si la seconde disparaissait, la première resterait verte et
-  // l'app cesserait silencieusement d'honorer la préférence PARTOUT SAUF sur
-  // les barres. D'où ce cas, à côté de la moitié qu'il complète.
+describe("reduced motion — the system preference", () => {
+  // WHY THIS CASE LIVES HERE. `usePrefersReducedMotion` (same module as the
+  // hook above) covers ONE animation: the chrome's, because it goes through a
+  // CSS variable that has to be set from JavaScript. The app's 67 other
+  // transitions are inline and out of its reach — a global rule in
+  // `index.html` covers them. Both halves aim at the same result; if the
+  // second disappeared, the first would stay green and the app would silently
+  // stop honouring the preference EVERYWHERE EXCEPT on the bars. Hence this
+  // case, next to the half it completes.
   const html = readFileSync("index.html", "utf8");
 
-  it("index.html porte une règle globale de mouvement réduit", () => {
-    // LA PROPRIÉTÉ, PAS L'ORTHOGRAPHE. On n'épingle ni la liste de sélecteurs
-    // ni la valeur exacte : on exige qu'une media query `reduce` existe et
-    // qu'elle écrase LES DEUX durées — une règle qui n'en neutraliserait
-    // qu'une laisserait la moitié des animations en place.
+  it("index.html carries a global reduced-motion rule", () => {
+    // THE PROPERTY, NOT THE SPELLING. We pin neither the selector list nor the
+    // exact value: we require that a `reduce` media query exists and that it
+    // overrides BOTH durations — a rule that neutralised only one would leave
+    // half the animations in place.
     const bloc = /@media[^{]*prefers-reduced-motion:\s*reduce[^{]*\{([\s\S]*?\})\s*\}/.exec(html);
-    expect(bloc, "aucune media query prefers-reduced-motion dans index.html").toBeTruthy();
+    expect(bloc, "no prefers-reduced-motion media query in index.html").toBeTruthy();
     const corps = bloc![1]!;
-    expect(corps, "transition-duration n'est pas neutralisée").toMatch(/transition-duration:[^;]*!important/);
-    expect(corps, "animation-duration n'est pas neutralisée").toMatch(/animation-duration:[^;]*!important/);
-    // Le sélecteur doit être universel : viser une classe ou un élément
-    // laisserait dehors les 68 styles inline, qui sont la totalité de l'app.
+    expect(corps, "transition-duration is not neutralised").toMatch(/transition-duration:[^;]*!important/);
+    expect(corps, "animation-duration is not neutralised").toMatch(/animation-duration:[^;]*!important/);
+    // The selector must be universal: targeting a class or an element would
+    // leave out the 68 inline styles, which are the whole app.
     expect(/@media[^{]*prefers-reduced-motion:\s*reduce[^{]*\{\s*\*/.test(html),
-      "la règle ne vise pas tous les éléments").toBe(true);
+      "the rule does not target every element").toBe(true);
   });
 
-  it("la durée n'est pas ZÉRO — un zéro strict supprime l'évènement de fin", () => {
-    // Pas cosmétique : certains moteurs n'émettent pas `transitionend` sur une
-    // durée nulle. Rien n'écoute cet évènement aujourd'hui, et c'est
-    // précisément pourquoi la contrainte doit être écrite plutôt que sue.
+  it("the duration is not ZERO — a strict zero suppresses the end event", () => {
+    // Not cosmetic: some engines do not emit `transitionend` on a zero
+    // duration. Nothing listens to that event today, and that is precisely why
+    // the constraint must be written down rather than just known.
     const durees = [...html.matchAll(/(?:transition|animation)-duration:\s*([\d.]+)(m?s)/g)]
       .map((m) => parseFloat(m[1]!));
-    expect(durees.length, "aucune durée lue — le cas serait creux").toBeGreaterThan(0);
-    for (const d of durees) expect(d, "une durée à zéro").toBeGreaterThan(0);
+    expect(durees.length, "no duration read — the case would be hollow").toBeGreaterThan(0);
+    for (const d of durees) expect(d, "a zero duration").toBeGreaterThan(0);
   });
 });

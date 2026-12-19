@@ -3170,10 +3170,10 @@ describe("an imported API key lands on REPLACE only", () => {
 // asserted by nothing is the half that ACTS on the flag: the hook could
 // ignore it entirely, the caller stay perfect, and the reported defect come
 // back verbatim. Two paths, and it is the second that was untested.
-describe("keepModalOpen — le panneau CSV doit rester lisible", () => {
+describe("keepModalOpen — the CSV panel must stay readable", () => {
   const csvish = { tobaccos: [{ id: 1, brand: "Vondel", name: "Nº 7", lots: [] }] };
 
-  it("un import « file » FERME les réglages quand rien n'est à rapporter", () => {
+  it("a « file » import CLOSES Settings when there is nothing to report", () => {
     // The historical behaviour, and the counter-case: a clean import still
     // closes, because the recap toast's « Voir » chip takes you to your
     // tobaccos, which is where you want to be.
@@ -3184,7 +3184,7 @@ describe("keepModalOpen — le panneau CSV doit rester lisible", () => {
     expect(setImportModal).toHaveBeenCalledWith(false);
   });
 
-  it("le drapeau les laisse OUVERTS — sinon le panneau se peint dans un onglet fermé", () => {
+  it("the flag leaves them OPEN — otherwise the panel paints into a closed tab", () => {
     const setImportModal = vi.fn();
     const props = makeProps({ data: baseLocal, setImportModal });
     const { result } = renderHook(() => useImportConfirm(props as any));
@@ -3192,10 +3192,10 @@ describe("keepModalOpen — le panneau CSV doit rester lisible", () => {
       result.current.stageImport(csvish, "file", { autoApply: "merge", keepModalOpen: true });
     });
     expect(setImportModal,
-      "le drapeau est le seul moyen de garder le rapport à l'écran").not.toHaveBeenCalled();
+      "the flag is the only way to keep the report on screen").not.toHaveBeenCalled();
   });
 
-  it("l'import « drive » ne touche jamais aux réglages, drapeau ou pas", () => {
+  it("the « drive » import never touches Settings, flag or not", () => {
     // Scope guard: a careless fix could make the modal state depend on the
     // flag alone and start closing (or leaving open) a modal the drive path
     // never owned.
@@ -3225,7 +3225,7 @@ describe("keepModalOpen — le panneau CSV doit rester lisible", () => {
 //
 // All five are asserted together on purpose — it is one rule, and splitting
 // it is how three of them came to be guarded while two were not.
-describe("les champs d'enveloppe ne deviennent jamais des données de cave", () => {
+describe("envelope fields never become cellar data", () => {
   const ENVELOPE = ["_apiKey", "_apiKeyProvider", "_savedAt", "_saveType", "_schemaVersion", "_settings"];
 
   function envelopedBackup() {
@@ -3242,20 +3242,20 @@ describe("les champs d'enveloppe ne deviennent jamais des données de cave", () 
     };
   }
 
-  it("aucun des six ne survit à un REPLACE", () => {
+  it("none of the six survives a REPLACE", () => {
     const save = vi.fn();
     const props = makeProps({ data: baseLocal, save });
     const { result } = renderHook(() => useImportConfirm(props as any));
     act(() => { result.current.stageImport(envelopedBackup(), "drive", { autoApply: "replace" }); });
-    expect(save, "la cave doit avoir été écrite").toHaveBeenCalled();
+    expect(save, "the cellar must have been written").toHaveBeenCalled();
     const written = save.mock.calls[0]![0] as any;
     for (const k of ENVELOPE) {
       expect(Object.prototype.hasOwnProperty.call(written, k),
-        `${k} a fui dans la cave enregistrée`).toBe(false);
+        `${k} leaked into the saved cellar`).toBe(false);
     }
   });
 
-  it("ni à un MERGE", () => {
+  it("nor a MERGE", () => {
     const save = vi.fn();
     const props = makeProps({ data: baseLocal, save });
     const { result } = renderHook(() => useImportConfirm(props as any));
@@ -3264,11 +3264,11 @@ describe("les champs d'enveloppe ne deviennent jamais des données de cave", () 
     const written = save.mock.calls[0]![0] as any;
     for (const k of ENVELOPE) {
       expect(Object.prototype.hasOwnProperty.call(written, k),
-        `${k} a fui dans la cave fusionnée`).toBe(false);
+        `${k} leaked into the merged cellar`).toBe(false);
     }
   });
 
-  it("non-vacuité : le fichier de test les portait bien tous les six", () => {
+  it("non-vacuity: the test file did carry all six", () => {
     // Without this the two cases above pass on a fixture that never carried
     // the fields — the shape of vacuous assertion this repo keeps recording.
     const b = envelopedBackup() as any;
@@ -3278,13 +3278,14 @@ describe("les champs d'enveloppe ne deviennent jamais des données de cave", () 
   });
 });
 
-// ── LE CSV APPORTE MAINTENANT PIPES ET ACCESSOIRES ───────────────────────────
+// ── THE CSV NOW BRINGS PIPES AND ACCESSORIES ─────────────────────────────────
 //
-// Rapport d'usage : « ça n'importe que le tabac ». Le lecteur produit bien les
-// trois sections depuis le build 9 ; ce qui restait à prouver est que la FUSION
-// les applique, et que le panneau les COMPTE — une charge correctement lue mais
-// jamais écrite serait le même défaut silencieux, déplacé d'un cran.
-describe("une charge CSV multi-sections arrive jusqu'à la cave", () => {
+// Usage report: « ça n'importe que le tabac » (it only imports the tobacco).
+// The reader has produced all three sections since build 9; what remained to
+// prove is that the MERGE applies them, and that the panel COUNTS them — a
+// payload correctly read but never written would be the same silent defect,
+// moved one notch along.
+describe("a multi-section CSV payload reaches the cellar", () => {
   const charge = () => ({
     tobaccos: [{ id: 1, brand: "Halvorsen", name: "Brackwater", lots: [] }],
     pipes: [{ id: 501, brand: "Vondel", name: "Aldwych", lots: undefined }],
@@ -3292,19 +3293,19 @@ describe("une charge CSV multi-sections arrive jusqu'à la cave", () => {
     accessories: [{ id: 503, brand: "Østergaard", name: "Rivière Dorée", type: "Briquet" }],
   });
 
-  it("le panneau COMPTE les quatre genres", () => {
+  it("the panel COUNTS the four kinds", () => {
     const props = makeProps({ data: { tobaccos: [], pipes: [], wishlist: [], accessories: [], sessions: [] } });
     const { result } = renderHook(() => useImportConfirm(props as any));
     act(() => { result.current.stageImport(charge(), "file", { mergeOnly: true } as any); });
     const ic = result.current.importConfirm!;
     expect(ic.incoming.tobaccos).toBe(1);
-    expect(ic.incoming.pipes, "les pipes ne sont pas comptées dans l'aperçu").toBe(1);
+    expect(ic.incoming.pipes, "the pipes are not counted in the preview").toBe(1);
     expect(ic.incoming.wishlist).toBe(1);
     expect(ic.incoming.accessories).toBe(1);
-    expect(ic.mergeOnly, "le mode fusion seule n'est pas porté").toBe(true);
+    expect(ic.mergeOnly, "the merge-only mode is not carried").toBe(true);
   });
 
-  it("la FUSION les écrit vraiment — c'est la moitié qui manquait", () => {
+  it("the MERGE really writes them — that is the half that was missing", () => {
     const save = vi.fn();
     const props = makeProps({
       data: { tobaccos: [], pipes: [], wishlist: [], accessories: [], sessions: [] }, save,
@@ -3312,19 +3313,20 @@ describe("une charge CSV multi-sections arrive jusqu'à la cave", () => {
     const { result } = renderHook(() => useImportConfirm(props as any));
     act(() => { result.current.stageImport(charge(), "file", { mergeOnly: true } as any); });
     act(() => { result.current.applyImport("merge"); });
-    expect(save, "la fusion n'a rien écrit").toHaveBeenCalled();
+    expect(save, "the merge wrote nothing").toHaveBeenCalled();
     const written = save.mock.calls[save.mock.calls.length - 1]![0];
-    expect(written.tobaccos, "tabacs").toHaveLength(1);
-    expect(written.pipes, "la pipe n'est pas arrivée en cave").toHaveLength(1);
+    expect(written.tobaccos, "tobaccos").toHaveLength(1);
+    expect(written.pipes, "the pipe did not reach the cellar").toHaveLength(1);
     expect(written.pipes[0].name).toBe("Aldwych");
-    expect(written.wishlist, "l'envie n'est pas arrivée").toHaveLength(1);
-    expect(written.accessories, "l'accessoire n'est pas arrivé").toHaveLength(1);
+    expect(written.wishlist, "the wish did not arrive").toHaveLength(1);
+    expect(written.accessories, "the accessory did not arrive").toHaveLength(1);
     expect(written.accessories[0].name).toBe("Rivière Dorée");
   });
 
-  it("une SÉLECTION partielle n'écrit que ce qui est coché", () => {
-    // Le second point du rapport : « que les pipes et accessoires soient aussi
-    // importés SI SÉLECTIONNÉS ». La sélection encode « genre:id ».
+  it("a partial SELECTION writes only what is ticked", () => {
+    // The second point of the report: « que les pipes et accessoires soient
+    // aussi importés SI SÉLECTIONNÉS » (that pipes and accessories also be
+    // imported IF SELECTED). The selection encodes "kind:id".
     const save = vi.fn();
     const props = makeProps({
       data: { tobaccos: [], pipes: [], wishlist: [], accessories: [], sessions: [] }, save,
@@ -3333,10 +3335,10 @@ describe("une charge CSV multi-sections arrive jusqu'à la cave", () => {
     act(() => { result.current.stageImport(charge(), "file", { mergeOnly: true } as any); });
     act(() => { result.current.applyImport("merge", new Set(["pipe:501", "accessory:503"])); });
     const written = save.mock.calls[save.mock.calls.length - 1]![0];
-    expect(written.pipes, "la pipe cochée n'est pas entrée").toHaveLength(1);
-    expect(written.accessories, "l'accessoire coché n'est pas entré").toHaveLength(1);
-    expect(written.tobaccos, "un tabac NON coché est entré quand même").toHaveLength(0);
-    expect(written.wishlist, "une envie NON cochée est entrée quand même").toHaveLength(0);
+    expect(written.pipes, "the ticked pipe did not get in").toHaveLength(1);
+    expect(written.accessories, "the ticked accessory did not get in").toHaveLength(1);
+    expect(written.tobaccos, "an UNticked tobacco got in anyway").toHaveLength(0);
+    expect(written.wishlist, "an UNticked wish got in anyway").toHaveLength(0);
   });
 });
 

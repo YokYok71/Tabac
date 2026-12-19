@@ -1,25 +1,25 @@
-// LE REFUS SILENCIEUX : l'auto-save cessait de fonctionner sans le dire.
+// THE SILENT REFUSAL: the auto-save stopped working without saying so.
 //
-// MESURÉ en pilotant le vrai `useGdriveSync` à travers quatre tentatives
-// refusées faute de place, sur les DEUX fournisseurs :
+// MEASURED by driving the real `useGdriveSync` through four attempts refused
+// for lack of space, on BOTH providers:
 //
-//   fournisseur   refus                          gdriveStatus  setSaveError  setSaveWarn
-//   Drive         403 storageQuotaExceeded       null          0 appel       0 appel
-//   Dropbox       507 insufficient_space         null          0 appel       0 appel
+//   provider      refusal                        gdriveStatus  setSaveError  setSaveWarn
+//   Drive         403 storageQuotaExceeded       null          0 calls       0 calls
+//   Dropbox       507 insufficient_space         null          0 calls       0 calls
 //
-// La seule trace était `cave-autosave-diag`, une ligne de Réglages → Données
-// qu'il faut aller chercher. La cave cessait d'atteindre le cloud et
-// l'application ne disait rien, indéfiniment, pendant que l'utilisateur
-// croyait sa sauvegarde automatique en marche.
+// The only trace was `cave-autosave-diag`, a line in Réglages → Données
+// (Settings → Data) that one has to go looking for. The cellar stopped reaching
+// the cloud and the app said nothing, indefinitely, while the user believed
+// their automatic backup was running.
 //
-// La bannière « session Drive expirée » ne peut pas prendre le relais : elle
-// exige un jeton EXPIRÉ, et un refus de quota garde le jeton valide — c'est le
-// correctif du build 53 lui-même. Côté Dropbox elle rend `null` sans
-// condition, donc là le silence était total quelle qu'en fût la cause.
+// The « session Drive expirée » banner cannot take over: it requires an
+// EXPIRED token, and a quota refusal keeps the token valid — that is the
+// build 53 fix itself. On the Dropbox side it returns `null` unconditionally,
+// so there the silence was total whatever the cause.
 //
-// Ce fichier épingle les deux moitiés du correctif : on se tait sur un raté,
-// on parle sur une série. Voir AUTOSAVE_FAIL_ALERT dans useGdriveSync.ts pour
-// le raisonnement complet.
+// This file pins both halves of the fix: stay quiet on one miss, speak up on
+// a streak. See AUTOSAVE_FAIL_ALERT in useGdriveSync.ts for the full
+// reasoning.
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
@@ -48,7 +48,7 @@ function props(provider: "gdrive" | "dropbox") {
   };
 }
 
-/** Drive : la liste répond, l'envoi refuse. */
+/** Drive: the listing answers, the upload refuses. */
 function driveFetch(uploadBody: any) {
   return vi.fn().mockImplementation((url: any) => {
     if (String(url).indexOf("upload") >= 0) {
@@ -58,7 +58,7 @@ function driveFetch(uploadBody: any) {
   });
 }
 
-/** Dropbox : jeton renouvelé, liste vide, envoi refusé. */
+/** Dropbox: token refreshed, empty listing, upload refused. */
 function dbxFetch(status: number, summary: string) {
   return vi.fn().mockImplementation((url: any) => {
     const u = String(url);
@@ -90,22 +90,22 @@ const QUOTA_DRIVE = {
   },
 };
 
-describe("le compteur de refus consécutifs", () => {
+describe("the consecutive-refusal counter", () => {
   beforeEach(() => { localStorage.clear(); sessionStorage.clear(); });
 
-  it("est PAR FOURNISSEUR — changer de destination n'hérite pas de la série", () => {
+  it("is PER PROVIDER — switching destination does not inherit the streak", () => {
     expect(autosaveFailKey(false)).not.toBe(autosaveFailKey(true));
     bumpAutosaveFailures(false); bumpAutosaveFailures(false); bumpAutosaveFailures(false);
     expect(readAutosaveFailures(false)).toBe(3);
     expect(readAutosaveFailures(true),
-      "le compteur Drive a débordé sur Dropbox — le premier échec de la nouvelle " +
-      "destination lèverait une alerte qu'elle n'a pas méritée").toBe(0);
+      "the Drive counter spilled over onto Dropbox — the first failure at the new " +
+      "destination would raise an alert it did not earn").toBe(0);
     clearAutosaveFailures(false);
     expect(readAutosaveFailures(false)).toBe(0);
   });
 
-  it("survit à une valeur de stockage absurde", () => {
-    // La clé est du stockage local : elle peut avoir été éditée à la main.
+  it("survives an absurd stored value", () => {
+    // The key is local storage: it may have been edited by hand.
     for (const junk of ["", "nope", "-4", "NaN", "1e9999", "{}"]) {
       localStorage.setItem(autosaveFailKey(false), junk);
       expect(readAutosaveFailures(false), junk).toBeGreaterThanOrEqual(0);
@@ -113,13 +113,13 @@ describe("le compteur de refus consécutifs", () => {
     }
   });
 
-  it("est borné — un appareil hors ligne depuis des mois ne fait pas croître un entier sans fin", () => {
+  it("is bounded — a device offline for months does not grow an integer without end", () => {
     localStorage.setItem(autosaveFailKey(false), "999");
     expect(bumpAutosaveFailures(false)).toBe(999);
   });
 });
 
-describe("un auto-save qui échoue en boucle finit par le dire", () => {
+describe("an auto-save that keeps failing eventually says so", () => {
   beforeEach(() => {
     localStorage.clear(); sessionStorage.clear();
     localStorage.setItem("cave-autosave", "1");
@@ -135,36 +135,36 @@ describe("un auto-save qui échoue en boucle finit par le dire", () => {
     localStorage.setItem("dropbox-auto-fid", "F1");
   }
 
-  it("Drive : UN seul raté ne dit rien — c'est le travail d'un filet non surveillé", async () => {
+  it("Drive: ONE single miss says nothing — that is the job of an unwatched safety net", async () => {
     driveSetup();
     (globalThis as any).fetch = driveFetch(QUOTA_DRIVE);
     const p = props("gdrive");
     const { result } = renderHook(() => useGdriveSync(p as any));
     await runQuiet(result, 1);
     expect(p.setSaveWarn.mock.calls.length,
-      "crier au premier refus apprendrait à l'utilisateur à ignorer le message").toBe(0);
-    expect(readAutosaveFailures(false), "l'échec n'a pas été compté").toBeGreaterThan(0);
+      "crying out at the first refusal would teach the user to ignore the message").toBe(0);
+    expect(readAutosaveFailures(false), "the failure was not counted").toBeGreaterThan(0);
     expect(readAutosaveDiag()!.stage).toBe("upload-error");
   }, 30000);
 
-  it("Drive : au seuil, l'écran le dit UNE fois et pas à chaque tentative", async () => {
+  it("Drive: at the threshold, the screen says it ONCE and not on every attempt", async () => {
     driveSetup();
     (globalThis as any).fetch = driveFetch(QUOTA_DRIVE);
     const p = props("gdrive");
     const { result } = renderHook(() => useGdriveSync(p as any));
     await runQuiet(result, AUTOSAVE_FAIL_ALERT + 2);
     expect(p.setSaveWarn.mock.calls.length,
-      "l'auto-save a cessé de fonctionner sans que rien ne le dise ailleurs que " +
-      "dans la ligne de diagnostic").toBe(1);
+      "the auto-save stopped working with nothing saying so anywhere but " +
+      "in the diagnostic line").toBe(1);
     expect(String(p.setSaveWarn.mock.calls[0]![0])).toBe(t("cloud_autosave_failing"));
     expect(p.setSaveError.mock.calls.length,
-      "le canal oxblood est celui d'une cave qui ne s'enregistre pas ; ici les " +
-      "données SONT sur l'appareil").toBe(0);
+      "the oxblood channel is for a cellar that does not save; here the " +
+      "data IS on the device").toBe(0);
     expect(sessionStorage.getItem("gdrive-tk"),
-      "un jeton valide a été jeté pour un disque plein").not.toBeNull();
+      "a valid token was discarded because of a full disk").not.toBeNull();
   }, 40000);
 
-  it("Dropbox : même silence, même seuil, même message", async () => {
+  it("Dropbox: same silence, same threshold, same message", async () => {
     dbxSetup();
     (globalThis as any).fetch = dbxFetch(507, "path/insufficient_space/...");
     const p = props("dropbox");
@@ -173,12 +173,12 @@ describe("un auto-save qui échoue en boucle finit par le dire", () => {
     expect(p.setSaveWarn.mock.calls.length).toBe(0);
     await runQuiet(result, AUTOSAVE_FAIL_ALERT + 1);
     expect(p.setSaveWarn.mock.calls.length,
-      "sur Dropbox le silence était TOTAL — la bannière d'authentification y " +
-      "rend null sans condition").toBe(1);
+      "on Dropbox the silence was TOTAL — the authentication banner there " +
+      "renders null unconditionally").toBe(1);
     expect(String(p.setSaveWarn.mock.calls[0]![0])).toBe(t("cloud_autosave_failing"));
   }, 40000);
 
-  it("un succès remet la série à zéro ET réarme l'alerte", async () => {
+  it("a success resets the streak AND re-arms the alert", async () => {
     driveSetup();
     (globalThis as any).fetch = driveFetch(QUOTA_DRIVE);
     const p = props("gdrive");
@@ -186,7 +186,7 @@ describe("un auto-save qui échoue en boucle finit par le dire", () => {
     await runQuiet(result, AUTOSAVE_FAIL_ALERT);
     expect(p.setSaveWarn.mock.calls.length).toBe(1);
 
-    // Le cloud se remet à répondre.
+    // The cloud starts answering again.
     (globalThis as any).fetch = vi.fn().mockImplementation((url: any) => {
       if (String(url).indexOf("upload") >= 0) {
         return Promise.resolve({ ok: true, status: 200, json: async () => ({ id: "F2", name: "n" }) });
@@ -194,20 +194,20 @@ describe("un auto-save qui échoue en boucle finit par le dire", () => {
       return Promise.resolve({ ok: true, status: 200, json: async () => ({ files: [] }) });
     });
     await runQuiet(result, 1);
-    expect(readAutosaveFailures(false), "la série n'a pas été remise à zéro").toBe(0);
+    expect(readAutosaveFailures(false), "the streak was not reset").toBe(0);
 
-    // Puis il recasse : il faut le redire.
+    // Then it breaks again: it must be said again.
     (globalThis as any).fetch = driveFetch(QUOTA_DRIVE);
     await runQuiet(result, AUTOSAVE_FAIL_ALERT);
     expect(p.setSaveWarn.mock.calls.length,
-      "après un rétablissement puis une nouvelle panne, l'app est redevenue muette").toBe(2);
+      "after a recovery then a new outage, the app went mute again").toBe(2);
   }, 60000);
 
-  it("un refus d'AUTHENTIFICATION n'est pas compté — il a déjà sa bannière", async () => {
-    // Sans cette exclusion, un jeton expiré empilerait DEUX bannières ambre
-    // disant la même chose à deux endroits de l'écran : la bannière « session
-    // Drive expirée » en bas, celle-ci en haut. C'est exactement la classe que
-    // `bannerStack.ts` existe pour fermer.
+  it("an AUTHENTICATION refusal is not counted — it already has its banner", async () => {
+    // Without this exclusion, an expired token would stack TWO amber banners
+    // saying the same thing in two places on screen: the « session Drive
+    // expirée » banner at the bottom, this one at the top. That is exactly the
+    // class `bannerStack.ts` exists to close.
     driveSetup();
     (globalThis as any).fetch = driveFetch({
       error: { code: 403, errors: [{ reason: "insufficientPermissions" }],
@@ -217,43 +217,43 @@ describe("un auto-save qui échoue en boucle finit par le dire", () => {
     const { result } = renderHook(() => useGdriveSync(p as any));
     await runQuiet(result, AUTOSAVE_FAIL_ALERT + 2);
     expect(p.setSaveWarn.mock.calls.length,
-      "un échec d'authentification a levé la bannière du refus répété").toBe(0);
+      "an authentication failure raised the repeated-refusal banner").toBe(0);
     expect(readAutosaveFailures(false),
-      "un échec d'authentification a été compté dans la série").toBe(0);
+      "an authentication failure was counted in the streak").toBe(0);
   }, 40000);
 
-  it("un rejet réseau laisse une trace — avant, les trois .catch l'avalaient", async () => {
-    // `fetch` REJETTE sur une coupure, un DNS mort ou le délai de garde, et
-    // les catch terminaux ne faisaient que relâcher le verrou : pas même une
-    // ligne de diagnostic.
+  it("a network rejection leaves a trace — before, the three .catch swallowed it", async () => {
+    // `fetch` REJECTS on a network cut, a dead DNS or the guard timeout, and
+    // the terminal catches only released the lock: not even a diagnostic
+    // line.
     driveSetup();
     (globalThis as any).fetch = vi.fn().mockRejectedValue(new Error("Failed to fetch"));
     const p = props("gdrive");
     const { result } = renderHook(() => useGdriveSync(p as any));
     await runQuiet(result, 1);
     const d = readAutosaveDiag();
-    expect(d && d.stage, "un auto-save qui n'atteint jamais le serveur ne laissait AUCUNE trace")
+    expect(d && d.stage, "an auto-save that never reaches the server left NO trace")
       .toBe("network-error");
     expect(readAutosaveFailures(false)).toBe(1);
   }, 30000);
 
-  it("le message existe dans les six langues et ne rend pas sa clé", () => {
+  it("the message exists in all six languages and does not render its key", () => {
     for (const l of LANGUAGES) {
       const v = translate(l.code, "cloud_autosave_failing");
-      expect(v, l.code + " n'a pas cloud_autosave_failing").not.toBe("cloud_autosave_failing");
-      expect(String(v).length, l.code + " est vide").toBeGreaterThan(20);
+      expect(v, l.code + " lacks cloud_autosave_failing").not.toBe("cloud_autosave_failing");
+      expect(String(v).length, l.code + " is empty").toBeGreaterThan(20);
     }
   });
 
-  it("App.tsx CÂBLE setSaveWarn — la fonction sans son appelant ne parle à personne", async () => {
-    // Source-level : le prop est optionnel, donc un oubli de câblage ne
-    // casserait rien et rendrait juste le hook muet à nouveau. C'est la
-    // moitié qui pourrit (`chooseAutoSaveTarget` avait sa suite et son appel
-    // couvert par rien).
+  it("App.tsx WIRES setSaveWarn — the function without its caller speaks to no one", async () => {
+    // Source-level: the prop is optional, so a forgotten wiring would break
+    // nothing and would just make the hook mute again. That is the half that
+    // rots (`chooseAutoSaveTarget` had its suite, and its call covered by
+    // nothing).
     const src = (await import("node:fs")).readFileSync("src/App.tsx", "utf8")
       .replace(/\/\*[\s\S]*?\*\//g, " ").replace(/(^|[^:])\/\/[^\n]*/g, "$1 ");
     const call = src.slice(src.indexOf("useGdriveSync({"));
     expect(call.slice(0, call.indexOf("});")),
-      "useGdriveSync ne reçoit pas setSaveWarn").toMatch(/\bsetSaveWarn\b/);
+      "useGdriveSync does not receive setSaveWarn").toMatch(/\bsetSaveWarn\b/);
   });
 });

@@ -253,19 +253,19 @@ describe("PipeFormView — extra photo persistence guard", () => {
   });
 });
 
-// Même trou que dans les deux autres formulaires : aucune occurrence d'`addPipe`
-// ni d'`updatePipe` dans ce fichier, donc l'écriture n'était jamais exercée.
-// L'inversion ajout/édition passe sans rougir nulle part, et pour une pipe elle
-// emporte en plus le carnet d'entretien et les photos supplémentaires, que
-// `addPipe` recopie sous une nouvelle identité.
-describe("PipeFormView — le chemin d'écriture", () => {
+// Same gap as in the other two forms: no occurrence of `addPipe` or
+// `updatePipe` in this file, so the write path was never exercised. The
+// add/edit inversion slips through without turning anything red, and for a
+// pipe it also carries off the maintenance log and the extra photos, which
+// `addPipe` copies under a new identity.
+describe("PipeFormView — the write path", () => {
   const ready = { ...emptyPipe, brand: "Østergaard", name: "Marte Rusticated" };
   const renderForm = (over: any) => renderWithCtx(<CuratorPipeFormView />, {
     view: "addP", pipeForm: ready, data: { tobaccos: [], pipes: [], sessions: [], accessories: [], wishlist: [] },
     ...over,
   } as any);
 
-  it("Ajouter appelle addPipe, jamais updatePipe", () => {
+  it("« Ajouter » calls addPipe, never updatePipe", () => {
     const add = vi.fn(); const upd = vi.fn();
     const { getByText } = renderForm({ view: "addP", editPipeId: null, addPipe: add, updatePipe: upd });
     fireEvent.click(getByText("btn_add"));
@@ -273,7 +273,7 @@ describe("PipeFormView — le chemin d'écriture", () => {
     expect(upd).not.toHaveBeenCalled();
   });
 
-  it("Enregistrer appelle updatePipe, jamais addPipe", () => {
+  it("« Enregistrer » calls updatePipe, never addPipe", () => {
     const add = vi.fn(); const upd = vi.fn();
     const { getByText } = renderForm({ view: "editP", editPipeId: "P1", pipeForm: { ...ready, id: "P1" }, addPipe: add, updatePipe: upd });
     fireEvent.click(getByText("btn_save"));
@@ -281,7 +281,7 @@ describe("PipeFormView — le chemin d'écriture", () => {
     expect(add).not.toHaveBeenCalled();
   });
 
-  it("sans marque ni nom, rien n'est écrit", () => {
+  it("with neither brand nor name, nothing is written", () => {
     const add = vi.fn();
     const { getByText } = renderForm({ pipeForm: emptyPipe, addPipe: add });
     fireEvent.click(getByText("btn_add"));

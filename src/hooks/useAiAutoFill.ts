@@ -1146,8 +1146,8 @@ export function useAiAutoFill({
       setAiSource(aiProvider as any);
       if (type === "pipe") {
         setPipeForm(function (f: any) {
-          // `targetSession` couvre le cas que l'`id` ne peut pas voir :
-          // deux formulaires d'AJOUT successifs, tous deux `undefined`.
+          // `targetSession` covers the case the `id` cannot see: two
+          // successive ADD forms, both `undefined`.
           if (f && (f.id !== targetId || currentFormSession() !== targetSession)) return f;
 
           var validSh = normShape(info.shape || "") || f.shape;
@@ -1229,8 +1229,8 @@ export function useAiAutoFill({
         });
       } else if (type === "wish") {
         setWishForm(function (f: any) {
-          // `targetSession` couvre le cas que l'`id` ne peut pas voir :
-          // deux formulaires d'AJOUT successifs, tous deux `undefined`.
+          // `targetSession` covers the case the `id` cannot see: two
+          // successive ADD forms, both `undefined`.
           if (f && (f.id !== targetId || currentFormSession() !== targetSession)) return f;
 
           var fv = parseInt(info.force) || f.force || 0;
@@ -1251,8 +1251,8 @@ export function useAiAutoFill({
         });
       } else {
         setForm(function (f: any) {
-          // `targetSession` couvre le cas que l'`id` ne peut pas voir :
-          // deux formulaires d'AJOUT successifs, tous deux `undefined`.
+          // `targetSession` covers the case the `id` cannot see: two
+          // successive ADD forms, both `undefined`.
           if (f && (f.id !== targetId || currentFormSession() !== targetSession)) return f;
 
           var fv = parseInt(info.force) || f.force || 0;

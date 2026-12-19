@@ -117,24 +117,24 @@ describe("iOS-PWA floating-dock guardrails", () => {
   // — which is what the user reported. Retired.
   it("the fixed strip is promoted to its own layer (see comment)", () => {
     const src = read("src/components/curator/BottomDock.tsx");
-    // L'ASSERTION ÉPINGLAIT UNE ORTHOGRAPHE, PAS LA PROPRIÉTÉ, et l'escamotage
-    // au défilement l'a révélé : la ligne est devenue un ternaire
-    // (`hidden ? "translateZ(0) translateY(140%)" : "translateZ(0)"`) et le
-    // motif `transform: "translateZ(0)"` a cessé de correspondre — alors que la
-    // promotion était toujours là, dans les DEUX branches. Un test qui rougit
-    // sur une réécriture équivalente fait supprimer du code correct.
+    // THE ASSERTION PINNED A SPELLING, NOT THE PROPERTY, and hide-on-scroll
+    // revealed it: the line became a ternary
+    // (`hidden ? "translateZ(0) translateY(140%)" : "translateZ(0)"`) and the
+    // pattern `transform: "translateZ(0)"` stopped matching — while the
+    // promotion was still there, in BOTH branches. A test that goes red on an
+    // equivalent rewrite gets correct code deleted.
     //
-    // Ce qui compte est : quel que soit l'état du dock, la bande extérieure
-    // porte la promotion. On lit donc TOUS les états possibles de la ligne et
-    // on exige que chacun la porte — ce qui est strictement plus fort que
-    // l'ancien motif, puisqu'un ternaire dont une seule branche l'oubliait
-    // passait avant de ne plus rien correspondre.
+    // What matters is: whatever the dock's state, the outer strip carries the
+    // promotion. So we read ALL possible states of the line and require each
+    // one to carry it — which is strictly stronger than the old pattern, since
+    // a ternary with only one branch forgetting it would have passed before
+    // matching nothing at all.
     const tfLine = (src.match(/^\s*transform:.*$/m) || [""])[0];
     const etats = tfLine.match(/"[^"]*"/g) || [];
-    expect(etats.length, "aucun état lisible sur la ligne transform de la bande")
+    expect(etats.length, "no readable state on the strip's transform line")
       .toBeGreaterThan(0);
     for (const e of etats) {
-      expect(e, "un état du dock perd la promotion de couche : " + e)
+      expect(e, "a dock state loses the layer promotion: " + e)
         .toContain("translateZ(0)");
     }
     // The promotion belongs on the OUTER strip, never on the pill: on the pill
