@@ -501,67 +501,67 @@ describe("the language axis is derived, not copied", () => {
   });
 });
 
-// ── LES DEUX CONSOMMATEURS DE LA LISTE D'ÉCRANS DOIVENT LIRE LES MARQUEURS
-//    DE LA MÊME FAÇON ────────────────────────────────────────────────────────
+// ── THE TWO CONSUMERS OF THE SCREEN LIST MUST READ THE MARKERS THE SAME
+//    WAY ─────────────────────────────────────────────────────────────────────
 //
-// `theme:contrast` consomme `H.SCREENS`, donc ajouter un écran ici l'ajoute
-// là-bas — mais il lisait `dict[scr.expect]` BRUT là où le harnais passe par
-// `markerText`. Un marqueur portant un placeholder (`list_more` vaut
-// « Afficher la suite ({n}) ») n'apparaît jamais verbatim à l'écran : les six
-// palettes rapportaient `inv-long` INJOIGNABLE, donc le contraste de cet écran
-// n'était mesuré par rien. Le manque-au-voisin — le correctif existait dans le
-// helper, exporté, et l'autre consommateur ne l'utilisait pas.
-describe("harnais partagé : la résolution des marqueurs", () => {
+// `theme:contrast` consumes `H.SCREENS`, so adding a screen here adds it
+// there — but it read `dict[scr.expect]` RAW where the harness goes through
+// `markerText`. A marker carrying a placeholder (`list_more` is
+// « Afficher la suite ({n}) ») never appears verbatim on screen: all six
+// palettes reported `inv-long` UNREACHABLE, so that screen's contrast was
+// measured by nothing. The missing-from-the-neighbour pattern — the fix
+// existed in the helper, exported, and the other consumer did not use it.
+describe("shared harness: marker resolution", () => {
   const H = require("../../scripts/i18n-layout.cjs");
 
-  it("markerText coupe au premier placeholder", () => {
-    // La parenthèse ouvrante survit — et c'est correct : le bouton rend
-    // « Afficher la suite (19940) », donc « Afficher la suite ( » en est bien
-    // un sous-texte. Ce qui compte est que le `{n}` littéral disparaisse.
+  it("markerText cuts at the first placeholder", () => {
+    // The opening parenthesis survives — and that is correct: the button
+    // renders « Afficher la suite (19940) », so « Afficher la suite ( » is
+    // indeed a substring of it. What matters is that the literal `{n}` goes.
     expect(H.markerText("Afficher la suite ({n})", "list_more")).toBe("Afficher la suite (");
     expect(H.markerText("Afficher la suite ({n})", "list_more")).not.toContain("{");
     expect(H.markerText("Sans placeholder", "x")).toBe("Sans placeholder");
   });
 
-  it("un marqueur qui COMMENCE par un placeholder est refusé, pas tronqué à vide", () => {
-    // Sinon il ne resterait rien de distinctif à chercher et l'écran passerait
-    // pour atteint quoi qu'il arrive — la passe à vide que tout ce mécanisme
-    // de marqueurs existe pour empêcher.
+  it("a marker that STARTS with a placeholder is refused, not truncated to nothing", () => {
+    // Otherwise there would be nothing distinctive left to look for and the
+    // screen would pass as reached no matter what — the vacuous pass this
+    // whole marker mechanism exists to prevent.
     expect(() => H.markerText("{n} fiches", "k")).toThrow();
   });
 
-  it("theme-contrast passe par le helper et non par la valeur brute", () => {
+  it("theme-contrast goes through the helper, not the raw value", () => {
     const src = require("node:fs")
       .readFileSync("scripts/theme-contrast.cjs", "utf8")
       .replace(/\/\*[\s\S]*?\*\//g, " ").replace(/(^|[^:])\/\/[^\n]*/g, "$1 ");
-    expect(src, "theme:contrast résout un marqueur sans passer par markerText")
+    expect(src, "theme:contrast resolves a marker without going through markerText")
       .toMatch(/H\.markerText\(/);
-    expect(src, "un marqueur est encore lu brut dans le dictionnaire")
+    expect(src, "a marker is still read raw from the dictionary")
       .not.toMatch(/const marker = dict\[scr\.expect\]/);
   });
 
-  // UN CHAMP DE LA LISTE D'ÉCRANS EST UN CONTRAT AVEC CHAQUE CONSOMMATEUR.
+  // A FIELD OF THE SCREEN LIST IS A CONTRACT WITH EVERY CONSUMER.
   //
-  // Trois fois de suite, un axe a été ajouté ici et jamais lu là-bas : le
-  // catalogue (`noCatalogue`), la résolution des marqueurs, puis la grande cave
-  // (`bigList`). À chaque fois l'écran se rapportait INJOIGNABLE — ce qui se lit
-  // comme un problème de navigation, pas comme une graine qui n'est jamais
-  // arrivée. Et le commentaire d'export de `i18n-layout.cjs` affirmait déjà
-  // « i18nLayoutHarness.test.ts asserts both » alors que RIEN ne vérifiait le
-  // câblage : correction consignée ici plutôt que supprimée, parce que c'est
-  // une garantie annoncée qui n'existait pas.
+  // Three times in a row, an axis was added here and never read there: the
+  // catalogue (`noCatalogue`), marker resolution, then the big cellar
+  // (`bigList`). Each time the screen reported itself UNREACHABLE — which
+  // reads as a navigation problem, not as a seed that never arrived. And the
+  // export comment of `i18n-layout.cjs` already claimed
+  // « i18nLayoutHarness.test.ts asserts both » while NOTHING checked the
+  // wiring: correction recorded here rather than deleted, because it is an
+  // announced guarantee that did not exist.
   //
-  // La règle est donc DÉRIVÉE des entrées elles-mêmes et non d'une liste tenue
-  // à la main : tout champ qui n'est ni l'identité ni la navigation change la
-  // GRAINE, donc les deux vérificateurs doivent le lire. Un quatrième axe est
-  // couvert d'office.
-  it("chaque axe de graine de la liste d'écrans est lu par les DEUX vérificateurs", () => {
+  // The rule is therefore DERIVED from the entries themselves and not from a
+  // hand-kept list: any field that is neither identity nor navigation changes
+  // the SEED, so both checkers must read it. A fourth axis is covered
+  // automatically.
+  it("every seed axis of the screen list is read by BOTH checkers", () => {
     const NAV = new Set(["name", "dock", "expect", "go"]);
     const axes = new Set<string>();
     for (const s of H.SCREENS as any[]) {
       for (const k of Object.keys(s)) if (!NAV.has(k)) axes.add(k);
     }
-    expect(axes.size, "aucun axe de graine trouvé — la dérivation est cassée")
+    expect(axes.size, "no seed axis found — the derivation is broken")
       .toBeGreaterThan(0);
     const fs = require("node:fs");
     const strip = (p: string) => fs.readFileSync(p, "utf8")
@@ -573,44 +573,43 @@ describe("harnais partagé : la résolution des marqueurs", () => {
     for (const axis of axes) {
       for (const [file, src] of Object.entries(sources)) {
         expect(src.indexOf("scr." + axis),
-          file + " ne lit jamais `scr." + axis + "` — cet écran y mesurera " +
-          "l'état par défaut, ou se rapportera injoignable").toBeGreaterThan(-1);
+          file + " never reads `scr." + axis + "` — that screen will measure " +
+          "the default state there, or report itself unreachable").toBeGreaterThan(-1);
       }
     }
   });
 
-  it("les deux vérificateurs attendent la fin de l'animation d'entrée", () => {
-    // `useEnter` fait apparaître chaque carte en fondu (opacité 0 → 1, 460 ms,
-    // délai par ligne plafonné à 700 ms). Mesurer pendant le fondu donne un
-    // contraste faux — 443 combinaisons « illisibles » sur `inv-long`, avec la
-    // MÊME chaîne sur les MÊMES deux couleurs à 4,23:1, 2,28:1 et 1,51:1 selon
-    // la ligne. Le harnais de mise en page y est exposé aussi : `useEnter`
-    // anime également un translateY, donc une ligne mesurée en plein fondu est
-    // mesurée en plein DÉPLACEMENT.
+  it("both checkers wait for the entry animation to finish", () => {
+    // `useEnter` fades each card in (opacity 0 → 1, 460 ms, per-row delay
+    // capped at 700 ms). Measuring during the fade gives a wrong contrast —
+    // 443 « unreadable » combinations on `inv-long`, with the SAME string on
+    // the SAME two colours at 4.23:1, 2.28:1 and 1.51:1 depending on the row.
+    // The layout harness is exposed to it too: `useEnter` also animates a
+    // translateY, so a row measured mid-fade is measured mid-MOVEMENT.
     const fs = require("node:fs");
     const strip = (p: string) => fs.readFileSync(p, "utf8")
       .replace(/\/\*[\s\S]*?\*\//g, " ").replace(/(^|[^:])\/\/[^\n]*/g, "$1 ");
     expect(strip("scripts/theme-contrast.cjs"),
-      "theme-contrast mesure sans attendre que l'animation d'entrée soit finie")
+      "theme-contrast measures without waiting for the entry animation to finish")
       .toMatch(/H\.settle\(page\)/);
     expect(strip("scripts/i18n-layout.cjs"),
-      "i18n-layout mesure sans attendre que l'animation d'entrée soit finie")
+      "i18n-layout measures without waiting for the entry animation to finish")
       .toMatch(/await settle\(page\)/);
-    // Et la garde qui rend l'attente sûre : elle est BORNÉE, sinon une
-    // transition qui ne finit jamais bloquerait la campagne au lieu de la
-    // raccourcir.
+    // And the guard that makes the wait safe: it is BOUNDED, otherwise a
+    // transition that never finishes would block the campaign instead of
+    // shortening it.
     expect(strip("scripts/i18n-layout.cjs"),
-      "l'attente n'est plus bornée").toMatch(/budgetMs\s*=\s*\d+/);
+      "the wait is no longer bounded").toMatch(/budgetMs\s*=\s*\d+/);
   });
 
-  it("au moins un écran porte un marqueur à placeholder — le cas n'est pas théorique", () => {
+  it("at least one screen carries a placeholder marker — the case is not theoretical", () => {
     const withPlaceholder = H.SCREENS.filter((s: any) => {
       if (!s.expect) return false;
       const v = H.readDict("fr")[s.expect];
       return typeof v === "string" && v.indexOf("{") >= 0;
     });
     expect(withPlaceholder.length,
-      "aucun écran ne teste ce chemin — le cas ci-dessus est devenu vacant")
+      "no screen tests this path — the case above has become vacant")
       .toBeGreaterThan(0);
   });
 });

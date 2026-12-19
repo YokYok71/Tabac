@@ -825,15 +825,15 @@ describe("useTastingSession — readTasting payload validation", () => {
   });
 });
 
-// ── la séance oubliée ────────────────────────────────────────────
+// ── the forgotten session ────────────────────────────────────────
 
-describe("useTastingSession — une séance oubliée ne dure pas 10 h", () => {
-  // Signalement : « l'arrêt automatique après 90+5 minutes ne fonctionne pas,
-  // la dernière a duré plus de 10 heures ». Reproduit : l'arrêt DÉCLENCHAIT
-  // bien, il enregistrait 600 minutes et ne disait rien. Le contrôle ne peut
-  // tourner que si du JS tourne, et une PWA installée est suspendue dès que le
-  // téléphone se verrouille — la clôture n'est donc constatée qu'au lancement
-  // suivant, des heures après l'instant où elle était due.
+describe("useTastingSession — a forgotten session does not last 10 h", () => {
+  // Report: « l'arrêt automatique après 90+5 minutes ne fonctionne pas, la
+  // dernière a duré plus de 10 heures » (the 90+5 auto-stop does not work, the
+  // last one lasted over 10 hours). Reproduced: the stop DID fire, it recorded
+  // 600 minutes and said nothing. The check can only run if JS runs, and an
+  // installed PWA is suspended as soon as the phone locks — so the close is
+  // only noticed at the next launch, hours after the moment it was due.
   const KEY = "cave-tasting-active";
   function seedForgotten(hours: number, extra: Record<string, any> = {}) {
     localStorage.setItem(KEY, JSON.stringify({
@@ -850,7 +850,7 @@ describe("useTastingSession — une séance oubliée ne dure pas 10 h", () => {
     pipes: [], sessions: [],
   };
 
-  it("plafonne la durée à 95 min au lieu d'enregistrer les 10 h dormies", () => {
+  it("caps the duration at 95 min instead of recording the 10 h slept through", () => {
     seedForgotten(10);
     const add = vi.fn(() => true);
     renderHook(() => useTastingSession(deps({ addSessionFromTasting: add, data: DATA, loading: false })));
@@ -860,9 +860,9 @@ describe("useTastingSession — une séance oubliée ne dure pas 10 h", () => {
     expect(Number(form.duration)).toBe(cap);
   });
 
-  it("honore un report : deux « Continuer » repoussent le plafond d'autant", () => {
-    // Le report est un acte délibéré ; l'app doit le respecter plutôt que
-    // ramener la séance à 95 min.
+  it("honours a postponement: two « Continuer » push the cap back by as much", () => {
+    // The postponement is a deliberate act; the app must respect it rather
+    // than bring the session back to 95 min.
     seedForgotten(10, { overtimeThresholdMs: OVERTIME_THRESHOLD_MS * 3 });
     const add = vi.fn(() => true);
     renderHook(() => useTastingSession(deps({ addSessionFromTasting: add, data: DATA, loading: false })));
@@ -870,8 +870,8 @@ describe("useTastingSession — une séance oubliée ne dure pas 10 h", () => {
     expect(Number(form.duration)).toBe((OVERTIME_THRESHOLD_MS * 3 + OVERTIME_AUTO_END_MS) / 60000);
   });
 
-  it("ne touche PAS au chemin manuel — l'utilisateur était là, la durée est vraie", () => {
-    seedForgotten(0.5); // 30 min, sous le seuil : aucun arrêt auto
+  it("does NOT touch the manual path — the user was there, the duration is real", () => {
+    seedForgotten(0.5); // 30 min, under the threshold: no auto-stop
     const add = vi.fn(() => true);
     const { result } = renderHook(() =>
       useTastingSession(deps({ addSessionFromTasting: add, data: DATA, loading: false })));
@@ -881,9 +881,9 @@ describe("useTastingSession — une séance oubliée ne dure pas 10 h", () => {
     expect(Number(form.duration)).toBe(30);
   });
 
-  it("le dit à l'utilisateur — l'arrêt auto était muet quand le lot existait", () => {
-    // C'est ce silence qui rendait le défaut indiscernable de « ça ne marche
-    // pas » : la dégustation disparaissait et une séance apparaissait.
+  it("tells the user — the auto-stop was silent when the lot existed", () => {
+    // It is this silence that made the defect indistinguishable from « it
+    // does not work »: the tasting disappeared and a session appeared.
     seedForgotten(10);
     const setSaveWarn = vi.fn();
     const setSaveError = vi.fn();
@@ -893,12 +893,12 @@ describe("useTastingSession — une séance oubliée ne dure pas 10 h", () => {
     expect(setSaveWarn).toHaveBeenCalled();
     const msg = (setSaveWarn.mock.calls[0] as unknown as [string])[0];
     expect(msg).toMatch(/automatiquement/i);
-    expect(msg).toContain("95");          // la durée réellement enregistrée
-    expect(msg).not.toContain("{n}");     // le gabarit doit être interpolé
-    expect(setSaveError).not.toHaveBeenCalled();  // ce n'est pas une erreur
+    expect(msg).toContain("95");          // the duration actually recorded
+    expect(msg).not.toContain("{n}");     // the template must be interpolated
+    expect(setSaveError).not.toHaveBeenCalled();  // this is not an error
   });
 
-  it("garde le canal ERREUR pour le cas dégradé : le lot a disparu", () => {
+  it("keeps the ERROR channel for the degraded case: the lot is gone", () => {
     seedForgotten(10, { lotId: "9999" });
     const setSaveWarn = vi.fn();
     const setSaveError = vi.fn();
@@ -909,7 +909,7 @@ describe("useTastingSession — une séance oubliée ne dure pas 10 h", () => {
     expect(setSaveWarn).not.toHaveBeenCalled();
   });
 
-  it("le message est traduit dans les six langues et porte le nombre", () => {
+  it("the message is translated into all six languages and carries the number", () => {
     for (const lang of ["fr", "en", "de", "it", "es", "pt"]) {
       localStorage.clear();
       seedForgotten(10);
@@ -923,12 +923,12 @@ describe("useTastingSession — une séance oubliée ne dure pas 10 h", () => {
   });
 });
 
-// ── la même règle s'applique à la PAUSE ─────────────────────────
+// ── the same rule applies to the PAUSE ──────────────────────────
 
-describe("useTastingSession — une séance en pause s'arrête aussi", () => {
-  // Une version antérieure avait divulgué le trou : l'elapsed gèle sur pauseStartTs, donc le
-  // seuil n'est jamais franchi et une séance mise en pause puis oubliée reste
-  // indéfiniment. Décidé : la règle 90 + 5 vaut aussi pour la pause elle-même.
+describe("useTastingSession — a paused session stops too", () => {
+  // An earlier version had disclosed the hole: elapsed freezes on pauseStartTs, so the
+  // threshold is never crossed and a session paused then forgotten stays
+  // indefinitely. Decided: the 90 + 5 rule also applies to the pause itself.
   const KEY = "cave-tasting-active";
   const MIN = 60 * 1000;
   function seedPaused(ranMin: number, pausedMin: number) {
@@ -947,8 +947,8 @@ describe("useTastingSession — une séance en pause s'arrête aussi", () => {
     pipes: [], sessions: [],
   };
 
-  it("clôture une séance en pause depuis plus de 95 min", () => {
-    seedPaused(20, 600);            // 20 min fumées, en pause depuis 10 h
+  it("closes a session paused for more than 95 min", () => {
+    seedPaused(20, 600);            // 20 min smoked, paused for 10 h
     const add = vi.fn(() => true);
     const { result } = renderHook(() =>
       useTastingSession(deps({ addSessionFromTasting: add, data: DATA, loading: false })));
@@ -956,9 +956,9 @@ describe("useTastingSession — une séance en pause s'arrête aussi", () => {
     expect(result.current.tasting).toBeNull();
   });
 
-  it("enregistre la durée FUMÉE, pas la durée de pause", () => {
-    // C'est la vérité : l'utilisateur a fumé 20 minutes puis a mis en pause.
-    // Plafonner à 95 inventerait 75 minutes qui n'ont pas eu lieu.
+  it("records the SMOKED duration, not the pause duration", () => {
+    // That is the truth: the user smoked 20 minutes then paused.
+    // Capping at 95 would invent 75 minutes that never happened.
     seedPaused(20, 600);
     const add = vi.fn(() => true);
     renderHook(() => useTastingSession(deps({ addSessionFromTasting: add, data: DATA, loading: false })));
@@ -966,7 +966,7 @@ describe("useTastingSession — une séance en pause s'arrête aussi", () => {
     expect(Number(form.duration)).toBe(20);
   });
 
-  it("ne clôture PAS une pause courte", () => {
+  it("does NOT close a short pause", () => {
     seedPaused(20, 10);
     const add = vi.fn(() => true);
     const { result } = renderHook(() =>
@@ -975,8 +975,8 @@ describe("useTastingSession — une séance en pause s'arrête aussi", () => {
     expect(result.current.tasting).not.toBeNull();
   });
 
-  it("montre la bannière pendant la pause AVANT de clôturer — même règle, pas plus dure", () => {
-    seedPaused(20, 92);             // dans [90, 95[
+  it("shows the banner during the pause BEFORE closing — same rule, no harsher", () => {
+    seedPaused(20, 92);             // within [90, 95[
     const { result } = renderHook(() =>
       useTastingSession(deps({ data: DATA, loading: false })));
     expect(result.current.tastingOvertimePrompt()).toBe(true);
@@ -985,24 +985,24 @@ describe("useTastingSession — une séance en pause s'arrête aussi", () => {
     expect(rest).toBeLessThanOrEqual(3 * MIN + 1000);
   });
 
-  it("« Continuer » repousse aussi le compte de la pause", () => {
+  it("« Continuer » also pushes back the pause count", () => {
     seedPaused(20, 92);
     const add = vi.fn(() => true);
     const { result } = renderHook(() =>
       useTastingSession(deps({ addSessionFromTasting: add, data: DATA, loading: false })));
     expect(result.current.tastingOvertimePrompt()).toBe(true);
     act(() => { result.current.tastingPostponeOvertime(); });
-    expect(result.current.tastingOvertimePrompt()).toBe(false);   // seuil repoussé à 180
+    expect(result.current.tastingOvertimePrompt()).toBe(false);   // threshold pushed back to 180
     expect(add).not.toHaveBeenCalled();
     expect(result.current.tasting).not.toBeNull();
   });
 
-  it("le tick continue pendant la pause — sinon rien ne re-déclenche l'effet", () => {
-    // Une séance mise en pause avec l'app LAISSÉE OUVERTE : aucune dépendance
-    // de l'effet ne bouge, donc sans tick elle ne se fermerait jamais.
+  it("the tick keeps going during the pause — otherwise nothing re-fires the effect", () => {
+    // A session paused with the app LEFT OPEN: no dependency of the effect
+    // moves, so without a tick it would never close.
     vi.useFakeTimers();
     try {
-      seedPaused(20, 94);           // clôture due dans ~1 min
+      seedPaused(20, 94);           // close due in ~1 min
       const add = vi.fn(() => true);
       const { result } = renderHook(() =>
         useTastingSession(deps({ addSessionFromTasting: add, data: DATA, loading: false })));
@@ -1013,9 +1013,9 @@ describe("useTastingSession — une séance en pause s'arrête aussi", () => {
     } finally { vi.useRealTimers(); }
   });
 
-  it("une séance qui TOURNE garde son plafond à 95 min", () => {
-    // Non-régression : l'horloge unique ne doit pas changer
-    // le comportement du cas en marche.
+  it("a RUNNING session keeps its cap at 95 min", () => {
+    // Non-regression: the single clock must not change
+    // the behaviour of the running case.
     localStorage.setItem(KEY, JSON.stringify({
       stage: "running", startTs: Date.now() - 600 * MIN,
       pausedAccumMs: 0, pauseStartTs: null,

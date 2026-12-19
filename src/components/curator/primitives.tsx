@@ -777,45 +777,43 @@ export function TopBar({
       // sticky (not fixed) is immune to the ancestor containing-block trap that
       // plagues the dock, and the form top bar proves it works on the iOS PWA.
       position: "sticky", top: 0, zIndex: 20,
-      // OPAQUE, et le commentaire qui vivait ici affirmait le contraire de la
-      // mesure. Il annonçait « un dégradé givré + un flou pour que le contenu
-      // défilé ne transparaisse pas » ; le dégradé s'arrêtait à `cc`, soit
-      // 80 % d'opacité, donc un cinquième de ce qui passe dessous arrivait à
-      // l'écran. MESURÉ en rendant la même barre deux fois, à vide puis avec
-      // la liste poussée dessous : **2,05 % des pixels de la barre changent,
-      // écart maximal 56**. À 92 % il en reste 0,23 % ; opaque, 0 %.
+      // OPAQUE, and the comment that used to live here asserted the opposite
+      // of the measurement. It announced "a frosted gradient + a blur so that
+      // scrolled content does not show through"; the gradient stopped at `cc`,
+      // i.e. 80 % opacity, so a fifth of what passed underneath reached the
+      // screen. MEASURED by rendering the same bar twice, empty and then with
+      // the list pushed underneath: **2.05 % of the bar's pixels change,
+      // maximum difference 56**. At 92 % 0.23 % remain; opaque, 0 %.
       //
-      // 2 % SEMBLE PEU ET NE L'EST PAS, parce que ce qui passe n'est pas
-      // uniforme : les listes de ce dépôt sont pleines de photos de boîtes
-      // claires, et un objet blanc sous une couche à 80 % produit un halo que
-      // l'utilisateur a rapporté d'un seul mot — « elle est trouble ». Une
-      // barre COLLANTE dont le métier est de rester lisible par-dessus un
-      // contenu quelconque n'a pas le droit de dépendre de ce qu'il y a
-      // dessous.
+      // 2 % LOOKS SMALL AND IS NOT, because what passes through is not
+      // uniform: this repository's lists are full of photos of light-coloured
+      // tins, and a white object under an 80 % layer produces a halo the user
+      // reported in a single word — « elle est trouble » ("it's blurry"). A
+      // STICKY bar whose job is to stay legible over arbitrary content has no
+      // business depending on what lies beneath it.
       //
-      // LE FLOU PART AVEC, et ce n'est pas seulement qu'il est devenu inutile
-      // derrière un fond opaque : `backdrop-filter` crée un BLOC CONTENEUR,
-      // la propriété même qui a déjà fait tomber le dock fixe dans le flux sur
-      // la PWA iOS (voir le portail du dock dans CuratorApp.tsx). En retirer
-      // un de la colonne est un gain net, pas une simplification neutre.
+      // THE BLUR GOES WITH IT, and not only because it became useless behind
+      // an opaque background: `backdrop-filter` creates a CONTAINING BLOCK, the
+      // very property that already made the fixed dock fall into the flow on
+      // the iOS PWA (see the dock portal in CuratorApp.tsx). Removing one from
+      // the column is a net gain, not a neutral simplification.
       background: C.bg,
-      // Escamotage au défilement. La barre n'en décide RIEN : elle honore une
-      // propriété personnalisée que la coquille pose (`--chrome-shift`), et
-      // qui vaut `none` partout où l'escamotage ne s'applique pas — donc ce
-      // primitif reste identique sur les formulaires et les fiches.
+      // Hide-on-scroll. The bar decides NOTHING about it: it honours a custom
+      // property the shell sets (`--chrome-shift`), which is `none` wherever
+      // hiding does not apply — so this primitive stays identical on forms
+      // and detail pages.
       //
-      // UNE TRANSLATION, ET C'EST CE QUI REND L'OPÉRATION SÛRE : l'élément
-      // garde sa place dans le flux, donc le contenu ne saute pas d'un pixel
-      // sous le doigt, et sa HAUTEUR est inchangée — ce dont dépend la seule
-      // mesure qui la lit (`data-topbar`, la révélation d'une envie).
+      // A TRANSLATION, AND THAT IS WHAT MAKES THE OPERATION SAFE: the element
+      // keeps its place in the flow, so the content does not jump a single
+      // pixel under the finger, and its HEIGHT is unchanged — which the only
+      // measurement that reads it depends on (`data-topbar`, a wish's reveal).
       transform: "var(--chrome-shift, none)",
-      // PAS de `will-change` : c'est une promotion de couche PERMANENTE, et
-      // cette barre est déjà floutée et collante — exactement le type de chrome
-      // sur lequel ce dépôt a documenté une dérive de rendu iOS. Une
-      // translation de 220 ms sur un élément simple n'a besoin d'aucun indice.
-      // (`will-change` figure aussi dans la liste des propriétés créant un bloc
-      // conteneur : en poser un de plus dans la colonne ne se justifie que par
-      // un gain, et il n'y en a pas.)
+      // NO `will-change`: it is a PERMANENT layer promotion, and this bar is
+      // already blurred and sticky — exactly the kind of chrome on which this
+      // repository has documented an iOS rendering drift. A 220 ms
+      // translation on a simple element needs no hint. (`will-change` is also
+      // on the list of properties that create a containing block: adding one
+      // more to the column is only justified by a gain, and there is none.)
       transition: "transform var(--chrome-ms, 220ms) cubic-bezier(0.22, 1, 0.36, 1)",
     }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8, flex: 1, minWidth: 0 }}>

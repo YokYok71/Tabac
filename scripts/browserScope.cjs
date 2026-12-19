@@ -1,45 +1,45 @@
 "use strict";
 /**
- * FAUT-IL MESURER CE DÉPLOIEMENT DANS UN NAVIGATEUR ? ET EN COMBIEN DE MORCEAUX ?
+ * MUST THIS DEPLOY BE MEASURED IN A BROWSER? AND IN HOW MANY PIECES?
  *
- * Deux questions que `deploy.yml` pose à chaque push sur main, et qu'il ne doit
- * pas trancher à la main.
+ * Two questions that `deploy.yml` asks on every push to main, and that it must
+ * not settle by hand.
  *
- * 1. LA PORTÉE. Les deux campagnes (`i18n:layout`, `theme:contrast`) ne peuvent
- *    rien trouver sur un commit qui ne touche aucun fichier capable de changer un
- *    pixel — un commit de `.md`, de tests, d'outillage. Le filtre existait déjà,
- *    pour les pull requests (`browser.yml`), et il avait été REFUSÉ au
- *    déploiement pour une raison exacte : diffé contre `github.event.before`, il
- *    a un trou, parce que `cancel-in-progress` annule les runs intermédiaires —
- *    une vue poussée puis de la documentation poussée aussitôt, et le run
- *    survivant ne voit que la documentation. La vue partirait non mesurée.
+ * 1. THE SCOPE. The two campaigns (`i18n:layout`, `theme:contrast`) cannot find
+ *    anything on a commit that touches no file capable of changing a pixel — a
+ *    commit of `.md`, of tests, of tooling. The filter already existed, for pull
+ *    requests (`browser.yml`), and it had been REFUSED for the deploy for a
+ *    precise reason: diffed against `github.event.before`, it has a hole, because
+ *    `cancel-in-progress` cancels the intermediate runs — a view pushed, then
+ *    documentation pushed right after, and the surviving run sees only the
+ *    documentation. The view would ship unmeasured.
  *
- *    LA BASE ICI N'EST PAS LE PUSH PRÉCÉDENT, C'EST LE DERNIER COMMIT DÉPLOYÉ
- *    AVEC SUCCÈS. Un run annulé n'a rien déployé, donc ses fichiers restent dans
- *    le diff du suivant. Par récurrence, chaque commit en ligne a été mesuré, ou
- *    ne diffère du dernier commit mesuré que par des fichiers qui ne rendent
- *    rien. Le trou est fermé à sa source plutôt que contourné.
+ *    THE BASE HERE IS NOT THE PREVIOUS PUSH, IT IS THE LAST SUCCESSFULLY
+ *    DEPLOYED COMMIT. A cancelled run deployed nothing, so its files stay in the
+ *    next one's diff. By induction, every commit online was measured, or differs
+ *    from the last measured commit only by files that render nothing. The hole
+ *    is closed at its source rather than worked around.
  *
- *    FAIL-CLOSED, SANS EXCEPTION : pas de base, base illisible, diff impossible,
- *    déclenchement manuel → on mesure. Une porte qui saute par erreur est la
- *    panne que ce dépôt a payée le plus cher ; une porte qui tourne pour rien
- *    coûte quelques minutes.
+ *    FAIL-CLOSED, NO EXCEPTIONS: no base, unreadable base, diff impossible,
+ *    manual dispatch → we measure. A gate skipped by mistake is the failure this
+ *    repository has paid for most dearly; a gate that runs for nothing costs a
+ *    few minutes.
  *
- *    LA LISTE DES CHEMINS N'EST PAS RECOPIÉE : elle est lue dans `browser.yml`
- *    (ancre `&browser_paths`), que `browserPathFilter.test.ts` garde déjà contre
- *    la dérive. Une seule liste, deux usages.
+ *    THE PATH LIST IS NOT COPIED: it is read from `browser.yml` (anchor
+ *    `&browser_paths`), which `browserPathFilter.test.ts` already guards against
+ *    drift. One list, two uses.
  *
- * 2. LE DÉCOUPAGE. La mise en page tournait en un job, six langues sur 4 vCPU,
- *    5 min 28 à elle seule. Un job PAR LANGUE les a fait tourner côte à côte
- *    (~4 min 07 de rendu chacun, MESURÉ, le nouveau chemin critique), puis un
- *    job par LANGUE × LARGEUR : les largeurs sont lues dans `DEFAULT_WIDTHS`,
- *    la valeur par défaut du vérificateur lui-même, pour la même raison.
- *    Les langues sont lues dans le registre (`registryLangs()` de
- *    `i18n-layout.cjs`, qui lit `src/i18n/languages.ts` — et non `LANGS`, que
- *    `--langs` ou I18N_LAYOUT_LANGS rétrécissent), JAMAIS écrites dans le workflow :
- *    une matrice littérale est exactement la liste figée qui a fait sauter le
- *    portugais au vérificateur pendant des semaines. L'union des morceaux est
- *    la matrice complète par construction, et le test le vérifie.
+ * 2. THE SPLIT. The layout check ran as one job, six languages on 4 vCPUs,
+ *    5 min 28 on its own. One job PER LANGUAGE ran them side by side (~4 min 07
+ *    of rendering each, MEASURED, the new critical path), then one job per
+ *    LANGUAGE × WIDTH: the widths are read from `DEFAULT_WIDTHS`, the checker's
+ *    own default, for the same reason.
+ *    The languages are read from the registry (`registryLangs()` in
+ *    `i18n-layout.cjs`, which reads `src/i18n/languages.ts` — and not `LANGS`,
+ *    which `--langs` or I18N_LAYOUT_LANGS narrow), NEVER written into the
+ *    workflow: a literal matrix is exactly the frozen list that made the checker
+ *    skip Portuguese for weeks. The union of the pieces is the full matrix by
+ *    construction, and the test checks it.
  */
 
 const fs = require("node:fs");
@@ -49,33 +49,33 @@ const { execFileSync } = require("node:child_process");
 const ROOT = path.resolve(__dirname, "..");
 const BROWSER_WF = ".github/workflows/browser.yml";
 
-/** Les motifs `paths:` de `browser.yml`, lus dans le fichier (pas de YAML en dépendance). */
+/** The `paths:` patterns of `browser.yml`, read from the file (no YAML dependency). */
 function patterns(wfText) {
   const start = wfText.indexOf("paths: &browser_paths");
-  if (start < 0) throw new Error("browserScope: l'ancre `&browser_paths` a disparu de " + BROWSER_WF);
+  if (start < 0) throw new Error("browserScope: the `&browser_paths` anchor has disappeared from " + BROWSER_WF);
   const rest = wfText.slice(start);
   const end = rest.indexOf("\n  workflow_dispatch:");
-  if (end < 0) throw new Error("browserScope: la liste de motifs n'est pas suivie de workflow_dispatch");
+  if (end < 0) throw new Error("browserScope: the pattern list is not followed by workflow_dispatch");
   const pats = (rest.slice(0, end).match(/^\s*- "([^"]+)"/gm) || [])
     .map((l) => (l.match(/"([^"]+)"/) || [])[1])
     .filter(Boolean);
-  if (!pats.length) throw new Error("browserScope: aucun motif lu dans " + BROWSER_WF);
+  if (!pats.length) throw new Error("browserScope: no pattern read in " + BROWSER_WF);
   return pats;
 }
 
 /**
- * Un chemin littéral, ou un préfixe suivi de `**`, éventuellement nié par `!`.
- * Une forme plus riche LÈVE au lieu d'être ignorée — sinon une syntaxe ajoutée
- * plus tard rendrait le filtre silencieusement plus étroit.
+ * A literal path, or a prefix followed by `**`, optionally negated by `!`.
+ * A richer form THROWS instead of being ignored — otherwise a syntax added
+ * later would silently make the filter narrower.
  */
 function matches(pattern, file) {
   const p = pattern.startsWith("!") ? pattern.slice(1) : pattern;
   if (p.endsWith("/**")) return file.startsWith(p.slice(0, -2));
   if (!p.includes("*")) return file === p;
-  throw new Error("browserScope: motif non reconnu : " + pattern);
+  throw new Error("browserScope: unrecognised pattern: " + pattern);
 }
 
-/** Le dernier motif qui correspond décide, comme dans le filtre de GitHub. */
+/** The last matching pattern decides, as in GitHub's filter. */
 function triggers(file, pats) {
   let on = false;
   for (const p of pats) {
@@ -85,10 +85,10 @@ function triggers(file, pats) {
   return on;
 }
 
-/** Les morceaux de la campagne : le contraste entier, puis une langue par job. */
+/** The campaign's pieces: the whole contrast check, then one language per job. */
 function shards(langs, widths) {
-  if (!Array.isArray(langs) || !langs.length) throw new Error("browserScope: aucune langue dans le registre");
-  if (!Array.isArray(widths) || !widths.length) throw new Error("browserScope: aucune largeur par défaut");
+  if (!Array.isArray(langs) || !langs.length) throw new Error("browserScope: no language in the registry");
+  if (!Array.isArray(widths) || !widths.length) throw new Error("browserScope: no default width");
   const layout = [];
   for (const l of langs) {
     for (const w of widths) {
@@ -102,18 +102,18 @@ function shards(langs, widths) {
 }
 
 /**
- * La décision, pure : `base` est le dernier commit déployé (ou vide), `changed`
- * la liste des fichiers modifiés depuis (ou null si le diff a échoué).
+ * The decision, pure: `base` is the last deployed commit (or empty), `changed`
+ * the list of files modified since (or null if the diff failed).
  */
 function decide({ event, base, changed, pats }) {
-  if (event !== "push") return { browser: true, why: "déclenchement « " + event + " » : campagne complète" };
-  if (!base) return { browser: true, why: "aucun déploiement réussi trouvé : campagne complète" };
-  if (!Array.isArray(changed)) return { browser: true, why: "diff contre " + base.slice(0, 7) + " impossible : campagne complète" };
+  if (event !== "push") return { browser: true, why: "trigger \"" + event + "\": full campaign" };
+  if (!base) return { browser: true, why: "no successful deployment found: full campaign" };
+  if (!Array.isArray(changed)) return { browser: true, why: "diff against " + base.slice(0, 7) + " failed: full campaign" };
   const hits = changed.filter((f) => triggers(f, pats));
   if (hits.length) {
-    return { browser: true, why: hits.length + " fichier(s) rendus depuis " + base.slice(0, 7) + ", dont " + hits.slice(0, 3).join(", ") };
+    return { browser: true, why: hits.length + " rendered file(s) since " + base.slice(0, 7) + ", including " + hits.slice(0, 3).join(", ") };
   }
-  return { browser: false, why: changed.length + " fichier(s) depuis " + base.slice(0, 7) + ", aucun ne change un pixel rendu" };
+  return { browser: false, why: changed.length + " file(s) since " + base.slice(0, 7) + ", none changes a rendered pixel" };
 }
 
 function main() {
@@ -130,8 +130,8 @@ function main() {
   const d = decide({ event, base, changed, pats });
   const layout = require("./i18n-layout.cjs");
   const list = shards(layout.registryLangs(), layout.DEFAULT_WIDTHS);
-  console.log("browserScope: " + (d.browser ? "MESURER" : "sauter") + " — " + d.why);
-  console.log("browserScope: " + list.length + " morceau(x) : " + list.map((s) => s.name).join(" · "));
+  console.log("browserScope: " + (d.browser ? "MEASURE" : "skip") + " — " + d.why);
+  console.log("browserScope: " + list.length + " shard(s): " + list.map((s) => s.name).join(" · "));
   const out = process.env.GITHUB_OUTPUT;
   if (out) {
     fs.appendFileSync(out, "browser=" + (d.browser ? "true" : "false") + "\n");

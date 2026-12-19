@@ -345,10 +345,10 @@ export function CuratorInventoryListView() {
   // never reaches the cap.
   const flatTob = useProgressiveList(visible);
   const flatWish = useProgressiveList(wishShown);
-  // ET LES GROUPES. Le plafond du branchement PLAT ne couvrait qu'une porte : une
-  // MARQUE dépliée rend tous ses tabacs. MESURÉ en jsdom, 5 000 tabacs sous une
-  // seule marque — 92 nœuds replié, **140 093 dépliés**. Un tap sur un en-tête
-  // qui n'existe que pour être tapé.
+  // AND THE GROUPS. The cap on the FLAT branch covered only one door: an
+  // expanded BRAND renders all its tobaccos. MEASURED in jsdom, 5 000 tobaccos
+  // under a single brand — 92 nodes collapsed, **140 093 expanded**. One tap on
+  // a header that exists only to be tapped.
   const wishGroupRows = useProgressiveGroups();
 
   if (view !== "inv" || detail) return null;
@@ -483,11 +483,10 @@ export function CuratorInventoryListView() {
     if (!BW || typeof setWishForm !== "function"
         || typeof setEditWishId !== "function"
         || typeof setShowWishForm !== "function") return;
-    // Le formulaire d'envie est un CALQUE, pas une vue : `nav()` ne s'exécute
-    // jamais pour lui, donc c'est ici qu'une nouvelle session de formulaire
-    // s'ouvre. Sans cela, deux « nouvelle envie » successives restent
-    // indistinguables pour la garde de l'IA — le trou exact que
-    // `utils/formSession.ts` ferme ailleurs.
+    // The wish form is an OVERLAY, not a view: `nav()` never runs for it, so
+    // this is where a new form session opens. Without it, two successive
+    // « new wish » openings stay indistinguishable to the AI guard — the exact
+    // hole `utils/formSession.ts` closes elsewhere.
     bumpFormSession();
     setWishForm(Object.assign({}, BW));
     setEditWishId(null);
@@ -501,10 +500,10 @@ export function CuratorInventoryListView() {
     if (!BW || typeof setWishForm !== "function"
         || typeof setEditWishId !== "function"
         || typeof setShowWishForm !== "function") return;
-    // Même raison qu'à l'ouvreur d'ajout : le calque ne passe pas par `nav()`.
-    // L'`id` suffirait ici, mais les deux portes doivent se comporter
-    // pareil — c'est la règle « les deux portes ne peuvent pas diverger »
-    // écrite quelques lignes plus haut pour ce même formulaire.
+    // Same reason as in the add opener: the overlay does not go through
+    // `nav()`. The `id` would suffice here, but the two doors must behave the
+    // same — it is the « the two doors cannot diverge » rule written a few
+    // lines above for this same form.
     bumpFormSession();
     setWishForm(Object.assign({}, BW, w));
     // Never dropped: without the id, `updateWish`'s .map() matches
@@ -1477,7 +1476,7 @@ function GroupedTobaccoList({
     return keys.map(k => ({ name: k, items: g[k] || [] }));
   }, [tobaccos, noBrandLbl, sortBy]);
 
-  // Une marque dépliée rend tous ses tabacs — voir `useProgressiveGroups`.
+  // An expanded brand renders all its tobaccos — see `useProgressiveGroups`.
   const groupRows = useProgressiveGroups();
 
   return (

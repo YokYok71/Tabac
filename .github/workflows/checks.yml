@@ -21,13 +21,13 @@ name: Checks
 # typecheck failure should not cancel a Pages deploy already in flight, and
 # the `checks` job below is fast (~2 s per gate) and needs no build.
 #
-# UN SEUL JOB ICI, et c'est la voie RAPIDE : pas de build, quelques secondes
-# par porte, donc un retour immédiat. Les deux campagnes navigateur vivaient en
-# second job dans ce fichier et sont parties dans `.github/workflows/browser.yml`
-# — non pas parce qu'elles gênaient, mais parce que `paths:` est un filtre de
-# WORKFLOW et non de job : les séparer est ce qui permet de ne les lancer que
-# lorsqu'un fichier peut réellement changer un pixel. Voir l'en-tête de ce
-# fichier-là pour la mesure et pour la raison de sa place hors de deploy.yml.
+# ONE SINGLE JOB HERE, and it is the FAST lane: no build, a few seconds per
+# gate, so the feedback is immediate. The two browser campaigns used to live as
+# a second job in this file and moved to `.github/workflows/browser.yml` — not
+# because they were in the way, but because `paths:` is a WORKFLOW filter, not
+# a job filter: splitting them out is what lets them run only when a file can
+# actually change a pixel. See that file's header for the measurement and for
+# the reason it lives outside deploy.yml.
 # LABEL-CONTRACT:start ci-gate-triggers — see scripts/label-contracts.json
 #
 # WHEN THE GATES FIRE IS DOCUMENTED ELSEWHERE, AND THAT PROSE WENT STALE ONCE.

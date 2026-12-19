@@ -68,15 +68,14 @@ function moreFiltersToggle(container: HTMLElement) {
 function renderExpanded(ctx: any) {
   const res = renderWith(ctx);
   const toggle = moreFiltersToggle(res.container);
-  // TROUVER LE CONTRÔLE EST UNE PRÉ-CONDITION, PAS UNE BRANCHE. C'était
-  // `if (toggle) fireEvent.click(toggle)` : si la pastille de repli disparaît,
-  // le clic ne part pas, les filtres secondaires ne sont jamais dépliés — et
-  // TOUS les cas qui passent par cette fonction assertent alors sur une page où
-  // ils ne sont pas rendus. La plupart passeraient quand même, pour la mauvaise
-  // raison. C'est la forme creuse n°1, fermée neuf fois ailleurs dans cette
-  // suite au build 75 et oubliée ici parce qu'elle est dans un HELPER et non
-  // dans un `it()`.
-  expect(toggle, "la pastille « plus de filtres » a disparu — les filtres secondaires ne sont plus dépliables").toBeTruthy();
+  // FINDING THE CONTROL IS A PRECONDITION, NOT A BRANCH. It used to be
+  // `if (toggle) fireEvent.click(toggle)`: if the collapse chip disappears,
+  // the click never fires, the secondary filters are never expanded — and
+  // EVERY case that goes through this function then asserts on a page where
+  // they are not rendered. Most would pass anyway, for the wrong reason. It is
+  // hollow shape no. 1, closed nine times elsewhere in this suite in build 75
+  // and forgotten here because it lives in a HELPER and not in an `it()`.
+  expect(toggle, "the « plus de filtres » chip disappeared — the secondary filters can no longer be expanded").toBeTruthy();
   fireEvent.click(toggle as HTMLElement);
   return res;
 }
@@ -1320,22 +1319,20 @@ describe("InventoryListView — weight scoped to the active filter", () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────
-// La liste d'envies a QUATRE portes vers son formulaire — le « + », l'appel à
-// l'action de l'état vide, et la modification, une fois par mode de liste
-// (groupé et plat). Elles étaient QUATRE COPIES en ligne de la même séquence,
-// et deux d'entre elles n'étaient assertées par rien : sondées, la suppression
-// depuis le mode GROUPÉ et le blanchiment de la copie de travail depuis l'appel
-// à l'action passaient toutes les deux au vert avec la règle neutralisée,
-// pendant que leurs jumelles du mode plat et du « + » rougissaient. C'est le
-// schéma des deux chemins, encore une fois : c'est le SECOND qui n'est pas
-// couvert.
+// The wishlist has FOUR doors into its form — the « + », the empty state's
+// call to action, and edit, once per list mode (grouped and flat). They were
+// FOUR inline COPIES of the same sequence, and two of them were asserted by
+// nothing: when probed, deleting from GROUPED mode and blanking the working
+// copy from the call to action both stayed green with the rule neutralised,
+// while their twins in flat mode and on the « + » went red. It is the
+// two-paths pattern once again: it is the SECOND one that is not covered.
 //
-// Les trois autres listes ont chacune UN ouvreur partagé par leurs deux portes,
-// précisément pour que « les deux portes ne peuvent pas diverger » ; la liste
-// d'envies ne l'avait jamais eu, et ses copies avaient DÉJÀ commencé à diverger
-// (l'une écrivait `window.scrollY`, les trois autres `window.scrollY || 0`).
-// `openAddWish` / `openEditWish` remplacent les quatre.
-describe("les quatre portes du formulaire d'envie", () => {
+// The three other lists each have ONE opener shared by their two doors,
+// precisely so that "the two doors cannot diverge"; the wishlist never had
+// one, and its copies had ALREADY started to diverge (one wrote
+// `window.scrollY`, the other three `window.scrollY || 0`).
+// `openAddWish` / `openEditWish` replace all four.
+describe("the four doors into the wish form", () => {
   const w1 = { ...mkWish(1), brand: "Vondel", name: "Nº 7" };
   const w2 = { ...mkWish(2), brand: "Vondel", name: "Nº 9" };
 
@@ -1364,12 +1361,12 @@ describe("les quatre portes du formulaire d'envie", () => {
   }
 
   for (const grouped of [false, true]) {
-    const mode = grouped ? "groupé" : "plat";
+    const mode = grouped ? "grouped" : "flat";
 
-    it(`mode ${mode} : la corbeille supprime l'envie de SA carte`, () => {
-      // La régression que cela ferme : en mode groupé, la corbeille pouvait
-      // viser un autre id que celui de la carte tapée, et rien ne rougissait —
-      // une suppression qui porte sur le mauvais objet.
+    it(`${mode} mode: the bin deletes the wish of ITS OWN card`, () => {
+      // The regression this closes: in grouped mode, the bin could target an
+      // id other than that of the tapped card, and nothing went red — a
+      // deletion that hits the wrong object.
       // `undefined` means COLLAPSED (the inverted convention), so the group
       // has to be opened explicitly or the grouped case renders zero cards
       // and passes for the wrong reason.
@@ -1380,13 +1377,13 @@ describe("les quatre portes du formulaire d'envie", () => {
       });
       const { container } = renderWith(ctx);
       const rows = bins(container);
-      expect(rows.length, "les deux cartes doivent être rendues dans ce mode").toBe(2);
+      expect(rows.length, "both cards must be rendered in this mode").toBe(2);
       fireEvent.click(rows[1]!);
       expect(ctx.delWish).toHaveBeenCalledTimes(1);
       expect(ctx.delWish).toHaveBeenCalledWith(w2.id);
     });
 
-    it(`mode ${mode} : modifier pose l'id — sans lui, l'enregistrement ne trouve rien`, () => {
+    it(`${mode} mode: edit sets the id — without it, the save finds nothing`, () => {
       // `undefined` means COLLAPSED (the inverted convention), so the group
       // has to be opened explicitly or the grouped case renders zero cards
       // and passes for the wrong reason.
@@ -1406,29 +1403,29 @@ describe("les quatre portes du formulaire d'envie", () => {
     });
   }
 
-  it("le « + » ouvre un formulaire VIERGE et sans id d'édition", () => {
+  it("the « + » opens a BLANK form with no edit id", () => {
     const ctx = wishCtx();
     const { container } = renderWith(ctx);
     const plus = container.querySelector('[aria-label="btn_add"]')
       || container.querySelector('[aria-label="btn_add_wish"]');
-    expect(plus, "le + doit être rendu en mode envies").toBeTruthy();
+    expect(plus, "the + must be rendered in wishlist mode").toBeTruthy();
     fireEvent.click(plus as Element);
     expect(ctx.setEditWishId).toHaveBeenCalledWith(null);
     expect(ctx.setWishForm.mock.calls[0]![0],
-      "un id résiduel ferait hériter son uid à la nouvelle envie").not.toHaveProperty("id");
+      "a leftover id would make the new wish inherit its uid").not.toHaveProperty("id");
   });
 
-  it("l'appel à l'action de l'état vide blanchit AUSSI la copie de travail", () => {
-    // La seconde porte. Elle n'était assertée par rien : le « + » l'était, elle
-    // non — donc une copie de travail laissée par une modification précédente
-    // rouvrait sous « Ajouter une envie », et `addWish` héritait de son `uid`.
+  it("the empty-state call to action ALSO blanks the working copy", () => {
+    // The second door. Nothing asserted it: the « + » was asserted, this one
+    // was not — so a working copy left by a previous edit reopened under
+    // « Ajouter une envie », and `addWish` inherited its `uid`.
     const ctx = wishCtx({
       data: { tobaccos: [], wishlist: [], pipes: [], accessories: [], sessions: [] },
     });
     const { container } = renderWith(ctx);
     const cta = Array.from(container.querySelectorAll("button, [role=button]"))
       .find(b => (b.textContent || "").includes("btn_add_wish"));
-    expect(cta, "l'état vide doit offrir un chemin vers l'ajout").toBeTruthy();
+    expect(cta, "the empty state must offer a path to adding").toBeTruthy();
     fireEvent.click(cta as Element);
     expect(ctx.setWishForm).toHaveBeenCalledTimes(1);
     expect(ctx.setWishForm.mock.calls[0]![0]).not.toHaveProperty("id");
@@ -1436,15 +1433,15 @@ describe("les quatre portes du formulaire d'envie", () => {
     expect(ctx.setShowWishForm).toHaveBeenCalledWith(true);
   });
 
-  it("les quatre portes passent par les DEUX ouvreurs — pas par quatre copies", () => {
-    // Ce que le test ci-dessus ne peut pas voir : quatre copies correctes
-    // aujourd'hui restent quatre copies. Assertion au niveau de la SOURCE,
-    // commentaires blanchis d'abord (ce bloc les cite).
+  it("the four doors go through the TWO openers — not through four copies", () => {
+    // What the test above cannot see: four copies that are correct today are
+    // still four copies. Assertion at SOURCE level, comments blanked first
+    // (this block quotes them).
     const src = readFileSync("src/views/curator/InventoryListView.tsx", "utf8")
       .replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\n]/g, " "))
       .replace(/(^|[^:])\/\/[^\n]*/g, (_m, p) => p + "");
     const opens = (src.match(/setShowWishForm\(true\)/g) || []).length;
-    expect(opens, "une porte de plus qu'un ouvreur est une copie qui va diverger").toBe(2);
+    expect(opens, "one more door than opener is a copy that will drift").toBe(2);
     expect((src.match(/openAddWish\(\)/g) || []).length).toBeGreaterThanOrEqual(2);
     expect((src.match(/openEditWish\(w\)/g) || []).length).toBe(2);
   });

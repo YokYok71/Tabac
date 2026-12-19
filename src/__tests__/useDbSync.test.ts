@@ -91,41 +91,41 @@ describe("useDbSync", () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────
-// La note personnelle n'entre PAS dans le diff — et le cas voisin
-// « preserves tasting notes » ne l'établit qu'à moitié.
+// The personal note does NOT enter the diff — and the neighbouring case
+// « preserves tasting notes » only half establishes it.
 //
-// Sondé : ajouter `tastingNotes` à `FIELDS` laisse la suite verte. La couche
-// qui absorbe n'est PAS ce hook, c'est le CATALOGUE : `CATALOGUE_COLUMNS` ne
-// porte pas de colonne de notes, donc la valeur côté catalogue est `undefined`
-// et le champ ne diverge jamais. La promesse énoncée deux fois dans l'en-tête
-// du hook (« la seule chose que la synchronisation ne touche jamais ») repose
-// donc aujourd'hui sur la forme d'un AUTRE module.
+// Probed: adding `tastingNotes` to `FIELDS` leaves the suite green. The layer
+// that absorbs it is NOT this hook, it is the CATALOGUE: `CATALOGUE_COLUMNS`
+// carries no notes column, so the catalogue-side value is `undefined` and the
+// field never diverges. The promise stated twice in the hook's header ("the
+// only thing the sync never touches") therefore rests today on the shape of
+// ANOTHER module.
 //
-// Les deux assertions ci-dessous la rendent locale : le jour où le catalogue
-// gagnerait une colonne de prose personnelle, `FIELDS` redeviendrait la seule
-// protection, et elle serait alors couverte. Quand une sonde reste verte, il
-// faut savoir QUELLE couche absorbe — et ici, le dire.
-describe("useDbSync — la prose de l'utilisateur", () => {
+// The two assertions below make it local: the day the catalogue gained a
+// personal-prose column, `FIELDS` would again be the only protection, and it
+// would then be covered. When a probe stays green, you must know WHICH layer
+// absorbs it — and here, say so.
+describe("useDbSync — the user's prose", () => {
   beforeEach(async () => { await primeDb(); });
 
-  it("`tastingNotes` n'est pas dans la liste des champs synchronisés", () => {
+  it("`tastingNotes` is not in the list of synced fields", () => {
     const src = readFileSync("src/hooks/useDbSync.ts", "utf8");
     const block = src.slice(src.indexOf("const FIELDS = ["), src.indexOf("];", src.indexOf("const FIELDS = [")));
-    expect(block, "la liste doit être trouvée, sinon l'assertion est creuse").toContain("description");
+    expect(block, "the list must be found, otherwise the assertion is hollow").toContain("description");
     expect(block).not.toContain("tastingNotes");
   });
 
-  it("le catalogue lui-même ne porte aucune colonne de notes personnelles", () => {
-    // La raison pour laquelle la sonde reste verte, écrite noir sur blanc.
+  it("the catalogue itself carries no personal-notes column", () => {
+    // The reason the probe stays green, written in black and white.
     expect(CATALOGUE_COLUMNS.some((c) => /note/i.test(c) && !/roomNote/.test(c))).toBe(false);
   });
 
-  it("appliquer ne réécrit jamais la note, même quand tout le reste change", () => {
+  it("applying never rewrites the note, even when everything else changes", () => {
     const setForm = vi.fn();
     const { result } = renderHook(() =>
       useDbSync({ enabled: true, entryId: 1, form: baseForm, dbReady: true, lang: "fr", setForm }),
     );
-    expect(result.current.dbSync, "il doit y avoir un diff à appliquer").toBeTruthy();
+    expect(result.current.dbSync, "there must be a diff to apply").toBeTruthy();
     act(() => { result.current.applyDbSync(); });
     expect(setForm).toHaveBeenCalled();
     const patch = setForm.mock.calls[0]![0];

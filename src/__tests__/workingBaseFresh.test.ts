@@ -1,47 +1,46 @@
 /**
- * LA BASE DE TRAVAIL EST-ELLE À JOUR ? — une porte contre une erreur mesurée.
+ * IS THE WORKING BASE UP TO DATE? — a gate against a measured mistake.
  *
- * CE QUI EST ARRIVÉ, LE 21 SEPTEMBRE 2026. Pour éprouver trois PR Dependabot,
- * j'ai fait `git checkout -B test-deps main`, installé les montées, et lancé les
- * sept portes. **Toutes vertes.** Or `main` LOCAL avait sept builds de retard :
- * ce dépôt pousse avec `git push origin HEAD:main`, ce qui met à jour
- * `refs/remotes/origin/main` et **jamais** la branche locale `main`. Les portes
- * ont donc certifié un arbre vieux de sept builds, sans qu'une seule ne
- * bronche — parce qu'elles étaient toutes vertes SUR CET ARBRE-LÀ.
+ * WHAT HAPPENED, ON 21 SEPTEMBER 2026. To try out three Dependabot PRs, I ran
+ * `git checkout -B test-deps main`, installed the bumps, and ran the seven
+ * gates. **All green.** But LOCAL `main` was seven builds behind: this repo
+ * pushes with `git push origin HEAD:main`, which updates
+ * `refs/remotes/origin/main` and **never** the local `main` branch. The gates
+ * therefore certified a tree seven builds old, without a single one
+ * flinching — because they were all green ON THAT TREE.
  *
- * CE QUI L'A RÉVÉLÉ N'EST PAS UNE ERREUR MAIS UN COMPTE : 310 fichiers /
- * 5967 tests au lieu de 311 / 6036. Un fichier de test écrit depuis manquait.
- * Sans ce chiffre dans la sortie de vitest, la sonde non appliquée passait pour
- * un succès — et c'est exactement la classe de défaut que ce dépôt a payée
- * plusieurs fois : *une sonde qui ne s'applique pas ne prouve rien, verte comme
- * rouge.*
+ * WHAT REVEALED IT WAS NOT AN ERROR BUT A COUNT: 310 files / 5967 tests
+ * instead of 311 / 6036. A test file written since was missing. Without that
+ * figure in vitest's output, the probe that did not apply passed for a
+ * success — and that is exactly the class of defect this repo has paid for
+ * several times: *a probe that does not apply proves nothing, green or
+ * red.*
  *
- * CE QUE CETTE GARDE FAIT. Elle exige que `HEAD` DESCENDE de `origin/main`. Un
- * `HEAD` qui n'en descend pas veut dire que le travail est bâti sur une base
- * périmée — ou sur une divergence — et que tout ce que les portes diront porte
- * sur autre chose que ce qui est en ligne.
+ * WHAT THIS GUARD DOES. It requires `HEAD` to DESCEND from `origin/main`. A
+ * `HEAD` that does not descend from it means the work is built on a stale
+ * base — or on a divergence — and that everything the gates say is about
+ * something other than what is online.
  *
- * CE QU'ELLE NE FAIT PAS, ET POURQUOI. Elle n'exige PAS que la branche locale
- * `main` soit à jour. Dans ce dépôt elle est périmée par construction, à chaque
- * poussée ; en faire une erreur produirait un rouge permanent qui n'apprend
- * rien. Le remède n'est pas de rafraîchir `main`, c'est de **ne jamais partir
- * de `main` — partir de `origin/main`**, ce que le message d'échec dit.
+ * WHAT IT DOES NOT DO, AND WHY. It does NOT require the local `main` branch
+ * to be up to date. In this repo it is stale by construction, after every
+ * push; making that an error would produce a permanent red that teaches
+ * nothing. The remedy is not to refresh `main`, it is to **never start from
+ * `main` — start from `origin/main`**, which is what the failure message says.
  *
- * LA NON-APPLICABILITÉ EST ELLE-MÊME UNE ERREUR, HORS CI. En CI le dépôt est
- * cloné à `fetch-depth: 1` sur un HEAD détaché : `origin/main` n'y existe pas,
- * la garde ne peut pas s'appliquer, et c'est LÉGITIME — là-bas, `HEAD` EST le
- * commit poussé, il n'y a pas de base périmée possible. En local, en revanche,
- * ne pas pouvoir résoudre la référence est un défaut d'environnement qu'il vaut
- * mieux voir rouge qu'ignorer : sans cette clause, la garde se transformerait
- * silencieusement en `it("ne vérifie rien")` le jour où git deviendrait
- * introuvable.
+ * NON-APPLICABILITY IS ITSELF AN ERROR, OUTSIDE CI. In CI the repo is cloned
+ * at `fetch-depth: 1` on a detached HEAD: `origin/main` does not exist there,
+ * the guard cannot apply, and that is LEGITIMATE — there, `HEAD` IS the
+ * pushed commit, no stale base is possible. Locally, on the other hand, being
+ * unable to resolve the reference is an environment defect that is better
+ * seen red than ignored: without this clause, the guard would silently turn
+ * into `it("checks nothing")` the day git became unavailable.
  */
 
 import { describe, it, expect } from "vitest";
 import { execFileSync } from "node:child_process";
 
-/** Tourne `git` et rend sa sortie, ou `null` si la commande échoue. Le `null`
- *  est TOUJOURS traité par l'appelant — jamais avalé. */
+/** Runs `git` and returns its output, or `null` if the command fails. The
+ *  `null` is ALWAYS handled by the caller — never swallowed. */
 function git(...args: string[]): string | null {
   try {
     return execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
@@ -50,41 +49,41 @@ function git(...args: string[]): string | null {
   }
 }
 
-/** GitHub Actions pose `CI=true` ; c'est aussi la convention de tous les autres
- *  fournisseurs. On ne teste PAS `GITHUB_ACTIONS` en particulier, pour que la
- *  garde reste correcte si l'intégration change de maison. */
+/** GitHub Actions sets `CI=true`; it is also the convention of every other
+ *  provider. We do NOT test `GITHUB_ACTIONS` specifically, so that the guard
+ *  stays correct if the CI moves house. */
 const EN_CI = process.env.CI === "true" || process.env.CI === "1";
 
-describe("la base de travail n'est pas périmée", () => {
-  it("HEAD descend de origin/main — ou l'on est en CI, où la question ne se pose pas", () => {
+describe("the working base is not stale", () => {
+  it("HEAD descends from origin/main — or we are in CI, where the question does not arise", () => {
     const tete = git("rev-parse", "HEAD");
     const origine = git("rev-parse", "refs/remotes/origin/main");
 
     if (origine === null || tete === null) {
-      // Ici la garde ne peut PAS s'appliquer. En CI c'est normal (clone
-      // superficiel, HEAD détaché, pas de référence distante). En local, non :
-      // c'est un environnement cassé, et le taire reviendrait à livrer une
-      // garde creuse.
+      // Here the guard CANNOT apply. In CI that is normal (shallow clone,
+      // detached HEAD, no remote reference). Locally, it is not: it is a
+      // broken environment, and keeping quiet about it would amount to
+      // shipping a hollow guard.
       expect(
         EN_CI,
-        "impossible de résoudre HEAD ou origin/main hors CI — la garde ne peut pas s'appliquer. "
-          + "Lancer `git fetch origin main` pour lui rendre son sujet.",
+        "cannot resolve HEAD or origin/main outside CI — the guard cannot apply. "
+          + "Run `git fetch origin main` to give it back its subject.",
       ).toBe(true);
       return;
     }
 
-    if (tete === origine) return; // pile sur la pointe publiée
+    if (tete === origine) return; // exactly on the published tip
 
     const descend = git("merge-base", "--is-ancestor", origine, tete) !== null;
     expect(
       descend,
-      `la base de travail est périmée : HEAD (${tete.slice(0, 7)}) ne descend pas de `
-        + `origin/main (${origine.slice(0, 7)}). Les portes vont certifier un arbre qui n'est `
-        + `pas celui en ligne — c'est ainsi que sept builds ont été mesurés à vide le `
-        + `21 septembre 2026. Remède : repartir de la référence DISTANTE, pas de la branche `
-        + `locale du même nom, qui est périmée par construction ici :\n`
-        + `    git checkout -B <branche> origin/main\n`
-        + `ou, si le travail en cours doit être gardé :\n`
+      `the working base is stale: HEAD (${tete.slice(0, 7)}) does not descend from `
+        + `origin/main (${origine.slice(0, 7)}). The gates are about to certify a tree that is `
+        + `not the one online — that is how seven builds were measured against nothing on `
+        + `21 September 2026. Remedy: restart from the REMOTE reference, not from the local `
+        + `branch of the same name, which is stale by construction here:\n`
+        + `    git checkout -B <branch> origin/main\n`
+        + `or, if the work in progress must be kept:\n`
         + `    git fetch origin main && git rebase origin/main`,
     ).toBe(true);
   });

@@ -163,25 +163,25 @@ describe("applyTheme()", () => {
 
 
 /**
- * LE CTA DE DÉGUSTATION, verrouillé PAR LE CALCUL et non par les hex.
+ * THE TASTING CTA, locked BY COMPUTATION and not by the hex values.
  *
- * Ce bouton portait `#a8453f → #df6a40` sous un commentaire disant qu'« un
- * filled focal a son propre contraste, pas la règle du texte » — alors qu'il
- * PORTE un titre et une sous-ligne. `theme:contrast` SAUTAIT tout élément sur
- * un dégradé, donc ce CTA n'avait jamais été mesuré : une fois l'encadrement
- * écrit, le crème donnait 4,83:1 sur un arrêt et **2,76:1** sur l'autre, la
- * sous-ligne 2,39:1. Aucune encre ne le sauvait (un blanc pur plafonnait à
- * 3,35:1) — c'était le FOND.
+ * This button carried `#a8453f → #df6a40` under a comment saying that « a
+ * filled focal has its own contrast, not the text rule » — even though it
+ * CARRIES a title and a sub-line. `theme:contrast` SKIPPED every element on
+ * a gradient, so this CTA had never been measured: once the bracketing was
+ * written, the cream gave 4.83:1 on one stop and **2.76:1** on the other, the
+ * sub-line 2.39:1. No ink could save it (a pure white topped out at
+ * 3.35:1) — it was the BACKGROUND.
  *
- * La garde recalcule le rapport WCAG au lieu d'épingler les hex : elle laisse
- * la teinte évoluer et n'accepte que ce qui reste lisible. Épingler
- * `"#7e342f"` aurait figé une couleur en laissant repasser le défaut à la
- * première retouche.
+ * The guard recomputes the WCAG ratio instead of pinning the hex values: it
+ * lets the hue evolve and accepts only what stays readable. Pinning
+ * `"#7e342f"` would have frozen one colour while letting the defect back in at
+ * the first retouch.
  */
-describe("le CTA de dégustation reste lisible sur toute la longueur du dégradé", () => {
+describe("the tasting CTA stays readable along the whole gradient", () => {
   const lum = (hex: string) => {
     const m = /^#([0-9a-f]{6})$/i.exec(hex.trim());
-    if (!m) throw new Error(`pas un hex à 6 chiffres : ${hex}`);
+    if (!m) throw new Error(`not a 6-digit hex: ${hex}`);
     const h = m[1]!;
     const ch = [0, 2, 4].map((i) => {
       const v = parseInt(h.slice(i, i + 2), 16) / 255;
@@ -193,26 +193,26 @@ describe("le CTA de dégustation reste lisible sur toute la longueur du dégrad�
     const x = lum(a), y = lum(b);
     return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
   };
-  // Les jetons sont des hex FIXES (non basculés par le mode) — c'est ce qui
-  // rend ce calcul possible hors navigateur. Non-vacuité : si l'un devenait
-  // un `var(...)`, `lum` jetterait plutôt que de rendre un vert silencieux.
+  // The tokens are FIXED hex values (not switched by the mode) — that is what
+  // makes this computation possible outside a browser. Non-vacuity: if one
+  // became a `var(...)`, `lum` would throw rather than return a silent green.
   const src = readFileSync(resolve("src/theme-curator.ts"), "utf8");
   const tok = (name: string) => {
     const m = new RegExp(`\\b${name}:\\s*"(#[0-9a-fA-F]{6})"`).exec(src);
-    if (!m) throw new Error(`jeton ${name} introuvable ou non hex`);
+    if (!m) throw new Error(`token ${name} not found or not hex`);
     return m[1]!;
   };
 
-  it("l'encre atteint 4,5:1 sur les DEUX arrêts, pas seulement sur le plus sombre", () => {
+  it("the ink reaches 4.5:1 on BOTH stops, not just the darker one", () => {
     const ink = tok("ctaInk");
     for (const stop of ["ctaFrom", "ctaTo"] as const) {
       const r = ratio(ink, tok(stop));
-      expect(r, `${stop} (${tok(stop)}) contre ctaInk (${ink}) : ${r.toFixed(2)}:1`)
+      expect(r, `${stop} (${tok(stop)}) against ctaInk (${ink}): ${r.toFixed(2)}:1`)
         .toBeGreaterThanOrEqual(4.5);
     }
   });
 
-  it("et les deux arrêts diffèrent (sinon la garde ne vérifierait qu'une couleur)", () => {
+  it("and the two stops differ (otherwise the guard would check only one colour)", () => {
     expect(tok("ctaFrom")).not.toBe(tok("ctaTo"));
   });
 });

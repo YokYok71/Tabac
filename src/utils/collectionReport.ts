@@ -46,16 +46,16 @@ export interface CollectionReportLabels {
   colType: string;
   colValue: string;
   items: string;       // "articles" / "items"
-  /** Le pluriel. `items` était concaténé tel quel derrière le compte, donc une
-   *  section d'un seul élément lisait « 1 articles » — dans cinq langues sur
-   *  six, l'anglais étant seul à s'en tirer par hasard. Le module reste neutre :
-   *  il reçoit les deux formes et choisit, comme `plural()` le fait partout
-   *  ailleurs (les six langues livrées sont à deux formes). */
+  /** The singular. `items` was concatenated as-is after the count, so a
+   *  one-element section read « 1 articles » — in five languages out of six,
+   *  English alone getting away with it by chance. The module stays neutral:
+   *  it receives both forms and chooses, as `plural()` does everywhere else
+   *  (the six shipped languages all have two forms). */
   itemsOne: string;
-  /** Le libellé du SOUS-TOTAL, distinct du total général. Les trois lignes de
-   *  sous-total portaient `totalValue`, si bien que le document affichait
-   *  QUATRE fois « Valeur d'achat totale » devant quatre nombres différents —
-   *  dont trois qui ne sont pas un total. */
+  /** The SUBTOTAL label, distinct from the grand total. The three subtotal
+   *  rows carried `totalValue`, so the document showed « Valeur d'achat
+   *  totale » (total purchase value) FOUR times in front of four different
+   *  numbers — three of which are not a total. */
   subtotal: string;
   disclaimer: string;
 }
@@ -87,13 +87,13 @@ export interface CollectionReportOpts {
    *  caller wants shown. Defaults to identity, so an existing caller is
    *  byte-for-byte unchanged. */
   formatNumber?: NumFmt | undefined;
-  /** Le code de langue du document, posé sur `<html lang>`. Il n'y en avait
-   *  aucun : un lecteur d'écran annonçait un rapport français avec la
-   *  prononciation par défaut du système, et un moteur de recherche ou un outil
-   *  de traduction n'avait rien à lire. VALIDÉ ici plutôt que fait confiance —
-   *  la leçon de `public/reset.html`, qui écrivait `lang="constructor"` depuis
-   *  un `cave-lang` corrompu : tout ce qui n'est pas deux ou trois lettres est
-   *  ignoré, et l'attribut est alors simplement absent. */
+  /** The document's language code, set on `<html lang>`. There was none: a
+   *  screen reader announced a French report with the system's default
+   *  pronunciation, and a search engine or translation tool had nothing to
+   *  read. VALIDATED here rather than trusted — the lesson of
+   *  `public/reset.html`, which wrote `lang="constructor"` from a corrupted
+   *  `cave-lang`: anything that is not two or three letters is ignored, and
+   *  the attribute is then simply absent. */
   lang?: string | undefined;
 }
 
@@ -256,15 +256,15 @@ export function buildCollectionReport(data: any, opts: CollectionReportOpts): st
     return (
       "<h2>" + esc(heading) + " <span class=\"count\">" + count + " " +
       esc(count === 1 ? L.itemsOne : L.items) + "</span></h2>" +
-      // Le tableau défile DANS son conteneur. Mesuré à 390 px : le document
-      // débordait de 79 px et la colonne « Valeur » du tableau tabacs était
-      // visible à 0 % — sur le document qu'on ouvre depuis son téléphone, la
-      // colonne qui porte la raison d'être du rapport. À 360 px « En pot »
-      // disparaissait avec elle. Sept colonnes dont trois insécables ne
-      // rentrent pas dans 326 px et ne le pourront jamais : ce qu'il faut
-      // n'est pas de les rétrécir mais de les rendre ATTEIGNABLES.
-      // `overflow:visible` à l'impression, où la page fait 794 px et où un
-      // conteneur de défilement couperait ce que l'écran, lui, laisse joindre.
+      // The table scrolls INSIDE its container. Measured at 390 px: the
+      // document overflowed by 79 px and the « Valeur » column of the
+      // tobaccos table was 0 % visible — on the document you open from your
+      // phone, the column that carries the report's reason to exist. At
+      // 360 px « En pot » disappeared with it. Seven columns, three of them
+      // non-breaking, do not fit in 326 px and never will: what is needed is
+      // not to shrink them but to make them REACHABLE.
+      // `overflow:visible` when printing, where the page is 794 px wide and a
+      // scroll container would cut off what the screen lets you reach.
       "<div class=\"tw\"><table><thead><tr>" + ths + "</tr></thead><tbody>" + rows +
       "<tr class=\"subtotal\"><td colspan=\"" + (headerCells.length - 1 - extra.length) + "\">" + esc(L.subtotal) +
       "</td>" + extraCells + "<td class=\"n\">" + esc(money(subtotal, sym, fn)) + "</td></tr></tbody></table></div>"
@@ -292,8 +292,8 @@ export function buildCollectionReport(data: any, opts: CollectionReportOpts): st
     ".summary .box .v{font-size:20px;font-weight:700;margin-top:2px}" +
     ".grand{border-color:#c9a24b;background:#fbf7ee}" +
     ".disclaimer{margin-top:28px;font-size:11px;color:#999;border-top:1px solid #eee;padding-top:12px}" +
-    // La gouttière de 32 px coûtait 64 px sur les 390 d'un téléphone, soit un
-    // sixième de l'écran perdu sur un document tout en tableaux.
+    // The 32 px gutter cost 64 px out of a phone's 390, i.e. a sixth of the
+    // screen lost on a document made entirely of tables.
     "@media(max-width:600px){body{padding:16px}}" +
     "@media print{body{padding:0}.tw{overflow:visible}h2{page-break-after:avoid}tr{page-break-inside:avoid}}";
 
@@ -305,7 +305,7 @@ export function buildCollectionReport(data: any, opts: CollectionReportOpts): st
     "<div class=\"box grand\"><div class=\"k\">" + esc(L.totalValue) + "</div><div class=\"v\">" + esc(money(grand, sym, fn)) + "</div></div>" +
     "</div>";
 
-  // Voir `opts.lang` : validé, jamais recopié tel quel.
+  // See `opts.lang`: validated, never copied as-is.
   var langAttr = /^[a-z]{2,3}$/i.test(String(opts.lang || ""))
     ? " lang=\"" + esc(String(opts.lang)) + "\"" : "";
 

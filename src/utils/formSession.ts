@@ -1,54 +1,54 @@
 /**
- * L'IDENTITÉ D'UNE *SESSION* DE FORMULAIRE — ce qui distingue deux ouvertures
- * successives du MÊME formulaire d'ajout.
+ * THE IDENTITY OF A FORM *SESSION* — what tells apart two successive openings
+ * of the SAME add form.
  *
- * POURQUOI. Une réponse d'IA met jusqu'à 60 s, n'est pas annulée à la
- * navigation, et se pose sur la copie de travail courante au moment où elle
- * arrive. La garde existante compare l'`id` de la fiche visée — ce qui règle le
- * cas des fiches en ÉDITION et laisse un trou énoncé : **deux formulaires
- * d'AJOUT successifs portent tous deux `undefined`**, donc ouvrir « nouveau
- * tabac », lancer la recherche, sortir, rouvrir « nouveau tabac » faisait
- * atterrir la première réponse dans le second formulaire.
+ * WHY. An AI reply takes up to 60 s, is not cancelled on navigation, and lands
+ * on whatever working copy is current when it arrives. The existing guard
+ * compares the `id` of the targeted record — which settles the case of records
+ * being EDITED and leaves a stated hole: **two successive ADD forms both carry
+ * `undefined`**, so opening « nouveau tabac », starting the search, leaving,
+ * and reopening « nouveau tabac » made the first reply land in the second
+ * form.
  *
- * CE QUI A ÉTÉ ESSAYÉ ET REJETÉ, pour que personne ne le retente : se rabattre
- * sur marque + nom. La chaîne scan-photo → auto-remplissage construit sa requête
- * à partir du RÉSULTAT DU SCAN pendant que le formulaire porte encore la valeur
- * précédente, donc cette règle jetterait une réponse que l'utilisateur attend.
+ * WHAT WAS TRIED AND REJECTED, so nobody tries it again: falling back on brand +
+ * name. The scan-photo → auto-fill chain builds its query from the SCAN RESULT
+ * while the form still holds the previous value, so that rule would throw away
+ * a reply the user is waiting for.
  *
- * CE QUI A ÉTÉ ESSAYÉ ET REJETÉ AUSSI : estampiller un jeton DANS la copie de
- * travail. Les stores construisent l'entité par `Object.assign({}, source, …)`,
- * donc le jeton serait PERSISTÉ comme champ fantôme sur la cave — un défaut pire
- * que celui qu'il corrige.
+ * ALSO TRIED AND REJECTED: stamping a token INTO the working copy. The stores
+ * build the entity with `Object.assign({}, source, …)`, so the token would be
+ * PERSISTED as a ghost field on the cellar — a worse defect than the one it
+ * fixes.
  *
- * D'OÙ UN COMPTEUR DE MODULE, hors des données. Ce n'est PAS de l'état de
- * formulaire : `nav()` a l'interdiction absolue de réinitialiser un `editXxxId`
- * ou une copie de travail — c'est l'invariant dur de cette application — et
- * incrémenter un compteur de navigation ne touche à rien de tout cela.
+ * HENCE A MODULE COUNTER, outside the data. This is NOT form state: `nav()` is
+ * absolutely forbidden to reset an `editXxxId` or a working copy — that is this
+ * application's hard invariant — and incrementing a navigation counter touches
+ * none of that.
  *
- * LE SITE D'INCRÉMENT EST `nav()` LUI-MÊME, sans liste de vues. Une liste de
- * noms de vues est exactement la forme qui pourrit dans ce dépôt ; « l'utilisateur
- * a navigué » suffit, et un incrément superflu ne fait que jeter une réponse en
- * vol, ce qui est le côté prudent. Le formulaire d'ENVIE est le seul que `nav`
- * ne voit pas — c'est un calque, pas une vue — donc ses deux ouvreurs
- * l'incrémentent eux-mêmes.
+ * THE INCREMENT SITE IS `nav()` ITSELF, with no list of views. A list of view
+ * names is exactly the shape that rots in this repository; "the user
+ * navigated" is enough, and a superfluous increment only discards an in-flight
+ * reply, which is the cautious side. The WISH form is the only one `nav` does
+ * not see — it is an overlay, not a view — so its two openers increment it
+ * themselves.
  */
 
 var _n = 0;
 
-/** Ouvre une nouvelle session de formulaire. Rend la valeur pour les tests. */
+/** Opens a new form session. Returns the value for the tests. */
 export function bumpFormSession(): number {
   _n += 1;
   return _n;
 }
 
-/** La session courante. Lue au LANCEMENT de l'appel puis à sa RÉSOLUTION :
- *  si elle a changé entre les deux, la réponse ne concerne plus ce qui est à
- *  l'écran. */
+/** The current session. Read when the call is LAUNCHED and again when it
+ *  RESOLVES: if it changed in between, the reply no longer concerns what is on
+ *  screen. */
 export function currentFormSession(): number {
   return _n;
 }
 
-/** Tests uniquement — remet le compteur de module à zéro. */
+/** Tests only — resets the module counter to zero. */
 export function _resetFormSessionForTests(): void {
   _n = 0;
 }

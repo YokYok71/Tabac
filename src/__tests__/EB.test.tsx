@@ -24,11 +24,11 @@ beforeEach(() => {
     configurable: true,
     value: { ...window.location, reload: vi.fn() },
   });
-  // Par défaut, l'app est JOIGNABLE. La purge sonde désormais le réseau avant
-  // de supprimer quoi que ce soit (« en ligne » ≠ « joignable » — voir le bloc
-  // du bas), et sans cette réponse jsdom n'a pas de `fetch` du tout : chaque
-  // cas historique se retrouverait dans la branche « refus », c'est-à-dire à
-  // mesurer autre chose que ce qu'il dit mesurer.
+  // By default the app is REACHABLE. The purge now probes the network before
+  // deleting anything (« en ligne » ≠ « joignable », online ≠ reachable — see the
+  // block at the bottom), and without this answer jsdom has no `fetch` at all:
+  // every historical case would end up in the « refusal » branch, i.e.
+  // measuring something other than what it says it measures.
   (globalThis as any).fetch = vi.fn(async () => ({
     ok: true, status: 200,
     text: async () => '<!doctype html><div id="root"></div>',
@@ -84,10 +84,10 @@ describe("EB — chunk load error auto-recovery", () => {
     // Flag was written for anti-loop (in componentDidCatch).
     expect(localStorage.getItem("cave-eb-recovery-ts")).not.toBeNull();
     // Recovery side-effect: location.reload was dispatched.
-    // MAINTENANT ASYNCHRONE, et c'est un durcissement, pas un affaiblissement :
-    // la purge sonde le réseau avant de supprimer, donc le rechargement arrive
-    // après un aller-retour `fetch` au lieu d'un microtask. L'assertion est la
-    // même ; seule l'attente a changé.
+    // NOW ASYNCHRONOUS, and that is a hardening, not a weakening: the purge
+    // probes the network before deleting, so the reload arrives after a `fetch`
+    // round-trip instead of a microtask. The assertion is the same; only the
+    // wait changed.
     await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
     expect(window.location.reload).toHaveBeenCalled();
   });
@@ -171,9 +171,9 @@ describe("EB — manual retry button", () => {
     const btn = screen.getByRole("button");
     await act(async () => {
       btn.click();
-      // Deux microtasks ne suffisent plus : la chaîne comprend maintenant un
-      // `fetch` de sonde ET la lecture de son corps. Un tour de boucle
-      // d'événements couvre les deux.
+      // Two microtasks are no longer enough: the chain now includes a probe
+      // `fetch` AND reading its body. One turn of the event loop covers
+      // both.
       await new Promise((r) => setTimeout(r, 0));
     });
     expect(window.location.reload).toHaveBeenCalled();
@@ -210,36 +210,36 @@ describe("EB — a chunk miss while OFFLINE does not purge", () => {
   });
 });
 
-// ── « en ligne » n'est pas « joignable » ──────────────────────────────────
+// ── « en ligne » is not « joignable » (online is not reachable) ──────────
 //
-// MESURÉ dans Chromium, serveur coupé, interface réseau debout :
+// MEASURED in Chromium, server down, network interface up:
 //
-//   avant le tap : {sw:1, caches:1, onLine:true, root:1}
-//   après le tap : {sw:-1, caches:-1, root:-1, url:"chrome-error://chromewebdata/"}
-//   texte à l'écran : « This site can't be reached — ERR_CONNECTION_REFUSED »
+//   before the tap: {sw:1, caches:1, onLine:true, root:1}
+//   after the tap:  {sw:-1, caches:-1, root:-1, url:"chrome-error://chromewebdata/"}
+//   text on screen: « This site can't be reached — ERR_CONNECTION_REFUSED »
 //
-// La garde existante est `navigator.onLine === false`, et `onLine` dit
-// seulement qu'une INTERFACE existe — pas que le site répond. Un portail
-// captif (hôtel, aéroport, train), une radio mobile sans données, un échec DNS,
-// un pare-feu d'entreprise, une fenêtre de déploiement : dans tous ces cas
-// `onLine` vaut `true`, la garde laisse passer, et l'app détruit sa propre
-// copie hors-ligne pour se recharger dans le vide.
+// The existing guard is `navigator.onLine === false`, and `onLine` only says
+// that an INTERFACE exists — not that the site answers. A captive portal
+// (hotel, airport, train), a mobile radio with no data, a DNS failure, a
+// corporate firewall, a deploy window: in every one of these cases `onLine`
+// is `true`, the guard lets it through, and the app destroys its own offline
+// copy to reload into the void.
 //
-// La page sœur `reset.html` a EXACTEMENT cette garde renforcée, et son
-// commentaire énumère ces mêmes cas — c'est le manque-au-voisin, une fois de
-// plus, dans l'autre sens.
+// The sibling page `reset.html` has EXACTLY this hardened guard, and its
+// comment lists these same cases — the missing-from-the-neighbour pattern,
+// once more, in the other direction.
 //
-// L'asymétrie qui tranche, elle aussi déjà écrite sur `reset.html` : une sonde
-// qui échoue à tort coûte un tap et ne supprime RIEN ; une sonde qui passe à
-// tort laisse l'utilisateur sans application. Elle penche donc vers le refus.
+// The deciding asymmetry, also already written on `reset.html`: a probe that
+// wrongly fails costs one tap and deletes NOTHING; a probe that wrongly
+// passes leaves the user without an application. So it leans towards refusal.
 
-describe("EB — « en ligne » ne suffit pas : le site doit être JOIGNABLE", () => {
+describe("EB — « online » is not enough: the site must be REACHABLE", () => {
   const chunkErr = new Error("Importing a module script failed.");
   let fetchMock: any;
 
   beforeEach(() => {
     Object.defineProperty(navigator, "onLine", { configurable: true, get: () => true });
-    // jsdom n'a ni caches ni SW : on les pose pour pouvoir COMPTER les purges.
+    // jsdom has neither caches nor a SW: we install them so we can COUNT purges.
     (globalThis as any).caches = {
       keys: vi.fn(async () => ["cave-tabac-v1-0-1"]),
       delete: vi.fn(async () => true),
@@ -259,7 +259,7 @@ describe("EB — « en ligne » ne suffit pas : le site doit être JOIGNABLE", (
     fetchMock = vi.fn(async () => {
       if (kind === "refused") throw new TypeError("Failed to fetch");
       if (kind === "5xx") return { ok: false, status: 503, text: async () => "" } as any;
-      // Un portail captif répond 200 avec SA page : `res.ok` seul l'accepterait.
+      // A captive portal answers 200 with ITS OWN page: `res.ok` alone would accept it.
       if (kind === "portal") return { ok: true, status: 200, text: async () => "<html><body>Connectez-vous au wifi de l'hôtel</body></html>" } as any;
       return { ok: true, status: 200, text: async () => '<!doctype html><div id="root"></div>' } as any;
     });
@@ -271,18 +271,18 @@ describe("EB — « en ligne » ne suffit pas : le site doit être JOIGNABLE", (
     await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
   }
 
-  it("ne purge RIEN quand le serveur refuse la connexion, malgré onLine=true", async () => {
+  it("purges NOTHING when the server refuses the connection, despite onLine=true", async () => {
     probeAnswers("refused");
     localStorage.removeItem("cave-eb-recovery-ts");
     await tapAndSettle();
-    expect((globalThis as any).caches.delete, "un cache a été supprimé alors que le site est injoignable")
+    expect((globalThis as any).caches.delete, "a cache was deleted while the site is unreachable")
       .not.toHaveBeenCalled();
-    expect(window.location.reload, "l'app s'est rechargée dans le vide").not.toHaveBeenCalled();
+    expect(window.location.reload, "the app reloaded into the void").not.toHaveBeenCalled();
   });
 
-  it("ne purge RIEN derrière un portail captif (200, mais ce n'est pas l'app)", async () => {
-    // Le cas que `res.ok` seul laisse passer, et la raison pour laquelle la
-    // sonde lit le CORPS.
+  it("purges NOTHING behind a captive portal (200, but it is not the app)", async () => {
+    // The case `res.ok` alone lets through, and the reason the probe reads the
+    // BODY.
     probeAnswers("portal");
     localStorage.removeItem("cave-eb-recovery-ts");
     await tapAndSettle();
@@ -290,7 +290,7 @@ describe("EB — « en ligne » ne suffit pas : le site doit être JOIGNABLE", (
     expect(window.location.reload).not.toHaveBeenCalled();
   });
 
-  it("ne purge RIEN sur un 5xx (déploiement à moitié en ligne)", async () => {
+  it("purges NOTHING on a 5xx (half-online deploy)", async () => {
     probeAnswers("5xx");
     localStorage.removeItem("cave-eb-recovery-ts");
     await tapAndSettle();
@@ -298,10 +298,10 @@ describe("EB — « en ligne » ne suffit pas : le site doit être JOIGNABLE", (
     expect(window.location.reload).not.toHaveBeenCalled();
   });
 
-  it("purge ET recharge quand l'app RÉPOND vraiment — la garde n'est pas un refus global", async () => {
-    // Le contrepoids : sans ce cas, une sonde qui refuserait toujours passerait
-    // les trois cas ci-dessus tout en cassant la récupération légitime, qui est
-    // le chemin ordinaire après chaque déploiement.
+  it("purges AND reloads when the app really RESPONDS — the guard is not a blanket refusal", async () => {
+    // The counterweight: without this case, a probe that always refused would
+    // pass the three cases above while breaking the legitimate recovery, which
+    // is the ordinary path after every deploy.
     probeAnswers("ok");
     localStorage.removeItem("cave-eb-recovery-ts");
     await tapAndSettle();
@@ -309,22 +309,22 @@ describe("EB — « en ligne » ne suffit pas : le site doit être JOIGNABLE", (
     expect(window.location.reload).toHaveBeenCalled();
   });
 
-  it("la sonde contourne le service worker (cache: no-store)", async () => {
-    // `sw.js` retourne tôt pour une requête `no-store` (sa troisième garde),
-    // donc c'est ce qui rend la réponse digne de foi : sans cela la sonde
-    // serait satisfaite par le cache même qu'on s'apprête à détruire.
+  it("the probe bypasses the service worker (cache: no-store)", async () => {
+    // `sw.js` returns early for a `no-store` request (its third guard), and
+    // that is what makes the answer trustworthy: without it the probe would be
+    // satisfied by the very cache we are about to destroy.
     probeAnswers("ok");
     localStorage.removeItem("cave-eb-recovery-ts");
     await tapAndSettle();
     expect(fetchMock).toHaveBeenCalled();
     const opts = fetchMock.mock.calls[0]![1];
-    expect(opts && opts.cache, "la sonde n'est pas en no-store — le SW peut y répondre").toBe("no-store");
+    expect(opts && opts.cache, "the probe is not no-store — the SW can answer it").toBe("no-store");
   });
 
-  it("le bouton manuel DIT qu'il a refusé, au lieu de ne rien faire", async () => {
-    // Un bouton qui refuse en silence est indiscernable d'un bouton cassé — et
-    // cet écran n'est atteint QUE dans la situation où le refus est la bonne
-    // réponse, donc le silence y serait la règle plutôt que l'exception.
+  it("the manual button SAYS it refused, instead of doing nothing", async () => {
+    // A button that refuses silently is indistinguishable from a broken one —
+    // and this screen is reached ONLY in the situation where refusing is the
+    // right answer, so silence would be the rule there rather than the exception.
     probeAnswers("refused");
     localStorage.setItem("cave-eb-recovery-ts", String(Date.now() - 10_000));
     render(<EB><ThrowOnRender error={chunkErr} /></EB>);
@@ -333,26 +333,26 @@ describe("EB — « en ligne » ne suffit pas : le site doit être JOIGNABLE", (
     expect((globalThis as any).caches.delete).not.toHaveBeenCalled();
     expect(window.location.reload).not.toHaveBeenCalled();
     expect(screen.getByText(/injoignable|unreachable/i),
-      "le refus n'est annoncé nulle part").toBeTruthy();
+      "the refusal is announced nowhere").toBeTruthy();
   });
 
-  it("ne dit RIEN tant que l'utilisateur n'a pas tapé — le message n'est pas décoratif", async () => {
-    // Contrepoids : un message affiché d'emblée transformerait l'écran en
-    // constat permanent, y compris pour la cause ordinaire (un déploiement),
-    // où le bouton fonctionne parfaitement.
+  it("says NOTHING until the user has tapped — the message is not decorative", async () => {
+    // Counterweight: a message shown up front would turn the screen into a
+    // permanent verdict, including for the ordinary cause (a deploy), where the
+    // button works perfectly.
     probeAnswers("refused");
     localStorage.setItem("cave-eb-recovery-ts", String(Date.now() - 10_000));
     render(<EB><ThrowOnRender error={chunkErr} /></EB>);
     expect(screen.queryByText(/injoignable|unreachable/i)).toBeNull();
   });
 
-  it("bascule sur l'écran manuel quand la purge est refusée", async () => {
-    // Sinon l'utilisateur reste sur « Passage à la dernière version… » à
-    // attendre un rechargement qui ne viendra jamais — la panne que le
-    // commentaire de `getDerivedStateFromError` décrit déjà.
+  it("switches to the manual screen when the purge is refused", async () => {
+    // Otherwise the user stays on « Passage à la dernière version… » waiting
+    // for a reload that will never come — the failure the comment on
+    // `getDerivedStateFromError` already describes.
     probeAnswers("refused");
     localStorage.removeItem("cave-eb-recovery-ts");
     await tapAndSettle();
-    expect(screen.getByRole("button"), "aucun bouton : l'écran manuel n'est pas affiché").toBeTruthy();
+    expect(screen.getByRole("button"), "no button: the manual screen is not displayed").toBeTruthy();
   });
 });

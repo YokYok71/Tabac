@@ -39,26 +39,27 @@ export interface CsvImportIssue {
   value: string;
 }
 
-/** Champs que l'export tabac ÉCRIT et que le lecteur ignore délibérément.
+/** Fields the tobacco export WRITES and the reader deliberately ignores.
  *
- *  `age` est calculé à l'affichage : le réimporter écraserait une valeur
- *  dérivée par une valeur figée. Il n'a donc pas d'alias, et c'est correct.
+ *  `age` is computed at display time: re-importing it would overwrite a
+ *  derived value with a frozen one. It therefore has no alias, and that is
+ *  correct.
  *
- *  CETTE LISTE N'EXISTE QUE POUR NE PAS CRIER AU LOUP. Sans elle, le rapport
- *  de colonnes ignorées se déclencherait sur CHAQUE aller-retour — l'usage le
- *  plus courant de l'import — en accusant une colonne que l'application a
- *  écrite elle-même. Un avertissement qui se trompe à tous les coups est un
- *  avertissement qu'on apprend à ne plus lire, ce qui détruirait la valeur des
- *  vrais.
+ *  THIS LIST EXISTS ONLY SO AS NOT TO CRY WOLF. Without it, the ignored-columns
+ *  report would fire on EVERY round trip — the most common use of the import —
+ *  accusing a column the application wrote itself. A warning that is wrong
+ *  every single time is a warning people learn to stop reading, which would
+ *  destroy the value of the real ones.
  *
- *  ELLE EST ÉCRITE À LA MAIN, donc c'est la classe de liste figée que ce dépôt
- *  a payée six fois. La charge est inversée dans `csvIgnoredColumns.test.ts` :
- *  le test lit les colonnes que `buildCsvLines` écrit RÉELLEMENT et exige que
- *  chacune soit lisible OU inscrite ici. Une colonne d'export nouvelle et non
- *  lue rougit, au lieu de devenir une fausse alerte permanente. */
+ *  IT IS WRITTEN BY HAND, so it is the class of frozen list this repository
+ *  has paid for six times. The burden is inverted in
+ *  `csvIgnoredColumns.test.ts`: the test reads the columns `buildCsvLines`
+ *  ACTUALLY writes and requires each one to be readable OR listed here. A new,
+ *  unread export column turns red, instead of becoming a permanent false
+ *  alarm. */
 export var CSV_UNREAD_BY_DESIGN = ["age"];
 
-/** Bornage de la liste de colonnes ignorées. Le COMPTE reste exact. */
+/** Bound on the ignored-columns list. The COUNT stays exact. */
 export var MAX_IGNORED_COLUMNS = 50;
 
 /** Detail-list cap. The COUNTS below stay exact; only the list is bounded.
@@ -85,38 +86,38 @@ export interface CsvImportResult {
    *  back-filled by the lifecycle repair. A blank cell is NOT counted — it
    *  legitimately means cellar. */
   badStatus: number;
-  /** Colonnes de l'en-tête que le lecteur n'a pas su placer (EXACT).
+  /** Header columns the reader could not place (EXACT).
    *
-   *  LE SILENCE ÉTAIT LE DÉFAUT. Une colonne inconnue était simplement sautée :
-   *  l'import réussissait, le rapport ne disait rien, et l'utilisateur
-   *  découvrait plus tard que « Blend », « Tin date » ou « Qté » n'étaient
-   *  jamais arrivés. C'est la MÊME forme de panne que le statut non reconnu,
-   *  signalé pour la même raison : une ligne d'apparence parfaite, amputée.
+   *  SILENCE WAS THE DEFECT. An unknown column was simply skipped: the import
+   *  succeeded, the report said nothing, and the user discovered later that
+   *  « Blend », « Tin date » or « Qté » had never arrived. It is the SAME
+   *  failure shape as the unrecognised status, reported for the same reason: a
+   *  perfect-looking row, with a piece cut off.
    *
-   *  Elle frappe précisément le premier peuplement d'une cave depuis un tableur
-   *  personnel — le seul moment où l'utilisateur ne peut pas comparer au
-   *  contenu attendu, puisqu'il n'a encore rien. */
+   *  It strikes precisely the first population of a cellar from a personal
+   *  spreadsheet — the one moment when the user cannot compare against the
+   *  expected content, since they have nothing yet. */
   badColumn: number;
-  /** Les libellés BRUTS ignorés, dans l'ordre du fichier, dédupliqués et
-   *  bornés à `MAX_IGNORED_COLUMNS`. Bruts et non repliés : l'utilisateur doit
-   *  reconnaître ce qu'il lit dans son tableur. */
+  /** The RAW ignored labels, in file order, de-duplicated and capped at
+   *  `MAX_IGNORED_COLUMNS`. Raw and not folded: the user must recognise what
+   *  they read in their spreadsheet. */
   ignoredColumns: string[];
-  /** Les trois AUTRES sections, quand le fichier en porte.
+  /** The three OTHER sections, when the file carries them.
    *
-   *  Vides pour un fichier de tabacs seul, ce qui est le cas courant d'un
-   *  premier peuplement depuis un tableur. Remplies par un export complet de
-   *  l'application, où elles referment l'aller-retour : jusqu'ici il rendait
-   *  les tabacs et perdait le reste en silence. */
+   *  Empty for a tobaccos-only file, which is the common case of a first
+   *  population from a spreadsheet. Filled by a full export of the
+   *  application, where they close the round trip: until now it returned the
+   *  tobaccos and silently lost the rest. */
   pipes: any[];
   wishlist: any[];
   accessories: any[];
-  /** Le fichier portait une section SÉANCES, qui n'est pas lue.
+  /** The file carried a SESSIONS section, which is not read.
    *
-   *  DISTINCT DE `sectioned`, et la distinction porte tout l'avertissement.
-   *  `sectioned` dit « ce fichier a des sections » — vrai d'un export qui n'a
-   *  que des pipes, dont toutes les sections sont maintenant lues. Prévenir
-   *  là-dessus que « les séances ne s'importent pas » serait un hors-sujet
-   *  affiché à quelqu'un qui n'en avait pas. */
+   *  DISTINCT FROM `sectioned`, and the distinction carries the whole warning.
+   *  `sectioned` says "this file has sections" — true of an export that holds
+   *  only pipes, all of whose sections are now read. Warning on that basis
+   *  that "sessions are not imported" would be an off-topic message shown to
+   *  someone who had none. */
   hadSessions: boolean;
   issues: CsvImportIssue[]; // capped at MAX_CSV_ISSUES
   issuesTruncated: boolean; // the list hit the cap; the counts above did not
@@ -292,14 +293,14 @@ var HEADER_ALIASES: Record<string, string> = {
   "vendeur": "seller", "seller": "seller",
   "site vendeur": "sellerUrl", "url vendeur": "sellerUrl", "seller url": "sellerUrl", "site du vendeur": "sellerUrl",
   "image url": "imageUrl", "image": "imageUrl",
-  // Les quatre champs que l'élargissement avait laissés sans alias hors
-  // FR/EN. Trois PORTENT UNE DONNÉE, donc l'écrivain ne peut pas émettre
-  // leur en-tête localisé tant que le lecteur ne le connaît pas — c'est la
-  // moitié qui rend l'export localisé possible.
+  // The four fields the widening had left without an alias outside FR/EN.
+  // Three CARRY DATA, so the writer cannot emit their localised header as
+  // long as the reader does not know it — this is the half that makes the
+  // localised export possible.
   "nota de ambiente": "roomNote", "eliminado": "disposed", "estado origen": "originalStatus", "url de imagen": "imageUrl",  // es
   "raumnote": "roomNote", "entsorgt": "disposed", "ursprungsstatus": "originalStatus", "bild-url": "imageUrl",  // de
   "nota d'ambiente": "roomNote", "eliminato": "disposed", "stato originale": "originalStatus", "url immagine": "imageUrl",  // it
-  "estado de origem": "originalStatus", "url da imagem": "imageUrl",  // pt (« nota de ambiente » et « eliminado » sont déjà là, es/pt partagent le mot)
+  "estado de origem": "originalStatus", "url da imagem": "imageUrl",  // pt (« nota de ambiente » and « eliminado » are already there, es/pt share the word)
   // "age" (computed display column) intentionally has NO mapping — ignored.
 
   // ── the four other UI languages ────────────────────────────────────────
@@ -364,32 +365,32 @@ var HEADER_ALIASES: Record<string, string> = {
   "preco": "price", "site vendedor": "sellerUrl",
 };
 
-// ── ce que l'app ÉCRIT ────────────────────────────────────────────────────────
+// ── what the app WRITES ───────────────────────────────────────────────────────
 //
-// L'en-tête d'un CSV produit par l'app, par champ et par langue. Elle vit ICI,
-// collée à `HEADER_ALIASES`, pour la raison exacte qui a fait naître
-// `CSV_DELIM` : l'écrivain et le lecteur doivent partager un fichier, sans quoi
-// ils dérivent. Chaque cellule de cette table DOIT se replier, via la table
-// ci-dessus, sur le champ qui la porte — c'est l'aller-retour, et
-// `csvExportLanguages.test.ts` le vérifie pour les six langues plutôt que de le
-// promettre.
+// The header of a CSV produced by the app, per field and per language. It lives
+// HERE, right next to `HEADER_ALIASES`, for the exact reason that gave birth to
+// `CSV_DELIM`: the writer and the reader must share a file, otherwise they
+// drift. Every cell of this table MUST fold, via the table above, onto the
+// field that carries it — that is the round trip, and
+// `csvExportLanguages.test.ts` checks it for all six languages rather than
+// promising it.
 //
-// POURQUOI L'ÉCRIVAIN A CESSÉ D'ÊTRE FRANÇAIS, alors que ce fichier a longtemps
-// porté l'acquittement inverse. Sa raison était : « le lecteur compare les
-// en-têtes à une table d'alias FR+EN, donc localiser casserait silencieusement
-// la ré-importation d'un fichier exporté sous une autre langue ». Cette prémisse
-// a cessé d'être vraie quand le lecteur a appris les six langues — et un
-// commentaire qui invoque un mécanisme disparu est pire que pas de commentaire.
+// WHY THE WRITER STOPPED BEING FRENCH, when this file long carried the opposite
+// acknowledgement. Its reason was: "the reader compares headers against an
+// FR+EN alias table, so localising would silently break re-importing a file
+// exported under another language". That premise stopped being true when the
+// reader learned the six languages — and a comment invoking a mechanism that
+// no longer exists is worse than no comment at all.
 //
-// CE QUI REND LE BASCULEMENT SÛR, et c'est une MESURE et non un espoir : le
-// danger n'était pas l'aller-retour dans la version courante (le lecteur
-// comprend tout) mais un ANCIEN build lisant un fichier neuf. Or l'élargissement
-// du lecteur fut purement additif : pour es/de/it/pt, AUCUN en-tête n'était
-// connu avant, donc un ancien build ne trouve ni marque ni nom et échoue
-// BRUYAMMENT sur `csv_import_empty`. Il n'atteint jamais la colonne Statut,
-// dont l'échec, lui, serait SILENCIEUX (repli en cave). L'en-tête masque donc
-// la valeur : c'est pour cela que les deux se localisent ENSEMBLE, jamais l'une
-// sans l'autre. fr et en étaient déjà compris de bout en bout.
+// WHAT MAKES THE SWITCH SAFE, and it is a MEASUREMENT and not a hope: the
+// danger was not the round trip in the current version (the reader understands
+// everything) but an OLD build reading a new file. Now, the reader's widening
+// was purely additive: for es/de/it/pt, NO header was known before, so an old
+// build finds neither brand nor name and fails LOUDLY on `csv_import_empty`.
+// It never reaches the Status column, whose failure, by contrast, would be
+// SILENT (falling back to cellar). The header therefore shields the value:
+// that is why the two are localised TOGETHER, never one without the other. fr
+// and en were already understood end to end.
 var CSV_COLUMNS: Record<string, Record<string, string>> = {
   brand: { fr: "Marque", en: "Brand", es: "Marca", de: "Marke", it: "Marca", pt: "Marca" },
   name: { fr: "Nom", en: "Name", es: "Nombre", de: "Name", it: "Nome", pt: "Nome" },
@@ -422,15 +423,15 @@ var CSV_COLUMNS: Record<string, Record<string, string>> = {
   imageUrl: { fr: "Image URL", en: "Image URL", es: "URL de imagen", de: "Bild-URL", it: "URL immagine", pt: "URL da imagem" },
   age: { fr: "Age", en: "Age", es: "Edad", de: "Alter", it: "Età", pt: "Idade" },
 
-  // ── colonnes des QUATRE AUTRES BLOCS (pipes / envies / accessoires /
-  // séances). Elles sont d'AFFICHAGE PUR : `parseTobaccoCsv` s'arrête au
-  // premier marqueur `=== SECTION ===`, donc le lecteur ne les voit jamais et
-  // aucune contrainte de repliement ne pèse sur elles.
+  // ── columns of the FOUR OTHER BLOCKS (pipes / wishes / accessories /
+  // sessions). They are PURELY FOR DISPLAY: `parseTobaccoCsv` stops at the
+  // first `=== SECTION ===` marker, so the reader never sees them and no
+  // folding constraint weighs on them.
   //
-  // Elles sont ici QUAND MÊME, et c'est le point : un export dont le bloc
-  // tabacs serait traduit et les quatre autres français serait un fichier
-  // MIXTE — c'est-à-dire pire qu'un fichier entièrement français. Traduire à
-  // moitié ne fait pas la moitié du bien ; cela fait un fichier incohérent.
+  // They are here ANYWAY, and that is the point: an export whose tobaccos block
+  // was translated and the four others French would be a MIXED file — that
+  // is, worse than an entirely French file. Translating halfway does not do
+  // half the good; it makes an inconsistent file.
   pipeModel: { fr: "Modele", en: "Model", es: "Modelo", de: "Modell", it: "Modello", pt: "Modelo" },
   shape: { fr: "Forme", en: "Shape", es: "Forma", de: "Form", it: "Forma", pt: "Forma" },
   bend: { fr: "Courbure", en: "Bend", es: "Curvatura", de: "Biegung", it: "Curvatura", pt: "Curvatura" },
@@ -459,82 +460,84 @@ var CSV_COLUMNS: Record<string, Record<string, string>> = {
   lng: { fr: "Longitude", en: "Longitude", es: "Longitud", de: "Längengrad", it: "Longitudine", pt: "Longitude" },
 };
 
-/** Les valeurs que l'app écrit dans les colonnes fermées. Chacune doit être un
- *  mot que `normStatus` / `parseRebuy` placent — même contrat, même test. */
+/** The values the app writes into the closed columns. Each must be a word
+ *  that `normStatus` / `parseRebuy` can place — same contract, same test. */
 var CSV_VALUES: Record<string, Record<string, string>> = {
   cellar:   { fr: "Cave", en: "Cellar", es: "Bodega", de: "Keller", it: "Cantina", pt: "Adega" },
   jar:      { fr: "Pot", en: "Jar", es: "Tarro", de: "Glas", it: "Barattolo", pt: "Frasco" },
   finished: { fr: "Termine", en: "Finished", es: "Acabado", de: "Aufgeraucht", it: "Finito", pt: "Terminado" },
   yes:      { fr: "Oui", en: "Yes", es: "Sí", de: "Ja", it: "Si", pt: "Sim" },
   no:       { fr: "Non", en: "No", es: "No", de: "Nein", it: "No", pt: "Não" },
-  // Statuts d'AFFICHAGE PUR (pipes, accessoires) : le lecteur ne lit jamais ces
-  // blocs, donc aucun `normStatus` ne les contraint. Les accessoires écrivaient
-  // le jeton interne brut (`active` / `retired`) dans toutes les langues —
-  // incohérent avant comme après, mais visible maintenant que l'en-tête voisin
-  // est traduit.
+  // DISPLAY-ONLY statuses (pipes, accessories): the reader never reads these
+  // blocks, so no `normStatus` constrains them. Accessories used to write the
+  // raw internal token (`active` / `retired`) in every language — inconsistent
+  // before as after, but visible now that the neighbouring header is
+  // translated.
   pipeActive:   { fr: "Active", en: "Active", es: "Activa", de: "Aktiv", it: "Attiva", pt: "Ativo" },
   pipeFinished: { fr: "Finie", en: "Retired", es: "Retirada", de: "Ausgemustert", it: "Ritirata", pt: "Retirado" },
   accActive:    { fr: "Actif", en: "Active", es: "Activo", de: "Aktiv", it: "Attivo", pt: "Ativo" },
   accRetired:   { fr: "Retire", en: "Retired", es: "Retirado", de: "Ausgemustert", it: "Ritirato", pt: "Retirado" },
-  // PRIORITÉ D'UNE ENVIE — arrivée ici quand le lecteur a appris à lire la
-  // section WISHLIST, et les mots sont COPIÉS DES DICTIONNAIRES, pas réinventés.
+  // A WISH'S PRIORITY — arrived here when the reader learned to read the
+  // WISHLIST section, and the words are COPIED FROM THE DICTIONARIES, not
+  // reinvented.
   //
-  // L'écrivain les prenait de `t("prio_high" | "prio_medium" | "prio_low")`.
-  // Ce module est PUR et fuzzé : il n'a pas de `t`, et les dictionnaires autres
-  // que l'anglais sont chargés à la demande, donc il ne pouvait pas relire ce
-  // que l'export avait écrit. Les porter ici donne UNE table que l'écrivain et
-  // le lecteur partagent — le même mouvement que `CSV_COLUMNS`.
+  // The writer used to take them from `t("prio_high" | "prio_medium" |
+  // "prio_low")`. This module is PURE and fuzzed: it has no `t`, and the
+  // dictionaries other than English are loaded on demand, so it could not read
+  // back what the export had written. Carrying them here gives ONE table that
+  // the writer and the reader share — the same move as `CSV_COLUMNS`.
   //
-  // LES SIX VALEURS SONT CELLES DES DICTIONNAIRES AU MOT PRÈS, et ce n'est pas
-  // un détail : en choisir de « meilleures » aurait rendu illisibles tous les
-  // fichiers déjà exportés, silencieusement, puisqu'une priorité non reconnue
-  // retombe simplement sur « moyenne ».
+  // THE SIX VALUES ARE THE DICTIONARIES' WORD FOR WORD, and that is not a
+  // detail: choosing "better" ones would have made every already-exported file
+  // unreadable, silently, since an unrecognised priority simply falls back to
+  // « moyenne » (medium).
   prioHigh:   { fr: "Haute", en: "High", es: "Alta", de: "Hoch", it: "Alta", pt: "Alta" },
   prioMedium: { fr: "Moyenne", en: "Medium", es: "Media", de: "Mittel", it: "Media", pt: "Média" },
   prioLow:    { fr: "Basse", en: "Low", es: "Baja", de: "Niedrig", it: "Bassa", pt: "Baixa" },
 };
 
-/** La langue d'écriture : celle demandée si l'app l'a, sinon le FRANÇAIS.
- *  Le repli est le français et NON l'anglais, contrairement au reste de l'app :
- *  ce module produit la forme CANONIQUE, celle que tout build a toujours sue
- *  lire. Un code inconnu doit donc donner le fichier le plus universellement
- *  ré-importable, pas le plus lisible. */
+/** The writing language: the requested one if the app has it, otherwise
+ *  FRENCH. The fallback is French and NOT English, unlike the rest of the app:
+ *  this module produces the CANONICAL form, the one every build has always
+ *  been able to read. An unknown code must therefore yield the most
+ *  universally re-importable file, not the most readable one. */
 export function csvLang(lang: any): string {
   var l = String(lang || "");
   return Object.prototype.hasOwnProperty.call(CSV_COLUMNS["brand"] || {}, l) ? l : "fr";
 }
 
-/** L'en-tête du champ `field` dans la langue d'écriture, `unit` suffixé quand
- *  la colonne en porte une (poids, prix). */
+/** The header of field `field` in the writing language, with `unit` appended
+ *  when the column carries one (weight, price). */
 export function csvHeader(field: string, lang: any, unit?: string): string {
   var row = Object.prototype.hasOwnProperty.call(CSV_COLUMNS, field) ? CSV_COLUMNS[field] : null;
   var h = row ? row[csvLang(lang)] || row["fr"] || field : field;
   return unit ? h + " (" + unit + ")" : String(h);
 }
 
-/** La valeur canonique `key` dans la langue d'écriture. */
+/** The canonical value `key` in the writing language. */
 export function csvValue(key: string, lang: any): string {
   var row = Object.prototype.hasOwnProperty.call(CSV_VALUES, key) ? CSV_VALUES[key] : null;
   return row ? String(row[csvLang(lang)] || row["fr"]) : "";
 }
 
-/** Test-only : la table complète, pour que l'aller-retour se dérive au lieu de
- *  se réécrire (une copie serait une deuxième source de vérité). */
+/** Test-only: the full table, so the round trip is derived instead of
+ *  rewritten (a copy would be a second source of truth). */
 export var _CSV_COLUMNS_FOR_TESTS = CSV_COLUMNS;
 
-/** Les libellés repliés des champs de `CSV_UNREAD_BY_DESIGN`, dans TOUTES les
- *  langues où l'écrivain sait les émettre.
+/** The folded labels of the `CSV_UNREAD_BY_DESIGN` fields, in EVERY language
+ *  in which the writer can emit them.
  *
- *  DÉRIVÉ DE `CSV_COLUMNS`, jamais recopié : c'est la même table qui écrit
- *  l'en-tête, donc l'exclusion suit automatiquement une traduction corrigée ou
- *  une septième langue. Une liste de mots écrite ici se serait désaccordée de
- *  l'export à la première retouche, et la seule trace en aurait été une fausse
- *  alerte chez l'utilisateur — c'est-à-dire nulle part où on la verrait. */
+ *  DERIVED FROM `CSV_COLUMNS`, never copied: it is the same table that writes
+ *  the header, so the exclusion automatically follows a corrected translation
+ *  or a seventh language. A list of words written here would have fallen out
+ *  of step with the export at the first touch-up, and the only trace of it
+ *  would have been a false alarm on the user's side — that is, nowhere anyone
+ *  would see it. */
 var _UNREAD_LABELS: Record<string, true> = (function () {
   var out: Record<string, true> = Object.create(null);
   CSV_UNREAD_BY_DESIGN.forEach(function (field) {
-    // `const` et non `var` : le rétrécissement de type d'un `var` ne survit pas
-    // à l'entrée dans la fonction de rappel ci-dessous.
+    // `const` and not `var`: the type narrowing of a `var` does not survive
+    // entry into the callback below.
     const row = Object.prototype.hasOwnProperty.call(CSV_COLUMNS, field) ? CSV_COLUMNS[field] : null;
     if (!row) return;
     Object.keys(row).forEach(function (lg) {
@@ -580,20 +583,21 @@ function foldIndex(map: Record<string, string>): Record<string, string> {
 var _CAT_FOLD = foldIndex(CAT_MAP as unknown as Record<string, string>);
 var _CUT_FOLD = foldIndex(CUT_MAP as unknown as Record<string, string>);
 
-/** L'INVERSE d'`ENUM_TRANSLATIONS` : libellé localisé replié → valeur canonique.
+/** The INVERSE of `ENUM_TRANSLATIONS`: folded localised label → canonical value.
  *
- *  DÉRIVÉ, ET C'ÉTAIT LA CONDITION POUR LIRE LES AUTRES SECTIONS. Une pipe
- *  exportée en allemand écrit sa forme, sa courbure, son filtre, ses deux
- *  matières et sa finition en allemand ; un accessoire son type et son
- *  combustible. Cela fait HUIT énumérations × cinq langues, et les recopier à la
- *  main aurait été la liste figée que ce dépôt a payée six fois — avec le même
- *  mode de panne : un mot mal recopié donne « Autre », en silence, sur une fiche
- *  d'apparence correcte.
+ *  DERIVED, AND THAT WAS THE CONDITION FOR READING THE OTHER SECTIONS. A pipe
+ *  exported in German writes its shape, its bend, its filter, its two
+ *  materials and its finish in German; an accessory its type and its fuel.
+ *  That makes EIGHT enumerations × five languages, and copying them by hand
+ *  would have been the frozen list this repository has paid for six times —
+ *  with the same failure mode: a mis-copied word yields « Autre », silently,
+ *  on a correct-looking record.
  *
- *  `ENUM_TRANSLATIONS` porte déjà canonique → localisé pour ces huit tables.
- *  L'inverser coûte une boucle et suit automatiquement toute traduction
- *  corrigée ou toute septième langue. Le français est absent des lignes (il EST
- *  la valeur canonique) et `canonEnum` le retrouve seul en repliant la liste. */
+ *  `ENUM_TRANSLATIONS` already carries canonical → localised for these eight
+ *  tables. Inverting it costs one loop and automatically follows any corrected
+ *  translation or any seventh language. French is absent from the rows (it IS
+ *  the canonical value) and `canonEnum` finds it on its own by folding the
+ *  list. */
 function enumBackIndex(enMap: Record<string, string>): Record<string, string> {
   var out: Record<string, string> = Object.create(null);
   const byLang = ENUM_TRANSLATIONS.get(enMap);
@@ -605,9 +609,9 @@ function enumBackIndex(enMap: Record<string, string>): Record<string, string> {
       const label = m[canon];
       if (!label) return;
       var f = fold(label);
-      // PREMIER ARRIVÉ GAGNE. Deux langues partagent souvent un mot
-      // (« Billiard » est identique partout) ; ce qui compte est que la cible
-      // soit la même, et elle l'est puisque la clé EST la valeur canonique.
+      // FIRST COME WINS. Two languages often share a word (« Billiard » is
+      // identical everywhere); what matters is that the target is the same,
+      // and it is, since the key IS the canonical value.
       if (f && !out[f]) out[f] = canon;
     });
   });
@@ -656,12 +660,12 @@ function parseRebuy(v: any): boolean | null {
   return null;
 }
 
-// « cette cellule dit-elle oui ? » — UNE règle, une implémentation. Elle en
-// avait deux : `parseRebuy` (tri-état, élargi aux six langues) et cette
-// fonction, restée FR/EN, qui sert la colonne « Éliminé ». Le motif que ce
-// dépôt paie en boucle : quand une règle existe sur deux chemins, c'est le
-// SECOND qui n'est pas testé. Depuis que l'app ÉCRIT « Sim » ou « Ja » dans
-// cette colonne, l'écart n'était plus théorique.
+// "does this cell say yes?" — ONE rule, one implementation. It had two:
+// `parseRebuy` (tri-state, widened to the six languages) and this function,
+// left FR/EN only, which serves the « Éliminé » column. The pattern this
+// repository keeps paying for: when a rule exists on two paths, it is the
+// SECOND one that goes untested. Since the app WRITES « Sim » or « Ja » into
+// this column, the gap was no longer theoretical.
 function parseBool(v: any): boolean {
   return parseRebuy(v) === true;
 }
@@ -823,35 +827,35 @@ function normAging(v: any): string {
   return "";
 }
 
-// ── les trois AUTRES sections ────────────────────────────────────────────────
+// ── the three OTHER sections ─────────────────────────────────────────────────
 //
-// L'EXPORT ÉCRIT QUATRE SECTIONS ET LE LECTEUR N'EN LISAIT QU'UNE. Un utilisateur
-// qui exportait sa cave en CSV, la modifiait dans un tableur et la réimportait
-// récupérait ses tabacs et perdait ses pipes, ses envies et ses accessoires —
-// sans un mot, puisque le lecteur s'ARRÊTAIT au premier marqueur de section.
-// Le fichier avait l'air complet, l'import réussissait, et la moitié du contenu
-// n'arrivait jamais. C'est la troisième fois dans ce module que le défaut a
-// cette forme : une perte silencieuse sur un chemin d'apparence normale.
+// THE EXPORT WRITES FOUR SECTIONS AND THE READER READ ONLY ONE. A user who
+// exported their cellar to CSV, edited it in a spreadsheet and re-imported it
+// got their tobaccos back and lost their pipes, wishes and accessories —
+// without a word, since the reader STOPPED at the first section marker. The
+// file looked complete, the import succeeded, and half the content never
+// arrived. This is the third time in this module that the defect has this
+// shape: a silent loss on a normal-looking path.
 //
-// LES SÉANCES RESTENT DEHORS, ET C'EST UNE DÉCISION, PAS UN OUBLI. Une séance
-// porte un DÉBIT DE POIDS sur un lot précis. Le CSV n'écrit ni identifiant de
-// lot ni uid : il écrit le nom du tabac et celui de la pipe. Réimporter une
-// séance obligerait donc à deviner son lot, et les deux issues sont mauvaises —
-// deviner juste redéduit un poids déjà déduit, deviner faux débite le mauvais
-// lot. Le chemin JSON sait le faire parce qu'il transporte les uids et sait
-// détacher une séance dont le lot est douteux (`sessionsDetached`) ; le CSV n'a
-// rien de tout cela. Une section lue à moitié serait pire que pas lue du tout.
-// La règle reste donc : les séances voyagent en JSON.
+// SESSIONS STAY OUT, AND THAT IS A DECISION, NOT AN OVERSIGHT. A session
+// carries a WEIGHT DEBIT on one specific lot. The CSV writes neither a lot id
+// nor a uid: it writes the tobacco's name and the pipe's. Re-importing a
+// session would therefore mean guessing its lot, and both outcomes are bad —
+// guessing right re-deducts a weight already deducted, guessing wrong debits
+// the wrong lot. The JSON path can do it because it carries the uids and knows
+// how to detach a session whose lot is doubtful (`sessionsDetached`); the CSV
+// has none of that. A half-read section would be worse than one not read at
+// all. So the rule stands: sessions travel as JSON.
 
-/** Ce qu'une section sait produire. */
+/** What a section can produce. */
 interface CsvSectionSpec {
-  /** Clé de sortie dans la charge utile. */
+  /** Output key in the payload. */
   kind: "pipes" | "wishlist" | "accessories";
-  /** Les marqueurs qui l'ouvrent, tels que l'export les écrit. */
+  /** The markers that open it, as the export writes them. */
   markers: string[];
-  /** Les champs que l'export écrit pour cette section, dans son ordre. */
+  /** The fields the export writes for this section, in its order. */
   fields: string[];
-  /** Sans CES colonnes, une ligne n'a pas d'identité et n'est pas importable. */
+  /** Without THESE columns, a row has no identity and cannot be imported. */
   identity: string[];
 }
 
@@ -863,8 +867,8 @@ var CSV_SECTIONS: CsvSectionSpec[] = [
       "chamberDiameter", "chamberDepth", "bowlMaterial", "stemMaterial", "finish",
       "datePurchased", "dateProduction", "price", "seller", "rating", "status",
       "description", "notes", "imageUrl"],
-    // Une pipe sans modèle n'est pas une fiche. La marque seule ne suffit pas :
-    // on en possède plusieurs de la même.
+    // A pipe without a model is not a record. The brand alone is not enough:
+    // people own several of the same one.
     identity: ["pipeModel"],
   },
   {
@@ -883,15 +887,14 @@ var CSV_SECTIONS: CsvSectionSpec[] = [
   },
 ];
 
-/** L'en-tête d'une section → ses champs, DÉRIVÉ de `CSV_COLUMNS`.
+/** A section's header → its fields, DERIVED from `CSV_COLUMNS`.
  *
- *  Pas une seconde table d'alias. `CSV_COLUMNS` porte déjà les six libellés de
- *  chacun de ces champs — c'est elle que l'écrivain consulte — donc l'inverser
- *  par section donne un lecteur qui ne peut pas diverger de l'écrivain. Vérifié
- *  avant d'écrire ceci : aucune des trois sections ne contient d'homographe
- *  dans aucune des six langues, c'est-à-dire qu'aucun libellé n'y désigne deux
- *  champs. `csvSections.test.ts` refait cette vérification plutôt que de la
- *  croire sur parole. */
+ *  Not a second alias table. `CSV_COLUMNS` already carries the six labels of
+ *  each of these fields — it is the table the writer consults — so inverting
+ *  it per section gives a reader that cannot diverge from the writer. Checked
+ *  before writing this: none of the three sections contains a homograph in any
+ *  of the six languages, i.e. no label in them designates two fields.
+ *  `csvSections.test.ts` redoes this check rather than taking it on trust. */
 function sectionHeaderIndex(spec: CsvSectionSpec): Record<string, string> {
   var out: Record<string, string> = Object.create(null);
   spec.fields.forEach(function (f) {
@@ -910,8 +913,8 @@ function sectionHeaderIndex(spec: CsvSectionSpec): Record<string, string> {
 var _SECTION_INDEX: Record<string, Record<string, string>> = Object.create(null);
 CSV_SECTIONS.forEach(function (s) { _SECTION_INDEX[s.kind] = sectionHeaderIndex(s); });
 
-/** Marqueur → section. Construit depuis `CSV_SECTIONS`, donc ajouter une
- *  section quelque part l'ajoute partout. */
+/** Marker → section. Built from `CSV_SECTIONS`, so adding a section in one
+ *  place adds it everywhere. */
 var _MARKER_TO_KIND: Record<string, string> = (function () {
   var out: Record<string, string> = Object.create(null);
   CSV_SECTIONS.forEach(function (s) {
@@ -931,13 +934,13 @@ var _FINISH_BACK = enumBackIndex(FINISHES_EN as unknown as Record<string, string
 var _ACCTYPE_BACK = enumBackIndex(ACC_TYPES_EN as unknown as Record<string, string>);
 var _FUEL_BACK = enumBackIndex(LIGHTER_FUELS_EN as unknown as Record<string, string>);
 
-/** Le libellé localisé d'une VALEUR (pas d'un en-tête) → son jeton canonique.
+/** The localised label of a VALUE (not of a header) → its canonical token.
  *
- *  Construit depuis `CSV_VALUES`, la table que l'écrivain consulte, donc les
- *  deux sens ne peuvent pas diverger. Rendu `""` si le mot n'est d'aucune
- *  langue connue — l'appelant décide alors du repli, et c'est à lui de le
- *  faire : « statut illisible » ne veut pas dire la même chose pour une pipe
- *  (active) et pour une envie (priorité moyenne). */
+ *  Built from `CSV_VALUES`, the table the writer consults, so the two
+ *  directions cannot diverge. Returns `""` if the word belongs to no known
+ *  language — the caller then decides the fallback, and it is the caller's
+ *  job: "unreadable status" does not mean the same thing for a pipe (active)
+ *  and for a wish (medium priority). */
 function canonValue(v: any, keys: string[]): string {
   var f = fold(v);
   if (!f) return "";
@@ -952,12 +955,13 @@ function canonValue(v: any, keys: string[]): string {
   return "";
 }
 
-/** Une ligne de section → une fiche prête pour la fusion, ou `null`.
+/** A section row → a record ready for the merge, or `null`.
  *
- *  PURE et déterministe comme le reste du module : l'identifiant vient d'une
- *  base fixe, et l'appelant le re-frappe avec le compteur global. Le lecteur de
- *  tabacs a la même contrainte, pour la même raison — deux imports successifs
- *  produiraient autrement les mêmes identifiants sous des fiches différentes. */
+ *  PURE and deterministic like the rest of the module: the id comes from a
+ *  fixed base, and the caller re-stamps it with the global counter. The
+ *  tobacco reader has the same constraint, for the same reason — two
+ *  successive imports would otherwise produce the same ids under different
+ *  records. */
 function buildSectionEntity(
   kind: string, rec: Record<string, string>, id: number,
   num: (field: string) => string,
@@ -983,16 +987,16 @@ function buildSectionEntity(
       price: num("price"),
       seller: s("seller"),
       rating: clamp05(s("rating")),
-      // Un statut illisible donne « active », PAS « finie » : le repli le plus
-      // sûr est celui qui garde la pipe dans la collection visible.
+      // An unreadable status yields « active », NOT « finie » (retired): the
+      // safest fallback is the one that keeps the pipe in the visible collection.
       status: canonValue(s("status"), ["pipeFinished"]) ? "finished" : "active",
       description: s("description"),
       notes: s("notes"),
       imageUrl: s("imageUrl"),
-      // Tableaux NEUFS par fiche. Un `Object.assign` depuis `BP` copie la
-      // RÉFÉRENCE de ses tableaux vides, si bien que toutes les pipes importées
-      // partageraient un seul `maintenance` et un seul `photos` — ajouter un
-      // entretien à l'une les donnerait à toutes.
+      // FRESH arrays per record. An `Object.assign` from `BP` copies the
+      // REFERENCE of its empty arrays, so every imported pipe would share a
+      // single `maintenance` and a single `photos` — adding a maintenance entry
+      // to one would give it to all of them.
       photos: [], maintenance: [], tags: [],
     });
   }
@@ -1065,31 +1069,30 @@ export function parseTobaccoCsv(
   });
   var recognised = colKey.filter(function (k): k is string { return !!k; });
 
-  // Les colonnes que le lecteur n'a pas su placer.
+  // The columns the reader could not place.
   //
-  // TROIS EXCLUSIONS, ET CHACUNE ÉVITE UNE FAUSSE ALERTE.
+  // THREE EXCLUSIONS, AND EACH ONE AVOIDS A FALSE ALARM.
   //
-  // (1) UN EN-TÊTE QUI NE NOMME RIEN, et c'est `fold` qui le dit, pas un test
-  //     sur la cellule brute. Les tableurs produisent des colonnes vides en
-  //     pagaille (colonne de travail effacée, point-virgule final) ; `fold`
-  //     rend "" pour celles-là — mais AUSSI pour une colonne nommée « (g) »,
-  //     puisqu'il retire les unités entre parenthèses. Les deux méritent le
-  //     silence : ni l'une ni l'autre ne désigne un champ, et dénoncer « (g) »
-  //     serait plus déroutant que se taire. Une garde `if (!raw) return` a
-  //     précédé celle-ci ; une sonde a montré qu'elle ne changeait aucun
-  //     résultat — `fold` l'attrapait déjà — et elle a donc été retirée.
-  // (2) Les libellés de `CSV_UNREAD_BY_DESIGN`, dans les six langues, sinon
-  //     tout aller-retour d'un export accuserait l'application elle-même.
-  // (3) Une colonne DUPLIQUÉE n'est comptée qu'une fois — c'est une colonne,
-  //     pas deux problèmes.
+  // (1) A HEADER THAT NAMES NOTHING, and it is `fold` that says so, not a test
+  //     on the raw cell. Spreadsheets produce empty columns galore (an erased
+  //     scratch column, a trailing semicolon); `fold` returns "" for those —
+  //     but ALSO for a column named « (g) », since it strips units in
+  //     parentheses. Both deserve silence: neither designates a field, and
+  //     denouncing « (g) » would be more confusing than saying nothing. An
+  //     `if (!raw) return` guard preceded this one; a probe showed it changed
+  //     no result — `fold` already caught it — so it was removed.
+  // (2) The labels of `CSV_UNREAD_BY_DESIGN`, in all six languages, otherwise
+  //     every round trip of an export would accuse the application itself.
+  // (3) A DUPLICATED column is counted only once — it is one column, not two
+  //     problems.
   var ignoredColumns: string[] = [];
   var badColumn = 0;
   var seenIgnored: Record<string, true> = Object.create(null);
-  // EXTRAIT EN FONCTION parce qu'il y a maintenant QUATRE en-têtes à juger, pas
-  // un : celui des tabacs et celui de chacune des trois sections. Le compte et
-  // la liste sont partagés — une colonne étrangère est une colonne étrangère,
-  // que l'utilisateur l'ait écrite au-dessus de ses tabacs ou de ses pipes. Un
-  // second bloc recopié aurait divergé au premier ajout d'exclusion.
+  // EXTRACTED INTO A FUNCTION because there are now FOUR headers to judge, not
+  // one: the tobaccos' and that of each of the three sections. The count and
+  // the list are shared — a foreign column is a foreign column, whether the
+  // user wrote it above their tobaccos or their pipes. A second, copied block
+  // would have diverged at the first added exclusion.
   function collectIgnored(cells: any[], keys: (string | null)[]) {
     cells.forEach(function (h, i) {
       if (keys[i]) return;
@@ -1103,26 +1106,26 @@ export function parseTobaccoCsv(
       if (ignoredColumns.length < MAX_IGNORED_COLUMNS) ignoredColumns.push(raw);
     });
   }
-  // UN FICHIER PEUT NE PAS AVOIR DE BLOC TABACS DU TOUT. Sa première ligne est
-  // alors un marqueur de section — le cas de qui veut n'importer que ses pipes,
-  // et celui qu'on obtient en coupant un export complet. Sans cette
-  // reconnaissance, le retour anticipé ci-dessous rendait ZÉRO fiche sur un
-  // fichier parfaitement lisible, en accusant l'absence des colonnes « Marque »
-  // et « Nom » qui n'ont rien à faire dans un bloc de pipes.
+  // A FILE MAY HAVE NO TOBACCOS BLOCK AT ALL. Its first line is then a section
+  // marker — the case of someone who wants to import only their pipes, and the
+  // one you get by cutting up a full export. Without this recognition, the
+  // early return below yielded ZERO records on a perfectly readable file,
+  // complaining about the absence of the « Marque » and « Nom » columns, which
+  // have no business in a pipes block.
   var firstIsMarker = _CSV_SECTION_MARKERS.indexOf(
     unescapeFormulaGuard(String(headerCells[0] == null ? "" : headerCells[0]).trim()),
   ) >= 0;
-  // Et l'en-tête n'est jugé que s'il en est un : dénoncer « === PIPES === »
-  // comme une colonne inconnue serait une fausse alerte de plus.
+  // And the header is only judged if it is one: denouncing « === PIPES === »
+  // as an unknown column would be one more false alarm.
   if (!firstIsMarker) collectIgnored(headerCells, colKey);
 
   if (!firstIsMarker && (recognised.indexOf("brand") < 0 || recognised.indexOf("name") < 0)) {
     // Without a brand + name column there's nothing to key on.
     //
-    // LE RAPPORT DE COLONNES VOYAGE AVEC CE RETOUR ANTICIPÉ, et c'est le cas
-    // où il sert le plus : un fichier dont AUCUN en-tête n'est reconnu échoue
-    // avec « aucun tabac valide trouvé », un message qui dit ce qui n'a pas
-    // marché sans dire pourquoi. Les libellés lus le disent.
+    // THE COLUMNS REPORT TRAVELS WITH THIS EARLY RETURN, and it is the case
+    // where it helps most: a file whose headers are ALL unrecognised fails
+    // with « aucun tabac valide trouvé » (no valid tobacco found), a message
+    // that says what did not work without saying why. The labels read say it.
     return Object.assign({}, empty, {
       headers: recognised, badColumn: badColumn, ignoredColumns: ignoredColumns,
     });
@@ -1138,8 +1141,8 @@ export function parseTobaccoCsv(
   var groups: Record<string, any> = Object.create(null);
   var dataRows = 0, skipped = 0, lotCount = 0;
   var sectioned = false, capped = false;
-  // L'état de lecture des AUTRES sections. `curKind` vaut `null` tant qu'on est
-  // dans le bloc tabacs ou dans une section que l'on ne lit pas (les séances).
+  // The reading state of the OTHER sections. `curKind` is `null` while we are
+  // in the tobaccos block or in a section we do not read (the sessions).
   var curKind: string | null = null;
   var curCols: (string | null)[] = [];
   var awaitHeader = false;
@@ -1152,15 +1155,15 @@ export function parseTobaccoCsv(
     if (issues.length < MAX_CSV_ISSUES) issues.push({ row: row, kind: kind, brand: b, name: n, value: value });
   };
 
-  // Les colonnes ignorées entrent dans la MÊME liste que les autres anomalies,
-  // à la ligne 1 — qui EST leur ligne, celle de l'en-tête. Le panneau les
-  // affiche donc, les groupe et les copie sans qu'on touche à un composant, et
-  // l'utilisateur lit « Ligne 1 · « Blend » » à l'endroit où il lit déjà le
-  // reste. Une seconde voie d'affichage aurait été une seconde chose à tenir.
+  // The ignored columns go into the SAME list as the other anomalies, at row 1
+  // — which IS their row, the header's. The panel therefore displays, groups
+  // and copies them without touching a component, and the user reads
+  // « Ligne 1 · « Blend » » where they already read the rest. A second display
+  // path would have been a second thing to maintain.
   ignoredColumns.forEach(function (label) { note(1, "column", "", "", label); });
 
-  // Départ à 0 quand la première ligne EST un marqueur : sinon on sauterait
-  // l'ouverture de la seule section du fichier.
+  // Start at 0 when the first line IS a marker: otherwise we would skip the
+  // opening of the file's only section.
   for (var r = firstIsMarker ? 0 : 1; r < grid.length; r++) {
     var cells = grid[r] || [];
     // The full CSV EXPORT (buildCsvLines) is multi-section: the tobacco block
@@ -1180,29 +1183,29 @@ export function parseTobaccoCsv(
     // so a user brand like "=== rare ===" is parsed as a tobacco instead of
     // triggering the section-stop and dropping that row + everything after.
     if (_CSV_SECTION_MARKERS.indexOf(firstCell) >= 0) {
-      // UN MARQUEUR OUVRE UNE SECTION, IL N'ARRÊTE PLUS LA LECTURE. C'était le
-      // défaut : l'export écrit quatre sections et le lecteur s'arrêtait à la
-      // première, si bien qu'un aller-retour perdait pipes, envies et
-      // accessoires sans rien dire.
+      // A MARKER OPENS A SECTION, IT NO LONGER STOPS READING. That was the
+      // defect: the export writes four sections and the reader stopped at the
+      // first, so a round trip lost pipes, wishes and accessories without a
+      // word.
       sectioned = true;
       curKind = Object.prototype.hasOwnProperty.call(_MARKER_TO_KIND, firstCell)
         ? _MARKER_TO_KIND[firstCell]! : null;
-      // Une section que l'on ne lit pas (les séances — voir la note sur
-      // `CSV_SECTIONS`) laisse `curKind` à `null` : ses lignes sont ignorées
-      // sans jamais retomber dans le bloc tabacs, ce qui est exactement ce que
-      // l'ancien `break` garantissait et qu'il ne faut pas perdre.
+      // A section we do not read (sessions — see the note on `CSV_SECTIONS`)
+      // leaves `curKind` at `null`: its rows are ignored without ever falling
+      // back into the tobaccos block, which is exactly what the old `break`
+      // guaranteed and must not be lost.
       if (curKind === null) hadSessions = true;
       curCols = [];
       awaitHeader = curKind !== null;
       continue;
     }
-    // DANS UNE SECTION : on ne retombe JAMAIS dans la logique des tabacs.
+    // INSIDE A SECTION: we NEVER fall back into the tobacco logic.
     if (sectioned) {
       var anySec = cells.some(function (c) { return String(c == null ? "" : c).trim() !== ""; });
       if (!anySec) continue;
       if (curKind === null) continue;
       if (awaitHeader) {
-        // La première ligne non vide après le marqueur EST l'en-tête.
+        // The first non-empty line after the marker IS the header.
         var idx = _SECTION_INDEX[curKind] || Object.create(null);
         curCols = cells.map(function (h) {
           var f = fold(h);
@@ -1221,9 +1224,9 @@ export function parseTobaccoCsv(
         srec[sk] = unescapeFormulaGuard(String(cells[sc] == null ? "" : cells[sc]).trim());
       }
       var spec = CSV_SECTIONS.filter(function (x) { return x.kind === curKind; })[0]!;
-      // L'IDENTITÉ D'ABORD, comme pour un tabac : une ligne qui ne nomme rien
-      // n'est pas une fiche, et l'importer créerait une entrée vide que
-      // l'utilisateur devrait retrouver et supprimer à la main.
+      // IDENTITY FIRST, as for a tobacco: a row that names nothing is not a
+      // record, and importing it would create an empty entry the user would
+      // have to find and delete by hand.
       var hasIdentity = spec.identity.every(function (f) { return String(srec[f] || "").trim() !== ""; });
       if (!hasIdentity) {
         skipped++;

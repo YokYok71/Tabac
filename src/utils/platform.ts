@@ -15,23 +15,23 @@ export var IS_IOS =
   (/iPhone|iPad|iPod/.test(navigator.userAgent) ||
     (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
 
-// `IS_IPHONE` A ÉTÉ RETIRÉ PUIS REMIS, ET LES DEUX FOIS COMPTENT.
+// `IS_IPHONE` WAS REMOVED THEN PUT BACK, AND BOTH TIMES COUNT.
 //
-// Il donne au téléphone un dégagement d'en-tête plus court que la tablette,
-// parce que le voile d'iOS 26/27 y est moins profond. Une PREMIÈRE version l'a
-// été sur des captures iPhone où le voile n'était PAS actif — il n'apparaît
-// qu'après une navigation, et rien sur une image ne le dit — donc elle mesurait
-// son absence. Elle a été supprimée.
+// It gives the phone a shorter header clearance than the tablet, because the
+// iOS 26/27 veil is shallower there. A FIRST version was based on iPhone
+// screenshots in which the veil was NOT active — it only appears after a
+// navigation, and nothing in an image says so — so it was measuring the
+// veil's absence. It was deleted.
 //
-// LA SECONDE REPOSE SUR UNE CAPTURE DONT L'APPLICABILITÉ EST ÉTABLIE : celle du
-// build 31, dont l'utilisateur confirme avoir quitté l'accueil avant de la
-// prendre. Voir `HEADER_BAND_CLEARANCE_PHONE_PX` dans `theme-curator.ts` pour
-// la mesure et pour ce qu'elle établit exactement — qui est moins que sur
-// l'iPad, et dit comme tel.
+// THE SECOND RESTS ON A SCREENSHOT WHOSE APPLICABILITY IS ESTABLISHED: the
+// build 31 one, which the user confirms was taken after leaving the home
+// screen. See `HEADER_BAND_CLEARANCE_PHONE_PX` in `theme-curator.ts` for the
+// measurement and for exactly what it establishes — which is less than on
+// the iPad, and stated as such.
 //
-// La forme est volontairement l'inverse de `IS_IOS` : on ne teste QUE le
-// téléphone, parce que l'iPad se déclare « MacIntel » depuis iPadOS 13 et
-// qu'une liste qui l'énumère se trompe au premier modèle suivant. Tout ce qui
-// n'est pas un iPhone retombe sur la valeur tablette, qui est la prudente.
+// The shape is deliberately the inverse of `IS_IOS`: we test ONLY for the
+// phone, because the iPad has declared itself « MacIntel » since iPadOS 13
+// and a list enumerating it goes wrong at the next model. Anything that is
+// not an iPhone falls back to the tablet value, which is the cautious one.
 export var IS_IPHONE =
   typeof navigator !== "undefined" && /iPhone|iPod/.test(navigator.userAgent);

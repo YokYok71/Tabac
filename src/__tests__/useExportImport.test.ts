@@ -50,18 +50,18 @@ afterEach(() => {
 // withPhotos rejection (broken IndexedDB) used to vanish: no alert, no
 // file, no status change — the user believed the export had succeeded.
 
-/** Le mock de `stageImport` qui JOUE L'APPLICATION.
+/** The `stageImport` mock that PLAYS THE APPLY STEP.
  *
- *  ÉCRIT QUAND LE CSV A CESSÉ DE S'APPLIQUER TOUT SEUL. Ces cas passaient un
- *  `vi.fn()` nu : le récapitulatif s'exécutait juste après `stageImport`, donc
- *  il partait quoi qu'il arrive. Il est maintenant joué par `onMerged`, c'est-
- *  à-dire au moment où l'utilisateur dit oui dans le panneau — un mock muet
- *  laisse donc l'import en suspens, ce qui est le comportement JUSTE et non un
- *  test à réparer. Le mock rejoue cette acceptation.
+ *  WRITTEN WHEN THE CSV STOPPED APPLYING ITSELF. These cases used to pass a
+ *  bare `vi.fn()`: the recap ran right after `stageImport`, so it went out
+ *  whatever happened. It is now played by `onMerged`, that is, at the moment
+ *  the user says yes in the panel — so a silent mock leaves the import
+ *  pending, which is the CORRECT behaviour and not a test to repair. The mock
+ *  replays that acceptance.
  *
- *  Le résumé par défaut est celui d'une fusion qui n'a RIEN trouvé à
- *  rattacher : c'est l'état dans lequel ces cas se trouvaient déjà quand
- *  `_summary` restait nul, donc leurs assertions gardent leur sens. */
+ *  The default summary is that of a merge that found NOTHING to attach: it is
+ *  the state these cases were already in when `_summary` stayed null, so their
+ *  assertions keep their meaning. */
 function stageImportApplique(summary?: any) {
   return vi.fn((_p: any, _s: any, opts: any) => {
     if (opts && typeof opts.onMerged === "function") {
@@ -356,27 +356,27 @@ describe("doDownloadCsvTemplate", () => {
   // documents: download the template, fill it, import it. This drives the REAL
   // shipped template through the REAL parser and the REAL invariants, because
   // asserting the header list would have passed the day the parser regressed.
-  // LE MODÈLE N'EST PAS LA FORME D'EN-TÊTE DE L'EXPORT, ET NE DOIT PAS L'ÊTRE.
+  // THE TEMPLATE IS NOT THE EXPORT'S HEADER SHAPE, AND MUST NOT BE.
   //
-  // Son commentaire promettait « la même forme d'en-tête que l'export, donc ça
-  // fait l'aller-retour » : l'export a 28 colonnes, le modèle 24. Diff complet
-  // des cinq écarts — et la nuance est tout le sujet, parce que TROIS sont
-  // corrects et qu'un balayage pressé les « compléterait » par erreur.
+  // Its comment promised "the same header shape as the export, so it round
+  // trips": the export has 28 columns, the template 24. Full diff of the five
+  // gaps — and the nuance is the whole point, because THREE of them are
+  // correct and a hasty sweep would "complete" them by mistake.
   //
-  //   · `Composition`  → LE manque. Le lecteur la lit (`composition` → `blend`)
-  //                      et sans elle aucune voie CSV ne permet de renseigner
-  //                      la composition. AJOUTÉE.
-  //   · `Age`          → colonne CALCULÉE, sans aucun mappage dans
-  //                      `HEADER_ALIASES` (le commentaire y est explicite).
-  //   · `Image URL`    → le lecteur force `imageUrl: ""` — la colonne serait un
-  //                      champ sans effet.
-  //   · `Statut origine` → déduit par `migrateData`, purement informatif.
-  //   · `Éliminé`      → « jeté sans l'avoir fumé » : hors sujet sur un modèle
-  //                      qui sert à SAISIR une cave.
+  //   · `Composition`  → THE gap. The reader reads it (`composition` → `blend`)
+  //                      and without it no CSV path can fill in the
+  //                      composition. ADDED.
+  //   · `Age`          → a COMPUTED column, with no mapping at all in
+  //                      `HEADER_ALIASES` (the comment there is explicit).
+  //   · `Image URL`    → the reader forces `imageUrl: ""` — the column would be
+  //                      a field with no effect.
+  //   · `Statut origine` → inferred by `migrateData`, purely informational.
+  //   · `Éliminé`      → "thrown away without having smoked it": off-topic on a
+  //                      template meant for ENTERING a cellar.
   //
-  // Ce cas épingle les deux moitiés : la présence de `Composition`, et
-  // l'ABSENCE délibérée des quatre autres.
-  it("porte Composition, et pas les colonnes calculées ou déduites", () => {
+  // This case pins both halves: the presence of `Composition`, and the
+  // deliberate ABSENCE of the four others.
+  it("carries Composition, and not the computed or derived columns", () => {
     let text = "";
     const RealBlob = globalThis.Blob;
     (globalThis as any).Blob = class extends RealBlob {
@@ -389,20 +389,20 @@ describe("doDownloadCsvTemplate", () => {
 
     const unq = (s: string) => String(s).replace(/^"|"$/g, "").replace(/""/g, '"');
     const head = text.trim().split("\r\n")[0]!.split(";").map(unq);
-    expect(head.length, "en-tête illisible (non-vacuité)").toBeGreaterThan(15);
+    expect(head.length, "unreadable header (non-vacuity)").toBeGreaterThan(15);
 
-    expect(head, "sans elle, aucune voie CSV ne renseigne la composition")
+    expect(head, "without it, no CSV route fills in the composition")
       .toContain("Composition");
     for (const absent of ["Age", "Image URL", "Statut origine", "Éliminé"]) {
-      expect(head, "« " + absent + " » ne se remplit pas à la main — voir le bloc ci-dessus")
+      expect(head, "« " + absent + " » is not filled in by hand — see the block above")
         .not.toContain(absent);
     }
   });
 
-  it("la colonne Composition arrive REMPLIE dans le tabac importé", () => {
-    // La présence de l'en-tête ne suffit pas : il faut que le lecteur la relie
-    // bien à `blend`. Sans ça la colonne serait décorative, ce qui est le
-    // défaut d'origine sous une autre forme.
+  it("the Composition column arrives FILLED in the imported tobacco", () => {
+    // The presence of the header is not enough: the reader must actually link
+    // it to `blend`. Without that the column would be decorative, which is the
+    // original defect in another form.
     let text = "";
     const RealBlob = globalThis.Blob;
     (globalThis as any).Blob = class extends RealBlob {
@@ -416,7 +416,7 @@ describe("doDownloadCsvTemplate", () => {
     const parsed = parseTobaccoCsv(text, { todayIso: "2026-07-30" });
     expect(parsed.tobaccos.length).toBe(1);
     expect(String(parsed.tobaccos[0]!.blend).length,
-      "la colonne est là mais n'atteint pas `blend`").toBeGreaterThan(0);
+      "the column is there but does not reach `blend`").toBeGreaterThan(0);
   });
 
   it("round-trips through the parser with ZERO invariant violations", () => {
@@ -473,20 +473,20 @@ describe("doDownloadCsvTemplate", () => {
     const head = all[0]!;
     const rows = all.slice(1);
     expect(rows.length).toBe(2);
-    // LES COLONNES SONT LUES PAR NOM, PLUS PAR POSITION. Cette assertion
-    // portait `rows[0][4]` et `rows[0][7]`, et l'ajout de « Composition » en
-    // quatrième position a tout décalé d'un cran — elle a rougi, et elle avait
-    // raison de rougir, mais pour un motif qui n'est pas son sujet : elle
-    // vérifie À QUI on attribue une note, pas où se trouve la colonne. Un index
-    // en dur dans un modèle dont les colonnes peuvent bouger est précisément la
-    // fragilité qui vient de se manifester.
+    // THE COLUMNS ARE READ BY NAME, NO LONGER BY POSITION. This assertion
+    // used to carry `rows[0][4]` and `rows[0][7]`, and adding « Composition »
+    // in fourth position shifted everything one notch — it turned red, and it
+    // was right to, but for a reason that is not its subject: it checks WHO a
+    // rating is attributed to, not where the column sits. A hard-coded index
+    // in a template whose columns can move is precisely the fragility that has
+    // just shown itself.
     const col = (name: string) => {
       const i = head.indexOf(name);
-      expect(i, "colonne « " + name + " » absente du modèle").toBeGreaterThan(-1);
+      expect(i, "column « " + name + " » missing from the template").toBeGreaterThan(-1);
       return i;
     };
     expect(rows[0]![col("Force")]).toBe("3");
-    expect(rows[0]![col("Note")]).toBe("4");   // un jugement personnel
+    expect(rows[0]![col("Note")]).toBe("4");   // a personal judgement
 
     // The identity columns must not name a real product.
     const REAL = /peterson|university flake|solani|capstan|cornell|pease|gawith|esoterica|dunhill|orlik|sutliff|rattray|mac ?baren|nightcap|wessex|penzance|stonehaven|escudo|haunted bookshop/i;
@@ -522,7 +522,7 @@ describe("doDownloadCsvTemplate", () => {
 });
 
 describe("doImportCsvFile", () => {
-  it("met en scène les QUATRE listes et n'applique plus tout seul", async () => {
+  it("stages the FOUR lists and no longer applies on its own", async () => {
     const stageImport = vi.fn();
     const markExported = vi.fn();
     vi.spyOn(globalThis, "alert" as any).mockImplementation(() => {});
@@ -546,25 +546,24 @@ describe("doImportCsvFile", () => {
     expect(stageImport).toHaveBeenCalledOnce();
     const [payload, source, options] = stageImport.mock.calls[0]!;
     expect(source).toBe("file");
-    // ── RENVERSEMENT, consigné sur l'assertion plutôt que supprimé ──
-    // Ceci exigeait `options.autoApply === "merge"` : le CSV s'écrivait tout
-    // seul et s'expliquait après. Il passe maintenant par le panneau de
-    // confirmation, comme le JSON — on voit ce qui va entrer avant de dire oui.
-    // La contrepartie est que `onMerged` n'est plus un simple rappel de
-    // récapitulatif : c'est LUI qui déclenche le récapitulatif, et il ne part
-    // qu'à l'application.
-    expect(options.autoApply, "le CSV s'applique encore sans aperçu").toBeUndefined();
-    expect(options.mergeOnly, "l'aperçu doit être en fusion seule").toBe(true);
-    expect(options.csvSummary, "le récapitulatif de lecture n'est pas transmis").toBeTruthy();
-    expect(typeof options.onMerged).toBe("function"); // recap, joué à l'application
+    // ── REVERSAL, recorded on the assertion rather than deleted ──
+    // This required `options.autoApply === "merge"`: the CSV wrote itself and
+    // explained itself afterwards. It now goes through the confirmation panel,
+    // like the JSON — you see what is going to come in before saying yes. The
+    // flip side is that `onMerged` is no longer a mere recap callback: IT is
+    // what triggers the recap, and that only goes out on apply.
+    expect(options.autoApply, "the CSV still applies without a preview").toBeUndefined();
+    expect(options.mergeOnly, "the preview must be merge-only").toBe(true);
+    expect(options.csvSummary, "the read summary is not passed on").toBeTruthy();
+    expect(typeof options.onMerged).toBe("function"); // recap, played on apply
     expect(payload.tobaccos).toHaveLength(1);
     expect(payload.tobaccos[0].brand).toBe("Brackwater");
-    // ── SECOND RENVERSEMENT ──
-    // `payload.pipes` était `undefined` et c'était le point : la charge ne
-    // portait que les tabacs. Les trois autres sections de l'export sont
-    // désormais lues, donc les clés existent — vides ici, puisque ce fichier
-    // n'a pas de section, ce qui est exactement ce qu'il faut vérifier.
-    expect(payload.pipes, "les pipes ne voyagent pas").toEqual([]);
+    // ── SECOND REVERSAL ──
+    // `payload.pipes` was `undefined` and that was the point: the payload
+    // carried only the tobaccos. The export's three other sections are now
+    // read, so the keys exist — empty here, since this file has no section,
+    // which is exactly what needs checking.
+    expect(payload.pipes, "the pipes do not travel").toEqual([]);
     expect(payload.wishlist).toEqual([]);
     expect(payload.accessories).toEqual([]);
     // ── REVERSAL, recorded so it is not "fixed" back ──
@@ -871,7 +870,7 @@ describe("doImportCsvFile", () => {
     expect(alertSpy).toHaveBeenCalledWith("csv_import_json");
   });
 
-  /** Monte le CSV donné dans le lecteur de fichier et rend l'alerte finale. */
+  /** Mounts the given CSV into the file reader and returns the final alert. */
   function importe(csv: string, stageImport: any, alertSpy: any) {
     const props = makeProps({ stageImport, t: (k: string) => k });
     const { result } = renderHook(() => useExportImport(props as any));
@@ -888,14 +887,14 @@ describe("doImportCsvFile", () => {
     return ac.length ? String(ac[ac.length - 1]![0]) : "";
   }
 
-  it("un export multi-sections amène AUSSI les pipes", () => {
-    // ── RENVERSEMENT, consigné plutôt que supprimé ──
-    // Ce cas s'appelait « imports the tabac section and warns » et exigeait le
-    // contraire : que seuls les tabacs entrent, et que l'alerte porte
-    // `csv_import_sections`. C'ÉTAIT LE DÉFAUT. Un export CSV a quatre blocs,
-    // le lecteur s'arrêtait au premier, et l'aller-retour perdait pipes, envies
-    // et accessoires en silence. L'avertissement ne disait pas « il manque des
-    // choses », il entérinait le manque.
+  it("a multi-section export brings the pipes TOO", () => {
+    // ── REVERSAL, recorded rather than deleted ──
+    // This case was called « imports the tabac section and warns » and required
+    // the opposite: that only the tobaccos come in, and that the alert carry
+    // `csv_import_sections`. THAT WAS THE DEFECT. A CSV export has four blocks,
+    // the reader stopped at the first, and the round trip silently lost pipes,
+    // wishes and accessories. The warning did not say "things are missing",
+    // it ratified the loss.
     const stageImport = stageImportApplique();
     const alertSpy = vi.spyOn(globalThis, "alert" as any).mockImplementation(() => {});
     const msg = importe(
@@ -906,21 +905,21 @@ describe("doImportCsvFile", () => {
     expect(stageImport).toHaveBeenCalledOnce();
     const payload = stageImport.mock.calls[0]![0];
     expect(payload.tobaccos).toHaveLength(1);
-    expect(payload.pipes, "la pipe de l'export n'est pas arrivée").toHaveLength(1);
+    expect(payload.pipes, "the exported pipe did not arrive").toHaveLength(1);
     expect(payload.pipes[0].name).toBe("Sherlock");
     expect(msg).toContain("csv_import_sections_done");
-    // Et l'avertissement sur les séances ne sort PAS : ce fichier n'en a pas.
-    expect(msg, "avertissement de séances sur un fichier qui n'en porte aucune")
+    // And the sessions warning does NOT come out: this file has none.
+    expect(msg, "sessions warning on a file that carries none")
       .not.toContain("csv_import_sections\n");
   });
 
-  it("une section SANS ligne d'en-tête ne produit rien, et le dit", () => {
-    // Le cas que l'échantillon de l'ancien test contenait sans le savoir : il
-    // écrivait « === PIPES === » suivi directement d'une ligne de VALEURS. La
-    // première ligne après un marqueur EST l'en-tête — c'est la forme que
-    // l'export produit — donc ces valeurs sont lues comme des noms de colonnes,
-    // aucune fiche n'en sort, et les libellés sont signalés comme inconnus.
-    // C'est le comportement juste, et il vaut mieux qu'il soit épinglé.
+  it("a section WITHOUT a header line produces nothing, and says so", () => {
+    // The case the old test's sample contained without knowing it: it wrote
+    // « === PIPES === » followed directly by a row of VALUES. The first line
+    // after a marker IS the header — that is the shape the export produces —
+    // so those values are read as column names, no record comes out of it,
+    // and the labels are reported as unknown. It is the correct behaviour, and
+    // it is better pinned.
     const stageImport = stageImportApplique();
     const alertSpy = vi.spyOn(globalThis, "alert" as any).mockImplementation(() => {});
     importe(
@@ -928,11 +927,11 @@ describe("doImportCsvFile", () => {
       stageImport, alertSpy,
     );
     const payload = stageImport.mock.calls[0]![0];
-    expect(payload.pipes, "des valeurs lues comme des fiches").toHaveLength(0);
+    expect(payload.pipes, "values read as records").toHaveLength(0);
     expect(payload.tobaccos).toHaveLength(1);
   });
 
-  it("une section SÉANCES est signalée, et elle seule", () => {
+  it("a SEANCES section is reported, and only that one", () => {
     const stageImport = stageImportApplique();
     const alertSpy = vi.spyOn(globalThis, "alert" as any).mockImplementation(() => {});
     const msg = importe(
@@ -940,7 +939,7 @@ describe("doImportCsvFile", () => {
       stageImport, alertSpy,
     );
     expect(msg).toContain("csv_import_sections");
-    expect(msg, "rien d'autre n'a été importé, donc rien à annoncer")
+    expect(msg, "nothing else was imported, so nothing to announce")
       .not.toContain("csv_import_sections_done");
   });
 });
@@ -1118,10 +1117,10 @@ describe("the CSV import says what it could not read", () => {
   // rows as for a clean one — the lesson, one importer over.
   function runImport(csv: string, extra: Record<string, any> = {}) {
     const setImportRecap = vi.fn();
-    // JOUE L'APPLICATION : depuis que le CSV passe par l'aperçu, le
-    // récapitulatif et le panneau d'anomalies ne partent qu'à l'acceptation.
-    // Un mock muet laisserait l'import en suspens — ce qui est le comportement
-    // juste, et non un test à réparer.
+    // PLAYS THE APPLY STEP: since the CSV goes through the preview, the recap
+    // and the anomalies panel only go out on acceptance. A silent mock would
+    // leave the import pending — which is the correct behaviour, and not a
+    // test to repair.
     const stageImport = stageImportApplique();
     const props = makeProps({ stageImport, setImportRecap, ...extra });
     const { result } = renderHook(() => useExportImport(props as any));
@@ -1282,64 +1281,65 @@ describe("the CSV import says what it could not read", () => {
   });
 });
 
-// ── LE CÂBLAGE, TROUVÉ PAR SONDE ────────────────────────────────────────────
-// Un lot de mutations sur ce hook a laissé QUATRE règles vertes. Chacune est
-// close ci-dessous, et la leçon est la même à chaque fois : la règle vit dans
-// le hook, sa garantie était testée ailleurs — ou nulle part.
-describe("useExportImport — les règles que rien ne gardait", () => {
-  it("un second tap n'exporte pas deux fois (verrou JSON)", () => {
-    // `busyRef.current.json` existe pour ça et n'était asserté par rien :
-    // sondé, le neutraliser laissait 180 cas verts. Sur iOS l'export passe par
-    // la feuille de partage, donc « deux fois » veut dire DEUX feuilles — un
-    // état franchement cassé, pas une simple redondance.
+// ── THE WIRING, FOUND BY PROBE ───────────────────────────────────────────────
+// A batch of mutations on this hook left FOUR rules green. Each is closed
+// below, and the lesson is the same every time: the rule lives in the hook,
+// its guarantee was tested elsewhere — or nowhere.
+describe("useExportImport — the rules nothing guarded", () => {
+  it("a second tap does not export twice (JSON lock)", () => {
+    // `busyRef.current.json` exists for that and was asserted by nothing:
+    // probed, neutralising it left 180 cases green. On iOS the export goes
+    // through the share sheet, so "twice" means TWO sheets — a frankly broken
+    // state, not mere redundancy.
     const save = vi.fn();
     const withPhotos = vi.fn().mockImplementation((d: any) => new Promise((r) => setTimeout(() => r(d), 20)));
     const { result } = renderHook(() => useExportImport(makeProps({ save, withPhotos }) as any));
     act(() => { result.current.doExport(); result.current.doExport(); });
-    expect(withPhotos, "le second tap est passé — deux exports en vol").toHaveBeenCalledTimes(1);
+    expect(withPhotos, "the second tap got through — two exports in flight").toHaveBeenCalledTimes(1);
   });
 
-  it("un second tap n'archive pas deux fois (verrou ZIP)", () => {
-    // Même règle, autre bouton — et le chemin ZIP injecte en plus un <script>
-    // JSZip par tap, donc la double exécution y est plus coûteuse encore.
+  it("a second tap does not archive twice (ZIP lock)", () => {
+    // Same rule, another button — and the ZIP path additionally injects a
+    // JSZip <script> per tap, so double execution is even more costly there.
     const withPhotos = vi.fn().mockImplementation((d: any) => new Promise((r) => setTimeout(() => r(d), 20)));
     const { result } = renderHook(() => useExportImport(makeProps({ withPhotos }) as any));
     act(() => { result.current.doBackupZip(); result.current.doBackupZip(); });
-    // Le verrou est pris AVANT la vérification de `window.JSZip`, donc il tient
-    // même quand la bibliothèque n'est pas là — ce que ce cas exerce.
+    // The lock is taken BEFORE the `window.JSZip` check, so it holds even when
+    // the library is not there — which is what this case exercises.
     expect((globalThis as any).document.querySelectorAll("script[src*='jszip']").length)
       .toBeLessThanOrEqual(1);
   });
 
-  it("un échec du magasin de photos est TRADUIT, jamais rendu en code", async () => {
-    // `photo-store-unreadable` est un CODE et non de la prose — c'est
-    // délibéré, la garde `errorMessagesTranslated` autorise un code kebab sans
-    // espace précisément pour que rien d'anglais ne fuie à l'écran. Restait à
-    // vérifier que quelqu'un le TRADUIT : sondé, casser la correspondance ne
-    // faisait rougir aucun cas, et l'utilisateur aurait lu le code brut.
+  it("a photo-store failure is TRANSLATED, never shown as a code", async () => {
+    // `photo-store-unreadable` is a CODE and not prose — deliberately, the
+    // `errorMessagesTranslated` guard allows a kebab code with no space
+    // precisely so that no English leaks onto the screen. What remained was to
+    // check that someone TRANSLATES it: probed, breaking the mapping turned no
+    // case red, and the user would have read the raw code.
     //
-    // NOTE DE MÉTHODE, parce que j'ai failli livrer un cas creux : ma première
-    // version faisait `return act(...).then(() => { expect(...) })`. L'assertion
-    // échouait — et le fichier rapportait 54 VERTS avec « 1 unhandled error »,
-    // parce qu'un rejet levé dans le `.then` d'un `act` n'est pas attribué au
-    // test. Assertion DEHORS, `waitFor` pour l'attente, comme les cas A0
-    // au-dessus.
+    // A NOTE ON METHOD, because I nearly shipped a hollow case: my first
+    // version did `return act(...).then(() => { expect(...) })`. The assertion
+    // failed — and the file reported 54 GREEN with « 1 unhandled error »,
+    // because a rejection raised in the `.then` of an `act` is not attributed
+    // to the test. Assertion OUTSIDE, `waitFor` for the wait, like the A0 cases
+    // above.
     const alertSpy = vi.spyOn(globalThis, "alert" as any).mockImplementation(() => {});
     const withPhotos = vi.fn().mockRejectedValue(new Error("photo-store-unreadable"));
     const { result } = renderHook(() => useExportImport(makeProps({ withPhotos }) as any));
     act(() => { result.current.doExport(); });
     await waitFor(() => expect(alertSpy).toHaveBeenCalled());
     const msg = String(alertSpy.mock.calls[0]![0]);
-    expect(msg, "le code brut a fui à l'écran").not.toContain("photo-store-unreadable");
+    expect(msg, "the raw code leaked onto the screen").not.toContain("photo-store-unreadable");
     expect(msg).toContain("err_photos_unreadable");
   });
 
-  it("le rapport de collection reçoit la langue de l'interface", () => {
-    // LE CÂBLAGE, ENCORE. `collectionReport.ts` valide et pose `<html lang>`,
-    // et ses propres cas exercent l'OPTION — ce qui ne dit rien de savoir si
-    // quelqu'un la lui passe. Sondé : retirer `lang: lang` du site d'appel
-    // laissait 180 cas verts, et le document repartait sans attribut de langue,
-    // le défaut d'accessibilité que ce champ avait été ajouté pour corriger.
+  it("the collection report receives the UI language", () => {
+    // THE WIRING, AGAIN. `collectionReport.ts` validates and sets
+    // `<html lang>`, and its own cases exercise the OPTION — which says nothing
+    // about whether anyone passes it. Probed: removing `lang: lang` from the
+    // call site left 180 cases green, and the document went out again without
+    // a language attribute, the accessibility defect this field had been added
+    // to fix.
     let text = "";
     (globalThis as any).URL.createObjectURL = vi.fn().mockReturnValue("blob:fake");
     const RealBlob = globalThis.Blob;
@@ -1349,7 +1349,7 @@ describe("useExportImport — les règles que rien ne gardait", () => {
     const { result } = renderHook(() => useExportImport(makeProps({ lang: "de" }) as any));
     act(() => { result.current.doCollectionReport(); });
     (globalThis as any).Blob = RealBlob;
-    expect(text, "le rapport n'a pas été capturé").toContain("report_disclaimer");
-    expect(text, "le document repart sans langue déclarée").toContain('lang="de"');
+    expect(text, "the report was not captured").toContain("report_disclaimer");
+    expect(text, "the document goes out with no declared language").toContain('lang="de"');
   });
 });

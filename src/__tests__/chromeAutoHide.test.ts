@@ -1,25 +1,25 @@
 /**
- * L'ESCAMOTAGE DE LA CHROME — la règle, et son câblage.
+ * HIDING THE CHROME — the rule, and its wiring.
  *
- * Deux moitiés, parce que ce dépôt a payé six fois la seconde : une règle
- * éprouvée là où elle est DÉFINIE et non gardée là où elle est APPELÉE
+ * Two halves, because this repo has paid for the second one six times: a rule
+ * proven where it is DEFINED and not guarded where it is CALLED
  * (`chooseAutoSaveTarget`, `reDeductRestoredSessions`, `findParityGaps`,
- * `useUnsavedFormGuard`…). `nextChromeState` peut être parfaite et
- * `CuratorApp` ne jamais la brancher : le résultat serait une fonctionnalité
- * qui n'existe pas, avec une suite verte.
+ * `useUnsavedFormGuard`…). `nextChromeState` can be perfect and `CuratorApp`
+ * never plug it in: the result would be a feature that does not exist, with
+ * a green suite.
  *
- * CE QUE LA RUPTURE COÛTE, par clause :
+ * WHAT BREAKING IT COSTS, clause by clause:
  *
- *  • périmètre — escamoter sur `catalogue` retire le bouton RETOUR pendant
- *    qu'on parcourt une longue liste ; sur un formulaire, la barre porte
- *    « Enregistrer ». C'est la clause qui protège une sortie, pas un confort.
- *  • remontée — si un mouvement vers le haut ne révèle pas, la recherche et
- *    les filtres deviennent inatteignables autrement qu'en allant jusqu'au
- *    sommet. Le geste par lequel on les redemande n'aboutirait plus.
- *  • page courte — sans elle, une liste de trois lignes voit sa navigation
- *    clignoter pour un gain nul.
- *  • zone haute — sans elle, un défilement d'un pixel depuis le sommet fait
- *    disparaître la barre avant qu'on ait gagné la moindre place.
+ *  • scope — hiding on `catalogue` removes the BACK button while browsing a
+ *    long list; on a form, the bar carries « Enregistrer ». This is the clause
+ *    that protects an exit, not a comfort.
+ *  • scrolling up — if an upward movement does not reveal, search and filters
+ *    become unreachable except by going all the way to the top. The gesture
+ *    by which one asks for them again would no longer work.
+ *  • short page — without it, a three-row list sees its navigation flicker
+ *    for zero gain.
+ *  • top zone — without it, a one-pixel scroll from the top makes the bar
+ *    disappear before any space has been gained.
  */
 
 import { describe, it, expect } from "vitest";
@@ -31,65 +31,64 @@ import {
 } from "../utils/chromeAutoHide";
 import { shouldShowDock } from "../utils/dockVisibility";
 
-/** Une page franchement plus longue que l'écran, loin du sommet. */
+/** A page clearly longer than the screen, far from the top. */
 const LONGUE = { viewportH: 800, docH: 4000 };
 const BAS = CHROME_REVEAL_TOP_PX + 500;
 
-/** Rejoue une SUITE de positions comme le ferait le hook — une mesure par
- *  trame — et rend l'état final.
+/** Replays a SEQUENCE of positions as the hook would — one measurement per
+ *  frame — and returns the final state.
  *
- *  Les cas passent par ici plutôt que par un appel isolé parce que la règle
- *  porte désormais sur une COURSE et non sur un pas : un cas à un seul appel ne
- *  peut plus, par construction, distinguer « 12 px d'un coup » de « quatre fois
- *  3 px », qui est exactement la différence que le défaut livré avait laissée
- *  passer. */
+ *  The cases go through here rather than through a single call because the
+ *  rule now applies to a TRAVEL and not to a step: a single-call case can no
+ *  longer, by construction, distinguish "12 px at once" from "four times
+ *  3 px", which is exactly the difference the shipped defect had let
+ *  through. */
 function rejoue(positions: number[], page = LONGUE, depart?: ChromeScrollState): ChromeScrollState {
   let s = depart ?? initialChromeScrollState(positions[0] ?? 0);
   for (const y of positions) s = nextChromeState(s, { ...page, scrollY: y });
   return s;
 }
 
-/** Les identifiants de vue RÉELS, extraits des vues elles-mêmes.
+/** The REAL view identifiers, extracted from the views themselves.
  *
- *  ÉCRIT APRÈS UN TEST CREUX, ET C'EST LA RAISON DE CETTE DÉRIVATION. La
- *  première version de ce fichier assertait `canAutoHideChrome("catalogue")`
- *  — or la vue s'appelle `catalog`. Le cas passait donc pour une mauvaise
- *  raison : il mesurait une chaîne qui n'existe NULLE PART dans l'application,
- *  et il serait resté vert même si le vrai `catalog` avait été ajouté au
- *  périmètre. C'est l'exclusion la plus importante du lot (sa barre porte
- *  l'unique sortie) et elle n'était gardée par rien.
+ *  WRITTEN AFTER A HOLLOW TEST, AND THAT IS THE REASON FOR THIS DERIVATION.
+ *  The first version of this file asserted `canAutoHideChrome("catalogue")`
+ *  — but the view is called `catalog`. The case therefore passed for the
+ *  wrong reason: it measured a string that exists NOWHERE in the app, and it
+ *  would have stayed green even if the real `catalog` had been added to the
+ *  scope. It is the most important exclusion of the lot (its bar carries the
+ *  only exit) and nothing guarded it.
  *
- *  Une liste réécrite à la main aurait le même défaut. On lit donc les gardes
- *  des vues (`view !== "x"` / `view === "x"`) : un identifiant qui ne s'y
- *  trouve pas n'existe pas. */
+ *  A list rewritten by hand would have the same defect. So we read the views'
+ *  guards (`view !== "x"` / `view === "x"`): an identifier that does not
+ *  appear there does not exist. */
 function idsDeVueReels(): Set<string> {
   const out = new Set<string>();
   for (const f of readdirSync("src/views/curator")) {
     if (!f.endsWith(".tsx")) continue;
     const src = readFileSync("src/views/curator/" + f, "utf8");
     for (const m of src.matchAll(/view\s*[!=]==\s*"([a-zA-Z]+)"/g)) out.add(m[1]!);
-    // Les pages de documentation ne se gardent pas par `view !== "x"` : elles
-    // passent par un registre et sont atteintes par `nav("changelog")`. Sans
-    // cette seconde source, elles compteraient comme des fantômes.
+    // Documentation pages are not guarded by `view !== "x"`: they go through
+    // a registry and are reached by `nav("changelog")`. Without this second
+    // source, they would count as ghosts.
     for (const m of src.matchAll(/nav\(\s*"([a-zA-Z]+)"/g)) out.add(m[1]!);
   }
   return out;
 }
 
-describe("canAutoHideChrome — le périmètre est celui du DOCK", () => {
+describe("canAutoHideChrome — the scope is the DOCK's", () => {
   const REELS = idsDeVueReels();
 
-  it("l'escamotage vaut EXACTEMENT là où la chrome est affichée", () => {
-    // L'ASSERTION QUI REMPLACE UNE LISTE, et qui supprime une classe de bug
-    // entière. J'ai tenu un `AUTO_HIDE_VIEWS` à la main pendant trois commits ;
-    // il a produit TROIS chaînes fantômes — « catalogue » (la vue est
-    // `catalog`), puis « detail »/« pipeDet »/« accDet » (des sous-états, pas
-    // des vues) — dont la dernière a livré le défaut que le périmètre existait
-    // pour empêcher. Une liste recopiée s'accorde toujours avec elle-même.
-    // Ici on ne compare plus à une liste : on compare les DEUX décisions sur
-    // tous les identifiants que l'application déclare, et sur les deux états de
-    // la superposition d'envies.
-    expect(REELS.size, "aucun identifiant lu — la comparaison serait creuse")
+  it("auto-hide applies EXACTLY where the chrome is shown", () => {
+    // THE ASSERTION THAT REPLACES A LIST, and removes a whole class of bug.
+    // I kept an `AUTO_HIDE_VIEWS` by hand for three commits; it produced
+    // THREE ghost strings — « catalogue » (the view is `catalog`), then
+    // « detail »/« pipeDet »/« accDet » (sub-states, not views) — the last of
+    // which shipped the very defect the scope existed to prevent. A copied
+    // list always agrees with itself. Here we no longer compare against a
+    // list: we compare the TWO decisions over every identifier the app
+    // declares, and over both states of the wishlist overlay.
+    expect(REELS.size, "no identifier read — the comparison would be hollow")
       .toBeGreaterThan(10);
     const desaccords: string[] = [];
     for (const v of REELS) {
@@ -97,167 +96,166 @@ describe("canAutoHideChrome — le périmètre est celui du DOCK", () => {
         if (canAutoHideChrome(v, g) !== shouldShowDock(v, g)) desaccords.push(v + " " + JSON.stringify(g));
       }
     }
-    expect(desaccords, "l'escamotage et le dock ne s'accordent plus").toEqual([]);
+    expect(desaccords, "auto-hide and the dock no longer agree").toEqual([]);
   });
 
-  it("les pages QUI PORTENT les menus escamotent — fiches et catalogue compris", () => {
-    // Le critère est de l'utilisateur : « toutes les pages où se trouvent les
-    // menus ». Le catalogue en fait partie, et les fiches aussi — elles ne
-    // changent pas de vue, elles se rendent sous `inv`/`pipes`/`acc`, donc
-    // elles sont couvertes par leur liste sans clause supplémentaire.
+  it("the pages THAT CARRY the menus auto-hide — detail pages and catalogue included", () => {
+    // The criterion is the user's: « toutes les pages où se trouvent les
+    // menus » (every page that has the menus). The catalogue is one of them,
+    // and so are the detail entries — they do not change view, they render
+    // under `inv`/`pipes`/`acc`, so their list covers them with no extra clause.
     for (const v of ["home", "inv", "pipes", "acc", "journal", "stats", "catalog"]) {
-      expect(REELS.has(v), `« ${v} » n'est pas un identifiant de vue réel`).toBe(true);
+      expect(REELS.has(v), `« ${v} » is not a real view identifier`).toBe(true);
       expect(canAutoHideChrome(v), v).toBe(true);
     }
   });
 
-  it("les pages SANS menus n'escamotent pas — il n'y a rien à effacer", () => {
+  it("the pages WITHOUT menus do not auto-hide — there is nothing to clear away", () => {
     for (const v of ["tasting", "addT", "editT", "addP", "editP", "addA", "editA",
                      "addJ", "editJ", "help", "changelog", "privacy", "licenses"]) {
-      expect(REELS.has(v), `« ${v} » n'est pas un identifiant de vue réel`).toBe(true);
+      expect(REELS.has(v), `« ${v} » is not a real view identifier`).toBe(true);
       expect(canAutoHideChrome(v), v).toBe(false);
     }
   });
 
-  it("la superposition d'envies suspend l'escamotage", () => {
-    // Elle recouvre l'écran comme un formulaire — et comme elle masque déjà le
-    // dock, la dérivation le donne gratuitement.
+  it("the wishlist overlay suspends auto-hide", () => {
+    // It covers the screen like a form — and since it already hides the dock,
+    // the derivation gives this for free.
     expect(canAutoHideChrome("inv", { showWishForm: true })).toBe(false);
     expect(canAutoHideChrome("inv", { editWishId: 42 })).toBe(false);
     expect(canAutoHideChrome("inv", { showWishForm: false, editWishId: null })).toBe(true);
   });
 });
 
-describe("nextChromeState — la règle", () => {
-  it("une descente franche masque", () => {
+describe("nextChromeState — the rule", () => {
+  it("a clear downward scroll hides", () => {
     expect(rejoue([BAS, BAS + CHROME_HIDE_DELTA_PX + 1]).hidden).toBe(true);
   });
 
-  it("UN GLISSEMENT LENT masque aussi — le seuil est une DISTANCE, pas une vitesse", () => {
-    // LE DÉFAUT LIVRÉ, ET LE SEUL CAS QUI L'AURAIT VU. Le seuil était comparé
-    // au pas d'UNE TRAME ; comme le hook ne mesure qu'une fois par trame, il
-    // était devenu ~720 px/s. Quatre pas de 3 px descendent bien 12 px et ne
-    // franchissaient rien. Chaque pas ci-dessous est INDIVIDUELLEMENT sous le
-    // seuil : c'est ce qui rend le cas non trivial.
+  it("A SLOW SWIPE hides too — the threshold is a DISTANCE, not a speed", () => {
+    // THE SHIPPED DEFECT, AND THE ONLY CASE THAT WOULD HAVE SEEN IT. The
+    // threshold was compared against the step of ONE FRAME; since the hook
+    // measures only once per frame, it had become ~720 px/s. Four 3 px steps
+    // do go down 12 px and crossed nothing. Each step below is INDIVIDUALLY
+    // under the threshold: that is what makes the case non-trivial.
     const pas = 3;
     expect(pas).toBeLessThan(CHROME_HIDE_DELTA_PX);
     const suite = [BAS, BAS + pas, BAS + 2 * pas, BAS + 3 * pas, BAS + 4 * pas, BAS + 5 * pas];
     expect(rejoue(suite).hidden).toBe(true);
   });
 
-  it("TOUT mouvement vers le haut révèle, même d'un pixel APRÈS une longue descente", () => {
-    // La moitié qui rend la chrome récupérable. Un seuil symétrique paraîtrait
-    // cohérent et serait le défaut : il faudrait remonter franchement pour
-    // récupérer une barre partie au moindre tremblement.
+  it("ANY upward movement reveals, even by one pixel AFTER a long descent", () => {
+    // The half that makes the chrome recoverable. A symmetric threshold would
+    // look consistent and would be the defect: you would have to scroll up
+    // decisively to recover a bar that left at the slightest tremor.
     //
-    // « APRÈS UNE LONGUE DESCENTE » EST LA PART QUI COMPTE, et elle est neuve.
-    // Avec un cumul, un seul repère ne suffisait plus : descendu de 300 px puis
-    // remonté de 1, le cumul reste +299 et la barre serait restée cachée. C'est
-    // le piège que le second repère (`anchorY`, remis à zéro au retournement)
-    // existe pour éviter, et ce cas est ce qui l'atteste.
+    // "AFTER A LONG DESCENT" IS THE PART THAT MATTERS, and it is new. With an
+    // accumulated travel, a single reference point was no longer enough: down
+    // 300 px then up 1, the total stays +299 and the bar would have stayed
+    // hidden. That is the trap the second reference point (`anchorY`, reset on
+    // reversal) exists to avoid, and this case is what attests it.
     const descendu = rejoue([BAS, BAS + 300]);
     expect(descendu.hidden).toBe(true);
     expect(nextChromeState(descendu, { ...LONGUE, scrollY: BAS + 299 }).hidden).toBe(false);
   });
 
-  it("une descente SOUS le seuil ne change rien — pas d'oscillation", () => {
+  it("a descent BELOW the threshold changes nothing — no oscillation", () => {
     expect(rejoue([BAS, BAS + CHROME_HIDE_DELTA_PX]).hidden).toBe(false);
     const cache = { hidden: true, anchorY: BAS, lastY: BAS };
     expect(rejoue([BAS + CHROME_HIDE_DELTA_PX], LONGUE, cache).hidden).toBe(true);
   });
 
-  it("près du sommet, toujours visible — même en descendant", () => {
+  it("near the top, always visible — even while scrolling down", () => {
     const cache = { hidden: true, anchorY: 0, lastY: 0 };
     expect(rejoue([CHROME_REVEAL_TOP_PX], LONGUE, cache).hidden).toBe(false);
-    // Et la borne mord bien : un pixel plus bas, la descente reprend ses droits.
+    // And the bound does bite: one pixel lower, the descent takes over again.
     expect(rejoue([
       CHROME_REVEAL_TOP_PX + 1,
       CHROME_REVEAL_TOP_PX + CHROME_HIDE_DELTA_PX + 2,
     ]).hidden).toBe(true);
   });
 
-  it("les zones où l'on ne masque pas REPARTENT DE ZÉRO", () => {
-    // CE CAS PORTE SUR L'ÉTAT, PAS SUR `hidden`, ET C'EST DÉLIBÉRÉ — écrit
-    // ainsi après qu'une sonde a refusé la première version. J'avais affirmé
-    // que sans cette remise à zéro « repartir du sommet et descendre de deux
-    // pixels masquerait d'un coup » ; c'est FAUX, la règle de retournement
-    // recale l'ancrage au premier changement de sens, donc la sortie `hidden`
-    // est identique dans les deux formes. Un cas qui aurait mesuré `hidden`
-    // serait resté vert le défaut réintroduit : il l'était.
+  it("the zones where nothing hides START AGAIN FROM ZERO", () => {
+    // THIS CASE IS ABOUT THE STATE, NOT ABOUT `hidden`, AND THAT IS
+    // DELIBERATE — written this way after a probe rejected the first version.
+    // I had claimed that without this reset "starting again from the top and
+    // going down two pixels would hide at once"; that is FALSE, the reversal
+    // rule re-anchors on the first change of direction, so the `hidden`
+    // output is identical in both forms. A case that measured `hidden` would
+    // have stayed green with the defect reintroduced: it did.
     //
-    // Ce que la remise à zéro garantit réellement est plus modeste et vaut
-    // qu'on l'épingle : l'état ne conserve AUCUNE mémoire d'une course entamée
-    // là où l'escamotage ne s'applique pas — c'est la même normalisation dont
-    // le minuteur d'immobilité se sert pour révéler.
+    // What the reset really guarantees is more modest and worth pinning: the
+    // state keeps NO memory of a travel begun where hiding does not apply —
+    // it is the same normalisation the idle timer uses to reveal.
     expect(rejoue([BAS, BAS + 300, 40])).toEqual(initialChromeScrollState(40));
     const courte = { viewportH: 800, docH: 900 };
     expect(rejoue([BAS, BAS + 300], courte)).toEqual(initialChromeScrollState(BAS + 300));
   });
 
-  it("une page trop courte n'escamote JAMAIS", () => {
+  it("a page that is too short NEVER auto-hides", () => {
     const courte = { viewportH: 800, docH: 800 + 800 * CHROME_MIN_OVERFLOW_RATIO };
     expect(rejoue([BAS, BAS + 500], courte).hidden).toBe(false);
-    // Non-vacuité : la MÊME descente sur une page longue masque bien. Sans
-    // cette moitié, une règle qui ne masque jamais passerait le cas ci-dessus.
+    // Non-vacuity: the SAME descent on a long page does hide. Without this
+    // half, a rule that never hides would pass the case above.
     expect(rejoue([BAS, BAS + 500]).hidden).toBe(true);
   });
 
-  it("le rebond iOS (défilement négatif) révèle au lieu de masquer", () => {
+  it("the iOS bounce (negative scroll) reveals instead of hiding", () => {
     const cache = { hidden: true, anchorY: 0, lastY: 0 };
     expect(rejoue([-60], LONGUE, cache).hidden).toBe(false);
   });
 });
 
-describe("…et la coquille BRANCHE bien la règle", () => {
+describe("…and the shell does WIRE the rule", () => {
   const shell = readFileSync("src/CuratorApp.tsx", "utf8");
 
-  it("CuratorApp compose l'escamotage AVEC shouldShowDock, pas à côté", () => {
-    // La visibilité du dock garde UNE définition. Une seconde source de vérité
-    // divergerait en silence — la classe que ce dépôt a payée sur le seuil de
-    // stock bas (six copies) et sur le prédicat de collections (quatre).
+  it("CuratorApp composes auto-hide WITH shouldShowDock, not alongside it", () => {
+    // Dock visibility keeps ONE definition. A second source of truth would
+    // diverge silently — the class this repo paid for on the low-stock
+    // threshold (six copies) and on the collections predicate (four).
     expect(shell).toContain("shouldShowDock(view,");
     expect(shell).toContain("canAutoHideChrome(view,");
     expect(shell).toContain("useChromeAutoHide(");
-    // LA MÊME PORTE AUX DEUX APPELS. La dérivation ne vaut que si le site
-    // d'appel donne aux deux fonctions le MÊME état : leur passer des portes
-    // différentes les ferait diverger malgré une règle dérivée, et ce serait
-    // d'autant plus difficile à voir que le code aurait l'air correct.
+    // THE SAME GATE FOR BOTH CALLS. The derivation only holds if the call
+    // site gives both functions the SAME state: passing them different gates
+    // would make them diverge despite a derived rule, and it would be all the
+    // harder to see because the code would look correct.
     const porte = (re: RegExp) => (shell.match(re) || [])[1];
     const gDock = porte(/shouldShowDock\(view,\s*(\{[^}]*\})/);
     const gChrome = porte(/canAutoHideChrome\(view,\s*(\{[^}]*\})/);
-    expect(gDock, "appel à shouldShowDock introuvable").toBeTruthy();
-    expect(gChrome, "appel à canAutoHideChrome introuvable").toBeTruthy();
-    expect(gChrome, "le dock et l'escamotage ne reçoivent pas le même état").toBe(gDock);
+    expect(gDock, "shouldShowDock call not found").toBeTruthy();
+    expect(gChrome, "canAutoHideChrome call not found").toBeTruthy();
+    expect(gChrome, "the dock and auto-hide do not receive the same state").toBe(gDock);
   });
 
-  it("la barre du haut ET le dock reçoivent l'escamotage", () => {
-    // LES DEUX MOITIÉS SONT EXIGÉES. Câbler le dock seul laisserait la
-    // fonctionnalité à moitié faite avec une suite verte, et c'est exactement
-    // la moitié que l'utilisateur a demandé d'ajouter.
-    expect(shell, "la coquille ne pose pas --chrome-shift pour la TopBar")
+  it("the top bar AND the dock receive auto-hide", () => {
+    // BOTH HALVES ARE REQUIRED. Wiring the dock alone would leave the feature
+    // half-done with a green suite, and it is exactly the half the user asked
+    // to have added.
+    expect(shell, "the shell does not set --chrome-shift for the TopBar")
       .toContain("--chrome-shift");
-    expect(shell, "le dock ne reçoit pas hidden — il est en portail, il ne peut pas hériter")
+    expect(shell, "the dock does not receive hidden — it is in a portal, it cannot inherit")
       .toMatch(/hidden=\{chromeHidden\}/);
   });
 
-  it("le Home a son PROPRE en-tête, et il honore la variable lui aussi", () => {
-    // `HomeViewV2` n'utilise pas le primitif `TopBar` : elle bâtit son en-tête
-    // à la main, avec la même recette collante et floutée. C'est donc un SECOND
-    // site d'appel, invisible depuis `primitives.tsx` — et le genre d'endroit
-    // où une fonctionnalité s'arrête sans que rien ne le dise. Elle hérite de
-    // `--chrome-shift` parce que son en-tête est un descendant de `<main>`.
+  it("Home has its OWN header, and it honours the variable too", () => {
+    // `HomeViewV2` does not use the `TopBar` primitive: it builds its header by
+    // hand, with the same sticky, blurred recipe. It is therefore a SECOND
+    // call site, invisible from `primitives.tsx` — and the kind of place where
+    // a feature stops without anything saying so. It inherits
+    // `--chrome-shift` because its header is a descendant of `<main>`.
     const home = readFileSync("src/views/curator/HomeViewV2.tsx", "utf8");
-    expect(home, "l'en-tête du Home n'honore pas --chrome-shift : la page ne s'escamote pas")
+    expect(home, "the Home header does not honour --chrome-shift: the page does not auto-hide")
       .toContain("var(--chrome-shift, none)");
   });
 
-  it("la TopBar honore la variable, et le dock COMPOSE son translateZ", () => {
+  it("the TopBar honours the variable, and the dock COMPOSES its translateZ", () => {
     const topbar = readFileSync("src/components/curator/primitives.tsx", "utf8");
     expect(topbar).toContain("var(--chrome-shift, none)");
     const dock = readFileSync("src/components/curator/BottomDock.tsx", "utf8");
-    // `translateZ(0)` est délibéré (racine du flou d'arrière-plan) : l'écraser
-    // casserait un invariant gagné à la main, donc la translation s'y ajoute.
-    expect(dock, "le translateZ(0) du dock a été remplacé au lieu d'être composé")
+    // `translateZ(0)` is deliberate (the backdrop-blur root): overwriting it
+    // would break a hard-won invariant, so the translation is added to it.
+    expect(dock, "the dock's translateZ(0) was replaced instead of composed")
       .toContain('"translateZ(0) translateY(140%)"');
   });
 });

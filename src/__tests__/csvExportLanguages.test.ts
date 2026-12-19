@@ -1,16 +1,16 @@
-// L'app écrit son CSV dans la langue active — et l'aller-retour est le contrat
-// que cela met en jeu, donc il est éprouvé DIRECTEMENT plutôt que promis.
+// The app writes its CSV in the active language — and the round-trip is the
+// contract that puts at stake, so it is exercised DIRECTLY rather than promised.
 //
-// Ces cas pilotent le VRAI `buildCsvLines` (via le vrai hook) dans le VRAI
-// `parseTobaccoCsv`, pour chaque langue du registre. Ils ne réécrivent aucune
-// table : ils DÉRIVENT les en-têtes et les valeurs attendus de `CSV_COLUMNS` /
-// `CSV_VALUES`, sans quoi ils en seraient une deuxième copie — précisément la
-// panne qui a fait naître `CSV_DELIM`.
+// These cases drive the REAL `buildCsvLines` (through the real hook) into the
+// REAL `parseTobaccoCsv`, for every language in the registry. They rewrite no
+// table: they DERIVE the expected headers and values from `CSV_COLUMNS` /
+// `CSV_VALUES`, otherwise they would be a second copy of them — precisely the
+// failure that gave birth to `CSV_DELIM`.
 //
-// L'ORDRE DES DEUX MOITIÉS EST LA GARANTIE, et il vaut d'être dit : le lecteur
-// a appris les six langues AVANT que l'écrivain n'en émette une. C'est ce qui
-// rend le basculement sûr, et c'est aussi ce que ces cas mesurent — chaque
-// cellule émise doit se replier sur le champ qui la porte.
+// THE ORDER OF THE TWO HALVES IS THE GUARANTEE, and it is worth saying: the
+// reader learned the six languages BEFORE the writer emitted any of them. That
+// is what makes the switch safe, and it is also what these cases measure —
+// every emitted cell must fold back onto the field that carries it.
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook } from "@testing-library/react";
@@ -32,9 +32,9 @@ import { INIT } from "../constants";
 
 beforeEach(() => { vi.clearAllMocks(); });
 
-/** Une cave d'un mélange portant les TROIS statuts, pour que chaque valeur
- *  fermée soit réellement émise au moins une fois. Un lot par statut : sans
- *  cela, « Aufgeraucht » ne serait écrit par personne et le cas serait creux. */
+/** A cellar with one blend carrying ALL THREE statuses, so that every closed
+ *  value is actually emitted at least once. One lot per status: without that,
+ *  « Aufgeraucht » would be written by nobody and the case would be hollow. */
 function makeCellar() {
   const lot = (id: number, status: string, extra: Record<string, any>) => ({
     id, status, weightG: "50", weightInitial: "50",
@@ -73,15 +73,15 @@ function exportCsv(data: any, lang: string): string {
   return result.current.buildCsvLines().join("\r\n");
 }
 
-describe("un export se ré-importe dans chaque langue", () => {
+describe("an export re-imports in every language", () => {
   for (const { code } of LANGUAGES) {
-    it(`${code} : l'aller-retour rend les mêmes données`, () => {
+    it(`${code}: the round trip returns the same data`, () => {
       const csv = exportCsv(makeCellar(), code);
       const r = parseTobaccoCsv(csv);
 
-      // La moitié qui compte : chaque cellule émise a été COMPRISE. Si un
-      // en-tête ne se repliait pas, la colonne serait muette et le champ vide.
-      expect(r.tobaccos.length, `${code} : le mélange doit revenir`).toBe(1);
+      // The half that matters: every emitted cell was UNDERSTOOD. If a header
+      // did not fold back, the column would be mute and the field empty.
+      expect(r.tobaccos.length, `${code}: the blend must come back`).toBe(1);
       const tb = r.tobaccos[0]!;
       expect(tb.brand).toBe("Brackwater");
       expect(tb.name).toBe("Duskfall");
@@ -89,112 +89,112 @@ describe("un export se ré-importe dans chaque langue", () => {
       expect(tb.cut).toBe("Ribbon");
       expect(tb.blend).toBe("Virginia, Latakia");
       expect(String(tb.force)).toBe("4");
-      expect(String(tb.roomNote), `${code} : Room Note est une colonne à donnée`).toBe("3");
+      expect(String(tb.roomNote), `${code}: Room Note is a data column`).toBe("3");
       expect(String(tb.taste)).toBe("3");
       expect(String(tb.rating)).toBe("4");
-      expect(tb.rebuy, `${code} : le mot « oui » de cette langue`).toBe(true);
+      expect(tb.rebuy, `${code}: this language's « oui » word`).toBe(true);
       expect(tb.agingMax).toBe("12");
 
-      // Les trois statuts, dans l'ordre où ils ont été écrits. C'est le défaut
-      // silencieux qui a motivé tout ceci : un mot non placé retombe en cave.
+      // The three statuses, in the order they were written. That is the silent
+      // defect that motivated all of this: an unplaced word falls back to cellar.
       expect(tb.lots.map((l: any) => l.status)).toEqual(["cellar", "jar", "finished"]);
-      expect(tb.lots[2]!.disposed, `${code} : « éliminé » doit survivre`).toBe(true);
+      expect(tb.lots[2]!.disposed, `${code}: « éliminé » must survive`).toBe(true);
       expect(tb.lots.map((l: any) => l.weightG)).toEqual(["50", "50", "50"]);
-      // Le prix est comparé en NOMBRE : le lecteur normalise « 14.90 » en
-      // « 14.9 », ce qu'il a toujours fait et qui est juste — la cellule porte
-      // un nombre, pas une chaîne. Épingler la chaîne mesurerait le formatage
-      // et non l'aller-retour.
+      // The price is compared as a NUMBER: the reader normalises « 14.90 » to
+      // « 14.9 », which it has always done and which is correct — the cell
+      // carries a number, not a string. Pinning the string would measure the
+      // formatting, not the round-trip.
       expect(tb.lots.map((l: any) => parseFloat(l.price))).toEqual([14.9, 14.9, 14.9]);
       expect(tb.lots.map((l: any) => l.boxNumber)).toEqual(["100", "101", "102"]);
       expect(tb.lots[0]!.storageLocation).toBe("Armoire A");
       expect(tb.lots[1]!.dateOpened).toBe("2025-06-01");
       expect(tb.lots[2]!.dateFinished).toBe("2025-06-30");
 
-      // …et RIEN n'a été signalé : un en-tête compris de travers se verrait
-      // aussi ici, sans quoi le cas ci-dessus pourrait passer par accident.
-      expect(r.skipped, `${code} : aucune ligne perdue`).toBe(0);
-      expect(r.badStatus, `${code} : aucun statut illisible`).toBe(0);
-      expect(r.badCategory + r.badCut, `${code} : la taxonomie reste lisible`).toBe(0);
+      // …and NOTHING was flagged: a misunderstood header would also show here,
+      // otherwise the case above could pass by accident.
+      expect(r.skipped, `${code}: no row lost`).toBe(0);
+      expect(r.badStatus, `${code}: no unreadable status`).toBe(0);
+      expect(r.badCategory + r.badCut, `${code}: the taxonomy stays readable`).toBe(0);
     });
 
-    it(`${code} : la CATÉGORIE traverse traduite et revient canonique`, () => {
-      // L'aller-retour du couple relu. `Anglais` s'écrit « Inglés » / « Englisch »
-      // et doit revenir `Anglais` — sans quoi il retomberait sur « Autre » EN
-      // SILENCE, le défaut que ce chantier a passé trois builds à fermer.
+    it(`${code}: the CATEGORY goes out translated and comes back canonical`, () => {
+      // The round-trip of the re-read pair. `Anglais` is written « Inglés » /
+      // « Englisch » and must come back as `Anglais` — otherwise it would fall
+      // back to « Autre » SILENTLY, the defect this work spent three builds closing.
       const csv = exportCsv(makeCellar(), code);
       const cells = csv.split(/\r?\n/)[1]!.split(";").map((c) => c.replace(/^"|"$/g, ""));
-      expect(cells, `${code} doit écrire la catégorie traduite`)
+      expect(cells, `${code} must write the translated category`)
         .toContain(xlValue("Anglais", CATS_EN, code));
       const r = parseTobaccoCsv(csv);
-      expect(r.tobaccos[0]!.category, `${code} : et elle doit revenir canonique`).toBe("Anglais");
-      expect(r.badCategory, `${code} : un mot de l'app ne se signale pas`).toBe(0);
+      expect(r.tobaccos[0]!.category, `${code}: and it must come back canonical`).toBe("Anglais");
+      expect(r.badCategory, `${code}: a word of the app's own is not flagged`).toBe(0);
     });
 
-    it(`${code} : l'en-tête est réellement écrit dans cette langue`, () => {
-      // Le contre-cas. Sans lui, un `csvHeader` qui rendrait toujours le
-      // français passerait l'aller-retour ci-dessus à la perfection — le
-      // lecteur comprend le français — et la fonctionnalité entière serait
-      // verte sans exister.
+    it(`${code}: the header is really written in that language`, () => {
+      // The counter-case. Without it, a `csvHeader` that always returned
+      // French would pass the round-trip above perfectly — the reader
+      // understands French — and the whole feature would be green without
+      // existing.
       const head = exportCsv(makeCellar(), code).split(/\r?\n/)[0]!;
-      expect(head, `${code} : la colonne marque`).toContain(csvHeader("brand", code));
-      expect(head, `${code} : la colonne nom`).toContain(csvHeader("name", code));
-      expect(head, `${code} : la colonne statut`).toContain(csvHeader("status", code));
+      expect(head, `${code}: the brand column`).toContain(csvHeader("brand", code));
+      expect(head, `${code}: the name column`).toContain(csvHeader("name", code));
+      expect(head, `${code}: the status column`).toContain(csvHeader("status", code));
       if (code !== "fr") {
-        expect(head, `${code} ne doit pas rendre l'en-tête français`)
+        expect(head, `${code} must not render the French header`)
           .not.toContain(CSV_COLUMNS["brand"]!["fr"]!);
       }
     });
 
-    it(`${code} : les VALEURS aussi sont écrites dans cette langue`, () => {
-      // CE CAS EXISTE PARCE QU'UNE SONDE EST RESTÉE VERTE. Remettre les
-      // statuts français en dur dans l'export ne rougissait RIEN : le lecteur
-      // comprend le français dans toutes les langues, donc l'aller-retour
-      // passait, et le contre-cas ci-dessus ne regarde que les EN-TÊTES.
-      // La couche absorbante était le lecteur lui-même.
-      // `csvEsc` cite CHAQUE cellule, donc les guillemets se retirent avant de
-      // comparer — sans quoi le cas échouerait même en français et
-      // accuserait le code au lieu de son propre découpage.
+    it(`${code}: the VALUES are written in that language too`, () => {
+      // THIS CASE EXISTS BECAUSE A PROBE STAYED GREEN. Hard-coding the French
+      // statuses back into the export reddened NOTHING: the reader understands
+      // French in every language, so the round-trip passed, and the
+      // counter-case above only looks at the HEADERS.
+      // The absorbing layer was the reader itself.
+      // `csvEsc` quotes EVERY cell, so the quotes are stripped before
+      // comparing — otherwise the case would fail even in French and would
+      // blame the code instead of its own splitting.
       const rows = exportCsv(makeCellar(), code).split(/\r?\n/).slice(1);
       const cells = rows.join(";").split(";").map((c) => c.replace(/^"|"$/g, ""));
       for (const st of ["cellar", "jar", "finished"] as const) {
-        expect(cells, `${code} : « ${csvValue(st, code)} » doit être écrit`)
+        expect(cells, `${code}: « ${csvValue(st, code)} » must be written`)
           .toContain(csvValue(st, code));
       }
       if (code !== "fr") {
         for (const st of ["cellar", "jar", "finished"] as const) {
           const fr = CSV_VALUES[st]!["fr"]!;
-          if (fr === csvValue(st, code)) continue; // un mot que les deux partagent
-          expect(cells, `${code} ne doit pas écrire le mot français « ${fr} »`).not.toContain(fr);
+          if (fr === csvValue(st, code)) continue; // a word both share
+          expect(cells, `${code} must not write the French word « ${fr} »`).not.toContain(fr);
         }
       }
     });
   }
 });
 
-describe("les deux tables couvrent le registre, sans trou", () => {
-  it("chaque champ porte les six langues", () => {
+describe("both tables cover the registry, with no gap", () => {
+  it("every field carries all six languages", () => {
     const codes = LANGUAGES.map((l) => l.code).sort();
     for (const [field, row] of Object.entries(CSV_COLUMNS)) {
-      expect(Object.keys(row).sort(), `champ ${field}`).toEqual(codes);
+      expect(Object.keys(row).sort(), `field ${field}`).toEqual(codes);
       for (const c of codes) {
-        expect(String(row[c] || "").trim(), `${field}.${c} ne doit pas être vide`).not.toBe("");
+        expect(String(row[c] || "").trim(), `${field}.${c} must not be empty`).not.toBe("");
       }
     }
-    expect(Object.keys(CSV_COLUMNS).length, "la table ne doit pas être vide").toBeGreaterThan(20);
+    expect(Object.keys(CSV_COLUMNS).length, "the table must not be empty").toBeGreaterThan(20);
   });
 
-  it("chaque valeur fermée porte les six langues", () => {
+  it("every closed value carries all six languages", () => {
     const codes = LANGUAGES.map((l) => l.code).sort();
     for (const [key, row] of Object.entries(CSV_VALUES)) {
-      expect(Object.keys(row).sort(), `valeur ${key}`).toEqual(codes);
+      expect(Object.keys(row).sort(), `value ${key}`).toEqual(codes);
     }
   });
 
-  // Le bloc TABACS est le seul que le lecteur analyse : `parseTobaccoCsv`
-  // s'arrête au premier marqueur `=== SECTION ===`. Les colonnes des quatre
-  // autres blocs sont donc d'affichage pur et ne portent AUCUNE contrainte de
-  // repliement — les lister ici serait exiger d'elles une garantie qui n'a pas
-  // de sens, c'est-à-dire la garde trop stricte qui fait réécrire du code juste.
+  // The TOBACCOS block is the only one the reader parses: `parseTobaccoCsv`
+  // stops at the first `=== SECTION ===` marker. The columns of the other four
+  // blocks are therefore display-only and carry NO folding constraint —
+  // listing them here would demand a guarantee from them that makes no sense,
+  // i.e. the over-strict guard that gets correct code rewritten.
   const DISPLAY_ONLY = new Set([
     "age", "pipeModel", "shape", "bend", "length", "filterType", "chamberDiameter",
     "chamberDepth", "bowlMaterial", "stemMaterial", "finish", "notes", "priority",
@@ -202,10 +202,10 @@ describe("les deux tables couvrent le registre, sans trou", () => {
     "duration", "smoked", "aromas", "place", "city", "country", "lat", "lng",
   ]);
 
-  it("chaque en-tête du bloc TABACS se replie bien sur SON champ", () => {
-    // La garantie, dérivée plutôt que réécrite : l'écrivain ne peut pas émettre
-    // une colonne que le lecteur attribuerait à un autre champ — ce serait pire
-    // qu'une colonne muette, la donnée atterrirait ailleurs.
+  it("every header of the TOBACCOS block folds onto ITS field", () => {
+    // The guarantee, derived rather than rewritten: the writer cannot emit a
+    // column that the reader would attribute to another field — that would be
+    // worse than a mute column, the data would land elsewhere.
     let checked = 0;
     for (const { code } of LANGUAGES) {
       for (const field of Object.keys(CSV_COLUMNS)) {
@@ -215,29 +215,29 @@ describe("les deux tables couvrent le registre, sans trou", () => {
         const r = parseTobaccoCsv(
           `${csvHeader("brand", code)};${csvHeader("name", code)};${header}\nBrackwater;Duskfall;x\n`,
         );
-        expect(r.headers, `${code}/${field} : « ${header} » doit être reconnu`).toContain(field);
+        expect(r.headers, `${code}/${field}: « ${header} » must be recognised`).toContain(field);
       }
     }
-    // Non-vacuité : élargir `DISPLAY_ONLY` par mégarde viderait la boucle sans
-    // rien rougir — un contrôle qui a cessé de contrôler.
-    expect(checked, "la boucle doit avoir examiné le bloc tabacs").toBeGreaterThan(100);
+    // Non-vacuity: widening `DISPLAY_ONLY` by mistake would empty the loop
+    // without reddening anything — a check that has stopped checking.
+    expect(checked, "the loop must have examined the tobaccos block").toBeGreaterThan(100);
   });
 
-  it("et les colonnes d'affichage pur portent bien les six langues aussi", () => {
-    // Elles échappent au repliement, pas à la traduction : c'est ce qui évite
-    // le fichier MIXTE (bloc tabacs traduit, quatre autres en français).
+  it("and the display-only columns carry all six languages too", () => {
+    // They escape folding, not translation: that is what avoids the MIXED
+    // file (tobaccos block translated, the other four in French).
     const codes = LANGUAGES.map((l) => l.code).sort();
     let seen = 0;
     for (const field of DISPLAY_ONLY) {
       const row = CSV_COLUMNS[field];
-      expect(row, `${field} doit exister dans la table`).toBeTruthy();
-      expect(Object.keys(row!).sort(), `champ ${field}`).toEqual(codes);
+      expect(row, `${field} must exist in the table`).toBeTruthy();
+      expect(Object.keys(row!).sort(), `field ${field}`).toEqual(codes);
       seen++;
     }
     expect(seen).toBe(DISPLAY_ONLY.size);
   });
 
-  it("chaque valeur fermée est un mot que le lecteur place", () => {
+  it("every closed value is a word the reader places", () => {
     const head = "Marque;Nom;Poids (g);Statut;A reprendre";
     for (const { code } of LANGUAGES) {
       for (const st of ["cellar", "jar", "finished"] as const) {
@@ -245,34 +245,34 @@ describe("les deux tables couvrent le registre, sans trou", () => {
         expect(r.tobaccos[0]!.lots[0]!.status, `${code} : « ${csvValue(st, code)} »`).toBe(st);
       }
       const yes = parseTobaccoCsv(`${head}\nBrackwater;Duskfall;50;;${csvValue("yes", code)}\n`);
-      expect(yes.tobaccos[0]!.rebuy, `${code} : oui`).toBe(true);
+      expect(yes.tobaccos[0]!.rebuy, `${code}: yes`).toBe(true);
       const no = parseTobaccoCsv(`${head}\nBrackwater;Duskfall;50;;${csvValue("no", code)}\n`);
-      expect(no.tobaccos[0]!.rebuy, `${code} : non`).toBe(false);
+      expect(no.tobaccos[0]!.rebuy, `${code}: no`).toBe(false);
     }
   });
 });
 
-describe("la ligne d'en-tête FRANÇAISE est le contrat historique", () => {
-  // CE CAS EXISTE PARCE QUE JE L'AI CASSÉE SANS QUE RIEN NE ROUGISSE.
+describe("the FRENCH header row is the historical contract", () => {
+  // THIS CASE EXISTS BECAUSE I BROKE IT WITHOUT ANYTHING TURNING RED.
   //
-  // En sortant les en-têtes d'un tableau littéral vers `CSV_COLUMNS`, j'ai
-  // désaccentué « Éliminé » et perdu le « (ans) » de « Age max cave » — deux
-  // régressions dans la colonne FRANÇAISE, c'est-à-dire dans la forme que
-  // l'app émet depuis toujours et que portent les fichiers déjà chez les
-  // utilisateurs. Les 51 cas de ce fichier sont restés verts : ils vérifiaient
-  // que chaque langue écrit SA forme et que tout se relit, jamais QUELLE forme
-  // le français écrit. Trouvé en RENDANT un export et en le lisant.
+  // While moving the headers out of a literal array into `CSV_COLUMNS`, I
+  // stripped the accent from « Éliminé » and lost the « (ans) » of « Age max
+  // cave » — two regressions in the FRENCH column, i.e. in the form the app
+  // has always emitted and that the files already in users' hands carry. The
+  // 51 cases in this file stayed green: they checked that each language writes
+  // ITS form and that everything reads back, never WHICH form French writes.
+  // Found by RENDERING an export and reading it.
   //
-  // La liste est figée, comme `catalogue-excerpt` : elle n'est pas dérivée du
-  // code qu'elle garde, sinon elle ne garderait rien. La changer est une
-  // DÉCISION — le lecteur replie accents et unités, donc rien ne casse
-  // fonctionnellement, et c'est précisément pour cela que la dérive est
-  // silencieuse et mérite une porte.
+  // The list is frozen, like `catalogue-excerpt`: it is not derived from the
+  // code it guards, otherwise it would guard nothing. Changing it is a
+  // DECISION — the reader folds accents and units, so nothing breaks
+  // functionally, and that is precisely why the drift is silent and deserves
+  // a gate.
   //
-  // DÉCISION, BUILD 64 : « Plus disponible » entre après « A reprendre ». Une
-  // colonne AJOUTÉE, pas renommée — un fichier plus ancien n'en a pas et se
-  // relit à l'identique (la clé reste absente), et un build plus ancien qui
-  // lit un fichier récent la range parmi les colonnes ignorées.
+  // DECISION, BUILD 64: « Plus disponible » goes in after « A reprendre ». A
+  // column ADDED, not renamed — an older file does not have it and reads back
+  // identically (the key stays absent), and an older build reading a recent
+  // file files it among the ignored columns.
   const FR_TOBACCO = [
     "Marque", "Nom", "Categorie", "Composition", "Coupe", "Force", "Room Note",
     "Gout", "Description", "Note", "A reprendre", "Plus disponible", "Notes degustation",
@@ -282,30 +282,29 @@ describe("la ligne d'en-tête FRANÇAISE est le contrat historique", () => {
     "Site vendeur", "Age", "Image URL",
   ];
 
-  it("le bloc tabacs sort exactement comme il l'a toujours fait", () => {
+  it("the tobaccos block comes out exactly as it always has", () => {
     const head = exportCsv(makeCellar(), "fr").split(/\r?\n/)[0]!
       .split(";").map((c) => c.replace(/^"|"$/g, ""));
     expect(head).toEqual(FR_TOBACCO);
   });
 
-  it("et les colonnes accentuées des autres blocs le restent", () => {
-    // Les trois autres que j'avais désaccentuées, dans le bloc des séances.
+  it("and the accented columns of the other blocks stay accented", () => {
+    // The other three I had stripped of their accents, in the sessions block.
     const csv = exportCsv(makeCellar(), "fr");
     for (const h of ["Durée (min)", "Quantité fumée (g)", "Arômes"]) {
-      expect(csv, `« ${h} » était accentué avant et doit le rester`).toContain(h);
+      expect(csv, `« ${h} » was accented before and must stay so`).toContain(h);
     }
   });
 });
 
-describe("les enums des QUATRE AUTRES BLOCS sont traduits aussi", () => {
-  // CE BLOC EXISTE PARCE QU'UNE SONDE EST RESTÉE VERTE — la troisième fois, et
-  // pour une raison différente des deux précédentes : la cave d'essai ne
-  // contenait ni pipe, ni accessoire, ni envie, donc dix colonnes d'énumération
-  // n'étaient asserées par personne. La couche absorbante n'était plus le
-  // lecteur mais le FIXTURE.
+describe("the enums of the FOUR OTHER BLOCKS are translated too", () => {
+  // THIS BLOCK EXISTS BECAUSE A PROBE STAYED GREEN — the third time, and for
+  // a reason different from the previous two: the test cellar contained no
+  // pipe, no accessory and no wish, so ten enumeration columns were asserted
+  // by nobody. The absorbing layer was no longer the reader but the FIXTURE.
   //
-  // Ces colonnes sont d'affichage pur (le lecteur s'arrête au premier marqueur),
-  // donc rien ne les ramène : seule leur ÉCRITURE peut être mesurée.
+  // These columns are display-only (the reader stops at the first marker), so
+  // nothing brings them back: only their WRITING can be measured.
   function fullCellar() {
     return {
       ...INIT,
@@ -331,66 +330,66 @@ describe("les enums des QUATRE AUTRES BLOCS sont traduits aussi", () => {
     };
   }
 
-  // CHAQUE valeur choisie DOIT différer dans les cinq langues non françaises,
-  // et c'est le cas suivant qui l'exige plutôt qu'un commentaire. Les maps `_XX`
-  // sont SPARSES : le jargon (« Billiard », « Flake ») n'y figure pas, donc son
-  // libellé traduit ÉGALE la valeur canonique — et une assertion écrite sur lui
-  // passe que `xlValue` soit appelé ou non. C'est exactement ce qui est arrivé :
-  // la première version de ce bloc utilisait « Billiard » et une sonde qui
-  // supprimait la traduction de la forme est restée VERTE.
+  // EVERY chosen value MUST differ in the five non-French languages, and it is
+  // the next case that enforces it rather than a comment. The `_XX` maps are
+  // SPARSE: jargon (« Billiard », « Flake ») is not in them, so its translated
+  // label EQUALS the canonical value — and an assertion written on it passes
+  // whether `xlValue` is called or not. That is exactly what happened: the
+  // first version of this block used « Billiard » and a probe that removed the
+  // shape translation stayed GREEN.
   const CASES: Array<[string, string, any]> = [
-    ["forme de pipe", "Tulipe", SHAPES_EN],
-    ["courbure", "Droite", BENDS_EN],
-    ["filtre", "Métal", FILTERS_EN],
-    ["matière du foyer", "Argile", BOWL_MATS_EN],
-    ["matière du tuyau", "Acrylique", STEM_MATS_EN],
-    ["finition", "Lisse", FINISHES_EN],
-    ["type d'accessoire", "Briquet", ACC_TYPES_EN],
-    ["combustible", "Essence", LIGHTER_FUELS_EN],
-    ["catégorie d'envie", "Anglais", CATS_EN],
-    ["coupe d'envie", "Autre", CUTS_EN],
+    ["pipe shape", "Tulipe", SHAPES_EN],
+    ["bend", "Droite", BENDS_EN],
+    ["filter", "Métal", FILTERS_EN],
+    ["bowl material", "Argile", BOWL_MATS_EN],
+    ["stem material", "Acrylique", STEM_MATS_EN],
+    ["finish", "Lisse", FINISHES_EN],
+    ["accessory type", "Briquet", ACC_TYPES_EN],
+    ["fuel", "Essence", LIGHTER_FUELS_EN],
+    ["wish category", "Anglais", CATS_EN],
+    ["wish cut", "Autre", CUTS_EN],
   ];
 
-  it("les valeurs d'essai sont DISCRIMINANTES — sinon le bloc serait creux", () => {
-    // La garde de non-vacuité, et elle est porteuse : si une map perdait un
-    // jour sa traduction pour l'une de ces valeurs, les cas ci-dessous
-    // passeraient sans rien mesurer. Ici, ils le disent.
+  it("the test values are DISCRIMINATING — otherwise the block would be hollow", () => {
+    // The non-vacuity guard, and it is load-bearing: if a map ever lost its
+    // translation for one of these values, the cases below would pass without
+    // measuring anything. Here, they say so.
     for (const [what, canon, map] of CASES) {
       for (const { code } of LANGUAGES) {
         if (code === "fr") continue;
-        expect(xlValue(canon, map, code), `${what} : « ${canon} » doit différer en ${code}`)
+        expect(xlValue(canon, map, code), `${what}: « ${canon} » must differ in ${code}`)
           .not.toBe(canon);
       }
     }
   });
 
   for (const { code } of LANGUAGES) {
-    it(`${code} : les dix colonnes d'énumération portent le mot de la langue`, () => {
+    it(`${code}: the ten enumeration columns carry the language's word`, () => {
       const cells = exportCsv(fullCellar(), code)
         .split(/\r?\n/).join(";").split(";").map((c) => c.replace(/^"|"$/g, ""));
       for (const [what, canon, map] of CASES) {
         const want = xlValue(canon, map, code);
-        expect(cells, `${code} : ${what} doit s'écrire « ${want} »`).toContain(want);
+        expect(cells, `${code}: ${what} must be written « ${want} »`).toContain(want);
       }
     });
 
-    it(`${code} : la priorité d'une envie n'est plus un jeton interne`, () => {
-      // « high » était écrit tel quel, dans toutes les langues — un jeton que
-      // l'utilisateur ne voit nulle part ailleurs dans l'app.
+    it(`${code}: a wish's priority is no longer an internal token`, () => {
+      // « high » was written as is, in every language — a token the user sees
+      // nowhere else in the app.
       const cells = exportCsv(fullCellar(), code)
         .split(/\r?\n/).join(";").split(";").map((c) => c.replace(/^"|"$/g, ""));
-      expect(cells, `${code} : le jeton brut ne doit plus sortir`).not.toContain("high");
-      expect(cells.some((c) => c && c !== "high"), "non-vacuité").toBe(true);
+      expect(cells, `${code}: the raw token must no longer come out`).not.toContain("high");
+      expect(cells.some((c) => c && c !== "high"), "non-vacuity").toBe(true);
     });
   }
 });
 
-describe("le MODÈLE se remplit et se ré-importe dans chaque langue", () => {
-  // Le parcours réel de l'utilisateur non francophone, et la raison d'être de
-  // tout ceci : on télécharge le modèle PARCE QU'ON NE SAIT PAS quelles
-  // colonnes écrire. Le vérifier sur l'export seul laisserait la porte
-  // d'entrée — la seule que personne ne relit avant de s'en servir — couverte
-  // par rien.
+describe("the TEMPLATE fills in and re-imports in every language", () => {
+  // The real journey of the non-French-speaking user, and the reason all of
+  // this exists: you download the template BECAUSE YOU DO NOT KNOW which
+  // columns to write. Checking it on the export alone would leave the front
+  // door — the only one nobody re-reads before using it — covered by
+  // nothing.
   function templateCsv(lang: string): string {
     let text = "";
     const RealBlob = (globalThis as any).Blob;
@@ -413,68 +412,68 @@ describe("le MODÈLE se remplit et se ré-importe dans chaque langue", () => {
   }
 
   for (const { code } of LANGUAGES) {
-    it(`${code} : le modèle téléchargé s'importe tel quel`, () => {
+    it(`${code}: the downloaded template imports as is`, () => {
       const r = parseTobaccoCsv(templateCsv(code));
-      // Deux lignes d'exemple pour UN mélange, donc deux lots.
-      expect(r.tobaccos.length, `${code} : le modèle doit produire un mélange`).toBe(1);
-      expect(r.tobaccos[0]!.lots.length, `${code} : ses deux lots d'exemple`).toBe(2);
-      // Les deux statuts d'exemple, dans l'ordre — c'est ce que le modèle
-      // DÉMONTRE au lecteur : le mot que l'app attend dans sa langue.
+      // Two sample rows for ONE blend, hence two lots.
+      expect(r.tobaccos.length, `${code}: the template must produce a blend`).toBe(1);
+      expect(r.tobaccos[0]!.lots.length, `${code}: its two sample lots`).toBe(2);
+      // The two sample statuses, in order — that is what the template
+      // DEMONSTRATES to the reader: the word the app expects in their language.
       expect(r.tobaccos[0]!.lots.map((l: any) => l.status)).toEqual(["jar", "cellar"]);
-      expect(r.tobaccos[0]!.rebuy, `${code} : le « oui » d'exemple`).toBe(true);
-      expect(r.badStatus, `${code} : rien à signaler sur notre propre modèle`).toBe(0);
-      expect(r.skipped, `${code} : aucune ligne perdue`).toBe(0);
+      expect(r.tobaccos[0]!.rebuy, `${code}: the sample « oui »`).toBe(true);
+      expect(r.badStatus, `${code}: nothing to flag on our own template`).toBe(0);
+      expect(r.skipped, `${code}: no row lost`).toBe(0);
     });
   }
 
-  it("et son en-tête est bien celui de la langue demandée", () => {
-    // Contre-cas : sans lui, un modèle resté français passerait les six cas
-    // ci-dessus sans faillir, puisque le lecteur comprend le français.
+  it("and its header is that of the requested language", () => {
+    // Counter-case: without it, a template left in French would pass the six
+    // cases above without failing, since the reader understands French.
     for (const { code } of LANGUAGES) {
       const head = templateCsv(code).split(/\r?\n/)[0]!;
-      expect(head, `${code} : la colonne marque`).toContain(csvHeader("brand", code));
+      expect(head, `${code}: the brand column`).toContain(csvHeader("brand", code));
       if (code !== "fr") {
-        expect(head, `${code} ne doit pas rendre l'en-tête français`)
+        expect(head, `${code} must not render the French header`)
           .not.toContain(CSV_COLUMNS["brand"]!["fr"]!);
       }
     }
   });
 
-  it("et ses VALEURS d'exemple aussi — c'est ce que le modèle démontre", () => {
-    // DEUXIÈME fois que la même sonde reste verte pour la même raison :
-    // remettre « Pot » et « Oui » en dur dans les lignes d'exemple ne
-    // rougissait rien, le lecteur comprenant le français. Or le modèle existe
-    // pour MONTRER à un lecteur le mot que l'app attend dans SA langue — un
-    // modèle qui montre le mot français ne remplit pas son office même si le
-    // fichier s'importe. La couche absorbante est, encore, le lecteur.
+  it("and its sample VALUES too — that is what the template demonstrates", () => {
+    // SECOND time the same probe stays green for the same reason: hard-coding
+    // « Pot » and « Oui » back into the sample rows reddened nothing, since the
+    // reader understands French. Yet the template exists to SHOW a reader the
+    // word the app expects in THEIR language — a template that shows the
+    // French word does not do its job even if the file imports. The absorbing
+    // layer is, again, the reader.
     for (const { code } of LANGUAGES) {
       const rows = templateCsv(code).split(/\r?\n/).slice(1);
       const cells = rows.join(";").split(";").map((c) => c.replace(/^"|"$/g, ""));
       for (const key of ["jar", "cellar", "yes"] as const) {
-        expect(cells, `${code} : le modèle doit montrer « ${csvValue(key, code)} »`)
+        expect(cells, `${code}: the template must show « ${csvValue(key, code)} »`)
           .toContain(csvValue(key, code));
         if (code === "fr") continue;
         const fr = CSV_VALUES[key]!["fr"]!;
         if (fr === csvValue(key, code)) continue;
-        expect(cells, `${code} ne doit pas montrer le mot français « ${fr} »`).not.toContain(fr);
+        expect(cells, `${code} must not show the French word « ${fr} »`).not.toContain(fr);
       }
     }
   });
 });
 
-describe("un code inconnu retombe sur la forme CANONIQUE", () => {
-  it("csvLang rend « fr » et non « en » pour une langue que l'app n'écrit pas", () => {
-    // Le repli est le FRANÇAIS ici, à l'inverse du reste de l'app. Ce module
-    // produit la forme que tout build a toujours sue lire : un code inconnu
-    // doit donner le fichier le plus ré-importable, pas le plus lisible.
+describe("an unknown code falls back to the CANONICAL form", () => {
+  it("csvLang returns « fr », not « en », for a language the app does not write", () => {
+    // The fallback is FRENCH here, the opposite of the rest of the app. This
+    // module produces the form every build has always been able to read: an
+    // unknown code must give the most re-importable file, not the most readable.
     expect(csvLang("zz")).toBe("fr");
     expect(csvLang("")).toBe("fr");
     expect(csvLang(undefined)).toBe("fr");
-    expect(csvLang("__proto__"), "une clé forgée ne doit pas traverser").toBe("fr");
+    expect(csvLang("__proto__"), "a forged key must not get through").toBe("fr");
     expect(csvLang("de")).toBe("de");
   });
 
-  it("et l'export d'une langue inconnue se ré-importe quand même", () => {
+  it("and an export in an unknown language still re-imports", () => {
     const r = parseTobaccoCsv(exportCsv(makeCellar(), "zz"));
     expect(r.tobaccos.length).toBe(1);
     expect(r.tobaccos[0]!.lots.map((l: any) => l.status)).toEqual(["cellar", "jar", "finished"]);
@@ -485,18 +484,18 @@ describe("un code inconnu retombe sur la forme CANONIQUE", () => {
 // the flag goes out as that language's YES and comes back as `true`; an
 // undecided tabac goes out BLANK and comes back with no key at all — not a
 // `false` the file never said.
-describe("la colonne « Plus disponible » fait l'aller-retour", () => {
-  it("dans les six langues", () => {
+describe("the « Plus disponible » column round-trips", () => {
+  it("in all six languages", () => {
     for (const { code } of LANGUAGES) {
       const on = makeCellar();
       (on.tobaccos[0] as any).discontinued = true;
       const back = parseTobaccoCsv(exportCsv(on, code));
-      expect(back.tobaccos[0]!.discontinued, `${code} : marqué`).toBe(true);
+      expect(back.tobaccos[0]!.discontinued, `${code}: flagged`).toBe(true);
       const off = parseTobaccoCsv(exportCsv(makeCellar(), code));
-      expect("discontinued" in off.tobaccos[0]!, `${code} : non marqué`).toBe(false);
+      expect("discontinued" in off.tobaccos[0]!, `${code}: not flagged`).toBe(false);
     }
   });
-  it("« Non » ne pose rien — seul un oui marque le tabac", () => {
+  it("« Non » sets nothing — only a yes flags the tobacco", () => {
     const r = parseTobaccoCsv(`Marque;Nom;Plus disponible\nBrackwater;Duskfall;${csvValue("no", "fr")}\n`);
     expect("discontinued" in r.tobaccos[0]!).toBe(false);
   });

@@ -766,7 +766,7 @@
         "LICENSE + public/licenses.html — JSZip attribution"
       ],
       "why": "The policy discloses cdnjs.cloudflare.com as a one-off, on-demand download with an integrity check, and states no user data transits it. If the URL, the pinned version or the SRI hash changes — or the library stops being CDN-loaded — the disclosure and the licence attribution both need re-reading.",
-      "fingerprint": "c655a1f7ac886bd4",
+      "fingerprint": "4621f38be9210e18",
       "domains": [
         "cdnjs.cloudflare.com"
       ]
@@ -829,7 +829,7 @@
         "docs/architecture.md — the bowlEstimate.ts entry, which reproduces the whole CUT_DENSITY table value by value"
       ],
       "why": "These numbers have already moved three times and docs/architecture.md quotes the ENTIRE table verbatim, so a single density edit silently makes the docs wrong. Two claims in the help are orderings, not prose, and are separately asserted in bowlEstimate.test.ts — if a density edit inverts Flake vs Ribbon, or makes a conical factor ≥ 1, that test fails FIRST and the help sentence is what has to change. Re-read for: is the cut still the second input (not, say, the tobacco's own weight)? Do the shape families named in the help still match CONICAL_SHAPES_MILD / _STRONG? Is the no-dimensions fallback still the global default weight? And does the CLAUDE.md table still match line for line?",
-      "fingerprint": "4d48b0a8ae9dac5d"
+      "fingerprint": "7191f1c24d44011a"
     },
     {
       "id": "ui-language-on-demand",

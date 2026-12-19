@@ -1,28 +1,28 @@
 /**
- * LA VARIÉTÉ DES SUGGESTIONS DU HOME, AU SITE D'APPEL.
+ * THE VARIETY OF THE HOME'S SUGGESTIONS, AT THE CALL SITE.
  *
- * Deux rapports de l'utilisateur ont porté sur cette zone — « la pipe du jour
- * c'est un peu toujours la même », puis « toujours les mêmes » avec beaucoup de
- * pots ouverts — et les deux ont été corrigés dans `HomeViewV2` : le tirage est
- * devenu un mélange à graine (`seededShuffle`), la note a cessé de classer
- * (`ignoreRating`), l'éligibilité s'est restreinte aux pots OUVERTS
- * (`openOnly`), et une graine par lancement (`homeRotationSeed`) a été ajoutée
- * aux quatre choix.
+ * Two user reports concerned this area — « la pipe du jour c'est un peu
+ * toujours la même » (the pipe of the day is pretty much always the same),
+ * then « toujours les mêmes » (always the same ones) with many open jars — and
+ * both were fixed in `HomeViewV2`: the draw became a seeded shuffle
+ * (`seededShuffle`), the rating stopped ranking (`ignoreRating`), eligibility
+ * was narrowed to OPEN jars (`openOnly`), and a per-launch seed
+ * (`homeRotationSeed`) was added to the four picks.
  *
- * MESURÉ : les moteurs sont bien éprouvés — `suggest.test.ts` couvre `openOnly`,
- * `ignoreRating` et `seededShuffle`, `homeRotation.test.ts` couvre le compteur —
- * et **le CÂBLAGE ne l'était pas**. Six sondes au site d'appel, CINQ vertes sur
- * 120 cas : retirer `ignoreRating`, annuler `rotShift`, retirer la graine de
- * lancement du tirage, en retirer le nombre de séances, ou contourner
- * `seededShuffle` entièrement. Chacune est un retour exact à un défaut signalé.
- * C'est la forme `chooseAutoSaveTarget` : une règle éprouvée là où elle est
- * DÉFINIE et non gardée là où elle est APPELÉE.
+ * MEASURED: the engines are well exercised — `suggest.test.ts` covers
+ * `openOnly`, `ignoreRating` and `seededShuffle`, `homeRotation.test.ts` covers
+ * the counter — and **the WIRING was not**. Six probes at the call site, FIVE
+ * green across 120 cases: removing `ignoreRating`, cancelling `rotShift`,
+ * removing the launch seed from the draw, removing the session count from it,
+ * or bypassing `seededShuffle` entirely. Each one is an exact return to a
+ * reported defect. It is the `chooseAutoSaveTarget` shape: a rule exercised
+ * where it is DEFINED and not guarded where it is CALLED.
  *
- * CE QUI EST ASSERTÉ EST LA CONSÉQUENCE OBSERVABLE, jamais l'implémentation.
- * Pour `ignoreRating` cela demande une précision qui a failli produire un test
- * creux : comme le tirage remélange APRÈS le moteur et que `max` vaut 500, la
- * note ne décide plus de l'ORDRE — ce qu'elle produit encore est la RAISON
- * `favorite`, donc la puce « favori » sur la ligne. C'est cela qu'on épingle.
+ * WHAT IS ASSERTED IS THE OBSERVABLE CONSEQUENCE, never the implementation.
+ * For `ignoreRating` that demands a precision that nearly produced a hollow
+ * test: since the draw reshuffles AFTER the engine and `max` is 500, the
+ * rating no longer decides the ORDER — what it still produces is the
+ * `favorite` REASON, hence the « favori » chip on the row. That is what we pin.
  */
 
 import { render } from "@testing-library/react";
@@ -31,15 +31,15 @@ import { AppCtx } from "../../AppContext.tsx";
 import { CuratorHomeViewV2 } from "../../views/curator/HomeViewV2.tsx";
 import { _resetHomeRotationForTests } from "../../utils/homeRotation.ts";
 
-/** Horloge figée : sans cela le seau de 12 h bouge tout seul et on ne saurait
- *  plus si une variation vient du lancement ou du temps qui passe. */
+/** Frozen clock: without it the 12 h bucket moves on its own and we could no
+ *  longer tell whether a variation comes from the launch or from time passing. */
 const T0 = 1_800_000_000_000;
 
 const jour = (d: number) => new Date(T0 - d * 86400000).toISOString().slice(0, 10);
 
-/** Douze tabacs, tous avec un pot OUVERT et du poids — donc tous éligibles.
- *  Un pool large est nécessaire : sur trois éléments deux mélanges différents
- *  se ressemblent trop souvent pour que « ça varie » veuille dire quelque chose. */
+/** Twelve tobaccos, all with an OPEN jar and some weight — hence all eligible.
+ *  A large pool is needed: over three items two different shuffles look alike
+ *  too often for "it varies" to mean anything. */
 function caveOuverte(n = 12) {
   const tobaccos = [];
   for (let i = 1; i <= n; i++) {
@@ -48,7 +48,7 @@ function caveOuverte(n = 12) {
       brand: "Marque" + i,
       name: "Melange" + i,
       category: "Anglais",
-      // Tout le monde à 0 sauf le premier : c'est le levier de `ignoreRating`.
+      // Everyone at 0 except the first: that is the `ignoreRating` lever.
       rating: i === 1 ? 5 : 0,
       lots: [{ id: 100 + i, status: "jar", weightG: "40", dateOpened: jour(30) }],
       aromas: [],
@@ -103,8 +103,8 @@ function rendre(ctx: any) {
   );
 }
 
-/** Les noms de mélange visibles, dans l'ordre du DOM. C'est ce que l'utilisateur
- *  voit ; on ne lit jamais l'état interne. */
+/** The visible blend names, in DOM order. That is what the user sees; we
+ *  never read internal state. */
 function melangesAffiches(container: HTMLElement): string[] {
   const txt = container.textContent || "";
   const out: string[] = [];
@@ -115,8 +115,8 @@ function melangesAffiches(container: HTMLElement): string[] {
   return out;
 }
 
-/** Simule un NOUVEAU LANCEMENT : `homeRotationSeed` mémoïse par contexte JS et
- *  incrémente un compteur persisté, donc vider la mémo suffit. */
+/** Simulates a NEW LAUNCH: `homeRotationSeed` memoises per JS context and
+ *  increments a persisted counter, so clearing the memo is enough. */
 function nouveauLancement() {
   _resetHomeRotationForTests();
 }
@@ -133,19 +133,20 @@ afterEach(() => {
   _resetHomeRotationForTests();
 });
 
-describe("« Ce soir ? » — le tirage varie d'un lancement à l'autre", () => {
-  it("NON-VACUITÉ : le Home propose bien des mélanges de la cave", () => {
-    // Sans ce contrôle, tout ce qui suit passerait sur un Home qui n'affiche
-    // rien du tout — l'assertion « ça varie » serait satisfaite par le vide.
+describe("« Ce soir ? » — the draw varies from one launch to the next", () => {
+  it("NON-VACUITY: the Home does offer blends from the cellar", () => {
+    // Without this check, everything that follows would pass on a Home that
+    // shows nothing at all — the "it varies" assertion would be satisfied by
+    // emptiness.
     const { container } = rendre(ctxAvec());
     expect(melangesAffiches(container).length).toBeGreaterThan(0);
   });
 
-  it("LE DÉFAUT SIGNALÉ : huit lancements ne donnent pas huit fois la même tête d'affiche", () => {
-    // « toujours les mêmes ». L'horloge est FIGÉE, donc le seau de 12 h ne
-    // bouge pas : la seule chose qui change entre deux rendus est le compteur
-    // de lancement. S'il ne circule pas jusqu'au tirage, ce cas voit huit fois
-    // le même premier mélange.
+  it("THE REPORTED DEFECT: eight launches do not give the same headliner eight times", () => {
+    // « toujours les mêmes ». The clock is FROZEN, so the 12 h bucket does not
+    // move: the only thing that changes between two renders is the launch
+    // counter. If it does not flow through to the draw, this case sees the
+    // same first blend eight times.
     const vus = new Set<string>();
     for (let i = 0; i < 8; i++) {
       nouveauLancement();
@@ -154,16 +155,16 @@ describe("« Ce soir ? » — le tirage varie d'un lancement à l'autre", () => 
       if (l.length) vus.add(l[0]!);
       unmount();
     }
-    expect(vus.size, `un seul mélange vu sur 8 lancements : ${[...vus]}`).toBeGreaterThan(1);
+    expect(vus.size, `a single blend seen over 8 launches: ${[...vus]}`).toBeGreaterThan(1);
   });
 
-  it("journaliser une SÉANCE rebat le tirage, à lancement et horloge constants", () => {
-    // Le troisième terme de la graine. Sans lui, fumer une pipe ne change rien
-    // à ce que le Home propose ensuite — ce qui est précisément l'inverse de
-    // l'effet voulu.
+  it("logging a SESSION reshuffles the draw, with launch and clock held constant", () => {
+    // The seed's third term. Without it, smoking a pipe changes nothing in
+    // what the Home proposes next — which is precisely the opposite of the
+    // intended effect.
     const rendreAvec = (n: number) => {
       _resetHomeRotationForTests();
-      localStorage.setItem("cave-sugg-rot", "7"); // même lancement des deux côtés
+      localStorage.setItem("cave-sugg-rot", "7"); // same launch on both sides
       const sessions = [];
       for (let i = 1; i <= n; i++) {
         sessions.push({ id: i, tobaccoId: 99, pipeId: 1, date: jour(200), duration: "30", weightG: "3" });
@@ -173,52 +174,52 @@ describe("« Ce soir ? » — le tirage varie d'un lancement à l'autre", () => 
       unmount();
       return l.join(",");
     };
-    // `tobaccoId: 99` n'existe pas : les séances comptent pour la graine sans
-    // toucher à l'éligibilité ni à la récence d'aucun mélange affiché.
+    // `tobaccoId: 99` does not exist: the sessions count towards the seed
+    // without touching the eligibility or the recency of any displayed blend.
     const avant = rendreAvec(0);
     const apres = rendreAvec(5);
-    expect(avant.length, "le Home doit afficher quelque chose des deux côtés").toBeGreaterThan(0);
+    expect(avant.length, "the Home must display something on both sides").toBeGreaterThan(0);
     expect(apres).not.toBe(avant);
   });
 });
 
-describe("« Ce soir ? » — ce que la note n'a PAS le droit de faire", () => {
-  it("un tabac noté 5 étoiles ne porte pas la puce « favori »", () => {
-    // `ignoreRating: true` supprime le score de note ET la raison `favorite`.
-    // Comme le tirage remélange après le moteur, l'ORDRE ne prouve rien ici :
-    // ce qui est observable est la PUCE.
+describe("« Ce soir ? » — what the rating is NOT allowed to do", () => {
+  it("a tobacco rated 5 stars does not carry the « favori » chip", () => {
+    // `ignoreRating: true` removes the rating score AND the `favorite` reason.
+    // Since the draw reshuffles after the engine, ORDER proves nothing here:
+    // what is observable is the CHIP.
     //
-    // LA FIXTURE A DÛ ÊTRE CONSTRUITE POUR QUE LA PUCE SOIT ATTEIGNABLE, et
-    // c'est le cœur du cas. La ligne n'affiche que la PREMIÈRE raison
-    // (`reasons…[0]`) et `favorite` est poussée EN DERNIER, après
-    // `aging_*`, `lot_low`, `never_smoked` et `not_recent` : un tabac jamais
-    // fumé porte donc « jamais fumé » et la note reste invisible. Une première
-    // version de ce cas restait verte sous sonde pour exactement cette raison.
-    // Chaque tabac reçoit donc une séance RÉCENTE (< 30 j, NOT_RECENT_DAYS) et
-    // un pot bien rempli — aucune autre raison ne peut alors précéder
-    // `favorite`.
+    // THE FIXTURE HAD TO BE BUILT SO THAT THE CHIP IS REACHABLE, and that is
+    // the heart of the case. The row only displays the FIRST reason
+    // (`reasons…[0]`) and `favorite` is pushed LAST, after `aging_*`,
+    // `lot_low`, `never_smoked` and `not_recent`: a never-smoked tobacco
+    // therefore carries « jamais fumé » (never smoked) and the rating stays
+    // invisible. A first version of this case stayed green under probe for
+    // exactly that reason. Each tobacco therefore gets a RECENT session
+    // (< 30 d, NOT_RECENT_DAYS) and a well-filled jar — no other reason can
+    // then come before `favorite`.
     //
-    // ET TOUS SONT NOTÉS 5, ce qui est la seconde correction qu'il a fallu
-    // faire : avec un seul 5 étoiles dans un pool de douze, le tirage ne
-    // l'affichait pas toujours parmi les quatre lignes rendues, donc la sonde
-    // restait verte pour une raison qui n'avait rien à voir avec la règle.
-    // En notant tout le monde, la ligne affichée porte la puce ou la règle est
-    // rompue — il n'y a plus de troisième possibilité.
+    // AND ALL ARE RATED 5, which is the second correction that had to be made:
+    // with a single 5-star in a pool of twelve, the draw did not always show
+    // it among the four rendered rows, so the probe stayed green for a reason
+    // that had nothing to do with the rule. By rating everyone, the displayed
+    // row carries the chip or the rule is broken — there is no third
+    // possibility any more.
     const tobaccos = caveOuverte().map((t) => ({ ...t, rating: 5 }));
     const sessions = tobaccos.map((t, i) => ({
       id: i + 1, tobaccoId: t.id, pipeId: 1, date: jour(3),
       duration: "30", rating: 4, weightG: "3",
     }));
     const { container } = rendre(ctxAvec({ tobaccos, sessions }));
-    expect(melangesAffiches(container).length, "pool non vide").toBeGreaterThan(0);
+    expect(melangesAffiches(container).length, "non-empty pool").toBeGreaterThan(0);
     expect(container.textContent || "").not.toContain("sugg_favorite");
   });
 });
 
-describe("« du moment » — les deux vedettes tournent aussi", () => {
-  /** Le texte de la tuile « Tabac du moment », isolé du reste de la page :
-   *  les mêmes noms apparaissent dans « Ce soir ? » et « À surveiller », donc
-   *  une lecture globale ne dirait rien de cette tuile-là. */
+describe("« du moment » — both featured tiles rotate too", () => {
+  /** The text of the « Tabac du moment » (tobacco of the moment) tile, isolated
+   *  from the rest of the page: the same names appear in « Ce soir ? » and
+   *  « À surveiller », so a global reading would say nothing about this tile. */
   function vedette(container: HTMLElement, marqueur: string): string {
     const txt = container.textContent || "";
     const i = txt.indexOf(marqueur);
@@ -226,13 +227,12 @@ describe("« du moment » — les deux vedettes tournent aussi", () => {
     return txt.slice(i, i + 80);
   }
 
-  it("le tabac du moment change d'un lancement à l'autre", () => {
-    // Le quatrième consommateur de la graine de lancement, et celui que le
-    // tirage « Ce soir ? » ne couvre PAS : les vedettes passent par
-    // `featNow = Date.now() + rotShift`, pas par `shuffleSeed`. Sonder
-    // `rotShift = 0` laissait le fichier vert avant ce cas — c'est
-    // littéralement le rapport « la pipe du jour c'est toujours la même »,
-    // côté tabac.
+  it("the tobacco of the moment changes from one launch to the next", () => {
+    // The fourth consumer of the launch seed, and the one the « Ce soir ? »
+    // draw does NOT cover: the featured tiles go through
+    // `featNow = Date.now() + rotShift`, not through `shuffleSeed`. Probing
+    // `rotShift = 0` left the file green before this case — it is literally the
+    // « la pipe du jour c'est toujours la même » report, on the tobacco side.
     const vus = new Set<string>();
     for (let i = 0; i < 8; i++) {
       nouveauLancement();
@@ -243,39 +243,38 @@ describe("« du moment » — les deux vedettes tournent aussi", () => {
     }
     expect(
       [...vus].some((v) => /Melange\d+/.test(v)),
-      "non-vacuité : la tuile doit bien nommer un mélange",
+      "non-vacuity: the tile must name a blend",
     ).toBe(true);
-    expect(vus.size, `une seule vedette sur 8 lancements : ${[...vus]}`).toBeGreaterThan(1);
+    expect(vus.size, `a single featured blend over 8 launches: ${[...vus]}`).toBeGreaterThan(1);
   });
 });
 
-describe("« Ce soir ? » — un pot SCELLÉ n'est jamais proposé", () => {
-  it("une cave entièrement en cave ne propose rien à fumer ce soir", () => {
-    // `openOnly: true`. Une boîte scellée n'est pas fumable ce soir : la
-    // proposer serait demander à l'utilisateur d'en ouvrir une, ce que la
-    // section ne dit pas.
+describe("« Ce soir ? » — a SEALED jar is never offered", () => {
+  it("a cellar entirely in cellar status offers nothing to smoke tonight", () => {
+    // `openOnly: true`. A sealed tin is not smokable tonight: proposing it
+    // would be asking the user to open one, which the section does not say.
     const scelles = caveOuverte().map((t) => ({
       ...t,
       lots: [{ id: t.id + 500, status: "cellar", weightG: "50", datePurchased: jour(400) }],
     }));
     const { container } = rendre(ctxAvec({ tobaccos: scelles }));
-    // LE MARQUEUR EST `home_tonight_title`, ET IL A ÉTÉ VÉRIFIÉ AVANT D'ÊTRE
-    // UTILISÉ. Une première version assérait l'absence de `home_tonight_hero`,
-    // une clé qui N'EXISTE PAS — donc une assertion qui ne pouvait jamais
-    // échouer, la forme creuse exacte. `home_tonight_title` est rendu sous
-    // `{hero && …}`, donc son absence signifie bien « aucune proposition ».
+    // THE MARKER IS `home_tonight_title`, AND IT WAS VERIFIED BEFORE BEING
+    // USED. A first version asserted the absence of `home_tonight_hero`, a key
+    // that DOES NOT EXIST — hence an assertion that could never fail, the exact
+    // hollow shape. `home_tonight_title` is rendered under `{hero && …}`, so
+    // its absence does mean "no proposal".
     //
-    // Les mélanges peuvent apparaître ailleurs (« À surveiller », « À point »),
-    // donc on n'assère pas leur absence totale : seulement que la section
-    // « Ce soir ? » ne s'ouvre pas.
+    // The blends may appear elsewhere (« À surveiller », « À point »), so we
+    // do not assert their total absence: only that the « Ce soir ? » section
+    // does not open.
     expect(container.textContent || "").not.toContain("home_tonight_title");
 
-    // Le contrôle positif, sans lequel le précédent serait satisfait par un
-    // Home qui ne rend jamais cette section.
+    // The positive control, without which the previous one would be satisfied
+    // by a Home that never renders this section.
     const ouverts = rendre(ctxAvec());
     expect(
       ouverts.container.textContent || "",
-      "contrôle : avec des pots ouverts, la section s'ouvre",
+      "control: with opened jars, the section opens",
     ).toContain("home_tonight_title");
     ouverts.unmount();
   });

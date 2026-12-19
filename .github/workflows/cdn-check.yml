@@ -77,13 +77,13 @@ jobs:
             if (rc !== rn) {
               if (getMajor(rn) > getMajor(rc)) {
                 // Major bump: flag it but note it needs migration evaluation
-                updates.push(`- **React / ReactDOM** : \`${rc}\` → \`${rn}\` ⚠️ saut majeur — évaluer les breaking changes`);
+                updates.push(`- **React / ReactDOM**: \`${rc}\` → \`${rn}\` ⚠️ major bump — evaluate the breaking changes`);
               } else {
-                updates.push(`- **React / ReactDOM** : \`${rc}\` → \`${rn}\``);
+                updates.push(`- **React / ReactDOM**: \`${rc}\` → \`${rn}\``);
               }
             }
 
-            if (zc !== zn) updates.push(`- **JSZip** (CDN dynamique) : \`${zc}\` → \`${zn}\``);
+            if (zc !== zn) updates.push(`- **JSZip** (dynamic CDN): \`${zc}\` → \`${zn}\``);
 
             // Find an existing open issue
             const { data: openIssues } = await github.rest.issues.listForRepo({
@@ -92,7 +92,9 @@ jobs:
               state: 'open',
               per_page: 100,
             });
-            const existing = openIssues.find(i => i.title.startsWith('🔄 Mises à jour CDN'));
+            // The French prefix is the title issues opened before the translation
+            // carry: still matched so an open one is updated, not duplicated.
+            const existing = openIssues.find(i => i.title.startsWith('🔄 CDN updates') || i.title.startsWith('🔄 Mises à jour CDN'));
 
             if (updates.length === 0) {
               console.log(`All up to date (React ${rc}, JSZip ${zc})`);
@@ -101,7 +103,7 @@ jobs:
                   owner: context.repo.owner,
                   repo: context.repo.repo,
                   issue_number: existing.number,
-                  body: '✅ Toutes les dépendances sont à jour.',
+                  body: '✅ All dependencies are up to date.',
                 });
                 await github.rest.issues.update({
                   owner: context.repo.owner,
@@ -114,33 +116,33 @@ jobs:
             }
 
             const body = [
-              '## Mises à jour disponibles',
+              '## Available updates',
               '',
               ...updates,
               '',
-              '## React / ReactDOM (dépendance npm)',
+              '## React / ReactDOM (npm dependency)',
               '',
               '```bash',
-              '# Mettre à jour package.json et package-lock.json',
+              '# Update package.json and package-lock.json',
               'npm install react@latest react-dom@latest',
-              'npm run build   # vérifier que le build passe',
-              'npm test        # vérifier que les tests passent',
-              '# Pousser sur main',
+              'npm run build   # check that the build passes',
+              'npm test        # check that the tests pass',
+              '# Push to main',
               '```',
               '',
-              '## JSZip (CDN dynamique dans src/hooks/useExportImport.ts)',
+              '## JSZip (dynamic CDN in src/hooks/useExportImport.ts)',
               '',
               '```bash',
-              '# 1. Télécharger le fichier et recalculer le hash SRI',
+              '# 1. Download the file and recompute the SRI hash',
               'curl -sL https://cdnjs.cloudflare.com/ajax/libs/jszip/NEW/jszip.min.js \\',
               '  | openssl dgst -sha384 -binary | openssl base64 -A',
               '',
-              '# 2. Dans src/hooks/useExportImport.ts, mettre à jour :',
-              '#    - l\'URL cdnjs (version jszip)',
-              '#    - l\'attribut integrity (nouveau hash sha384)',
-              '# 3. Dans index.html, mettre la MÊME URL dans script-src de la CSP',
-              '#    (chemin exact du fichier — cspConnectSrc.test.ts échoue sinon)',
-              '# 4. Bumper APP_BUILD et pousser sur main',
+              '# 2. In src/hooks/useExportImport.ts, update:',
+              '#    - the cdnjs URL (jszip version)',
+              '#    - the integrity attribute (new sha384 hash)',
+              '# 3. In index.html, put the SAME URL in the CSP script-src',
+              '#    (the exact file path — cspConnectSrc.test.ts fails otherwise)',
+              '# 4. Bump APP_BUILD and push to main',
               '```',
             ].join('\n');
 
@@ -156,7 +158,7 @@ jobs:
               const result = await github.rest.issues.create({
                 owner: context.repo.owner,
                 repo: context.repo.repo,
-                title: '🔄 Mises à jour CDN disponibles',
+                title: '🔄 CDN updates available',
                 body,
               });
               console.log(`Created issue #${result.data.number}`);

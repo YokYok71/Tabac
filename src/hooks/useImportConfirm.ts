@@ -631,29 +631,29 @@ export interface ImportConfirmState {
   // for ever. See `_executeCloudNewerRestore` in useGdriveSync. Receives the
   // mode that was applied: a cloud REPLACE leaves nothing to upload.
   onApplied?: ((mode: "replace" | "merge", info?: ImportAppliedInfo) => void) | undefined;
-  /** Masque la carte « Remplacer » du panneau.
+  /** Hides the panel's « Remplacer » (Replace) card.
    *
-   *  POUR LE CSV, ET POUR UNE RAISON DE CONTENU, PAS DE PRUDENCE. Une
-   *  sauvegarde JSON porte TOUTE la cave, donc la remplacer par elle a un
-   *  sens. Un CSV n'en porte qu'une part — souvent les seuls tabacs — et
-   *  « Remplacer » y effacerait pipes, séances et accessoires à partir d'un
-   *  fichier qui n'en parle pas. Le guide promet depuis toujours que l'import
-   *  CSV ne remplace jamais ; cette option est ce qui tient la promesse
-   *  maintenant que les deux chemins partagent un panneau. */
+   *  FOR CSV, AND FOR A REASON OF CONTENT, NOT OF CAUTION. A JSON backup
+   *  carries the WHOLE cellar, so replacing the cellar with it makes sense.
+   *  A CSV carries only part of it — often just the tobaccos — and
+   *  « Remplacer » would erase pipes, sessions and accessories on the basis
+   *  of a file that says nothing about them. The guide has always promised
+   *  that a CSV import never replaces; this option is what keeps that promise
+   *  now that both paths share a panel. */
   mergeOnly?: boolean | undefined;
-  /** Le fichier DESCEND de la cave de cet appareil (sa généalogie `_revs`
-   *  contient la révision actuelle d'ici — voir `readLineage` dans
-   *  useGdriveSync) : il contient déjà tout ce que l'appareil possède, donc
-   *  « Remplacer » est le bon choix et le panneau le recommande. « Fusionner »
-   *  y donnerait une copie moins fidèle — les séances entrantes y perdent leur
-   *  lot. */
+  /** The file DESCENDS from this device's cellar (its `_revs` lineage
+   *  contains the current revision here — see `readLineage` in
+   *  useGdriveSync): it already contains everything the device holds, so
+   *  « Remplacer » is the right choice and the panel recommends it.
+   *  « Fusionner » (Merge) would give a less faithful copy — incoming
+   *  sessions lose their lot there. */
   replaceIsLossless?: boolean | undefined;
-  /** Le récapitulatif de LECTURE, propre au CSV, affiché avant d'appliquer.
+  /** The CSV-specific READING recap, shown before applying.
    *
-   *  Le panneau sait dire ce qui va ENTRER (compteurs, doublons) ; il ne sait
-   *  rien de ce que la lecture a coûté — lignes lues, lots reconstruits,
-   *  anomalies, colonnes ignorées. Ces chiffres n'existaient qu'APRÈS coup,
-   *  dans un panneau que l'on découvrait une fois l'import fait. */
+   *  The panel can say what is going to COME IN (counters, duplicates); it
+   *  knows nothing of what the reading cost — rows read, lots rebuilt,
+   *  anomalies, ignored columns. Those figures only existed AFTERWARDS, in a
+   *  panel discovered once the import was done. */
   csvSummary?: {
     rows: number; lots: number; issues: number; ignoredColumns: string[];
   } | undefined;

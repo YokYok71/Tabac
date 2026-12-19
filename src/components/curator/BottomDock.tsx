@@ -36,14 +36,14 @@ export interface BottomDockProps {
    *  item labels — this component takes already-translated strings and has no
    *  access to `t` (deliberate: it is a pure presentational primitive). */
   navLabel?: string | undefined;
-  /** Durée de la transition d'escamotage — "0ms" quand l'utilisateur
-   *  demande moins de mouvement. Passée IN, comme les libellés : ce primitif
-   *  ne lit ni contexte ni media query. */
+  /** Duration of the hide transition — "0ms" when the user asks for reduced
+   *  motion. Passed IN, like the labels: this primitive reads neither context
+   *  nor media query. */
   motionMs?: string | undefined;
-  /** Escamotage au défilement. Le dock est monté en PORTAIL sur `document.body`,
-   *  donc il n'hérite pas de la propriété personnalisée que la coquille pose
-   *  pour la TopBar — il faut la lui passer. La décision reste unique et vit
-   *  dans `utils/chromeAutoHide.ts`. */
+  /** Hide on scroll. The dock is mounted as a PORTAL on `document.body`, so it
+   *  does not inherit the custom property the shell sets for the TopBar — it
+   *  has to be passed in. The decision stays single and lives in
+   *  `utils/chromeAutoHide.ts`. */
   hidden?: boolean | undefined;
 }
 
@@ -99,15 +99,15 @@ export function BottomDock({ active, onNav, accent = C.brass, items = DOCK_ITEMS
       // the installed PWA, the glass is still blurred. WebKit does not treat
       // this transform as a backdrop root, so promoting the outer strip is
       // compatible with a backdrop-filter on the pill inside it.
-      // LE `translateZ(0)` EST COMPOSÉ, PAS REMPLACÉ : il est là délibérément
-      // pour que le flou d'arrière-plan garde sa racine (voir la note
-      // au-dessus), donc l'écrire seul en le perdant casserait un invariant
-      // gagné à la main. On descend de 140 % plutôt que 100 % pour emporter
-      // aussi l'ombre portée et la marge de sécurité du bas d'écran.
+      // THE `translateZ(0)` IS COMPOSED, NOT REPLACED: it is there deliberately
+      // so that the backdrop blur keeps its root (see the note above), so
+      // writing the translation alone and losing it would break a hard-won
+      // invariant. We move down 140 % rather than 100 % to also carry off the
+      // drop shadow and the bottom-of-screen safe margin.
       transform: hidden ? "translateZ(0) translateY(140%)" : "translateZ(0)",
-      // PAS de `will-change` ici non plus : le `translateZ(0)` ci-dessus promeut
-      // DÉJÀ cette bande, et c'est une promotion voulue, argumentée. En ajouter
-      // une seconde ne fait que garder une couche de plus en vie.
+      // NO `will-change` here either: the `translateZ(0)` above ALREADY promotes
+      // this strip, and that promotion is intended and argued for. Adding a
+      // second one only keeps one more layer alive.
       transition: `transform ${motionMs} cubic-bezier(0.22, 1, 0.36, 1)`,
     }}>
       <div style={{

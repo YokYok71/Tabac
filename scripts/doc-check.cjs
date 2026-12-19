@@ -161,14 +161,14 @@ try {
   // malformed translated section is caught. A language with no wrapper is
   // simply skipped (not yet translated).
   docChecks.checkHelpAnchors(doc, HELP_SECTION_IDS).forEach(err);
-  // LA PORTEE AVEC LE VERDICT. Sans elle, « doc:check OK » couvrait aussi bien
-  // six langues validees qu'une seule : une langue dont le wrapper disparait
-  // sortait du perimetre en silence. Meme defaut que les 59 elements sautes de
-  // theme:contrast et que l'absence totale de denominateur d'i18n:layout.
+  // THE SCOPE ALONGSIDE THE VERDICT. Without it, « doc:check OK » covered six
+  // validated languages just as well as a single one: a language whose wrapper
+  // disappeared left the perimeter silently. Same defect as the 59 elements
+  // skipped by theme:contrast and as i18n:layout's total lack of a denominator.
   {
     const p = docChecks.helpAnchorScope(doc, HELP_SECTION_IDS);
-    console.log(`doc:check — help.html : ${p.verified} ancre(s) verifiee(s)` +
-      (p.skipped.length ? `, ${p.skipped.length} langue(s) non traduite(s) : ${p.skipped.join(", ")}` : ", toutes langues presentes"));
+    console.log(`doc:check — help.html: ${p.verified} anchor(s) verified` +
+      (p.skipped.length ? `, ${p.skipped.length} untranslated language(s): ${p.skipped.join(", ")}` : ", all languages present"));
   }
   // Gate 22: the guide's "Type" and "Cut" tables must list the real
   // enums. They are PROSE, so nothing had ever read an enum out of them, and
@@ -234,16 +234,16 @@ try {
     .map((f) => f.replace(/\.ts$/, ""))
     .sort();
   docChecks.checkChangelogLanguageParity(CHANGELOG, VERSION_JSON.version, clLangs).forEach(err);
-  // LES ANCRES — voir docChecks.checkChangelogAnchors pour le raisonnement.
-  // Le foin (tout ce qui peut porter un symbole) est assemblé par
-  // docChecks.changelogAnchorHaystack, que le test de câblage appelle AUSSI :
-  // il tenait sa propre liste de fichiers et l'a vue diverger au build 34.
+  // THE ANCHORS — see docChecks.checkChangelogAnchors for the reasoning.
+  // The haystack (everything that can carry a symbol) is assembled by
+  // docChecks.changelogAnchorHaystack, which the wiring test ALSO calls: it
+  // used to keep its own list of files and watched it diverge at build 34.
   {
     const a = docChecks.checkChangelogAnchors(
       CHANGELOG, VERSION_JSON.version, docChecks.changelogAnchorHaystack(ROOT));
     a.errors.forEach(err);
-    console.log(`doc:check — changelog : ${a.anchored} entrée(s) ancrée(s) vérifiée(s)`
-      + (a.legacy ? `, ${a.legacy} antérieure(s) dispensée(s)` : ""));
+    console.log(`doc:check — changelog: ${a.anchored} anchored entr(y/ies) verified`
+      + (a.legacy ? `, ${a.legacy} older one(s) exempt` : ""));
   }
 }
 
@@ -329,16 +329,16 @@ function gitCmd(args) {
   }
 }
 
-// Le bump est-il DEJA ecrit dans l'arbre de travail ? Compare la valeur au
-// commit de bump a celle sur le disque : si elles different, le bump est fait
-// et la porte n'a rien a reclamer. Un `show` qui echoue rend null, auquel cas
-// on ne conclut RIEN (on retombe sur le comportement d'avant) plutot que de
-// blanchir la porte sur une lecture ratee.
+// Is the bump ALREADY written in the working tree? Compares the value at the
+// bump commit with the one on disk: if they differ, the bump is done and the
+// gate has nothing to demand. A failing `show` returns null, in which case we
+// conclude NOTHING (we fall back to the previous behaviour) rather than
+// whitewashing the gate on a failed read.
 function bumpIsInWorkTree(sha) {
   const atBump = docChecks.readAppBuild(gitCmd(`show ${sha}:src/constants.ts`));
   let now = null;
   try { now = docChecks.readAppBuild(fs.readFileSync(path.join(ROOT, "src/constants.ts"), "utf8")); }
-  catch { /* pas lisible : ne rien conclure */ }
+  catch { /* unreadable: conclude nothing */ }
   return !!(atBump && now && atBump !== now);
 }
 
@@ -356,15 +356,15 @@ if (gitCmd("rev-parse --is-inside-work-tree") === "true") {
   } else if (lastBumpSha === headSha) {
     // HEAD itself is the bump commit. Nothing accumulated yet.
   } else if (bumpIsInWorkTree(lastBumpSha)) {
-    // Le bump est ECRIT mais pas encore commite — voir docChecks.readAppBuild.
+    // The bump is WRITTEN but not yet committed — see docChecks.readAppBuild.
   } else {
-    // L'ARBRE DE TRAVAIL COMPTE. `diff <sha> HEAD` compare deux COMMITS, donc
-    // une vue modifiee et non commitee etait invisible : la porte ne pouvait
-    // avertir qu'APRES le commit, c'est-a-dire trop tard pour servir. Omettre
-    // `HEAD` compare l'arbre de travail au commit de bump, ce qui couvre les
-    // deux. Les fichiers NON SUIVIS sont ajoutes a part : `git diff` ne les
-    // voit pas, et un fichier neuf sous `src/views/` est exactement le cas que
-    // cette porte existe pour attraper.
+    // THE WORKING TREE COUNTS. `diff <sha> HEAD` compares two COMMITS, so a
+    // modified but uncommitted view was invisible: the gate could only warn
+    // AFTER the commit, i.e. too late to be of use. Omitting `HEAD` compares
+    // the working tree with the bump commit, which covers both. UNTRACKED
+    // files are added separately: `git diff` does not see them, and a new
+    // file under `src/views/` is exactly the case this gate exists to
+    // catch.
     const diffOut = gitCmd(`diff --name-only ${lastBumpSha}`);
     const untracked = gitCmd("ls-files --others --exclude-standard");
     const changed = [
@@ -486,14 +486,13 @@ try {
   // languages — all outside French, which is the point: the original gets
   // proof-read and the translations drift. See checkHelpPaths for what it
   // deliberately does NOT check.
-  // Les TROIS pages documentaires, pas seulement le guide. Étendre la porte
-  // a immédiatement trouvé deux citations dérivées de plus dans
-  // `privacy.html` — es et it, encore, et encore sur la même section — sur la
-  // page qu'un relecteur OAuth de Google lit. `requirePaths: false` pour le
-  // changelog : c'est un historique, il n'a aucun itinéraire aujourd'hui et
-  // en exiger serait rouge sans défaut. Les deux autres restent tenues à la
-  // non-vacuité, donc une reconnaissance qui se casserait ne passerait pas
-  // pour une page propre.
+  // All THREE documentation pages, not just the guide. Widening the gate
+  // immediately found two more drifted citations in `privacy.html` — es and
+  // it, again, and again on the same section — on the page a Google OAuth
+  // reviewer reads. `requirePaths: false` for the changelog: it is a history,
+  // it has no itinerary today and demanding one would be red with no defect.
+  // The other two remain held to non-vacuity, so a recogniser that broke
+  // would not pass for a clean page.
   for (const [page, requirePaths] of [
     ["help.html", true], ["privacy.html", true], ["changelog.html", false],
   ]) {

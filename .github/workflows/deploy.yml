@@ -3,8 +3,8 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
-  # Lancé à la main sur une AUTRE branche, ce workflow est une répétition à
-  # blanc : tout tourne, rien n'est publié (voir la condition du job `deploy`).
+  # Dispatched by hand on ANOTHER branch, this workflow is a dry run:
+  # everything runs, nothing is published (see the `deploy` job's condition).
   workflow_dispatch:
 
 # Node 20 is being deprecated on GitHub Actions runners
@@ -34,41 +34,42 @@ concurrency:
   group: pages
   cancel-in-progress: true
 
-# ── CINQ JOBS AU LIEU D'UN, ET LA GARANTIE N'A PAS BOUGÉ ───────────────────────
+# ── FIVE JOBS INSTEAD OF ONE, AND THE GUARANTEE HAS NOT MOVED ─────────────────
 #
-# Tout tenait dans un seul job, étape après étape : installation, tests, build,
-# portes, Chromium, contraste, puis la mise en page des six langues — environ
-# 11 min 30 d'horloge, dont 5 min 28 pour la seule mise en page. Aucune de ces
-# étapes n'attend réellement les autres, sauf les campagnes, qui ont besoin du
-# `dist/` construit.
+# Everything used to fit in a single job, step after step: install, tests,
+# build, gates, Chromium, contrast, then the layout of the six languages —
+# about 11 min 30 of wall clock, 5 min 28 of it for the layout alone. None of
+# those steps really waits for the others, except the campaigns, which need the
+# built `dist/`.
 #
-#   bundle ── browser (contraste + une langue × une largeur par job) ─┐
+#   bundle ── browser (contrast + one language × one width per job) ─┐
 #   gates ─── (doc, tsc, lint, knip) ─────────────────────────────────┼─ deploy
-#   tests ─── (la suite, en deux moitiés côte à côte) ────────────────┘
+#   tests ─── (the suite, in two halves side by side) ───────────────┘
 #
-# `gates` et `tests` partent tout de suite, en parallèle de `bundle` ; les
-# campagnes partent dès que le `dist/` existe, sans attendre les tests.
-# MESURÉ en un job par langue : 6 min 04 contre ~11 min 30, avec la mise en
-# page d'une langue (~4 min 07 de rendu) puis les tests (~4 min avec le reste
-# de `gates`) pour chemins critiques — d'où le découpage par largeur et la
-# suite en deux. **LA GARANTIE EST LA MÊME
-# QU'AVANT** : `deploy` exige le succès de TOUS, et c'est lui seul qui
-# téléverse l'artefact Pages — aucun job ne peut publier ce qu'un autre a
-# refusé. « Une porte dans un workflow parallèle ne peut pas bloquer un
-# déploiement » reste vrai ; une porte dans un job dont `deploy` dépend, si.
+# `gates` and `tests` start at once, in parallel with `bundle`; the campaigns
+# start as soon as `dist/` exists, without waiting for the tests.
+# MEASURED with one job per language: 6 min 04 against ~11 min 30, with the
+# layout of one language (~4 min 07 of rendering) and then the tests (~4 min
+# with the rest of `gates`) as the critical paths — hence the split by width
+# and the suite in two. **THE GUARANTEE IS THE SAME
+# AS BEFORE**: `deploy` requires ALL of them to succeed, and it alone uploads
+# the Pages artifact — no job can publish what another one refused. « Une porte
+# dans un workflow parallèle ne peut pas bloquer un déploiement » (a gate in a
+# parallel workflow cannot block a deploy) remains true; a gate in a job that
+# `deploy` depends on can.
 #
-# LES CAMPAGNES MESURENT LE `dist/` QUI SERA PUBLIÉ, pas une reconstruction :
-# `bundle` le téléverse comme artefact du run, les jobs `browser` le
-# téléchargent, et `deploy` publie ce même artefact. C'était la raison de la
-# mise en série (« un job séparé devrait reconstruire ») ; un artefact de run
-# la satisfait sans la série.
+# THE CAMPAIGNS MEASURE THE `dist/` THAT WILL BE PUBLISHED, not a rebuild:
+# `bundle` uploads it as a run artifact, the `browser` jobs download it, and
+# `deploy` publishes that same artifact. That was the reason for running in
+# series (« un job séparé devrait reconstruire » — a separate job would have to
+# rebuild); a run artifact satisfies it without the series.
 jobs:
   bundle:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      # Lire l'historique des runs de CE workflow, pour trouver le dernier
-      # commit déployé (voir l'étape « Browser scope »). Lecture seule.
+      # Read the run history of THIS workflow, to find the last deployed
+      # commit (see the « Browser scope » step). Read-only.
       actions: read
     outputs:
       browser: ${{ steps.scope.outputs.browser }}
@@ -96,16 +97,16 @@ jobs:
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: npm run size:check
 
-      # FAUT-IL MESURER CE COMMIT DANS UN NAVIGATEUR ? Voir scripts/browserScope.cjs.
+      # MUST THIS COMMIT BE MEASURED IN A BROWSER? See scripts/browserScope.cjs.
       #
-      # Le filtre par chemins avait été REFUSÉ ici, à raison, tant que sa base
-      # était `github.event.before` : `cancel-in-progress` annule les runs
-      # intermédiaires, si bien que deux poussées rapprochées (une vue, puis de
-      # la documentation) laissaient le run survivant ne voir que la seconde, et
-      # la vue partait NON MESURÉE. La base est désormais le DERNIER COMMIT
-      # DÉPLOYÉ AVEC SUCCÈS : un run annulé n'a rien publié, donc ses fichiers
-      # restent dans le diff du suivant. FAIL-CLOSED : base introuvable, diff
-      # impossible, lancement manuel → campagne complète.
+      # The path filter had been REFUSED here, rightly, as long as its base
+      # was `github.event.before`: `cancel-in-progress` cancels intermediate
+      # runs, so two pushes close together (a view, then documentation) left
+      # the surviving run seeing only the second, and the view shipped
+      # UNMEASURED. The base is now the LAST SUCCESSFULLY DEPLOYED COMMIT: a
+      # cancelled run published nothing, so its files stay in the next run's
+      # diff. FAIL-CLOSED: base not found, diff impossible, manual dispatch →
+      # full campaign.
       - name: Browser scope
         id: scope
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
@@ -115,12 +116,12 @@ jobs:
           BASE=$(gh api "repos/${{ github.repository }}/actions/workflows/deploy.yml/runs?branch=main&status=success&per_page=1" \
                    --jq '.workflow_runs[0].head_sha // ""' 2>/dev/null || true)
           if [ -n "$BASE" ]; then
-            git fetch --no-tags --depth=1 origin "$BASE" || echo "base $BASE introuvable — le script mesurera"
+            git fetch --no-tags --depth=1 origin "$BASE" || echo "base $BASE not found — the script will measure"
           fi
           BROWSER_SCOPE_BASE="$BASE" node scripts/browserScope.cjs
 
-      # L'artefact du RUN (pas celui de Pages) : les campagnes le mesurent et
-      # `deploy` le publie, si bien que ce qui est mesuré est ce qui part.
+      # The RUN artifact (not the Pages one): the campaigns measure it and
+      # `deploy` publishes that same artifact: what is measured is what ships.
       - uses: actions/upload-artifact@v7
         if: ${{ steps.build.outcome == 'success' }}
         with:
@@ -128,9 +129,9 @@ jobs:
           path: dist
           if-no-files-found: error
           retention-days: 1
-          # upload-artifact laisse les fichiers cachés de côté par défaut ;
-          # l'étape de publication, qui lisait dist/ directement, les gardait. Un
-          # `.well-known/` ajouté un jour disparaîtrait du site sans un mot.
+          # upload-artifact leaves hidden files out by default; the publish
+          # step, which used to read dist/ directly, kept them. A `.well-known/`
+          # added one day would vanish from the site without a word.
           include-hidden-files: true
 
   # THE GATES GATE THE DEPLOY.
@@ -212,18 +213,18 @@ jobs:
         if: ${{ !cancelled() }}
         run: npm run prune
 
-  # LA SUITE, EN DEUX MOITIÉS CÔTE À CÔTE. Elle tenait seule ~2 min 30 du job
-  # `gates`, devenu le chemin critique une fois la mise en page découpée.
-  # `vitest --shard=i/N` répartit les FICHIERS de test ; N est
-  # `strategy.job-total`, le nombre de jobs de cette matrice lu par GitHub, et
-  # non un second chiffre écrit à la main : la matrice et le découpage ne
-  # peuvent pas diverger, donc l'union des moitiés est la suite entière.
+  # THE SUITE, IN TWO HALVES SIDE BY SIDE. On its own it took ~2 min 30 of the
+  # `gates` job, which became the critical path once the layout was split.
+  # `vitest --shard=i/N` distributes the test FILES; N is
+  # `strategy.job-total`, the number of jobs in this matrix as read by GitHub,
+  # not a second figure written by hand: the matrix and the split cannot
+  # diverge, so the union of the halves is the whole suite.
   tests:
     runs-on: ubuntu-latest
     permissions:
       contents: read
     strategy:
-      # Chaque moitié rapporte même si l'autre a échoué.
+      # Each half reports even if the other one failed.
       fail-fast: false
       matrix:
         part: [1, 2]
@@ -241,20 +242,20 @@ jobs:
       - name: Tests
         run: npm test -- --shard=${{ matrix.part }}/${{ strategy.job-total }}
 
-  # ── LES CAMPAGNES NAVIGATEUR SONT DES PORTES DE DÉPLOIEMENT ────────────────
+  # ── THE BROWSER CAMPAIGNS ARE DEPLOY GATES ───────────────────────────────────
   #
-  # Elles vivaient dans leur propre workflow, en parallèle de celui-ci, donc
-  # elles ne pouvaient RIEN retenir : l'artefact partait, l'application
-  # arrivait sur le téléphone, et le verdict de mise en page et de contraste
-  # tombait ~9 min plus tard sur un build que l'utilisateur avait déjà. Fenêtre
-  # signalée comme gênante, donc fermée — et elle le reste : `deploy` les attend.
+  # They used to live in their own workflow, in parallel with this one, so
+  # they could hold NOTHING back: the artifact shipped, the app reached the
+  # phone, and the layout and contrast verdict landed ~9 min later on a build
+  # the user already had. That window was reported as a nuisance, so it was
+  # closed — and it stays closed: `deploy` waits for them.
   #
-  # UN JOB PAR MORCEAU : le contraste entier, puis UNE LANGUE × UNE LARGEUR par
-  # job (les largeurs : `DEFAULT_WIDTHS` du vérificateur). La liste
-  # vient de `bundle` (scripts/browserScope.cjs), qui la DÉRIVE du registre des
-  # langues — jamais écrite ici : une matrice littérale est la liste figée qui a
-  # déjà fait sauter le portugais au vérificateur. L'union des morceaux est la
-  # matrice complète ; `deployGates.test.ts` le vérifie.
+  # ONE JOB PER SHARD: the whole contrast check, then ONE LANGUAGE × ONE WIDTH
+  # per job (the widths: the checker's `DEFAULT_WIDTHS`). The list comes
+  # from `bundle` (scripts/browserScope.cjs), which DERIVES that list from the
+  # language registry — never written here: a literal matrix is the frozen list
+  # that once made the checker skip Portuguese. The union of the shards is the
+  # full matrix; `deployGates.test.ts` verifies that.
   browser:
     needs: bundle
     if: ${{ needs.bundle.outputs.browser == 'true' }}
@@ -262,7 +263,7 @@ jobs:
     permissions:
       contents: read
     strategy:
-      # Chaque morceau rapporte même si un autre a échoué : un push dit tout.
+      # Each shard reports even if another failed: one push tells everything.
       fail-fast: false
       matrix:
         shard: ${{ fromJSON(needs.bundle.outputs.shards) }}
@@ -275,7 +276,7 @@ jobs:
           node-version: "24"
           cache: "npm"
 
-      # `vite preview` sert le dist/ mesuré : il faut node_modules.
+      # `vite preview` serves the measured dist/: node_modules is needed.
       - run: npm ci
 
       - uses: actions/download-artifact@v8
@@ -283,11 +284,11 @@ jobs:
           name: dist
           path: dist
 
-      # Les deux vérificateurs REFUSENT un dist/ plus vieux que src/
-      # (scripts/distFreshness.cjs, une garde écrite pour les humains). Ici le
-      # checkout vient d'être fait et l'artefact a été construit par CE run,
-      # sur CE commit, dans `bundle` : il est frais par construction, et seule
-      # son horodatage dit le contraire si l'extraction conserve celui du zip.
+      # Both checkers REFUSE a dist/ older than src/
+      # (scripts/distFreshness.cjs, a guard written for humans). Here the
+      # checkout was just made and the artifact was built by THIS run, on THIS
+      # commit, in `bundle`: it is fresh by construction, and only its
+      # timestamp says otherwise if the extraction keeps the zip's timestamp.
       - name: Mark the downloaded bundle as built from this checkout
         run: find dist -exec touch {} +
 
@@ -311,27 +312,27 @@ jobs:
           I18N_LAYOUT_WIDTHS: ${{ matrix.shard.widths }}
         run: npm run i18n:layout
 
-      # Le lancement hors ligne (build 57) : après une mise à jour, et sur un
-      # réseau qui ne répond jamais. Les deux défauts ont été rapportés depuis
-      # l'iPhone et reproduits avant d'être corrigés ; ce morceau les rejoue.
+      # The offline launch (build 57): after an update, and on a network that
+      # never answers. Both defects were reported from the iPhone and
+      # reproduced before being fixed; this shard replays them.
       - name: Offline launch — after an update, and on a silent network
         if: ${{ matrix.shard.check == 'offline:check' }}
         run: npm run offline:check
 
-      # Un morceau qu'aucune étape ne reconnaît passerait VERT sans rien avoir
-      # mesuré. Il échoue.
+      # A shard that no step recognises would pass GREEN without having
+      # measured anything. So it fails.
       - name: Refuse an unknown shard
         if: ${{ matrix.shard.check != 'theme:contrast' && matrix.shard.check != 'i18n:layout' && matrix.shard.check != 'offline:check' }}
         run: |
-          echo "::error::morceau inconnu : ${{ matrix.shard.check }}"
+          echo "::error::unknown shard: ${{ matrix.shard.check }}"
           exit 1
 
-  # LE SEUL JOB QUI PUBLIE, et il exige tout le reste.
+  # THE ONLY JOB THAT PUBLISHES, and it requires everything else.
   #
-  # `browser` peut être SAUTÉ — légitimement quand `bundle` a jugé que rien ne
-  # change un pixel. Ce saut-là seulement est accepté : un `browser` sauté alors
-  # que `bundle` demandait la mesure ne publie pas. Sur une autre branche que
-  # main (lancement manuel), rien n'est publié : c'est une répétition.
+  # `browser` can be SKIPPED — legitimately when `bundle` judged that nothing
+  # changes a pixel. Only that skip is accepted: a skipped `browser` while
+  # `bundle` asked for the measurement does not publish. On a branch other
+  # than main (manual dispatch), nothing is published: that is a dry run.
   deploy:
     needs: [bundle, gates, tests, browser]
     if: >-
@@ -358,13 +359,13 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
-          # LE MÊME PIÈGE QUE L'ARTEFACT DU RUN, À L'ÉTAPE QUI PUBLIE VRAIMENT.
-          # Sans cette ligne, son `tar` passe `--exclude=.[^/]*` : tout dossier
-          # qui commence par un point est retiré du site. Le jour où
-          # `.well-known/security.txt` est arrivé, il était dans dist/, dans
-          # l'artefact du run (qui avait reçu l'option, voir plus haut) — et
-          # le site répondait 404 : lu dans le journal du déploiement, pas
-          # deviné. Les deux étapes sont gardées par deployGates.test.ts.
+          # THE SAME TRAP AS THE RUN ARTIFACT, AT THE STEP THAT REALLY PUBLISHES.
+          # Without this line, its `tar` passes `--exclude=.[^/]*`: every
+          # directory starting with a dot is removed from the site. The day
+          # `.well-known/security.txt` arrived, it was in dist/, in the run
+          # artifact (which had been given the option, see above) — and the
+          # site answered 404: read in the deploy log, not guessed. Both steps
+          # are guarded by deployGates.test.ts.
           include-hidden-files: true
 
       - uses: actions/deploy-pages@v5

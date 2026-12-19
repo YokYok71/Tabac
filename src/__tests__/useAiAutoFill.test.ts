@@ -795,18 +795,17 @@ describe("aiScanLabel — auto-chain", () => {
     vi.unstubAllGlobals();
   });
 
-  // LE CAVIARDAGE, SUR LE SECOND CHEMIN. `redactApiKeys` a deux blocs de tests
-  // comme FONCTION et deux sites d'APPEL ; sondé, neutraliser celui de
-  // l'auto-remplissage rougissait 3 cas et neutraliser celui du SCAN n'en
-  // rougissait aucun. Le motif que ce dépôt a déjà nommé : quand une règle
-  // existe sur deux chemins, c'est presque toujours le SECOND qui n'est pas
-  // testé.
+  // THE REDACTION, ON THE SECOND PATH. `redactApiKeys` has two test blocks as
+  // a FUNCTION and two CALL sites; probed, neutralising the auto-fill one
+  // reddened 3 cases and neutralising the SCAN one reddened none. The pattern
+  // this repo has already named: when a rule exists on two paths, it is
+  // almost always the SECOND that is not tested.
   //
-  // La conséquence est une CRÉDENTIELLE À L'ÉCRAN : le message du fournisseur
-  // est affiché verbatim, et l'utilisateur qui photographie une boîte est
-  // exactement celui qui joindra une capture d'écran à un ticket. C'est la
-  // raison d'être de la fonction, écrite dans son propre commentaire.
-  it("caviarde une clé renvoyée par le fournisseur pendant un SCAN", async () => {
+  // The consequence is a CREDENTIAL ON SCREEN: the provider's message is
+  // displayed verbatim, and the user who photographs a tin is exactly the one
+  // who will attach a screenshot to a ticket. That is the function's reason
+  // for being, written in its own comment.
+  it("redacts a key echoed back by the provider during a SCAN", async () => {
     const fetchSpy = vi.fn().mockRejectedValue(
       new Error("401 Unauthorized: key sk-ant-secret1234567890abcdef rejected"),
     );
@@ -816,10 +815,10 @@ describe("aiScanLabel — auto-chain", () => {
       result.current.aiScanLabel("tobacco", new File(["x"], "t.jpg", { type: "image/jpeg" }));
       await new Promise(r => setTimeout(r, 50));
     });
-    // Non-vacuité : sans elle, un scan qui n'aurait jamais atteint le réseau
-    // satisferait le « ne contient pas la clé » sans rien prouver.
-    expect(result.current.aiErr, "aucune erreur n'a été surfacée").toBeTruthy();
-    expect(result.current.aiErr, "la clé a fui à l'écran")
+    // Non-vacuity: without it, a scan that never reached the network would
+    // satisfy the « does not contain the key » without proving anything.
+    expect(result.current.aiErr, "no error was surfaced").toBeTruthy();
+    expect(result.current.aiErr, "the key leaked onto the screen")
       .not.toContain("sk-ant-secret1234567890abcdef");
     expect(result.current.aiErr).toContain("[clé masquée]");
     vi.unstubAllGlobals();

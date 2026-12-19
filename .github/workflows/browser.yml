@@ -1,92 +1,90 @@
 name: Browser checks
 
-# ── LES DEUX CAMPAGNES NAVIGATEUR, DANS LEUR PROPRE FICHIER ────────────────────
+# ── THE TWO BROWSER CAMPAIGNS, IN THEIR OWN FILE ───────────────────────────────
 #
-# Elles vivaient dans `checks.yml`, en second job, et tournaient à CHAQUE push.
-# MESURÉ sur les vingt derniers commits : quatre ne peuvent rien changer au
-# rendu — des commits purement tests ou documentation — et sur ceux-là le job
-# rendait 864 écrans pour prouver que rien n'avait bougé. Un contrôle vert à
-# 100 % sur des exécutions où il ne peut structurellement rien trouver apprend
-# à ne plus le lire : la même érosion qu'un contrôle rouge en permanence, dans
-# l'autre sens, et ce dépôt a déjà payé les deux.
+# They used to live in `checks.yml`, as a second job, and ran on EVERY push.
+# MEASURED over the last twenty commits: four cannot change anything in the
+# rendering — commits that are purely tests or documentation — and on those the
+# job rendered 864 screens to prove that nothing had moved. A check that is
+# 100 % green on runs where it structurally cannot find anything teaches people
+# to stop reading it: the same erosion as a permanently red check, in the
+# other direction, and this repository has already paid for both.
 #
-# UN FICHIER SÉPARÉ PARCE QUE `paths:` EST AU NIVEAU DU WORKFLOW, pas du job.
-# Le filtrer sans séparer aurait demandé une action tierce pour comparer les
-# fichiers modifiés — une dépendance de plus pour un aiguillage que GitHub sait
-# faire nativement.
+# A SEPARATE FILE BECAUSE `paths:` IS AT THE WORKFLOW LEVEL, not the job level.
+# Filtering without splitting would have needed a third-party action to compare
+# the changed files — one more dependency for a routing decision GitHub can
+# make natively.
 #
-# HONNÊTETÉ SUR L'ÉCONOMIE : elle est de 4 exécutions sur 20, pas davantage. Un
-# premier comptage avait annoncé 12, sur une liste de chemins choisie à la main
-# et trop étroite d'un facteur trois — elle ne retenait que les vues, les
-# composants, l'i18n et le thème. La bonne question n'est pas « est-ce une
-# vue ? » mais « cela peut-il changer un pixel rendu ? », et la réponse est bien
-# plus large : un hook le peut (`gdriveStatus` s'affiche dans Réglages, qui est
-# un écran de la matrice), `public/help.html` EST un écran, et une montée de
-# bundler change l'artefact mesuré.
+# HONESTY ABOUT THE SAVING: it is 4 runs out of 20, no more. A first count had
+# announced 12, on a hand-picked path list that was too narrow by a factor of
+# three — it kept only the views, the components, the i18n and the theme. The
+# right question is not « is this a view? » but « can this change a rendered
+# pixel? », and the answer is much broader: a hook can (`gdriveStatus` is
+# displayed in Settings, which is a screen of the matrix), `public/help.html`
+# IS a screen, and a bundler upgrade changes the measured artefact.
 #
-# LA LISTE CI-DESSOUS EST UNE LISTE À LA MAIN, c'est-à-dire exactement la classe
-# de liste figée que ce dépôt a trouvée six fois. Elle n'est donc pas laissée à
-# la relecture : `browserPathFilter.test.ts` parcourt les fichiers SUIVIS et
-# exige que chacun soit soit couvert par un motif, soit inscrit dans une courte
-# liste d'exemptions portant sa raison. Un septième répertoire de premier niveau
-# fait rougir la suite au lieu de sortir silencieusement de la couverture.
+# THE LIST BELOW IS A HAND-WRITTEN LIST, i.e. exactly the class of frozen list
+# this repository has found six times. So it is not left to review:
+# `browserPathFilter.test.ts` walks the TRACKED files and requires each one to
+# be either covered by a pattern or entered in a short list of exemptions that
+# carries its reason. A seventh top-level directory turns the suite red instead
+# of silently falling out of coverage.
 #
-# LE DÉCLENCHEUR `push` A ÉTÉ RETIRÉ, et c'est un renversement assumé plutôt
-# qu'un allègement. Ce fichier a d'abord porté les campagnes sur `push` ET sur
-# `pull_request` en soutenant qu'« une porte limitée aux pull requests ne se
-# déclencherait presque jamais, puisque la convention ici est de pousser
-# directement sur main ». L'argument était juste et il a été résolu par
-# l'autre bout : sur main, les campagnes tournent désormais DANS `deploy.yml`,
-# où elles peuvent retenir l'artefact — ce qu'un workflow parallèle ne peut pas
-# faire. Les garder ici aussi ferait tourner 864 rendus deux fois pour un seul
-# commit.
+# THE `push` TRIGGER WAS REMOVED, and it is a deliberate reversal rather than a
+# trimming. This file first carried the campaigns on `push` AND on
+# `pull_request`, arguing that « a gate limited to pull requests would almost
+# never fire, since the convention here is to push directly to main ». The
+# argument was right and it was resolved from the other end: on main, the
+# campaigns now run INSIDE `deploy.yml`, where they can hold back the
+# artefact — which a parallel workflow cannot do. Keeping them here as well
+# would run 864 renders twice for a single commit.
 #
-# CE QUI RESTE ICI EST CE QUE `deploy.yml` NE COUVRE PAS : les pull requests,
-# où le filtre par chemins est sain parce que GitHub diffe contre la base de
-# fusion — une base bien définie, contrairement à `github.event.before` sur un
-# push, que `cancel-in-progress` peut rendre trompeuse (voir deploy.yml).
+# WHAT REMAINS HERE IS WHAT `deploy.yml` DOES NOT COVER: pull requests, where
+# the path filter is sound because GitHub diffs against the merge base — a
+# well-defined base, unlike `github.event.before` on a push, which
+# `cancel-in-progress` can make misleading (see deploy.yml).
 on:
   pull_request:
-    # L'ancre survit au retrait de `push` : elle est le repère NOMMÉ que
-    # `browserPathFilter.test.ts` va chercher pour lire la liste, et elle est
-    # déjà en place si un second déclencheur devait la réutiliser un jour.
+    # The anchor survives the removal of `push`: it is the NAMED marker that
+    # `browserPathFilter.test.ts` looks for to read the list, and it is
+    # already in place should a second trigger ever need to reuse it.
     paths: &browser_paths
-      # Tout `src/`, sauf les tests : un utilitaire, un hook ou une constante
-      # peuvent tous finir à l'écran, et découper plus fin reviendrait à parier
-      # sur ce qui ne rend pas.
+      # All of `src/`, except the tests: a utility, a hook or a constant can
+      # all end up on screen, and cutting finer would amount to betting on
+      # what does not render.
       - "src/**"
       - "!src/__tests__/**"
-      # La coquille HTML et tout ce que `public/` sert : le guide et la
-      # politique sont rendus par des écrans de la matrice, l'icône et le
-      # manifeste changent l'application installée.
+      # The HTML shell and everything `public/` serves: the guide and the
+      # policy are rendered by screens of the matrix, the icon and the
+      # manifest change the installed application.
       - "index.html"
       - "public/**"
-      # L'artefact mesuré est `dist/`, donc ce qui le construit compte.
+      # The measured artefact is `dist/`, so whatever builds it counts.
       - "package.json"
       - "package-lock.json"
       - "vite.config.js"
-      # Les valeurs propres au propriétaire (URL du site, adresse de contact,
-      # identifiants Google / Dropbox), lues au build par import.meta.env :
-      # elles finissent dans le bundle.
+      # The owner-specific values (site URL, contact address, Google /
+      # Dropbox identifiers), read at build time through import.meta.env:
+      # they end up in the bundle.
       - ".env"
-      # Les vérificateurs eux-mêmes : une campagne élargie doit être exercée
-      # par la campagne, sans quoi elle part non éprouvée — la forme « le
-      # câblage est ce qui pourrit », une fois de plus.
+      # The checkers themselves: a widened campaign must be exercised by the
+      # campaign, otherwise it ships untested — the « the wiring is what
+      # rots » shape, once again.
       - "scripts/i18n-layout.cjs"
       - "scripts/theme-contrast.cjs"
       - "scripts/parallelRun.cjs"
       - "scripts/distFreshness.cjs"
       - ".github/workflows/browser.yml"
-      # Le câblage de la campagne AU DÉPLOIEMENT : le script qui décide de la
-      # lancer et la découpe, et le workflow qui la porte. Cette liste sert
-      # aussi au déploiement (scripts/browserScope.cjs la lit) ; un changement
-      # de ce câblage doit être exercé par la campagne elle-même.
+      # The campaign's wiring INTO THE DEPLOY: the script that decides whether
+      # to run it and how to shard it, and the workflow that carries it. This
+      # list also serves the deploy (scripts/browserScope.cjs reads it); a
+      # change to that wiring must be exercised by the campaign itself.
       - "scripts/browserScope.cjs"
-      # Le lancement hors ligne : son vérificateur est une campagne lui aussi.
+      # The offline launch: its checker is a campaign too.
       - "scripts/offline-launch.cjs"
       - ".github/workflows/deploy.yml"
-  # Le rattrapage manuel : quand on veut la matrice complète sur un commit que
-  # le filtre a ignoré, ou simplement avant une release.
+  # The manual catch-up: when the full matrix is wanted on a commit the filter
+  # skipped, or simply before a release.
   workflow_dispatch:
 
 env:
@@ -99,25 +97,25 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # `i18n:layout` et `theme:contrast` rendent l'application construite dans un
-  # vrai Chromium et sont les seules vérifications qui voient un libellé coupé,
-  # un conteneur devenu glissable ou un couple de couleurs illisible. Elles
-  # étaient optionnelles pour une seule raison : ~55 min et ~45 min, donc
-  # quelques passages par an, à la main.
+  # `i18n:layout` and `theme:contrast` render the built application in a real
+  # Chromium and are the only checks that see a clipped label, a container
+  # that has become swipeable or an unreadable colour pair. They were optional
+  # for one reason only: ~55 min and ~45 min, hence a few runs a year, by
+  # hand.
   #
-  # Le fan-out — un processus par langue, un par palette, sur un serveur
-  # d'aperçu partagé — les ramène à ~10 min et ~3 min. Ce coureur est 4 vCPU /
-  # 16 Go, la forme de la machine d'où viennent ces chiffres, donc la matrice
-  # COMPLÈTE tient dans un job, sans rétrécissement et sans couverture à
-  # défendre.
+  # The fan-out — one process per language, one per palette, on a shared
+  # preview server — brings them down to ~10 min and ~3 min. This runner is
+  # 4 vCPU / 16 GB, the shape of the machine those figures come from, so the
+  # FULL matrix fits in one job, with no narrowing and no coverage to
+  # defend.
   #
-  # POURQUOI PAS DANS `deploy.yml`, où une porte peut vraiment retenir
-  # l'artefact. C'est la place plus forte, et elle a été pesée : elle ajouterait
-  # ~15 min à CHAQUE déploiement, en permanence, pour une classe visible, sans
-  # risque pour les données et repoussable en quelques minutes — contrairement
-  # aux quatre portes qui y sont, où passer outre signifie livrer une erreur de
-  # type ou un build non testé. Si une régression de mise en page atteint un
-  # jour les utilisateurs sur main, la déplacer et payer les 15 min.
+  # WHY NOT IN `deploy.yml`, where a gate can genuinely hold back the
+  # artefact. It is the stronger place, and it was weighed: it would add
+  # ~15 min to EVERY deploy, permanently, for a class that is visible, carries
+  # no risk to data and can be rolled back in minutes — unlike the four gates
+  # that are there, where overriding means shipping a type error or an
+  # untested build. If a layout regression ever reaches users on main, move it
+  # and pay the 15 min.
   browser:
     runs-on: ubuntu-latest
     permissions:
@@ -132,25 +130,24 @@ jobs:
 
       - run: npm ci
 
-      # Les deux vérifications mesurent `dist/` et REFUSENT un `dist/` plus
-      # vieux que `src/` (voir scripts/distFreshness.cjs), donc le build est
-      # une condition préalable et non un confort.
+      # Both checks measure `dist/` and REFUSE a `dist/` older than `src/`
+      # (see scripts/distFreshness.cjs), so the build is a precondition, not
+      # a convenience.
       - name: Build
         run: npm run build
 
-      # Playwright reste hors de package.json : un navigateur coûterait à
-      # chaque installation pour une vérification qui ne tourne pas à chaque
-      # commit. `--no-save` garde ça vrai tout en donnant à la CI ce qu'il lui
-      # faut.
+      # Playwright stays out of package.json: a browser would cost on every
+      # install for a check that does not run on every commit. `--no-save`
+      # keeps that true while giving CI what it needs.
       - name: Install playwright-core + Chromium
         run: |
           npm i --no-save playwright-core
           npx playwright-core install --with-deps chromium
 
-      # Les deux tournent même si la première échoue, pour qu'un seul push
-      # rapporte les deux classes. Le contraste d'abord : c'est la moins chère,
-      # donc une régression de palette sort en ~3 min au lieu d'attendre
-      # derrière la matrice de mise en page.
+      # Both run even if the first one fails, so that a single push reports
+      # both classes. Contrast goes first: it is the cheaper one, so a palette
+      # regression surfaces in ~3 min instead of waiting behind the layout
+      # matrix.
       - name: Contrast — 6 palettes × every screen
         if: ${{ !cancelled() }}
         run: npm run theme:contrast

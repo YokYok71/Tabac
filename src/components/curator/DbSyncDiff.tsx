@@ -26,19 +26,19 @@ export function DbSyncDiff({
   // property access the rule can recognise.
   xl?: (v: string, m: readonly string[]) => string;
 }) {
-  // NULL-PROTOTYPE, et ce n'est pas de la coquetterie : sur un littéral plein,
-  // `FIELD_LABELS["__proto__"]` rend `Object.prototype` — TRUTHY — donc le
-  // repli `|| t("lbl_field")` ne se déclenche jamais et un OBJET part vers
-  // React, qui jette « Objects are not valid as a React child » et fait tomber
-  // toute la fiche dans la frontière d'erreur. C'est la classe déjà consignée
-  // pour `xl()` et `catColor()`, par une porte que personne n'avait regardée.
+  // NULL-PROTOTYPE, and this is not fussiness: on a plain literal,
+  // `FIELD_LABELS["__proto__"]` returns `Object.prototype` — TRUTHY — so the
+  // `|| t("lbl_field")` fallback never fires and an OBJECT is handed to React,
+  // which throws « Objects are not valid as a React child » and drops the whole
+  // record into the error boundary. It is the class already recorded for
+  // `xl()` and `catColor()`, through a door nobody had looked at.
   //
-  // Latent aujourd'hui — `d.field` vient d'une liste fixe dans `useDbSync`, pas
-  // de données utilisateur — mais la carte juste en dessous est déjà
-  // null-prototype pour cette raison exacte, et une seule des deux protégée est
-  // une invitation à se tromper. `no-dynamic-index-plain-map` ne peut pas le
-  // voir : la règle est limitée à la portée MODULE, ce que le cas `ghosting.ts`
-  // avait déjà montré insuffisant.
+  // Latent today — `d.field` comes from a fixed list in `useDbSync`, not from
+  // user data — but the map just below is already null-prototype for this exact
+  // reason, and protecting only one of the two is an invitation to get it
+  // wrong. `no-dynamic-index-plain-map` cannot see it: the rule is limited to
+  // MODULE scope, which the `ghosting.ts` case had already shown to be
+  // insufficient.
   const FIELD_LABELS: Record<string, string> = Object.assign(Object.create(null), {
     name: t ? t("f_name") : "Nom",
     brand: t ? t("f_brand") : "Marque",

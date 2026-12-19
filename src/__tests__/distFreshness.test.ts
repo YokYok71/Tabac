@@ -1,16 +1,16 @@
-// TROIS VÉRIFICATEURS MESURENT `dist/`, ET UN SEUL VÉRIFIAIT QU'IL EST À JOUR.
+// THREE CHECKERS MEASURE `dist/`, AND ONLY ONE CHECKED THAT IT IS UP TO DATE.
 //
-// `size:check`, `i18n:layout` et `theme:contrast` jugent tous l'application
-// CONSTRUITE. Seul le premier avait appris — à ses dépens — que l'existence de
-// `dist/index.html` ne suffit pas : lancer la vérification après avoir édité une
-// source rend un verdict confiant sur le bundle PRÉCÉDENT.
+// `size:check`, `i18n:layout` and `theme:contrast` all judge the BUILT
+// application. Only the first had learned — the hard way — that the existence
+// of `dist/index.html` is not enough: running the check after editing a source
+// returns a confident verdict on the PREVIOUS bundle.
 //
-// Ce n'est pas hypothétique, et la démonstration s'est faite sur moi : deux
-// campagnes `theme:contrast` complètes ont mesuré un bundle vieux d'une heure,
-// vertes de bout en bout. C'est ce qui a fait passer un compte stable de 2566
-// éléments à 2565 après une reconstruction, sans le moindre changement de
-// source entre les deux. **Une vérification qui porte sur le mauvais artefact
-// ressemble exactement à une vérification qui porte sur le bon.**
+// This is not hypothetical, and the demonstration was made on me: two full
+// `theme:contrast` campaigns measured an hour-old bundle, green end to end.
+// That is what took a stable count of 2566 elements to 2565 after a rebuild,
+// without the slightest source change between the two. **A check that bears
+// on the wrong artefact looks exactly like a check that bears on the right
+// one.**
 
 import { describe, it, expect } from "vitest";
 import { readFileSync, mkdtempSync, writeFileSync, mkdirSync, utimesSync } from "node:fs";
@@ -27,7 +27,7 @@ function strip(p: string): string {
     .replace(/(^|[^:])\/\/[^\n]*/g, (m, p1) => p1 + " ".repeat(m.length - p1.length));
 }
 
-/** Un faux dépôt : un index bâti à `builtAt`, des sources datées à volonté. */
+/** A fake repository: an index built at `builtAt`, sources dated at will. */
 function fixture(files: Record<string, number>, builtAt: number) {
   const root = mkdtempSync(join(tmpdir(), "fresh-"));
   const src = join(root, "src");
@@ -46,36 +46,36 @@ function fixture(files: Record<string, number>, builtAt: number) {
 
 const T0 = 1_700_000_000_000;
 
-describe("un dist plus vieux que les sources est refusé", () => {
-  it("une source plus récente que le build est signalée", () => {
+describe("a dist older than the sources is refused", () => {
+  it("a source newer than the build is reported", () => {
     const f = fixture({ "App.tsx": T0 + 60_000 }, T0);
     expect(FRESH.staleSources(f.src, f.index).length).toBe(1);
   });
 
-  it("un build plus récent que tout est accepté", () => {
+  it("a build newer than everything is accepted", () => {
     const f = fixture({ "App.tsx": T0 - 60_000, "utils.ts": T0 - 10 }, T0);
     expect(FRESH.staleSources(f.src, f.index)).toEqual([]);
   });
 
-  it("les TESTS ne rendent jamais le bundle périmé", () => {
-    // Ils n'entrent pas dans le bundle, donc les compter ferait échouer la
-    // porte sur chaque commit purement test — une garde qu'on apprendrait à
-    // contourner, ce que ce dépôt a déjà payé ailleurs.
+  it("TESTS never make the bundle stale", () => {
+    // They do not go into the bundle, so counting them would fail the gate on
+    // every test-only commit — a guard one would learn to work around, which
+    // this repository has already paid for elsewhere.
     const f = fixture({ "__tests__/a.test.ts": T0 + 60_000 }, T0);
     expect(FRESH.staleSources(f.src, f.index)).toEqual([]);
   });
 
-  it("une panne de système de fichiers est tolérée, une garde cassée ne l'est pas", () => {
-    // La distinction est la leçon d'origine : un `catch` qui avale tout a déjà
-    // fait rapporter OK sur un bundle périmé, parce qu'une garde qui ne fait
-    // rien en silence se lit comme « vérifié ».
-    expect(FRESH.staleSources("/n/existe/pas", "/n/existe/pas/index.html")).toEqual([]);
+  it("a filesystem failure is tolerated, a broken guard is not", () => {
+    // The distinction is the original lesson: a catch-all `catch` has already
+    // made a stale bundle report OK, because a guard that silently does
+    // nothing reads as « verified ».
+    expect(FRESH.staleSources("/does/not/exist", "/does/not/exist/index.html")).toEqual([]);
     expect(() => FRESH.staleSources(null as any, null as any)).toThrow();
   });
 
-  it("le message dit quoi faire et ne porte PAS de nom de vérificateur", () => {
-    // Deux des trois appelants passent par un `die()` qui préfixe déjà, d'où le
-    // « theme:contrast — theme:contrast: … » observé avant correction.
+  it("the message says what to do and carries NO checker name", () => {
+    // Two of the three callers go through a `die()` that already prefixes,
+    // hence the « theme:contrast — theme:contrast: … » observed before the fix.
     const m = FRESH.staleMessage(["/r/src/App.tsx"], "/r");
     expect(m).toContain("npm run build");
     expect(m).toContain("src/App.tsx");
@@ -83,31 +83,31 @@ describe("un dist plus vieux que les sources est refusé", () => {
   });
 });
 
-describe("les TROIS vérificateurs appliquent la règle", () => {
-  // Ce qui pourrit ici n'est pas la règle mais le nombre de consommateurs : elle
-  // a vécu un an dans un seul des trois. Un quatrième vérificateur qui mesure
-  // `dist/` doit passer par le même module.
+describe("the THREE checkers apply the rule", () => {
+  // What rots here is not the rule but the number of consumers: it lived for a
+  // year in only one of the three. A fourth checker that measures `dist/` must
+  // go through the same module.
   const FILES = [
     "scripts/check-bundle-size.cjs",
     "scripts/i18n-layout.cjs",
     "scripts/theme-contrast.cjs",
   ];
 
-  it("chacun consulte staleSources et s'arrête", () => {
+  it("each consults staleSources and stops", () => {
     for (const f of FILES) {
       const src = strip(f);
-      expect(src, f + " ne vérifie pas la fraîcheur de dist/")
+      expect(src, f + " does not check that dist/ is fresh")
         .toMatch(/FRESH\.staleSources\(/);
-      expect(src, f + " détecte un dist périmé et continue quand même")
+      expect(src, f + " detects a stale dist and carries on anyway")
         .toMatch(/staleSrc\.length|stale\.length/);
     }
   });
 
-  it("aucun n'a gardé une copie locale de la règle", () => {
-    // Une deuxième implémentation est la dérive que ce dépôt paie en boucle :
-    // elle part juste, puis l'une des deux est corrigée et pas l'autre.
+  it("none has kept a local copy of the rule", () => {
+    // A second implementation is the drift this repository keeps paying for:
+    // it starts out right, then one of the two is fixed and not the other.
     for (const f of FILES) {
-      expect(strip(f), f + " re-implémente le parcours au lieu de l'importer")
+      expect(strip(f), f + " re-implements the walk instead of importing it")
         .not.toMatch(/mtimeMs\s*>\s*builtAt/);
     }
   });

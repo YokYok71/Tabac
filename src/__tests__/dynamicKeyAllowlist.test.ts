@@ -1,32 +1,32 @@
 /**
- * UNE LICENCE MORTE EST PIRE QU'UNE ABSENCE DE LICENCE.
+ * A DEAD LICENCE IS WORSE THAN NO LICENCE.
  *
- * `doc-check.allowlist.json` déclare des PRÉFIXES de clés i18n construites
- * dynamiquement (`t(prefix + v)`, une table `labelKey`, un accès `L.<clé>`).
- * Ces clés sont invisibles à l'extraction, qui ne voit qu'un `t("…")` littéral,
- * donc sans le préfixe elles apparaîtraient toutes comme « jamais appelée » et
- * noieraient le signal — c'est pour ça que les préfixes existent.
+ * `doc-check.allowlist.json` declares PREFIXES of dynamically built i18n keys
+ * (`t(prefix + v)`, a `labelKey` table, an `L.<key>` access). These keys are
+ * invisible to the extraction, which only sees a literal `t("…")`, so without
+ * the prefix they would all show up as "never called" and drown the signal —
+ * that is why the prefixes exist.
  *
- * MAIS UN PRÉFIXE QUI NE SUPPRIME PLUS RIEN N'EST PAS INOFFENSIF : il blanchit
- * d'avance la PREMIÈRE clé de sa famille qui deviendra morte. C'est exactement
- * comme ça que `bak_word_other` a survécu — orpheline depuis le premier commit
- * public, dans les six langues, ré-vérifiée par la porte de parité à chaque
- * commit, et jamais signalée parce qu'un préfixe la couvrait.
+ * BUT A PREFIX THAT NO LONGER SUPPRESSES ANYTHING IS NOT HARMLESS: it
+ * whitewashes in advance the FIRST key of its family that will die. That is
+ * exactly how `bak_word_other` survived — orphaned since the first public
+ * commit, in all six languages, re-verified by the parity gate on every
+ * commit, and never reported because a prefix covered it.
  *
- * MESURÉ, un préfixe à la fois, contre les vraies sources : sur 27 déclarés,
- * TROIS ne supprimaient rien (`bak_word_`, `home_mat_`, `warn_storage_`), et ils
- * ont été retirés. Ce fichier empêche les suivants de s'installer.
+ * MEASURED, one prefix at a time, against the real sources: of 27 declared,
+ * THREE suppressed nothing (`bak_word_`, `home_mat_`, `warn_storage_`), and
+ * they were removed. This file stops the next ones from settling in.
  *
- * ET IL CORRIGE UNE ERREUR QUI A FAILLI PASSER. Un rapport d'agent affirmait que
- * la famille `tasting_err_` était entièrement littérale et que son préfixe était
- * donc inutile. La mesure dit l'inverse : ses deux clés passent par `tr(lang,
- * "…")`, un helper LOCAL que l'extraction — qui matche `t("…")` — ne voit pas.
- * Le préfixe est nécessaire. **On ne retire pas un préfixe sur une lecture, on
- * le retire sur une mesure.**
+ * AND IT CORRECTS A MISTAKE THAT NEARLY GOT THROUGH. An agent report claimed
+ * that the `tasting_err_` family was entirely literal and that its prefix was
+ * therefore useless. Measurement says the opposite: its two keys go through
+ * `tr(lang, "…")`, a LOCAL helper that the extraction — which matches
+ * `t("…")` — does not see. The prefix is necessary. **A prefix is not removed
+ * on a reading, it is removed on a measurement.**
  *
- * La règle est donc la même que celle de `storageBlockedBoot.test.ts` pour sa
- * liste de fichiers exemptés : une exemption doit nommer quelque chose qui
- * existe ET qui a encore besoin d'elle.
+ * The rule is therefore the same as `storageBlockedBoot.test.ts`'s for its
+ * list of exempted files: an exemption must name something that exists AND
+ * still needs it.
  */
 
 import { describe, it, expect } from "vitest";
@@ -36,8 +36,8 @@ import { join } from "node:path";
 const docChecks = require("../../scripts/docChecks.cjs");
 const allowlist = JSON.parse(readFileSync("scripts/doc-check.allowlist.json", "utf8"));
 
-/** Toutes les sources de PRODUCTION, dans le même périmètre que doc-check :
- *  hors tests, hors les dictionnaires eux-mêmes et hors le registre i18n. */
+/** All PRODUCTION sources, in the same scope as doc-check: excluding tests,
+ *  the dictionaries themselves and the i18n registry. */
 function productionSources(): string[] {
   const out: string[] = [];
   const skip = new Set(["src/i18n.ts", "src/i18n/languages.ts"]);
@@ -55,60 +55,60 @@ function productionSources(): string[] {
   return out;
 }
 
-/** Les clés que l'extraction voit réellement — LA MÊME que celle de la porte.
- *  La réécrire ici ferait de ce test une seconde source de vérité, c'est-à-dire
- *  la dérive que ce dépôt paie en boucle. */
+/** The keys the extraction really sees — THE SAME extraction as the gate's.
+ *  Rewriting it here would make this test a second source of truth, i.e. the
+ *  drift this repo keeps paying for. */
 function literallyCalledKeys(): Set<string> {
   const srcs = productionSources().map((f) => readFileSync(f, "utf8"));
   return new Set<string>(docChecks.extractTKeys(srcs));
 }
 
-/** Les clés du dictionnaire de référence. */
+/** The keys of the reference dictionary. */
 function referenceKeys(): string[] {
   const fr = readFileSync("src/i18n/fr.ts", "utf8");
   return [...fr.matchAll(/^\s*([a-zA-Z0-9_]+):"/gm)].map((m) => m[1] as string);
 }
 
-describe("les préfixes dynamiques de doc-check sont tous encore utiles", () => {
+describe("doc-check's dynamic prefixes are all still useful", () => {
   const prefixes: string[] = allowlist.dynamicKeyPrefixes || [];
   const keys = referenceKeys();
   const called = literallyCalledKeys();
 
-  it("NON-VACUITÉ : la liste et l'extraction rendent quelque chose", () => {
-    // Sans cette garde, une allowlist vide ou une extraction cassée rendrait
-    // tous les cas ci-dessous verts en n'examinant rien.
-    expect(prefixes.length, "aucun préfixe déclaré").toBeGreaterThan(10);
-    expect(keys.length, "dictionnaire de référence illisible").toBeGreaterThan(500);
-    expect(called.size, "extraction cassée").toBeGreaterThan(200);
+  it("NON-VACUITY: the list and the extraction return something", () => {
+    // Without this guard, an empty allowlist or a broken extraction would turn
+    // every case below green while examining nothing.
+    expect(prefixes.length, "no prefix declared").toBeGreaterThan(10);
+    expect(keys.length, "reference dictionary unreadable").toBeGreaterThan(500);
+    expect(called.size, "extraction broken").toBeGreaterThan(200);
   });
 
-  it("chaque préfixe nomme une famille qui EXISTE", () => {
-    // Un préfixe sans une seule clé est une licence pour un nom qui n'est plus
-    // employé nulle part : elle blanchirait la première clé future à s'y coller.
+  it("every prefix names a family that EXISTS", () => {
+    // A prefix without a single key is a licence for a name no longer used
+    // anywhere: it would whitewash the first future key to attach to it.
     const orphelins = prefixes.filter((p) => !keys.some((k) => k.startsWith(p)));
-    expect(orphelins, "préfixe(s) ne couvrant aucune clé du dictionnaire").toEqual([]);
+    expect(orphelins, "prefix(es) covering no key of the dictionary").toEqual([]);
   });
 
-  it("…et chaque préfixe SUPPRIME encore au moins un avertissement", () => {
-    // La vraie règle. Un préfixe dont toutes les clés sont appelées
-    // littéralement ne cache rien aujourd'hui — et cachera la première qui
-    // meurt demain. Retire-le : la porte redeviendra bavarde au bon moment.
+  it("…and every prefix still SUPPRESSES at least one warning", () => {
+    // The real rule. A prefix whose keys are all called literally hides
+    // nothing today — and will hide the first one that dies tomorrow. Remove
+    // it: the gate will become talkative again at the right moment.
     const inertes = prefixes.filter((p) => {
       const fam = keys.filter((k) => k.startsWith(p));
       return fam.length > 0 && fam.every((k) => called.has(k));
     });
     expect(
       inertes,
-      "préfixe(s) devenus inertes — toutes leurs clés sont appelées littéralement, " +
-      "donc ils ne blanchissent plus qu'un futur orphelin. Retire-les de " +
+      "prefix(es) gone inert — all their keys are called literally, " +
+      "so they now only whitewash a future orphan. Remove them from " +
       "scripts/doc-check.allowlist.json.",
     ).toEqual([]);
   });
 
-  it("les clés dynamiques nommées une par une existent aussi", () => {
-    // Même règle sur l'autre moitié de l'allowlist.
+  it("the dynamic keys named one by one exist too", () => {
+    // Same rule on the other half of the allowlist.
     const nommees: string[] = allowlist.dynamicKeys || [];
     const absentes = nommees.filter((k) => !keys.includes(k));
-    expect(absentes, "clé(s) allowlistée(s) qui n'existent plus").toEqual([]);
+    expect(absentes, "allowlisted key(s) that no longer exist").toEqual([]);
   });
 });

@@ -329,11 +329,11 @@ export function CuratorJournalView() {
   // only), so it is left alone. Hook above the early return, per the hook-order
   // rule.
   const flat = useProgressiveList(sessions);
-  // ET LE GROUPÉ. Le plafond du branchement PLAT ne couvrait qu'une porte : un
-  // MOIS déplié rend toutes ses séances. MESURÉ en jsdom avec 5 000 séances dans
-  // un seul mois — 86 nœuds replié, **185 093 dépliés**, soit exactement l'ordre
-  // de grandeur qui a motivé tout le rendu progressif, à un tap d'un en-tête
-  // qui n'existe que pour être tapé.
+  // AND THE GROUPED ONE. The cap on the FLAT branch only covered one door: an
+  // expanded MONTH renders all of its sessions. MEASURED in jsdom with 5,000
+  // sessions in a single month — 86 nodes collapsed, **185,093 expanded**,
+  // exactly the order of magnitude that motivated all the progressive
+  // rendering, one tap away on a header that exists only to be tapped.
   const groupRows = useProgressiveGroups();
 
   if (view !== "journal") return null;

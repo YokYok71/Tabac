@@ -21,11 +21,11 @@
 export var CUT_DENSITY: Record<string, number> = {
   "Loose Cut": 0.20,
   "Cube Cut": 0.21,
-  // « ribbon avec de petits morceaux » — c'est du ruban,
-  // simplement plus grossier, d'où la meme valeur que Ribbon. Placement
-  // raisonne a partir des definitions du metier, non calibre sur des pesees
-  // reelles comme le reste de la table : il remplace un mapping vers Loose
-  // Cut (0.20), donc l'ecart pour les fiches concernees reste minime.
+  // « ribbon avec de petits morceaux » (ribbon with small pieces) — it is
+  // ribbon, just coarser, hence the same value as Ribbon. Placed by reasoning
+  // from the trade's definitions, not calibrated on real weighings like the
+  // rest of the table: it replaces a mapping to Loose Cut (0.20), so the
+  // difference for the affected entries stays minimal.
   "Coarse Cut": 0.22,
   "Ribbon": 0.22,
   "Rough Cut": 0.23,

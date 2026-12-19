@@ -144,26 +144,26 @@ describe("the guide documents the catalogue CSV contract", () => {
     }
   });
 
-  it("nomme le BON séparateur d'alias, dans les six langues", () => {
-    // DÉFAUT RÉEL, pré-existant, trouvé en unifiant le séparateur de CHAMPS :
-    // les six blocs disaient « séparés par un point-virgule » alors que
-    // `pipeList` découpe sur `|` et que le modèle le démontre
-    // (`Halvorsen of Bergen|Halvorsen & Son`). Longtemps ce n'était « que »
-    // faux — un alias écrit `A;B` ne se découpait pas. Depuis que `;` est le
-    // séparateur de CHAMPS, suivre le guide DÉCALE toutes les colonnes
-    // suivantes de la ligne. Une instruction fausse devenue destructrice.
+  it("names the RIGHT alias separator, in all six languages", () => {
+    // REAL DEFECT, pre-existing, found while unifying the FIELD separator: the
+    // six blocks said « séparés par un point-virgule » (separated by a
+    // semicolon) whereas `pipeList` splits on `|` and the template
+    // demonstrates it (`Halvorsen of Bergen|Halvorsen & Son`). For a long time
+    // it was "only" wrong — an alias written `A;B` was not split. Since `;`
+    // became the FIELD separator, following the guide SHIFTS every following
+    // column of the row. A wrong instruction turned destructive.
     //
-    // La barre est LUE dans le modèle plutôt que réécrite ici : la garde doit
-    // suivre le code, pas une seconde copie de la règle.
+    // The bar is READ from the template rather than rewritten here: the guard
+    // must follow the code, not a second copy of the rule.
     const tpl = buildCatalogueTemplateCsv();
-    expect(tpl, "le modèle ne démontre plus la barre verticale").toContain("|");
+    expect(tpl, "the template no longer demonstrates the vertical bar").toContain("|");
     for (const c of codes) {
       const block = formatBlock(secs[c]!);
       const alias = (block.match(/<li><strong>brand_aliases[^<]*<\/strong>[^<]*(?:<code>[^<]*<\/code>[^<]*)*/) || [])[0] || "";
-      expect(alias, `${c}: la ligne des alias est introuvable`).toBeTruthy();
-      expect(alias, `${c}: le guide ne nomme pas la barre verticale`).toContain("|");
+      expect(alias, `${c}: the alias line cannot be found`).toBeTruthy();
+      expect(alias, `${c}: the guide does not name the vertical bar`).toContain("|");
       expect(alias.toLowerCase(),
-        `${c}: le guide dit encore point-virgule — suivre l'instruction décale les colonnes`)
+        `${c}: the guide still says semicolon — following the instruction shifts the columns`)
         .not.toMatch(/point-virgule|semicolon|punto y coma|semikolon|punto e virgola|ponto e vírgula/);
     }
   });

@@ -144,15 +144,14 @@ describe("no raw storage read on the render path", () => {
       // sweep cannot see the wrapping, and `Overlays.tsx` is the one file that
       // legitimately has some.
       //
-      // L'EXEMPTION ÉTAIT ÉPINGLÉE SUR UN COMPTE (`raw.length === 2`), ET LE
-      // COMPTE N'EST PAS LA PROPRIÉTÉ. Supprimer un composant mort de ce
-      // fichier a fait tomber le nombre de lectures de 2 à 1, donc l'exemption
-      // a cessé de s'appliquer et la garde a signalé le fichier — alors que la
-      // suppression l'avait rendu strictement PLUS sûr. Un nombre magique ne
-      // dit pas ce qui rend une lecture acceptable ; ce qui la rend acceptable
-      // est le `try` autour. C'est cela qui est vérifié maintenant, lecture par
-      // lecture, donc en ajouter une non gardée rougit et en retirer une ne
-      // casse rien.
+      // THE EXEMPTION WAS PINNED ON A COUNT (`raw.length === 2`), AND THE COUNT
+      // IS NOT THE PROPERTY. Deleting a dead component from this file brought
+      // the number of reads down from 2 to 1, so the exemption stopped
+      // applying and the guard flagged the file — even though the deletion had
+      // made it strictly SAFER. A magic number does not say what makes a read
+      // acceptable; what makes it acceptable is the `try` around it. That is
+      // what is checked now, read by read, so adding an unguarded one turns
+      // red and removing one breaks nothing.
       if (f === "src/views/curator/Overlays.tsx") {
         const unwrapped = src
           .split("\n")

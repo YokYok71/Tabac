@@ -412,29 +412,29 @@ export function fmtNum(v: any, lang?: string): string {
       out = Number(n).toFixed(dotGroup.length);
     }
   }
-  // NOTATION EXPONENTIELLE — jamais un affichage voulu, nulle part.
-  // `Number#toString` et `toFixed` basculent en exponentiel à 1e21, si bien
-  // qu'un prix collé ressortait « 1e+24 » : dans l'app, et — mesuré — TROIS
-  // fois dans le rapport de collection (la ligne, le sous-total, le total
-  // général), c'est-à-dire dans un document remis à un tiers.
+  // EXPONENTIAL NOTATION — never an intended display, anywhere.
+  // `Number#toString` and `toFixed` switch to exponential at 1e21, so a
+  // pasted price came out as « 1e+24 »: in the app, and — measured — THREE
+  // times in the collection report (the row, the subtotal, the grand total),
+  // i.e. in a document handed to a third party.
   //
-  // LA LEÇON EST SUR L'ENDROIT DU CORRECTIF, PAS SUR LE SYMPTÔME.
-  // `collectionReport.money()` portait DÉJÀ une garde 1e21 avec un commentaire
-  // promettant « above it the digits are written out in full » — vraie, et
-  // annulée une ligne plus loin : elle rend sa chaîne à `formatNumber`, qui est
-  // CE `fmtNum`, qui la re-parse. Son test ne pouvait pas le voir parce qu'il
-  // n'injecte pas de formateur et retombe sur l'identité par défaut, donc la
-  // garantie était vérifiée sur un chemin que la production ne prend jamais.
-  // Corriger `money()` seul aurait laissé la fuite ouverte partout ailleurs :
-  // c'est ICI que la chaîne redevient un nombre.
+  // THE LESSON IS ABOUT WHERE THE FIX GOES, NOT ABOUT THE SYMPTOM.
+  // `collectionReport.money()` ALREADY carried a 1e21 guard with a comment
+  // promising « above it the digits are written out in full » — true, and
+  // undone one line later: it hands its string to `formatNumber`, which is
+  // THIS `fmtNum`, which re-parses it. Its test could not see that because it
+  // injects no formatter and falls back on the default identity, so the
+  // guarantee was checked on a path production never takes. Fixing `money()`
+  // alone would have left the leak open everywhere else: it is HERE that the
+  // string becomes a number again.
   //
-  // La SOURCE est la vérité quand elle en est une : si elle n'a pas d'exposant
-  // et que le résultat en a un, on la rend telle quelle — ce qui préserve au
-  // passage la précision tapée (« …000,00 » garde ses deux décimales). Quand la
-  // source en a un — un NOMBRE calculé, dont `String()` donne déjà « 1e+24 », ou
-  // un « 1e24 » tapé à la main — il n'y a rien à quoi retomber, donc on déplie.
-  // Aucune valeur ordinaire ne passe par cette branche : sous 1e21 les deux
-  // notations sont identiques par construction.
+  // The SOURCE is the truth when it is one: if it has no exponent and the
+  // result has one, it is returned as is — which incidentally preserves the
+  // typed precision (« …000,00 » keeps its two decimals). When the source has
+  // one — a computed NUMBER, whose `String()` already gives « 1e+24 », or a
+  // « 1e24 » typed by hand — there is nothing to fall back on, so it is
+  // expanded. No ordinary value goes through this branch: below 1e21 both
+  // notations are identical by construction.
   if (/[eE]/.test(String(out))) {
     out = /[eE]/.test(normalized)
       ? Number(n).toLocaleString("en-US", { useGrouping: false, maximumFractionDigits: 4 })
@@ -975,27 +975,27 @@ export function sessionRefersToPurgedLot(
 }
 
 /**
- * L'horloge que le balayage de la corbeille a le droit d'utiliser.
+ * The clock the trash sweep is allowed to use.
  *
- * `Date.now()` seul est le défaut : une machine en avance d'un an efface toute
- * la corbeille au lancement et retire `lotId` à des séances vivantes. Rien dans
- * les données locales ne sépare « horloge fausse » de « absent deux mois » —
- * voir le bloc au-dessus de `TRASH_RETENTION_DAYS` (constants.ts) pour le
- * raisonnement complet et pour ce que cette borne n'achète PAS.
+ * `Date.now()` alone is the defect: a machine a year ahead wipes the whole
+ * trash at launch and strips `lotId` from live sessions. Nothing in the local
+ * data separates « wrong clock » from « away for two months » — see the block
+ * above `TRASH_RETENTION_DAYS` (constants.ts) for the full reasoning and for
+ * what this bound does NOT buy.
  *
- * La borne arrive en PARAMÈTRE, donc aucun cas de cette fonction ne peut voir
- * un appelant qui en passerait une autre : c'est `trashPurgeGating.test.ts` qui
- * exige que le site d'appel nomme `TRASH_RETENTION_DAYS`.
+ * The bound arrives as a PARAMETER, so no case of this function can see a
+ * caller that would pass another one: it is `trashPurgeGating.test.ts` that
+ * requires the call site to name `TRASH_RETENTION_DAYS`.
  *
- * La marque est un high-water mark PERSISTÉ qui suit aussi vers le bas : le
- * `min` fait que si l'horloge recule (correction NTP après un démarrage
- * aberrant), on repart de la vraie valeur au lieu de rester bloqué sur celle
- * qu'on avait crue. Sans cela une seule mauvaise lecture serait gravée.
+ * The mark is a PERSISTED high-water mark that also follows downwards: the
+ * `min` means that if the clock goes back (NTP correction after an aberrant
+ * boot), we restart from the real value instead of staying stuck on the one
+ * we had believed. Without it a single bad reading would be engraved.
  *
- * Première exécution — marque absente ou illisible — on fait confiance à
- * `nowMs` : il n'y a aucune base pour borner, et une installation neuve a une
- * corbeille vide. RÉSIDU ÉNONCÉ : restaurer une sauvegarde sur une machine dont
- * l'horloge est déjà fausse tombe dans ce cas, exactement comme aujourd'hui.
+ * First run — mark absent or unreadable — `nowMs` is trusted: there is no
+ * basis to bound against, and a fresh install has an empty trash. STATED
+ * RESIDUE: restoring a backup on a machine whose clock is already wrong falls
+ * into this case, exactly as today.
  */
 export function trustedSweepNow(
   nowMs: number,
@@ -1184,22 +1184,21 @@ export var FAMILY_AGING_MAX: Record<string, string> = {
   "Virginia": "15-25",
   "VaPer": "15-20",
   "Virginia/Burley": "10-15",
-  // Virginia/Latakia se cale sur Balkan (meme trio Va + Latakia +
-  // orientaux) ; Americain sur Burley (style codger, Burley-mene, casing leger).
+  // Virginia/Latakia aligns with Balkan (same trio of Va + Latakia +
+  // orientals); Américain with Burley (codger style, Burley-led, light casing).
   "Virginia/Latakia": "8-12",
   "Américain": "5-10",
-  // Feuille de cigare deja longuement fermentee avant hachage —
-  // elle evolue peu en boite scellee et perd ses notes terreuses au-dela de 10 ans.
+  // Cigar leaf already fermented at length before cutting —
+  // it changes little in a sealed tin and loses its earthy notes beyond 10 years.
   "Cigare": "7-10",
   "Anglais": "6-10",
   "Balkan": "8-12",
   "Écossais": "8-12", "Lakeland": "5-10",
-  // Anglais aromatique — REASONED, pas calibre. Deux composants
-  // volatils partent en premier : le nappage (les top notes s'estompent en
-  // quelques annees) et un Latakia souvent leger, qui peut disparaitre tout a
-  // fait. Il ne peut donc pas prendre le 5-8 du Latakia pur, et reste au-dessus
-  // du 3 d'un aromatique danois : il garde une vraie structure de feuille
-  // (Virginia + Burley + Cavendish) qui continue de se marier.
+  // Anglais aromatique — REASONED, not calibrated. Two volatile components
+  // go first: the topping (the top notes fade within a few years) and an
+  // often light Latakia, which can vanish altogether. So it cannot take pure
+  // Latakia's 5-8, and stays above a Danish aromatic's 3: it keeps a real leaf
+  // structure (Virginia + Burley + Cavendish) that keeps marrying.
   "Anglais aromatique": "3-6",
   "Burley": "5-10",
   "Latakia": "5-8",

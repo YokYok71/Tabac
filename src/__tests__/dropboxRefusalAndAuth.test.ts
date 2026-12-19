@@ -1,89 +1,90 @@
-// LES TROIS DÉFAUTS DROPBOX LAISSÉS OUVERTS PAR L'AUDIT.
+// THE THREE DROPBOX DEFECTS THE AUDIT LEFT OPEN.
 //
-// Chacun avait été consigné plutôt que corrigé, pour une raison différente :
-// le premier demandait une preuve externe, les deux autres demandaient de
-// décider ce qu'on affiche et où l'on envoie l'utilisateur.
+// Each had been recorded rather than fixed, for a different reason: the first
+// needed external proof, the other two needed a decision on what to display
+// and where to send the user.
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { cloudRefusalKind, isAuthRefusal } from "../utils/gdriveApi.ts";
 import { LANGUAGES } from "../i18n/languages.ts";
 import { translate } from "../i18n.ts";
 
-// ── (1) UN DROPBOX PLEIN ARRIVE EN 409, PAS EN 507 ───────────────────────────
+// ── (1) A FULL DROPBOX ARRIVES AS 409, NOT 507 ──────────────────────────────
 //
-// Le code reconnaissait `insufficient_space` sous HTTP 507 — une supposition :
-// la CHAÎNE vient de l'API réelle, le STATUT avait été deviné. L'API v2
-// documente que **toute** erreur spécifique à un point d'accès rend **409**, et
-// le billet d'ingénierie de Dropbox explique pourquoi : 409 n'a pas de sens
-// défini dans la spec HTTP, donc les intermédiaires (proxies, bibliothèques
-// clientes) le relaient intact.
+// The code recognised `insufficient_space` under HTTP 507 — an assumption: the
+// STRING comes from the real API, the STATUS had been guessed. The v2 API
+// documents that **every** endpoint-specific error returns **409**, and
+// Dropbox's engineering blog post explains why: 409 has no defined meaning in
+// the HTTP spec, so intermediaries (proxies, client libraries) relay it
+// untouched.
 //
-// Conséquence de l'erreur : sous 409 l'écran affichait la prose anglaise brute
-// du fournisseur au lieu du remède traduit — sur le seul refus où le remède
-// (libérer de la place) est précisément ce qu'il faut dire.
+// Consequence of the mistake: under 409 the screen showed the provider's raw
+// English prose instead of the translated remedy — on the one refusal where
+// the remedy (free up space) is precisely what needs saying.
 //
-// LE MARQUEUR PORTE LA DÉCISION, PAS LE STATUT : 409 est aussi le statut de
-// `path/conflict`, `path/not_found` et de tout le reste, donc un 409 sans
-// marqueur reconnu doit rester `other`.
-describe("Dropbox : le statut ne dit rien, le marqueur dit tout", () => {
-  it("plus de place, sous le statut que l'API v2 rend vraiment", () => {
+// THE MARKER CARRIES THE DECISION, NOT THE STATUS: 409 is also the status of
+// `path/conflict`, `path/not_found` and everything else, so a 409 without a
+// recognised marker must stay `other`.
+describe("Dropbox: the status says nothing, the marker says everything", () => {
+  it("out of space, under the status the v2 API really returns", () => {
     expect(cloudRefusalKind({ code: 409, message: "Dropbox: path/insufficient_space/..." }))
       .toBe("quota");
-    // La forme `path/reason/insufficient_space` existe aussi selon le point
-    // d'accès — le marqueur est cherché n'importe où dans le message.
+    // The `path/reason/insufficient_space` form also exists depending on the
+    // endpoint — the marker is searched for anywhere in the message.
     expect(cloudRefusalKind({ code: 409, message: "Dropbox: path/reason/insufficient_space/.." }))
       .toBe("quota");
   });
 
-  it("507 reste accepté — le marqueur décide, pas le statut", () => {
-    // Retirer 507 serait un changement de comportement sur un cas que je ne
-    // peux pas tester contre l'API vivante. Le garder ne coûte rien : un
-    // `error_summary` qui dit `insufficient_space` dit exactement cela.
+  it("507 is still accepted — the marker decides, not the status", () => {
+    // Removing 507 would be a behaviour change on a case I cannot test
+    // against the live API. Keeping it costs nothing: an `error_summary` that
+    // says `insufficient_space` means exactly that.
     expect(cloudRefusalKind({ code: 507, message: "Dropbox: path/insufficient_space/..." }))
       .toBe("quota");
   });
 
-  it("écriture trop fréquente sous 409 AUSSI — le dépôt le savait déjà", () => {
-    // `dropboxProvider.remove` porte le commentaire : « Dropbox peut brièvement
-    // rendre 429 (`too_many_write_operations`) ou 409 (…sous le tag
-    // lock_conflict) ». Le classifieur ne voyait que le 429.
+  it("too-frequent writes under 409 TOO — the repository already knew it", () => {
+    // `dropboxProvider.remove` carries the comment: « Dropbox may briefly
+    // return 429 (`too_many_write_operations`) or 409 (…under the
+    // lock_conflict tag) ». The classifier only saw the 429.
     expect(cloudRefusalKind({ code: 429, message: "Dropbox: too_many_write_operations/..." }))
       .toBe("rate");
     expect(cloudRefusalKind({ code: 409, message: "Dropbox: ...too_many_write_operations..." }))
       .toBe("rate");
   });
 
-  it("un 409 SANS marqueur reconnu reste « other » — 409 est le statut de tout", () => {
-    // C'est la garde qui rend l'élargissement sûr : `path/conflict` est un 409
-    // et n'a rien à voir avec un disque plein.
+  it("a 409 WITHOUT a recognised marker stays « other » — 409 is the status of everything", () => {
+    // This is the guard that makes the widening safe: `path/conflict` is a
+    // 409 and has nothing to do with a full disk.
     expect(cloudRefusalKind({ code: 409, message: "Dropbox: path/conflict/file/..." })).toBe("other");
     expect(cloudRefusalKind({ code: 409, message: "Dropbox: path/not_found/..." })).toBe("other");
     expect(cloudRefusalKind({ code: 409, message: "Dropbox: path/disallowed_name/..." })).toBe("other");
     expect(isAuthRefusal({ code: 409, message: "Dropbox: path/conflict/..." }),
-      "un conflit de nom ferait jeter le jeton").toBe(false);
+      "a name conflict would discard the token").toBe(false);
   });
 
-  // (« le code prime sur un message qui MENTIONNE un mot-clé » vivait ici avec
-  // un corps identique au mot près à celui de `cloudRefusal.test.ts`. Le cas
-  // survivant y est ; sondé, la même mutation — le marqueur décide sans que le
-  // statut le borne — rougit les deux. Le contre-cas du 409 SANS marqueur
-  // reconnu, juste au-dessus, reste ici : c'est lui qui rend l'élargissement
-  // sûr, et il n'a pas d'équivalent ailleurs.)
+  // (« the code takes precedence over a message that MENTIONS a keyword » used
+  // to live here with a body identical, word for word, to the one in
+  // `cloudRefusal.test.ts`. The surviving case is there; probed, the same
+  // mutation — the marker decides without the status bounding it — reddens
+  // both. The counter-case of the 409 WITHOUT a recognised marker, just above,
+  // stays here: it is what makes the widening safe, and it has no equivalent
+  // elsewhere.)
 });
 
-// ── (2) UNE COUPURE RÉSEAU N'EST PAS « RECONNECTEZ-VOUS » ────────────────────
+// ── (2) A NETWORK OUTAGE IS NOT « RECONNECT » ───────────────────────────────
 //
-// `getToken` redirigeait vers dropbox.com sur N'IMPORTE QUEL rejet de
-// `getTokenSilent` — or celui-ci rejette pour trois raisons indiscernables à
-// cet endroit : pas de jeton de rafraîchissement (redirection légitime), grant
-// révoqué (légitime), ou **l'appel réseau a échoué**. Dans le troisième cas
-// l'application quitte son origine ; hors ligne, dropbox.com échoue aussi, et
-// sur une PWA installée il faut fermer et rouvrir.
+// `getToken` redirected to dropbox.com on ANY rejection from
+// `getTokenSilent` — yet that one rejects for three reasons that are
+// indistinguishable at this point: no refresh token (legitimate redirect),
+// revoked grant (legitimate), or **the network call failed**. In the third
+// case the application leaves its origin; offline, dropbox.com fails too, and
+// on an installed PWA you have to close and reopen.
 //
-// L'asymétrie n'était pas justifiée : `gdriveGetToken` ne fait AUCUN appel
-// réseau avant de décider de rediriger, donc une panne passagère ne peut pas
-// y déclencher une redirection.
-describe("le refresh grant Dropbox ne quitte pas l'app sur une panne réseau", () => {
+// The asymmetry was not justified: `gdriveGetToken` makes NO network call
+// before deciding to redirect, so a transient outage cannot trigger a
+// redirect there.
+describe("the Dropbox refresh grant does not leave the app on a network outage", () => {
   beforeEach(() => { localStorage.clear(); sessionStorage.clear(); vi.resetModules(); });
 
   async function drive(fetchImpl: any) {
@@ -100,21 +101,21 @@ describe("le refresh grant Dropbox ne quitte pas l'app sur une panne réseau", (
     return { result, assign, restore: () => Object.defineProperty(window, "location", { configurable: true, value: orig }) };
   }
 
-  it("panne réseau : on RESTE dans l'app et on dit pourquoi", async () => {
+  it("network outage: we STAY in the app and say why", async () => {
     localStorage.setItem("dropbox-rt", "rt-value");
     const d = await drive(vi.fn().mockRejectedValue(new Error("Failed to fetch")));
     let msg = "";
     await (d.result.current as any).getToken("save").catch((e: any) => { msg = String(e && e.message); });
     expect(d.assign.mock.calls.length,
-      "une coupure réseau a éjecté l'utilisateur hors de la PWA vers dropbox.com").toBe(0);
+      "a network cut ejected the user out of the PWA to dropbox.com").toBe(0);
     expect(localStorage.getItem("dropbox-rt"),
-      "le jeton de rafraîchissement a été jeté pour une panne passagère").toBe("rt-value");
-    expect(msg, "le message est vide ou brut : « " + msg + " »")
+      "the refresh token was discarded over a transient outage").toBe("rt-value");
+    expect(msg, "the message is empty or raw: « " + msg + " »")
       .toBe(translate("fr", "err_cloud_unreachable"));
     d.restore();
   }, 30000);
 
-  it("pas de grant du tout : la redirection reste la bonne réponse", async () => {
+  it("no grant at all: the redirect remains the right answer", async () => {
     const d = await drive(vi.fn());
     (d.result.current as any).getToken("save");
     // WAIT ON THE REDIRECT, NOT ON 50 ms. It comes after a PKCE challenge, and
@@ -123,12 +124,12 @@ describe("le refresh grant Dropbox ne quitte pas l'app sur une panne réseau", (
     // fixed delay. The same race failed a deploy in drainScheduler.test.ts.
     await vi.waitFor(() => expect(d.assign).toHaveBeenCalled());
     expect(d.assign.mock.calls.length,
-      "sans jeton de rafraîchissement il FAUT rediriger — sinon le bouton est mort").toBe(1);
+      "without a refresh token it MUST redirect — otherwise the button is dead").toBe(1);
     expect(String(d.assign.mock.calls[0]![0])).toContain("dropbox.com/oauth2/authorize");
     d.restore();
   }, 30000);
 
-  it("grant révoqué : redirection aussi, et le jeton mort est effacé", async () => {
+  it("revoked grant: redirect too, and the dead token is cleared", async () => {
     localStorage.setItem("dropbox-rt", "rt-value");
     const d = await drive(vi.fn().mockResolvedValue({
       ok: false, status: 400,
@@ -139,11 +140,11 @@ describe("le refresh grant Dropbox ne quitte pas l'app sur une panne réseau", (
     await vi.waitFor(() => expect(d.assign).toHaveBeenCalled()); // PKCE digest, see above
     expect(d.assign.mock.calls.length).toBe(1);
     expect(localStorage.getItem("dropbox-rt"),
-      "un grant révoqué doit être effacé, sinon on martèle un jeton mort").toBeNull();
+      "a revoked grant must be cleared, otherwise we keep hammering a dead token").toBeNull();
     d.restore();
   }, 30000);
 
-  it("le message existe dans les six langues", () => {
+  it("the message exists in all six languages", () => {
     for (const l of LANGUAGES) {
       const v = translate(l.code, "err_cloud_unreachable");
       expect(v, l.code).not.toBe("err_cloud_unreachable");
@@ -152,59 +153,58 @@ describe("le refresh grant Dropbox ne quitte pas l'app sur une panne réseau", (
   });
 });
 
-// ── (3) « SESSION DRIVE EXPIRÉE » CHEZ UN UTILISATEUR DROPBOX ────────────────
+// ── (3) « SESSION DRIVE EXPIRÉE » FOR A DROPBOX USER ────────────────────────
 //
-// Quatre sites jettent `err_drive_expired`, et les quatre sont atteignables
-// sur Dropbox — donc le message nommait le mauvais service, dans les six
-// langues. Invisible à la parité i18n (la clé existe et est traduite) comme
-// aux contrats d'étiquettes.
-describe("le message d'expiration nomme le service actif", () => {
-  it("les deux clés existent dans les six langues et se distinguent", () => {
+// Four sites throw `err_drive_expired`, and all four are reachable on Dropbox
+// — so the message named the wrong service, in all six languages. Invisible to
+// the i18n parity check (the key exists and is translated) as well as to the
+// label contracts.
+describe("the expiry message names the active service", () => {
+  it("both keys exist in all six languages and differ", () => {
     for (const l of LANGUAGES) {
       const drive = translate(l.code, "err_drive_expired");
       const dbx = translate(l.code, "err_dropbox_expired");
-      expect(dbx, l.code + " n'a pas err_dropbox_expired").not.toBe("err_dropbox_expired");
-      expect(dbx, l.code + " : les deux messages sont identiques").not.toBe(drive);
-      expect(String(dbx).toLowerCase(), l.code + " : le message Dropbox parle de Drive")
+      expect(dbx, l.code + " lacks err_dropbox_expired").not.toBe("err_dropbox_expired");
+      expect(dbx, l.code + ": the two messages are identical").not.toBe(drive);
+      expect(String(dbx).toLowerCase(), l.code + ": the Dropbox message talks about Drive")
         .not.toMatch(/\bdrive\b/);
-      expect(String(drive).toLowerCase(), l.code + " : le message Drive ne nomme plus Drive")
+      expect(String(drive).toLowerCase(), l.code + ": the Drive message no longer names Drive")
         .toMatch(/drive/);
     }
   });
 
-  it("aucun site ne jette err_drive_expired en dur — un helper choisit", async () => {
-    // Ce qui pourrit est le nombre de sites : quatre copies, dont aucune ne
-    // regardait le fournisseur. Le helper est la seule façon d'empêcher un
-    // cinquième de repartir sur la mauvaise clé.
+  it("no call site throws err_drive_expired hard-coded — a helper chooses", async () => {
+    // What rots is the number of sites: four copies, none of which looked at
+    // the provider. The helper is the only way to stop a fifth from going off
+    // again with the wrong key.
     const src = (await import("node:fs")).readFileSync("src/hooks/useGdriveSync.ts", "utf8")
       .replace(/\/\*[\s\S]*?\*\//g, " ").replace(/(^|[^:])\/\/[^\n]*/g, "$1 ");
     expect(src.match(/t\("err_drive_expired"\)/g),
-      "un site nomme encore Drive sans regarder le fournisseur actif").toBeNull();
+      "a call site still names Drive without looking at the active provider").toBeNull();
     expect((src.match(/cloudExpiredMessage\(\)/g) || []).length,
-      "les quatre sites ne passent pas par le helper").toBeGreaterThanOrEqual(4);
+      "the four call sites do not go through the helper").toBeGreaterThanOrEqual(4);
   });
 
-  it("les deux boutons du panneau cloud escaladent sur Dropbox", async () => {
-    // Là où Drive escalade vers une authentification interactive, Dropbox
-    // s'arrêtait à `getTokenSilent` : les deux boutons devenaient des
-    // culs-de-sac, avec un message nommant le mauvais service pour seule
-    // réponse. L'escalade n'est possible sans danger que depuis que le
-    // dispatcher lit les marqueurs (build 55) ET qu'une panne réseau ne
-    // redirige plus (bloc 2 ci-dessus).
+  it("both cloud-panel buttons escalate on Dropbox", async () => {
+    // Where Drive escalates to an interactive authentication, Dropbox
+    // stopped at `getTokenSilent`: both buttons became dead ends, with a
+    // message naming the wrong service as the only answer. Escalating is
+    // only safe since the dispatcher reads the markers (build 55) AND a
+    // network outage no longer redirects (block 2 above).
     const src = (await import("node:fs")).readFileSync("src/hooks/useGdriveSync.ts", "utf8")
       .replace(/\/\*[\s\S]*?\*\//g, " ").replace(/(^|[^:])\/\/[^\n]*/g, "$1 ");
     expect((src.match(/dbx\.getToken\("list"\)/g) || []).length,
-      "les deux boutons n'escaladent pas").toBeGreaterThanOrEqual(2);
-    // ET l'autre moitié de la règle, qui est ce que ma première assertion
-    // — trop large — aurait cassé : la vérification AU LANCEMENT ne doit
-    // JAMAIS escalader. Elle part au montage, et la branche Drive s'arrête
-    // là pour cette raison même (« no popups from mount »). Un troisième
-    // `getToken("list")` qui apparaîtrait dans ce bloc ferait surgir une
-    // redirection OAuth pendant l'ouverture de l'app.
+      "the two buttons do not escalate").toBeGreaterThanOrEqual(2);
+    // AND the other half of the rule, which is what my first — too broad —
+    // assertion would have broken: the check AT LAUNCH must NEVER escalate.
+    // It fires on mount, and the Drive branch stops there for that very
+    // reason (« no popups from mount »). A third `getToken("list")` appearing
+    // in this block would pop up an OAuth redirect while the app is
+    // opening.
     const launch = src.slice(src.indexOf("not-engaged"), src.indexOf("no-drive-token"));
-    expect(launch.length, "le bloc de la vérification au lancement est introuvable")
+    expect(launch.length, "the launch-check block cannot be found")
       .toBeGreaterThan(50);
-    expect(launch, "la vérification au lancement escalade — elle redirigerait au montage")
+    expect(launch, "the launch check escalates — it would redirect on mount")
       .not.toMatch(/getToken\(/);
   });
 });

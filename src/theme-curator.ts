@@ -2,9 +2,9 @@
 // Imported as `C` (palette) + `F` (fonts) everywhere a colour or typeface
 // is needed. Inline styles only — no className, no CSS file.
 
-// LE SEUL IMPORT DE CE FICHIER, et il est sûr : `utils/platform.ts` n'importe
-// rien lui-même, donc aucun cycle. Il sert au plancher d'en-tête, qui doit
-// distinguer l'autonome iOS (voir HEADER_TOP_FLOOR) du reste du monde.
+// THE ONLY IMPORT IN THIS FILE, and it is safe: `utils/platform.ts` imports
+// nothing itself, so no cycle. It serves the header floor, which must tell
+// iOS standalone (see HEADER_TOP_FLOOR) apart from the rest of the world.
 import { IS_IOS_STANDALONE, IS_IPHONE } from "./utils/platform.ts";
 
 export const C = {
@@ -96,25 +96,25 @@ export const C = {
   // (In light mode the themed ember/oxblood/ivory all darken for text-on-cream
   // legibility, which made this filled button read muddy/too-dark.) Fixed hex,
   // NOT mode-flipped — a filled focal has its own contrast, not the text rule.
-  // ASSOMBRI x0.75, et « le filled focal a son propre contraste » ne tenait
-  // pas la mesure. Le commentaire ci-dessus dit que ce bouton « n'est pas
-  // soumis a la regle du texte » — mais il PORTE du texte, un titre et une
-  // sous-ligne, et ce texte se lit ou ne se lit pas.
+  // DARKENED x0.75, and « a filled focal has its own contrast » did not hold
+  // up to measurement. The comment above says this button is « not subject
+  // to the text rule » — but it DOES carry text, a title and a sub-line, and
+  // that text is either readable or it is not.
   //
-  // MESURE une fois `theme:contrast` capable d'encadrer un degrade (il les
-  // SAUTAIT, donc ce CTA n'avait jamais ete mesure) : le creme donnait
-  // **4,83:1 sur l'extremite oxblood et 2,76:1 sur l'ember** pour 4,5 requis,
-  // et la sous-ligne (opacity 0.85) **2,39:1**. Le titre passait donc sur une
-  // moitie du bouton et echouait sur l'autre.
+  // MEASURED once `theme:contrast` could bracket a gradient (it used to SKIP
+  // them, so this CTA had never been measured): the cream gave **4.83:1 on
+  // the oxblood end and 2.76:1 on the ember** for 4.5 required, and the
+  // sub-line (opacity 0.85) **2.39:1**. So the title passed on one half of
+  // the button and failed on the other.
   //
-  // AUCUNE COULEUR DE TEXTE NE LE SAUVAIT, et c'est ce qui a decide de la
-  // forme du correctif : la luminance du creme est 0,816, celle de l'ember
-  // d'origine 0,264, et il faut un fond <= 0,143 pour 4,5:1 — un BLANC PUR
-  // plafonnait a 3,35:1. Le probleme etait le fond, pas l'encre.
+  // NO TEXT COLOUR COULD SAVE IT, and that is what decided the shape of the
+  // fix: the cream's luminance is 0.816, the original ember's 0.264, and a
+  // background <= 0.143 is needed for 4.5:1 — PURE WHITE topped out at
+  // 3.35:1. The problem was the background, not the ink.
   //
-  // x0.75 sur les deux arrets : creme a **7,16:1 sur ctaFrom et 4,52:1 sur
-  // ctaTo**, conforme sur toute la longueur du degrade. La teinte et la
-  // direction sont conservees — un orange plus brule, pas une autre couleur.
+  // x0.75 on both stops: cream at **7.16:1 on ctaFrom and 4.52:1 on ctaTo**,
+  // compliant along the whole length of the gradient. Hue and direction are
+  // kept — a more burnt orange, not a different colour.
   ctaFrom:   "#7e342f", // gradient start (deep oxblood-red)
   ctaTo:     "#a75030", // gradient end (burnt ember-orange)
   ctaInk:    "#f1e9d2", // light cream text/icons on the flame
@@ -434,11 +434,12 @@ export const MODE_LIGHT: Record<string, string> = {
 // DARK is deliberately NOT `C.bg`'s #0e1311: it is a darker neutral letterbox,
 // a separate decision, so it stays an explicit constant here (this file owns
 // the palette literals and is exempt from the no-hex rule for that reason).
-/** Le repli d'un token `var(--x, VALEUR)`, LU dans le token.
+/** The fallback of a `var(--x, VALUE)` token, READ from the token.
  *
- *  Le thème par défaut ne définit pas `--c-bg` : il s'appuie sur ce repli, qui
- *  n'existe donc qu'ici. Le recopier aurait été une quatrième valeur à faire
- *  dériver — ce fichier en portait déjà trois pour une seule couleur. */
+ *  The default theme does not define `--c-bg`: it relies on this fallback,
+ *  which therefore exists only here. Copying it would have been a fourth
+ *  value left free to drift — this file already carried three for a single
+ *  colour. */
 function tokenFallback(token: string): string {
   var m = /var\([^,]+,\s*([^)]+)\)/.exec(token);
   return m && m[1] ? String(m[1]).trim() : "#000000";
@@ -449,21 +450,21 @@ export const THEME_COLOR_META = {
   dark: tokenFallback(C.bg),
 } as const;
 
-/** La teinte de la bande d'état iOS, pour le thème ET le mode ACTIFS.
+/** The tint of the iOS status band, for the ACTIVE theme AND mode.
  *
- *  **ELLE ÉTAIT FIGÉE À `#0a0a0a`, UNE COULEUR QU'AUCUN THÈME NE PEINT.**
- *  Rapporté depuis un iPad, capture à l'appui, APRÈS la réinstallation qui
- *  corrige le voile : la bande n'était plus grise, mais elle formait une
- *  COUTURE — un noir neutre au-dessus d'un fond légèrement verdi (`#0e1311`
- *  par défaut), donc deux noirs différents à quelques pixels l'un de l'autre.
+ *  **IT WAS FROZEN AT `#0a0a0a`, A COLOUR NO THEME PAINTS.**
+ *  Reported from an iPad, screenshot attached, AFTER the reinstall that fixes
+ *  the veil: the band was no longer grey, but it formed a SEAM — a neutral
+ *  black above a slightly greenish background (`#0e1311` by default), hence
+ *  two different blacks a few pixels apart.
  *
- *  Le côté CLAIR dérivait déjà sa valeur de `MODE_LIGHT["--c-bg"]` ; seul le
- *  côté sombre portait une constante écrite à la main, et elle ne
- *  correspondait à aucun des trois thèmes — laiton `#0e1311`, acier `#0c1017`,
- *  anglais `#0a120c`. Une seule valeur pour trois fonds différents ne pouvait
- *  être juste que par accident, et ne l'était pour aucun.
+ *  The LIGHT side already derived its value from `MODE_LIGHT["--c-bg"]`; only
+ *  the dark side carried a hand-written constant, and it matched none of the
+ *  three themes — brass `#0e1311`, steel `#0c1017`, english `#0a120c`. A
+ *  single value for three different backgrounds could only be right by
+ *  accident, and was right for none.
  *
- *  Dérivée, donc un futur thème est couvert sans toucher à cette fonction. */
+ *  Derived, so a future theme is covered without touching this function. */
 export function themeColorFor(themeId: string, mode?: string): string {
   if (mode === "light") return THEME_COLOR_META.light;
   var t = THEMES[themeId] || THEMES.brass!;
@@ -606,269 +607,275 @@ export function fsInput(px: number): string {
   return `max(16px, calc(${px}px * var(--cave-font-scale, 1)))`;
 }
 
-// ── Marge haute des surfaces ancrées en haut de l'écran ──────────────────────
+// ── Top margin of the surfaces anchored at the top of the screen ─────────────
 //
-// QUATORZE ENDROITS ÉCRIVAIENT `max(env(safe-area-inset-top, 0), <plancher>)`,
-// à la main, avec des planchers différents. C'est la classe de duplication que
-// ce dépôt paie en boucle — et elle a coûté ici exactement ce qu'elle promet :
-// impossible de remonter la chrome sans toucher quatorze fichiers et sans que
-// l'un d'eux dérive.
+// FOURTEEN PLACES WROTE `max(env(safe-area-inset-top, 0), <floor>)`, by hand,
+// with different floors. It is the class of duplication this repository keeps
+// paying for — and here it cost exactly what it promises: impossible to raise
+// the chrome without touching fourteen files and without one of them
+// drifting.
 //
-// CE QUE LE RETRAIT CORRIGE, MESURÉ. Sur un écran de 395 × 859 pt (iPhone,
-// îlot dynamique) : les glyphes de la barre d'état s'arrêtent à **39 pt**, et
-// le premier pixel du titre de l'app apparaît à **88 pt** — **50 pt d'espace
-// libre**. `env(safe-area-inset-top)` y vaut ~59 pt parce qu'il mesure jusqu'au
-// BAS de l'îlot, pas jusqu'au bas du texte ; une vingtaine de points sont donc
-// du dégagement pur. Le reste (~29 pt) est la hauteur de frappe des boutons et
-// ne se touche pas.
+// WHAT THE TRIM FIXES, MEASURED. On a 395 × 859 pt screen (iPhone, Dynamic
+// Island): the status bar's glyphs end at **39 pt**, and the first pixel of
+// the app's title appears at **88 pt** — **50 pt of free space**.
+// `env(safe-area-inset-top)` is ~59 pt there because it measures down to the
+// BOTTOM of the island, not the bottom of the text; some twenty points are
+// therefore pure clearance. The rest (~29 pt) is the buttons' hit height and
+// is not to be touched.
 //
-// POURQUOI 12 ET PAS DAVANTAGE : l'îlot est CENTRÉ, et le contenu des barres
-// est à gauche (titre) et à droite (boutons) — il ne passe donc jamais dessous.
-// 12 pt reprend un peu plus de la moitié du dégagement mesuré et laisse 38 pt
-// entre l'horloge et le titre, ce qui reste confortable. Monter plus haut
-// rapprocherait la chrome de l'horloge sans gain lisible.
+// WHY 12 AND NO MORE: the island is CENTRED, and the bars' content sits on
+// the left (title) and right (buttons) — so it never passes beneath it. 12 pt
+// takes back a little more than half of the measured clearance and leaves
+// 38 pt between the clock and the title, which stays comfortable. Going
+// higher would bring the chrome closer to the clock with no readable gain.
 //
-// LE PLANCHER EST LA SÛRETÉ, et il est par site : `max(…, 14px)` ne peut jamais
-// rendre moins de 14 px, donc un appareil SANS encoche (iPad plat, ordinateur,
-// où l'inset vaut 0) reçoit `max(-12px, 14px)` = 14px — strictement inchangé.
-// Le retrait ne mord que là où il y a un inset à mordre.
+// THE FLOOR IS THE SAFETY, and it is per site: `max(…, 14px)` can never yield
+// less than 14 px, so a device WITHOUT a notch (flat iPad, computer, where
+// the inset is 0) gets `max(-12px, 14px)` = 14px — strictly unchanged. The
+// trim only bites where there is an inset to bite into.
 export var TOP_INSET_TRIM_PX = 12;
 
-/** `safeTop` et non `topInset` : `CuratorTastingBanner` porte déjà une prop
- *  `topInset` qui désigne AUTRE CHOSE — la hauteur mesurée du bandeau au-dessus.
- *  Deux concepts sous un même nom est le défaut ; le nôtre dit ce qu'il est.
- *  `floor` est une longueur CSS (« 14px », « 8% ») — le minimum garanti. */
+/** `safeTop` and not `topInset`: `CuratorTastingBanner` already carries a
+ *  `topInset` prop that means SOMETHING ELSE — the measured height of the
+ *  banner above. Two concepts under one name is the defect; ours says what it
+ *  is. `floor` is a CSS length (« 14px », « 8% ») — the guaranteed minimum. */
 export function safeTop(floor: string): string {
   return `max(calc(env(safe-area-inset-top, 0px) - ${TOP_INSET_TRIM_PX}px), ${floor})`;
 }
 
-// Le plancher des TROIS en-têtes de page (la « barre de menu du haut » : le
-// `TopBar` des listes et des fiches, l'en-tête de `FormScreen`, celui de
-// l'accueil). Une constante et non trois littéraux : c'était déjà trois copies
-// à la main de « 14px », et ce dépôt a payé six fois la dérive de ce motif.
+// The floor of the THREE page headers (the « top menu bar »: the `TopBar` of
+// lists and detail pages, the `FormScreen` header, the home one). One
+// constant and not three literals: it was already three hand copies of
+// « 14px », and this repository has paid six times for that pattern
+// drifting.
 //
-// 14 px → 6 px, et le RAISONNEMENT tient au changement de régime de la barre
-// d'état. MESURÉ dans Chromium sur la barre réelle : hauteur 66 px = 14 (ce
-// plancher) + 44 (la rangée de cible tactile) + 8 (bas), et le pavé de glyphes
-// du titre tombe à **28 px sous le haut de la barre** — 14 de plancher, plus
-// 13,5 parce qu'un libellé de 17 px est centré dans une rangée de 44. Ces
-// 27,5 px sont TOUT ce que l'application dessine au-dessus du titre ; ce qu'il
-// y a par-dessus appartient à iOS et aucune CSS n'y entre.
+// 14 px → 6 px, and the REASONING rests on the change of status-bar regime.
+// MEASURED in Chromium on the real bar: height 66 px = 14 (this floor) + 44
+// (the touch-target row) + 8 (bottom), and the title's glyph box lands
+// **28 px below the top of the bar** — 14 of floor, plus 13.5 because a
+// 17 px label is centred in a 44 row. Those 27.5 px are ALL the application
+// draws above the title; what lies above that belongs to iOS and no CSS gets
+// in there.
 //
-// APRÈS, mesuré de la même façon sur la barre reconstruite : hauteur **58 px**
-// et titre à **19,5 px** — les 8 px annoncés, et 6 + 13,5 qui retombe sur la
-// décomposition ci-dessus, ce qui la confirme plutôt que de la supposer.
+// AFTER, measured the same way on the rebuilt bar: height **58 px** and title
+// at **19.5 px** — the 8 px announced, and 6 + 13.5 falling back onto the
+// breakdown above, which confirms it rather than assuming it.
 //
-// POURQUOI 14 ÉTAIT JUSTE ET NE L'EST PLUS : il protégeait d'une collision avec
-// l'horloge du régime `black-translucent`, où iOS superposait ses glyphes au
-// contenu web. Depuis le build 16 le manifeste déclare `default` : iOS place la
-// vue web SOUS la barre d'état, `env(safe-area-inset-top)` vaut 0 en autonome,
-// et il n'y a plus rien à heurter. Le plancher ne gouverne d'ailleurs QUE ce
-// cas-là — dès qu'un inset existe, `safeTop` rend l'inset moins le retrait, et
-// un retour éventuel à `black-translucent` reprendrait la protection tout seul.
-// C'est pourquoi la baisse porte sur le plancher et NON sur TOP_INSET_TRIM_PX :
-// on relâche la garde là où la menace a disparu, pas là où elle dort.
+// WHY 14 WAS RIGHT AND NO LONGER IS: it protected against a collision with the
+// clock in the `black-translucent` regime, where iOS overlaid its glyphs on
+// the web content. Since build 16 the manifest declares `default`: iOS places
+// the web view BELOW the status bar, `env(safe-area-inset-top)` is 0 in
+// standalone mode, and there is nothing left to bump into. The floor in fact
+// governs ONLY that case — as soon as an inset exists, `safeTop` yields the
+// inset minus the trim, and a possible return to `black-translucent` would
+// bring the protection back by itself. That is why the reduction is on the
+// floor and NOT on TOP_INSET_TRIM_PX: the guard is relaxed where the threat
+// has gone, not where it sleeps.
 //
-// 13,5 DES 27,5 NE SONT PAS RÉCUPÉRABLES, et il vaut mieux l'écrire que de le
-// redécouvrir : ils viennent du centrage dans la rangée de 44 px. Réduire le
-// `padding` du bouton ne les rend pas (le `minHeight: 44` tient la hauteur, le
-// centrage recentre) ; seul un alignement en haut les prendrait, au prix d'un
-// titre décollé du milieu de sa propre cible tactile. 44 px est le minimum
-// d'accessibilité — il ne se négocie pas contre 13 px de marge.
+// 13.5 OF THE 27.5 ARE NOT RECOVERABLE, and better written down than
+// rediscovered: they come from centring in the 44 px row. Reducing the
+// button's `padding` does not give them back (`minHeight: 44` holds the
+// height, centring re-centres); only top alignment would take them, at the
+// cost of a title pulled off the middle of its own touch target. 44 px is the
+// accessibility minimum — it is not traded against 13 px of margin.
 //
-// ── ET IL REMONTE, SUR UN SEUL RÉGIME : iOS AUTONOME ────────────────────────
+// ── AND IT GOES BACK UP, ON ONE REGIME ONLY: iOS STANDALONE ─────────────────
 //
-// CE QUI A ÉTÉ MESURÉ. Deux captures du même iPad — au lancement, puis après
-// un aller-retour de navigation — sur 1640 × 2360 px : **177 lignes diffèrent,
-// toutes dans la bande `y = 0..136`**, et le reste de la page, dock compris,
-// est identique au pixel près. Le titre passe de `#bd9558` à `#302c1e` : la
-// même encre étalée sur plus de pixels, donc un FLOU, pas un voile de couleur.
+// WHAT WAS MEASURED. Two screenshots of the same iPad — at launch, then after
+// a navigation round trip — at 1640 × 2360 px: **177 rows differ, all within
+// the band `y = 0..136`**, and the rest of the page, dock included, is
+// identical to the pixel. The title goes from `#bd9558` to `#302c1e`: the
+// same ink spread over more pixels, hence a BLUR, not a colour veil.
 //
-// LE DÉTAIL QUI DÉSIGNE LA CAUSE, et qui a fait jeter la première hypothèse.
-// Sur le liseré gauche d'un bouton d'icône — UN SEUL élément, haut de 44 px —
-// le contraste du bord vaut, de haut en bas : `0, 5, 9, 52, 56, 28, 28` contre
-// `26, 28, 28, 144, 113, 28, 28` au lancement. Le HAUT du bouton est effacé, le
-// BAS du MÊME bouton est identique octet pour octet. Une couche de rendu
-// dégradée abîme un élément UNIFORMÉMENT ; seul un voile progressif ancré au
-// BORD HAUT DE L'ÉCRAN fait cela. Il s'annule à ~69 px CSS du haut de l'écran.
+// THE DETAIL THAT POINTS TO THE CAUSE, and that got the first hypothesis
+// thrown out. On the left border of an icon button — ONE single element,
+// 44 px tall — the edge contrast reads, top to bottom: `0, 5, 9, 52, 56, 28,
+// 28` against `26, 28, 28, 144, 113, 28, 28` at launch. The TOP of the button
+// is erased, the BOTTOM of the SAME button is byte-for-byte identical. A
+// degraded render layer damages an element UNIFORMLY; only a progressive veil
+// anchored to the TOP EDGE OF THE SCREEN does this. It fades out ~69 CSS px
+// from the top of the screen.
 //
-// CE QUE C'EST. L'effet « scroll edge » de Liquid Glass, qu'iOS 26/27 peint sur
-// le bord supérieur des web-apps INSTALLÉES. Aucune CSS ni aucune balise ne le
-// désactive, et `env(safe-area-inset-*)` ne s'agrandit pas pour le compenser.
-// La parade documentée — abandonner `black-translucent` — est DÉJÀ en place
-// depuis le build 16 : elle a retiré le voile du lancement, pas cette bande-ci.
-// Rapporté par l'utilisateur : le flou NE PART PAS en revenant en haut de page,
-// et il touche TOUTES les pages. Il n'y a donc pas d'état à réinitialiser.
+// WHAT IT IS. Liquid Glass's « scroll edge » effect, which iOS 26/27 paints on
+// the top edge of INSTALLED web apps. No CSS and no tag disables it, and
+// `env(safe-area-inset-*)` does not grow to compensate. The documented
+// workaround — dropping `black-translucent` — has ALREADY been in place since
+// build 16: it removed the launch veil, not this band. Reported by the user:
+// the blur does NOT go away when scrolling back to the top of the page, and
+// it affects ALL pages. So there is no state to reset.
 //
-// LE SEUL LEVIER EST LA PLACE, et il suffit parce que le fond de l'en-tête est
-// PLAT : flouter un aplat ne se voit pas. On ne retire donc pas la bande, on
-// cesse d'y mettre du texte. Le contenu de l'en-tête commençait 6 px sous le
-// haut de la vue web, laquelle commence elle-même ~32 px sous le haut de
-// l'écran : titre et icônes vivaient entièrement dedans. 40 px les en sortent
-// avec ~6 px de marge sur les 37 nécessaires.
+// THE ONLY LEVER IS SPACE, and it is enough because the header's background
+// is FLAT: blurring a flat fill is invisible. So the band is not removed; we
+// stop putting text in it. The header content started 6 px below the top of
+// the web view, which itself starts ~32 px below the top of the screen: title
+// and icons lived entirely inside it. 40 px gets them out with ~6 px of
+// margin over the 37 needed.
 //
-// POURQUOI C'EST GATÉ (asymétrie voulue, cf. CLAUDE.md « iOS / Android »). La
-// bande n'existe qu'en autonome sur iOS — le MÊME iPad dans Safari est net, et
-// c'est cette paire-là qui avait déjà tranché au build 16. Faire payer 34 px de
-// hauteur à Android, au navigateur et au bureau pour un effet qu'ils n'ont pas
-// serait exactement l'asymétrie que cet invariant interdit, prise à l'envers.
-// Le plancher ne gouverne d'ailleurs QUE les appareils dont l'inset vaut 0 :
-// là où un inset existe, `safeTop` rend l'inset moins le retrait et cette
-// valeur ne s'applique jamais.
+// WHY IT IS GATED (deliberate asymmetry, cf. CLAUDE.md « iOS / Android »). The
+// band only exists in iOS standalone mode — the SAME iPad in Safari is sharp,
+// and it was that very pair that had already settled the matter at build 16.
+// Making Android, the browser and the desktop pay 34 px of height for an
+// effect they do not have would be exactly the asymmetry that invariant
+// forbids, taken the wrong way round. The floor in fact governs ONLY the
+// devices whose inset is 0: where an inset exists, `safeTop` yields the inset
+// minus the trim and this value never applies.
 //
-// CE QUI RESTE DANS LA BANDE, dit plutôt que découvert : les bandeaux fixes du
-// haut (mise à jour, dégustation, erreurs) ont leurs propres planchers — 8, 10,
-// 22 px — et restent donc flous sur ce régime. Ils sont transitoires et écrits
-// gros ; les remonter aussi est une décision séparée, pas un oubli.
+// WHAT REMAINS IN THE BAND, said rather than discovered: the fixed top banners
+// (update, tasting, errors) have their own floors — 8, 10, 22 px — and so
+// stay blurred in this regime. They are transient and written large; raising
+// them too is a separate decision, not an oversight.
 //
-// ── 40 EST DEVENU 28, PARCE QUE LE CRITÈRE ÉTAIT TROP EXIGEANT ─────────────
+// ── 40 BECAME 28, BECAUSE THE CRITERION WAS TOO DEMANDING ───────────────────
 //
-// « Ça fonctionne mais c'est bien trop bas. » La première valeur sortait de la
-// BOÎTE du bouton d'icône : je demandais que son liseré entier échappe au
-// voile. Or ce liseré est un filet à très faible contraste — MESURÉ, son pic de
-// gradient vaut 28 sur 765 — tandis que ce que l'utilisateur lit, ce sont les
-// GLYPHES : le mot-symbole et les trois icônes.
+// « Ça fonctionne mais c'est bien trop bas. » (It works but it is far too
+// low.) The first value came from the icon button's BOX: I required its whole
+// border to escape the veil. But that border is a very low-contrast hairline
+// — MEASURED, its gradient peak is 28 out of 765 — whereas what the user
+// reads are the GLYPHS: the wordmark and the three icons.
 //
-// LA CAPTURE DU BUILD 26 DONNE LA COTE QUI MANQUAIT. Le bouton occupe
-// `y = 144..228`, et l'encre — mot-symbole comme icônes — `y = 172..200` : elle
-// est donc **28 px écran (14 px CSS) SOUS le haut de sa cible tactile**, par le
-// centrage dans la rangée de 44 px que ce fichier documente plus haut comme
-// non récupérable. Ces 14 px comptent dans le dégagement, et ils n'étaient pas
-// comptés.
+// THE BUILD 26 SCREENSHOT PROVIDES THE MISSING DIMENSION. The button occupies
+// `y = 144..228`, and the ink — wordmark and icons alike — `y = 172..200`: so
+// it sits **28 screen px (14 CSS px) BELOW the top of its touch target**,
+// through the centring in the 44 px row that this file documents above as
+// unrecoverable. Those 14 px count towards the clearance, and they were not
+// counted.
 //
-// LA BORNE DU VOILE, honnêtement : il agit encore à `y = 128` (contraste 56
-// contre 113) et plus du tout à `y = 140` (28 contre 28). On prend donc le pire
-// cas, 140. La vue web commençant à 64, il faut `clearance + 14 ≥ 38` px CSS,
-// soit 24 au minimum. 28 laisse **4 px CSS (8 px écran) de marge** sur l'encre
-// et rend 12 px de hauteur à chaque écran. (Ce chiffre a d'abord été écrit
-// « 20 px écran » : c'était l'écart entre la fin du voile et le HAUT DU BOUTON,
-// pas l'encre — la cote même dont ce paragraphe dit qu'elle est la mauvaise.)
+// THE VEIL'S BOUND, honestly: it still acts at `y = 128` (contrast 56 against
+// 113) and no longer at all at `y = 140` (28 against 28). So we take the
+// worst case, 140. With the web view starting at 64, we need
+// `clearance + 14 ≥ 38` CSS px, i.e. 24 at the minimum. 28 leaves **4 CSS px
+// (8 screen px) of margin** on the ink and gives 12 px of height back to every
+// screen. (This figure was first written « 20 screen px »: that was the gap
+// between the end of the veil and the TOP OF THE BUTTON, not the ink — the
+// very dimension this paragraph says is the wrong one.)
 //
-// CE QUE ÇA CONCÈDE, dit plutôt que découvert : entre 28 et 38, le HAUT DU
-// LISERÉ des boutons trempe dans la queue du voile et s'adoucit un peu. C'est
-// un filet à contraste 28 ; aucun texte n'y entre. La netteté du bas du même
-// liseré et de tous les glyphes est inchangée — c'est cela qui avait été
-// rapporté comme corrigé, et c'est cela qui est préservé.
+// WHAT IT CONCEDES, said rather than discovered: between 28 and 38, the TOP
+// OF THE buttons' BORDER dips into the veil's tail and softens a little. It
+// is a hairline at contrast 28; no text goes there. The sharpness of the
+// bottom of the same border and of every glyph is unchanged — that is what
+// had been reported as fixed, and that is what is preserved.
 //
-// ── TROIS DESCENTES ONT ÉTÉ FAITES SUR DES SONDES QUI NE S'APPLIQUAIENT PAS ──
+// ── THREE REDUCTIONS WERE MADE ON PROBES THAT DID NOT APPLY ─────────────────
 //
-// CE QUI A ÉTÉ CRU. Après le build 28 puis le 29, trois captures — deux iPhone,
-// une iPad — montraient le liseré des boutons SANS la moindre atténuation à des
-// dégagements de plus en plus courts. J'en ai tiré, à chaque fois, que le voile
-// était plus court que je ne le croyais : 38 → 28 côté iPad, 28 → 18 puis moins
-// côté iPhone, et le dégagement est descendu avec.
+// WHAT WAS BELIEVED. After build 28 and then 29, three screenshots — two
+// iPhone, one iPad — showed the buttons' border WITHOUT the slightest
+// softening at ever shorter clearances. Each time I concluded that the veil
+// was shorter than I thought: 38 → 28 on the iPad side, 28 → 18 and then less
+// on the iPhone side, and the clearance came down with it.
 //
-// CE QUI CLOCHE, ET C'EST ARITHMÉTIQUE. Le seul couple de captures où le voile
-// est DÉMONTRÉ actif est celui des builds 25/26 (iPad). Il donne, en profondeur
-// sous le haut de la vue web : **26 px → 36 % de netteté, 32 px → 50 %,
-// 38 px → 100 %**. La capture iPad du build 29 place le haut du liseré à 28 px
-// de profondeur et le trouve à 100 %. Les deux ne peuvent pas décrire la même
-// bande : à 28 px, la première prédit environ 40 %.
+// WHAT DOES NOT ADD UP, AND IT IS ARITHMETIC. The only pair of screenshots in
+// which the veil is DEMONSTRABLY active is the build 25/26 pair (iPad). It
+// gives, in depth below the top of the web view: **26 px → 36 % sharpness,
+// 32 px → 50 %, 38 px → 100 %**. The build 29 iPad screenshot puts the top of
+// the border 28 px deep and finds it at 100 %. The two cannot describe the
+// same band: at 28 px, the first predicts about 40 %.
 //
-// L'EXPLICATION EST DANS LE COMPORTEMENT MÊME DU VOILE, ET ELLE ÉTAIT CONNUE
-// DEPUIS LA PREMIÈRE PAIRE : **il n'apparaît qu'APRÈS une navigation.** Au
-// lancement, l'écran est net — c'est très exactement ce que la paire 25/26
-// montrait. Une capture prise sur une app fraîchement ouverte ne contient donc
-// aucune bande à mesurer, et une sonde qui ne s'applique pas ne prouve rien,
-// verte comme rouge. Les trois « resserrements » mesuraient probablement son
-// ABSENCE.
+// THE EXPLANATION LIES IN THE VEIL'S OWN BEHAVIOUR, AND IT HAD BEEN KNOWN
+// SINCE THE FIRST PAIR: **it only appears AFTER a navigation.** At launch,
+// the screen is sharp — that is precisely what the 25/26 pair showed. A
+// screenshot taken on a freshly opened app therefore contains no band to
+// measure, and a probe that does not apply proves nothing, green or red. The
+// three « tightenings » were probably measuring its ABSENCE.
 //
-// CE QUI RESTE VRAI, ET C'EST TOUT : le voile de l'iPad descend entre **32 et
-// 38 px CSS** dans la vue web (seule mesure prise avec le voile actif), donc il
-// faut `dégagement + 14 ≥ 38`, soit **24 au minimum**. C'est la valeur qui est
-// livrée, et elle n'a aucune marge au-delà du pire cas.
+// WHAT REMAINS TRUE, AND THAT IS ALL: the iPad's veil reaches between **32
+// and 38 CSS px** into the web view (the only measurement taken with the veil
+// active), so we need `clearance + 14 ≥ 38`, i.e. **24 at the minimum**. That
+// is the value shipped, and it has no margin beyond the worst case.
 //
-// LA DISTINCTION TÉLÉPHONE / TABLETTE TOMBE AVEC LES SONDES QUI L'AVAIENT
-// PRODUITE. Aucune capture iPhone n'a jamais montré le voile actif — on n'a donc
-// AUCUNE mesure de sa profondeur là-bas, et lui donner une valeur plus courte
-// était une conclusion tirée d'un écran où il n'y avait rien à voir. `IS_IPHONE`
-// est retiré avec elle.
+// THE PHONE / TABLET DISTINCTION FALLS WITH THE PROBES THAT PRODUCED IT. No
+// iPhone screenshot has ever shown the veil active — so we have NO
+// measurement of its depth there, and giving it a shorter value was a
+// conclusion drawn from a screen where there was nothing to see. `IS_IPHONE`
+// is removed with it.
 //
-// POUR MESURER POUR DE BON, la capture doit être prise APRÈS avoir quitté
-// l'accueil et y être revenu. C'est la seule condition qui rend la sonde
-// applicable, et elle ne se voit pas sur l'image — d'où cette note.
+// TO MEASURE FOR REAL, the screenshot must be taken AFTER leaving the home
+// screen and coming back. It is the only condition that makes the probe
+// applicable, and it does not show in the image — hence this note.
 //
-// ── ET C'EST FAIT : UNE SECONDE SONDE VALIDE CONFIRME 38, ET FIGE 24 ────────
+// ── AND IT IS DONE: A SECOND VALID PROBE CONFIRMS 38, AND FREEZES 24 ────────
 //
-// Capture iPad du build 30 (dégagement 14), rapportée d'un mot — « ça déborde
-// un peu ». L'encre du mot-symbole y monte en RAMPE au lieu du plateau :
-// `94, 140, 136, 160, 172, 174` contre `170, 175, 173, 175, 174, 175` au
-// build 29. C'est la signature du voile, la même que sur la toute première
-// paire — donc cette capture-ci a bien été prise avec le voile ACTIF.
+// Build 30 iPad screenshot (clearance 14), reported in a few words — « ça
+// déborde un peu » (it spills over a bit). The wordmark's ink rises there as
+// a RAMP instead of the plateau: `94, 140, 136, 160, 172, 174` against
+// `170, 175, 173, 175, 174, 175` at build 29. That is the veil's signature,
+// the same as on the very first pair — so this screenshot was indeed taken
+// with the veil ACTIVE.
 //
-// En profondeur sous le haut de la vue web : **28 px → 54 %, 32 → 78 %,
-// 36 → 99 %, 38 → 100 %**. Le voile finit donc à 38, exactement ce que la paire
-// 25/26 donnait — et il vaut 54 % à 28, là où la capture du build 29 le
-// donnait à 100 %. Les deux sondes invalides sont réfutées point par point,
-// pas seulement soupçonnées.
+// In depth below the top of the web view: **28 px → 54 %, 32 → 78 %,
+// 36 → 99 %, 38 → 100 %**. So the veil ends at 38, exactly what the 25/26
+// pair gave — and it is 54 % at 28, where the build 29 screenshot gave it
+// 100 %. The two invalid probes are refuted point by point, not merely
+// suspected.
 //
-// CONSÉQUENCE : 24 N'EST PLUS UN PIRE CAS, C'EST LE MINIMUM EXACT. `24 + 14`
-// pose le premier rang d'encre à 38, le premier rang où le voile n'agit plus.
-// Un pixel de moins le fait rentrer dedans ; un pixel de plus est de la hauteur
-// prise pour rien. Il n'y a plus de descente à tenter — ce qui reste au-dessus
-// de l'encre appartient à iOS (la bande d'état réservée) et aux 14 px de
-// centrage dans la cible tactile de 44 px, qui est un minimum d'accessibilité.
+// CONSEQUENCE: 24 IS NO LONGER A WORST CASE, IT IS THE EXACT MINIMUM.
+// `24 + 14` puts the first row of ink at 38, the first row where the veil no
+// longer acts. One pixel less brings it back inside; one pixel more is height
+// taken for nothing. There is no further reduction to attempt — what remains
+// above the ink belongs to iOS (the reserved status band) and to the 14 px of
+// centring in the 44 px touch target, which is an accessibility minimum.
 export var HEADER_BAND_CLEARANCE_PX = 24;
 
-// ── L'IPHONE REPREND SA VALEUR, CETTE FOIS SUR UNE SONDE QUI S'APPLIQUE ──────
+// ── THE IPHONE GETS ITS OWN VALUE BACK, THIS TIME ON A PROBE THAT APPLIES ────
 //
-// Une première distinction téléphone/tablette a été retirée parce qu'elle
-// reposait sur des captures prises sans navigation, donc sans voile à mesurer.
-// Celle-ci repose sur la capture iPhone du build 31, dont l'utilisateur
-// CONFIRME avoir quitté l'accueil avant de la prendre — c'est la condition qui
-// manquait, et elle ne peut venir que de lui.
+// A first phone/tablet distinction was removed because it rested on
+// screenshots taken without navigation, hence with no veil to measure. This
+// one rests on the build 31 iPhone screenshot, which the user CONFIRMS was
+// taken after leaving the home screen — that is the condition that was
+// missing, and it can only come from the user.
 //
-// CE QUE LA CAPTURE MONTRE. Dégagement 24, vue web à 60,7 pt, donc le liseré
-// des boutons commence à 24 pt de profondeur. Son profil :
-// `50, 49, 48, 48, 47, 50, 49, 51, 52, 52, 52, 52` — plat dès le premier rang,
-// à la même valeur que son bas. Sur l'iPad, au même build et au même endroit,
-// il montait de 33 à 46 : une rampe de 39 %. **Le voile de l'iPhone finit donc
-// AVANT 24 pt**, là où celui de l'iPad finit à 38.
+// WHAT THE SCREENSHOT SHOWS. Clearance 24, web view at 60.7 pt, so the
+// buttons' border starts 24 pt deep. Its profile:
+// `50, 49, 48, 48, 47, 50, 49, 51, 52, 52, 52, 52` — flat from the first row,
+// at the same value as its bottom. On the iPad, at the same build and the
+// same spot, it rose from 33 to 46: a 39 % ramp. **So the iPhone's veil ends
+// BEFORE 24 pt**, where the iPad's ends at 38.
 //
-// CE QUE ÇA VAUT, ET C'EST MOINS QUE CÔTÉ IPAD — dit ici parce que la nuance
-// est exactement celle qui a produit l'erreur précédente. Sur l'iPad, la rampe
-// est sa PROPRE preuve d'applicabilité : on voit le voile agir. Sur l'iPhone il
-// n'y a rien à voir, et l'applicabilité repose sur une déclaration. C'est une
-// BORNE SUPÉRIEURE (≤ 24), pas la profondeur : elle peut être bien moindre.
+// WHAT IT IS WORTH, AND IT IS LESS THAN ON THE IPAD SIDE — said here because
+// the nuance is exactly the one that produced the previous mistake. On the
+// iPad, the ramp is its OWN proof of applicability: you can see the veil at
+// work. On the iPhone there is nothing to see, and applicability rests on a
+// statement. It is an UPPER BOUND (≤ 24), not the depth: it may be much
+// smaller.
 //
-// `dégagement + 14 ≥ 24` donne **10**, et l'encre se pose au premier rang dont
-// on sait qu'il est propre — même règle que l'iPad, sans marge, comme demandé.
+// `clearance + 14 ≥ 24` gives **10**, and the ink lands on the first row known
+// to be clean — same rule as the iPad, no margin, as requested.
 export var HEADER_BAND_CLEARANCE_PHONE_PX = 10;
 
 export var HEADER_TOP_FLOOR = IS_IOS_STANDALONE
   ? `${IS_IPHONE ? HEADER_BAND_CLEARANCE_PHONE_PX : HEADER_BAND_CLEARANCE_PX}px`
   : "6px";
 
-/** Le haut des TROIS en-têtes de page. Un `max(inset − retrait, plancher)`
- *  partout, SAUF en autonome iOS où le plancher gouverne seul.
+/** The top of the THREE page headers. A `max(inset − trim, floor)`
+ *  everywhere, EXCEPT in iOS standalone mode where the floor governs alone.
  *
- *  POURQUOI : EN AUTONOME, L'INSET DOUBLE-COMPTE LA BANDE D'ÉTAT. Depuis le
- *  build 16 le manifeste déclare `apple-mobile-web-app-status-bar-style:
- *  default`, donc iOS RÉSERVE la bande et démarre la vue web dessous — et
- *  `env(safe-area-inset-top)` continue pourtant de la mesurer, depuis le haut
- *  de l'ÉCRAN. `index.html` le dit déjà, mesuré : « ~59 pt sur un iPhone à îlot
- *  dynamique, RÉSERVATION OU NON ». L'app ajoutait donc une marge pour un
- *  espace qu'elle avait déjà reçu.
+ *  WHY: IN STANDALONE MODE, THE INSET DOUBLE-COUNTS THE STATUS BAND. Since
+ *  build 16 the manifest declares `apple-mobile-web-app-status-bar-style:
+ *  default`, so iOS RESERVES the band and starts the web view below it — and
+ *  yet `env(safe-area-inset-top)` keeps measuring it, from the top of the
+ *  SCREEN. `index.html` already says so, measured: « ~59 pt sur un iPhone à
+ *  îlot dynamique, RÉSERVATION OU NON » (~59 pt on a Dynamic Island iPhone,
+ *  RESERVED OR NOT). So the app was adding a margin for space it had already
+ *  received.
  *
- *  MESURÉ SUR L'iPhone DE L'UTILISATEUR (capture du build 27, 1184 × 2576 à 3×,
- *  soit 394,7 × 858,7 pt) : les glyphes du système s'arrêtent à **39 pt**, le
- *  bouton d'icône commence à **101 pt** et l'encre à **115 pt**. Sur l'iPad, la
- *  même encre est à ~74 pt. L'écart n'est pas un choix de maquette : c'est
- *  59 − 12 = 47 pt d'inset ajoutés par-dessus une bande déjà réservée.
+ *  MEASURED ON THE USER'S iPhone (build 27 screenshot, 1184 × 2576 at 3×,
+ *  i.e. 394.7 × 858.7 pt): the system glyphs end at **39 pt**, the icon
+ *  button starts at **101 pt** and the ink at **115 pt**. On the iPad, the
+ *  same ink is at ~74 pt. The gap is not a design choice: it is
+ *  59 − 12 = 47 pt of inset added on top of an already reserved band.
  *
- *  L'iPad NE CHANGE PAS : son inset y vaut ~0, donc `max()` y rendait déjà le
- *  plancher. Cette fonction ne déplace que les appareils dont l'inset est non
- *  nul, c'est-à-dire exactement ceux qui payaient deux fois.
+ *  The iPad DOES NOT CHANGE: its inset there is ~0, so `max()` already
+ *  yielded the floor. This function only moves devices whose inset is
+ *  non-zero, i.e. exactly those that were paying twice.
  *
- *  CE QUI N'EST PAS TOUCHÉ, et c'est délibéré : les six autres planchers
- *  (bandeaux, modales, visionneuse, portail de conditions) passent toujours par
- *  `safeTop`. Mettre la règle DANS `safeTop` aurait remonté d'un coup sept
- *  calques dont aucun n'a été mesuré — un rayon d'action que rien ne justifie.
+ *  WHAT IS NOT TOUCHED, and it is deliberate: the six other floors (banners,
+ *  modals, viewer, terms gate) still go through `safeTop`. Putting the rule
+ *  INSIDE `safeTop` would have raised seven layers at once, none of which was
+ *  measured — a blast radius nothing justifies.
  *
- *  LE RISQUE, dit plutôt que découvert : la profondeur du voile (38 px CSS) a
- *  été mesurée sur l'iPad et est ici SUPPOSÉE identique sur iPhone. Si elle y
- *  est plus grande, le haut du mot-symbole s'adoucira et c'est
- *  `HEADER_BAND_CLEARANCE_PX` — un seul nombre — qu'il faudra remonter. */
+ *  THE RISK, said rather than discovered: the veil's depth (38 CSS px) was
+ *  measured on the iPad and is ASSUMED identical on iPhone here. If it is
+ *  greater there, the top of the wordmark will soften and it is
+ *  `HEADER_BAND_CLEARANCE_PX` — a single number — that will need raising. */
 export function headerTop(): string {
   return IS_IOS_STANDALONE ? HEADER_TOP_FLOOR : safeTop(HEADER_TOP_FLOOR);
 }

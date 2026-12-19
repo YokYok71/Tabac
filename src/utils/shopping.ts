@@ -86,34 +86,34 @@ export function shoppingReason(tob: any, threshold: number): ShoppingReason | nu
   return null;
 }
 
-/** Les valeurs de repli du seuil de stock bas, PAR UNITÉ D'AFFICHAGE.
+/** The low-stock threshold fallback values, PER DISPLAY UNIT.
  *
- *  25 g ≈ 0,88 oz : le repli en onces est arrondi à 0,9, ce qui est la valeur
- *  historique — ne pas le « corriger » en 0,88, il est affiché dans un champ
- *  que l'utilisateur édite et un nombre rond y vaut mieux qu'une conversion
- *  exacte. */
+ *  25 g ≈ 0.88 oz: the ounce fallback is rounded to 0.9, which is the
+ *  historical value — do not « correct » it to 0.88, it is shown in a field
+ *  the user edits and a round number is better there than an exact
+ *  conversion. */
 export var LOW_STOCK_DEFAULT_G = 25;
 export var LOW_STOCK_DEFAULT_OZ = 0.9;
 
-/** LE seuil de stock bas effectif, à partir de la préférence stockée.
+/** THE effective low-stock threshold, from the stored preference.
  *
- *  L'EXPRESSION EXISTAIT EN CINQ COPIES — `App.tsx`, `HomeViewV2`,
- *  `InventoryListView` (deux fois) et `ShoppingModal` — toutes écrites
- *  `parseFloat(watchLowWeight) || (weightUnit === "oz" ? 0.9 : 25)`. Elles
- *  s'accordaient, ce qui est précisément ce qui rend la classe dangereuse :
- *  rien ne signale une copie qui décroche, et la puce « Stock bas », son
- *  compteur, la liste de courses et la section « À surveiller » du Home
- *  sélectionneraient alors des ensembles différents en prétendant nommer le
- *  même. C'est la duplication que ce dépôt a déjà payée sur le prédicat de
- *  collections (quatre copies), sur `FAMILY_AGING_MAX` et sur `CATS`.
+ *  THE EXPRESSION EXISTED IN FIVE COPIES — `App.tsx`, `HomeViewV2`,
+ *  `InventoryListView` (twice) and `ShoppingModal` — all written
+ *  `parseFloat(watchLowWeight) || (weightUnit === "oz" ? 0.9 : 25)`. They
+ *  agreed, which is precisely what makes the class dangerous: nothing flags
+ *  a copy that drifts, and the « Stock bas » chip, its counter, the shopping
+ *  list and the Home's « À surveiller » section would then select different
+ *  sets while claiming to name the same one. It is the duplication this repo
+ *  has already paid for on the collections predicate (four copies), on
+ *  `FAMILY_AGING_MAX` and on `CATS`.
  *
- *  LE `|| ` EST CONSERVÉ, ET DÉLIBÉRÉMENT : la préférence est une chaîne
- *  saisie à la main, donc `parseFloat` rend `NaN` sur une valeur vide ou
- *  illisible, et **zéro doit aussi retomber sur le repli** — un seuil de 0
- *  ferait que `isLowStock` (qui exige `w > 0 && w <= seuil`) ne sélectionne
- *  plus JAMAIS rien, c'est-à-dire une puce qui disparaît sans que personne
- *  sache pourquoi. Un `?? ` ou un test `isFinite` laisserait passer le 0.
- *  Une valeur NÉGATIVE retombe aussi, pour la même raison. */
+ *  THE `|| ` IS KEPT, AND DELIBERATELY: the preference is a hand-typed
+ *  string, so `parseFloat` returns `NaN` on an empty or unreadable value, and
+ *  **zero must also fall back** — a threshold of 0 would mean `isLowStock`
+ *  (which requires `w > 0 && w <= threshold`) NEVER selects anything again,
+ *  i.e. a chip that disappears without anyone knowing why. A `?? ` or an
+ *  `isFinite` test would let the 0 through. A NEGATIVE value falls back too,
+ *  for the same reason. */
 export function lowStockThreshold(stored: any, weightUnit: string): number {
   var n = parseFloat(String(stored));
   if (isFinite(n) && n > 0) return n;

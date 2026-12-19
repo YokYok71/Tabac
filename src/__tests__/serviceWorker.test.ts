@@ -266,107 +266,106 @@ describe("sw.js — message origin gate", () => {
   });
 });
 
-describe("index.html — la barre d'état iOS ne doit plus se superposer", () => {
+describe("index.html — the iOS status bar must no longer overlay the content", () => {
   /**
-   * `black-translucent` FAIT PASSER LE CONTENU SOUS LA BARRE D'ÉTAT, et iOS
-   * pose alors son propre voile par-dessus pour garder l'heure et la batterie
-   * lisibles quel que soit le fond. Ce voile tombe sur la bande où vit la
-   * barre du haut de l'app : sur un iPad passé à iOS 27, elle est devenue
-   * TROUBLE — texte et icônes ternis. La même page, le même build, ouverte
-   * dans Safari sur le même appareil : nette. Cette paire de captures est ce
-   * qui a tranché, et elle a tué deux diagnostics défendus avant elle (le fond
-   * translucide des barres, puis la promotion de couche du `transform`
-   * d'escamotage) — tous deux présents dans Safari, qui est net.
+   * `black-translucent` PUTS THE CONTENT UNDER THE STATUS BAR, and iOS then
+   * lays its own veil on top to keep the time and battery readable whatever
+   * the background. That veil falls on the band where the app's top bar
+   * lives: on an iPad moved to iOS 27, it became BLURRY — text and icons
+   * dulled. The same page, the same build, opened in Safari on the same
+   * device: sharp. That pair of screenshots is what settled it, and it killed
+   * two diagnoses defended before it (the bars' translucent background, then
+   * the layer promotion of the hide-on-scroll `transform`) — both present in
+   * Safari, which is sharp.
    *
-   * AUCUN CSS DE L'APP NE PEUT LE CORRIGER : le voile est peint par le système
-   * après toute la composition de la page. Le seul levier est de ne plus
-   * demander la superposition.
+   * NO APP CSS CAN FIX IT: the veil is painted by the system after the whole
+   * page composition. The only lever is to stop asking for the overlay.
    *
-   * GARDÉ ICI parce que c'est une seule valeur, invisible à la relecture, dont
-   * le retour ramènerait le défaut en silence — et que le raisonnement qui l'a
-   * produite a coûté une longue recherche à tâtons.
+   * GUARDED HERE because it is a single value, invisible on review, whose
+   * return would silently bring the defect back — and because the reasoning
+   * that produced it cost a long trial-and-error search.
    */
   const html = readFileSync("index.html", "utf8");
 
-  it("ne demande pas une barre d'état superposée", () => {
+  it("does not ask for an overlaid status bar", () => {
     const m = /<meta\s+name="apple-mobile-web-app-status-bar-style"\s+content="([^"]+)"/.exec(html);
-    expect(m).toBeTruthy();                       // non-vacuité : la balise existe
+    expect(m).toBeTruthy();                       // non-vacuity: the tag exists
     expect(m![1]).not.toBe("black-translucent");
   });
 
-  it("garde `viewport-fit=cover`, qui porte encore les autres bords", () => {
-    // La bande du HAUT est désormais réservée par le système, mais les côtés
-    // en paysage et l'indicateur d'accueil en bas dépendent toujours de
-    // `cover` — le retirer avec la superposition serait un dommage collatéral.
+  it("keeps `viewport-fit=cover`, which still carries the other edges", () => {
+    // The TOP band is now reserved by the system, but the sides in landscape
+    // and the home indicator at the bottom still depend on `cover` — removing
+    // it along with the overlay would be collateral damage.
     //
-    // SUR LA BALISE, PAS SUR LE FICHIER, et la première version se contentait
-    // du fichier. Le long commentaire posé au-dessus de la balise
-    // `status-bar-style` contient lui-même la chaîne `viewport-fit=cover` : un
-    // `toContain` sur tout le document restait donc VERT quand on retirait
-    // l'attribut de la vraie balise — sondé, c'est arrivé. Une garde satisfaite
-    // par la prose qui la décrit ne garde rien ; c'est la troisième fois que
-    // cette forme se présente dans ce dépôt le même jour.
+    // ON THE TAG, NOT ON THE FILE, and the first version settled for the
+    // file. The long comment above the `status-bar-style` tag itself contains
+    // the string `viewport-fit=cover`: a `toContain` on the whole document
+    // therefore stayed GREEN when the attribute was removed from the real tag
+    // — probed, it happened. A guard satisfied by the prose describing it
+    // guards nothing; it is the third time this shape has come up in this
+    // repository on the same day.
     const vp = /<meta\s+name="viewport"\s+content="([^"]+)"/.exec(html);
     expect(vp).toBeTruthy();
     expect(vp![1]).toContain("viewport-fit=cover");
   });
 
-  it("laisse `theme-color` piloter la bande, donc suit le mode clair/sombre", () => {
-    // C'est la raison de préférer `default` à `black` : `black` figerait la
-    // bande en noir, alors que l'app a un mode clair et que App.tsx tient déjà
-    // `theme-color` en phase avec le mode choisi (THEME_COLOR_META).
+  it("lets `theme-color` drive the band, so it follows light/dark mode", () => {
+    // That is the reason to prefer `default` over `black`: `black` would
+    // freeze the band in black, whereas the app has a light mode and App.tsx
+    // already keeps `theme-color` in step with the chosen mode
+    // (THEME_COLOR_META).
     expect(html).toMatch(/<meta\s+name="theme-color"\s+content="#[0-9a-fA-F]{6}"/);
   });
 
-  // LA BANDE D'ÉTAT DOIT PEINDRE CE QUE L'APP PEINT, ET ELLE NE LE FAISAIT PAS.
+  // THE STATUS BAND MUST PAINT WHAT THE APP PAINTS, AND IT DID NOT.
   //
-  // Rapporté depuis un iPad APRÈS la réinstallation qui corrige le voile : la
-  // bande n'était plus grise, mais elle formait une COUTURE — `#0a0a0a`, un
-  // noir neutre écrit à la main, au-dessus d'un fond légèrement verdi. Une
-  // seule constante pour TROIS thèmes aux fonds différents ne pouvait être
-  // juste que par accident, et ne l'était pour aucun.
+  // Reported from an iPad AFTER the reinstall that fixes the veil: the band
+  // was no longer grey, but it formed a SEAM — `#0a0a0a`, a neutral black
+  // written by hand, above a slightly greenish background. A single constant
+  // for THREE themes with different backgrounds could only be right by
+  // accident, and was right for none.
   //
-  // Le test ci-dessus ne voyait rien : il épingle un FORMAT (`#` + six chiffres
-  // hexadécimaux), pas une valeur. Un format correct sur une couleur orpheline
-  // le laisse vert — la garde creuse dans sa forme la plus pure.
-  it("la teinte de la bande suit le fond RÉEL de chaque thème", async () => {
+  // The test above saw nothing: it pins a FORMAT (`#` + six hex digits), not a
+  // value. A correct format on an orphan colour leaves it green — the hollow
+  // guard in its purest form.
+  it("the band's tint follows the REAL background of each theme", async () => {
     const { themeColorFor, THEMES, C } = await import("../theme-curator.ts");
     const replis = /var\([^,]+,\s*([^)]+)\)/.exec(C.bg);
     const parDefaut = (replis && replis[1] || "").trim();
-    expect(parDefaut, "le repli de C.bg doit être lisible").toMatch(/^#[0-9a-f]{6}$/i);
+    expect(parDefaut, "the C.bg fallback must be readable").toMatch(/^#[0-9a-f]{6}$/i);
 
     let verifies = 0;
     for (const id of Object.keys(THEMES)) {
       const vars = (THEMES as any)[id]?.vars as Record<string, string> | undefined;
-      // Le thème par défaut ne DÉFINIT pas `--c-bg` : il s'appuie sur le repli
-      // du token, qui est donc la bonne réponse pour lui.
+      // The default theme does not DEFINE `--c-bg`: it relies on the token's
+      // fallback, which is therefore the right answer for it.
       const attendu = (vars && vars["--c-bg"]) || parDefaut;
-      expect(themeColorFor(id, "dark"), `thème ${id}`).toBe(attendu);
+      expect(themeColorFor(id, "dark"), `theme ${id}`).toBe(attendu);
       verifies++;
     }
-    expect(verifies, "non-vacuité : une boucle vide serait verte pour rien")
+    expect(verifies, "non-vacuity: an empty loop would be green for nothing")
       .toBeGreaterThanOrEqual(3);
 
-    // Un thème inconnu ne doit pas rendre `undefined` dans un attribut HTML.
-    expect(themeColorFor("inexistant", "dark")).toMatch(/^#[0-9a-f]{6}$/i);
+    // An unknown theme must not yield `undefined` in an HTML attribute.
+    expect(themeColorFor("nonexistent", "dark")).toMatch(/^#[0-9a-f]{6}$/i);
   });
 
-  // UNE VARIABLE, UN SEUL REPLI — la cause du voile, et la seule garde qui
-  // vaille ici.
+  // ONE VARIABLE, ONE FALLBACK — the cause of the veil, and the only guard
+  // worth having here.
   //
-  // MESURÉ sur la capture d'un iPad : la bande sous l'heure était `#0b0b0b`,
-  // NEUTRE, puis l'app reprenait en `#0e1211`, VERDI, avec une rampe entre les
-  // deux. Reproduit dans Chromium : `getComputedStyle(document.body)` rendait
-  // `rgb(10,10,10)` alors que l'app peignait par-dessus — parce que `--c-bg`
-  // portait DEUX replis, `#0e1311` dans theme-curator et `#0a0a0a` dans
-  // index.html et EB.tsx. Le thème par défaut ne DÉFINIT jamais `--c-bg`, donc
-  // c'est le repli qui peint : deux replis pour une variable, ce sont deux
-  // couleurs à l'écran, sur la frontière exacte que l'utilisateur regarde.
+  // MEASURED on an iPad screenshot: the band under the clock was `#0b0b0b`,
+  // NEUTRAL, then the app took over in `#0e1211`, GREENISH, with a ramp
+  // between the two. Reproduced in Chromium: `getComputedStyle(document.body)`
+  // returned `rgb(10,10,10)` while the app painted on top — because `--c-bg`
+  // carried TWO fallbacks, `#0e1311` in theme-curator and `#0a0a0a` in
+  // index.html and EB.tsx. The default theme never DEFINES `--c-bg`, so it is
+  // the fallback that paints: two fallbacks for one variable are two colours
+  // on screen, on the exact boundary the user is looking at.
   //
-  // Le contrôle ne fige aucune valeur : il exige seulement que toutes les
-  // écritures s'accordent. Un futur changement de fond reste libre, tant qu'il
-  // est fait partout.
-  it("`--c-bg` n'a qu'UN repli dans tout le dépôt", () => {
+  // The check freezes no value: it only requires every write to agree. A
+  // future background change stays free, as long as it is made everywhere.
+  it("`--c-bg` has only ONE fallback in the whole repository", () => {
     const fichiers = [
       "index.html",
       "src/theme-curator.ts",
@@ -383,32 +382,32 @@ describe("index.html — la barre d'état iOS ne doit plus se superposer", () =>
         vus++;
       }
     }
-    expect(vus, "non-vacuité : aucun `var(--c-bg, …)` trouvé, la garde ne verrait rien")
+    expect(vus, "non-vacuity: no `var(--c-bg, …)` found, the guard would see nothing")
       .toBeGreaterThanOrEqual(3);
-    expect([...replis.keys()], "un seul repli, sinon deux couleurs à l'écran")
+    expect([...replis.keys()], "a single fallback, otherwise two colours on screen")
       .toHaveLength(1);
   });
 
-  // LE HALO DE LA COQUILLE NE DOIT PAS CULMINER DANS LA BANDE DU HAUT.
+  // THE SHELL'S HALO MUST NOT PEAK IN THE TOP BAND.
   //
-  // Rapporté depuis un iPad : « il y a quand même encore un léger voile sur le
-  // haut », APRÈS que les deux replis de `--c-bg` eurent été alignés. MESURÉ en
-  // retirant les couches une à une dans Chromium : le sommet passait de
-  // `#131816` à `#0d1110` — le fond exact — dès que le radial de la coquille
-  // était ôté, et retirer `ScreenWash` en plus ne changeait RIEN. Le halo
-  // était donc le seul coupable, avec son foyer à 15 % de la hauteur,
-  // c'est-à-dire juste sous l'heure.
+  // Reported from an iPad: « il y a quand même encore un léger voile sur le
+  // haut » (there is still a slight veil at the top), AFTER the two `--c-bg`
+  // fallbacks had been aligned. MEASURED by removing the layers one by one in
+  // Chromium: the top went from `#131816` to `#0d1110` — the exact background
+  // — as soon as the shell's radial was removed, and removing `ScreenWash` as
+  // well changed NOTHING. The halo was therefore the only culprit, with its
+  // focus at 15 % of the height, i.e. just under the clock.
   //
-  // Déplacé à 55 % : le sommet lit `#0d1110`, identique à « aucun halo », et
-  // l'ambiance subsiste à mi-page (`#121714`). Le commentaire de `ScreenWash`
-  // avait déjà nommé ce défaut — « a radial whose % geometry put the peak
-  // mid-page » — mais seules les VUES en avaient tiré les conséquences ; la
-  // coquille avait gardé le sien.
+  // Moved to 55 %: the top reads `#0d1110`, identical to « no halo », and the
+  // ambience remains mid-page (`#121714`). The `ScreenWash` comment had
+  // already named this defect — « a radial whose % geometry put the peak
+  // mid-page » — but only the VIEWS had drawn the consequences; the shell had
+  // kept its own.
   //
-  // La garde est structurelle : jsdom ne peint pas, elle ne peut pas
-  // re-mesurer. Elle empêche seulement le foyer de remonter dans le quart
-  // haut, où il redeviendrait visible contre la barre d'état.
-  it("le halo de fond ne culmine pas sous la barre d'état", () => {
+  // The guard is structural: jsdom does not paint, it cannot re-measure. It
+  // only prevents the focus from climbing back into the top quarter, where it
+  // would become visible against the status bar again.
+  it("the background halo does not peak under the status bar", () => {
     const fichiers = ["src/CuratorApp.tsx", "src/views/curator/TermsGate.tsx"];
     const foyers = [];
     for (const f of fichiers) {
@@ -417,28 +416,28 @@ describe("index.html — la barre d'état iOS ne doit plus se superposer", () =>
         foyers.push({ f, y: parseInt(m[1] || "0", 10) });
       }
     }
-    expect(foyers.length, "non-vacuité : aucun halo trouvé, la garde ne verrait rien")
+    expect(foyers.length, "non-vacuity: no halo found, the guard would see nothing")
       .toBeGreaterThanOrEqual(2);
     for (const { f, y } of foyers) {
-      expect(y, `${f} : un foyer dans le quart haut se voit contre la barre d'état`)
+      expect(y, `${f}: a focus in the top quarter shows against the status bar`)
         .toBeGreaterThanOrEqual(40);
     }
   });
 
-  it("le manifeste peint ce qu'une installation NEUVE affiche", async () => {
-    // Statique, il ne peut pas suivre le thème choisi — mais il portait une
-    // TROISIÈME couleur, qui n'était ni celle de la bande ni celle d'un fond.
+  it("the manifest paints what a FRESH install shows", async () => {
+    // Being static, it cannot follow the chosen theme — but it carried a
+    // THIRD colour, which was neither the band's nor any background's.
     const { themeColorFor } = await import("../theme-curator.ts");
     const mf = JSON.parse(
       readFileSync(join(process.cwd(), "public/manifest.json"), "utf8"),
     );
     const defautSombre = themeColorFor("brass", "dark");
-    expect(mf.theme_color, "la bande au lancement").toBe(defautSombre);
-    expect(mf.background_color, "l'écran de lancement").toBe(defautSombre);
+    expect(mf.theme_color, "the band at launch").toBe(defautSombre);
+    expect(mf.background_color, "the launch screen").toBe(defautSombre);
   });
 });
 
-// ── HORS LIGNE : les deux défauts du lancement sans réseau ──────────────────
+// ── OFFLINE: the two defects of launching without a network ────────────────
 //
 // Reported from the iPhone: offline, the app did not start; closed and
 // reopened, it did. Reproduced in Chromium against a server that never

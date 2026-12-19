@@ -2315,27 +2315,27 @@ describe("cloudNewerBackup — launch check", () => {
     expect(result.current.cloudNewerBackup!.counts).toMatchObject({ tobaccos: 5, pipes: 2 });
   });
 
-  // LE CÂBLAGE DE LA RÉFÉRENCE, trouvé par sonde. `cloudGuardLocalRef` a son
-  // propre bloc de quatre assertions plus haut, et son commentaire promet
+  // THE WIRING OF THE REFERENCE, found by probing. `cloudGuardLocalRef` has
+  // its own block of four assertions further up, and its comment promises
   // « single source so the three guard sites can't drift out of agreement » —
-  // garantie que rien n'assertait : neutraliser les TROIS appels laissait 280
-  // cas verts. La forme `chooseAutoSaveTarget`, à l'identique : la fonction
-  // testée, l'APPEL couvert par rien.
+  // a guarantee nothing asserted: neutralising all THREE calls left 280 cases
+  // green. The `chooseAutoSaveTarget` shape, identically: the function tested,
+  // the CALL covered by nothing.
   //
-  // Tous les cas voisins exercent le sens « la bannière DOIT sortir ». Celui-ci
-  // exerce le sens que la référence sert à produire — la SUPPRESSION — et c'est
-  // le seul que la mutation casse : sans référence, tout fichier paraît plus
-  // récent et la bannière crie en permanence. Elle passe par le sélecteur
-  // Remplacer/Fusionner, donc ce n'est pas destructeur ; c'est une fausse alerte
-  // sur la bannière dont le signal EST la seule raison d'être, et c'est
-  // exactement le défaut que trois passages ont déjà corrigé.
-  it("se TAIT pour un fichier plus ancien que la dernière sauvegarde de cet appareil", async () => {
+  // All the neighbouring cases exercise the « the banner MUST show » direction.
+  // This one exercises the direction the reference exists to produce — the
+  // SUPPRESSION — and it is the only one the mutation breaks: without a
+  // reference, every file looks newer and the banner cries out permanently. It
+  // goes through the Replace/Merge picker, so it is not destructive; it is a
+  // false alarm on the banner whose signal IS its only reason for being, and it
+  // is exactly the defect three passes have already fixed.
+  it("stays SILENT for a file older than this device's last save", async () => {
     vi.useFakeTimers();
     localStorage.setItem("cave-autosave", "1");
-    // Cet appareil a sauvegardé sur gdrive il y a une heure…
+    // This device saved to gdrive an hour ago…
     localStorage.setItem("cave-autosave-ts-gdrive", String(Date.now() - 3600000));
     tokenInSession();
-    // …et le nuage ne porte qu'un fichier vieux de trois jours.
+    // …and the cloud only holds a file three days old.
     const older = new Date(Date.now() - 3 * 86400000).toISOString();
     mockFetch.mockResolvedValue({
       ok: true, status: 200,
@@ -2346,11 +2346,11 @@ describe("cloudNewerBackup — launch check", () => {
     const { result } = renderHook(() => useGdriveSync(makeProps() as any));
     await act(async () => { await vi.advanceTimersByTimeAsync(5000); });
     vi.useRealTimers();
-    // Non-vacuité : le contrôle a bien interrogé le nuage. Sans ça, un contrôle
-    // qui n'aurait jamais tourné satisferait l'assertion ci-dessous.
-    expect(mockFetch, "le contrôle de lancement n'a pas eu lieu").toHaveBeenCalled();
+    // Non-vacuity: the check did query the cloud. Without it, a check that
+    // never ran would satisfy the assertion below.
+    expect(mockFetch, "the launch check did not happen").toHaveBeenCalled();
     expect(result.current.cloudNewerBackup,
-      "fausse alerte : un fichier PLUS ANCIEN a été proposé comme plus récent").toBeNull();
+      "false alarm: an OLDER file was offered as newer").toBeNull();
   });
 
   it("flags a foreign backup on a provider this device never saved to — no global-ts fallback (latent-bug fix)", async () => {

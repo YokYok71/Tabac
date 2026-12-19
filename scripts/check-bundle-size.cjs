@@ -78,17 +78,17 @@ function main() {
   const errors = [];
   const rows = [];
 
-  // NON-VACUITE, et elle manquait. `eagerNames` vient d'un regex sur le HTML
-  // bati ; le jour ou Vite change la forme de ses chemins (un sous-dossier,
-  // une base differente), le regex ne matche plus rien et la boucle ci-dessous
-  // additionne ZERO. MESURE en cassant le motif : la porte imprime
-  // « [ok ] eager scripts (home) 0.0 KB / 332.0 KB » puis
-  // « check-bundle-size OK », et sort 0. Un budget respecte parce qu'on n'a
-  // rien pese n'est pas un budget respecte.
+  // NON-VACUITY, and it was missing. `eagerNames` comes from a regex on the
+  // built HTML; the day Vite changes the shape of its paths (a subfolder, a
+  // different base), the regex matches nothing any more and the loop below
+  // adds up ZERO. MEASURED by breaking the pattern: the gate prints
+  // « [ok ] eager scripts (home) 0.0 KB / 332.0 KB » then
+  // « check-bundle-size OK », and exits 0. A budget met because nothing was
+  // weighed is not a budget met.
   if (eagerNames.size === 0) {
-    console.error("check-bundle-size FAILED: aucun script /assets/*.js reference par index.html —\n" +
-      "  le motif de lecture ne correspond plus a la sortie du build, donc ce budget\n" +
-      "  serait vert en n'ayant rien pese. Corriger le motif, pas le budget.");
+    console.error("check-bundle-size FAILED: no /assets/*.js script referenced by index.html —\n" +
+      "  the read pattern no longer matches the build output, so this budget\n" +
+      "  would be green having weighed nothing. Fix the pattern, not the budget.");
     process.exit(1);
   }
 
@@ -97,21 +97,21 @@ function main() {
   const manquants = [];
   for (const name of eagerNames) {
     const p = path.join(ASSETS, name);
-    // UN FICHIER REFERENCE ET INTROUVABLE EST UNE ERREUR, pas une omission.
-    // Le `continue` silencieux qui vivait ici retirait son poids du total :
-    // l'omission rendait la porte PLUS FACILE a passer, et ne se voyait nulle
-    // part. C'est en outre un defaut a part entiere — le navigateur, lui,
-    // demandera ce fichier et recevra un 404.
+    // A REFERENCED FILE THAT CANNOT BE FOUND IS AN ERROR, not an omission.
+    // The silent `continue` that lived here removed its weight from the total:
+    // the omission made the gate EASIER to pass, and showed up nowhere. It is
+    // also a defect in its own right — the browser will request this file and
+    // get a 404.
     if (!fs.existsSync(p)) { manquants.push(name); continue; }
     eagerTotal += gz(p);
   }
   if (manquants.length) {
-    console.error("check-bundle-size FAILED: index.html reference " + manquants.length +
-      " script(s) absent(s) de dist/assets :\n  • " + manquants.join("\n  • ") +
-      "\n  Leur poids manquerait au total ET le navigateur recevrait un 404.");
+    console.error("check-bundle-size FAILED: index.html references " + manquants.length +
+      " script(s) missing from dist/assets:\n  • " + manquants.join("\n  • ") +
+      "\n  Their weight would be missing from the total AND the browser would get a 404.");
     process.exit(1);
   }
-  rows.push([`eager scripts (home, ${eagerNames.size} fichier(s))`, eagerTotal, BUDGETS.eagerGzip]);
+  rows.push([`eager scripts (home, ${eagerNames.size} file(s))`, eagerTotal, BUDGETS.eagerGzip]);
   if (eagerTotal > BUDGETS.eagerGzip)
     errors.push(`eager scripts ${kb(eagerTotal)} > budget ${kb(BUDGETS.eagerGzip)} — something heavy is loading on first paint (index.html eager set: ${[...eagerNames].join(", ")})`);
 

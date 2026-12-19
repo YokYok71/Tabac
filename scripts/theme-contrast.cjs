@@ -170,10 +170,10 @@ function measureContrast() {
       const ncs = getComputedStyle(n);
       if (ncs.backgroundImage && ncs.backgroundImage !== "none") {
         gradient = true;
-        // LES ARRETS DU DEGRADE, plutot que rien. Voir le bloc « CE QU'IL
-        // N'A PAS REGARDE » : le repli serait une fiction, les arrets n'en
-        // sont pas une. Un seul calque (deux `gradient(` = superposition,
-        // dont on ne sait pas lequel peint) et des arrets tous opaques.
+        // THE GRADIENT'S STOPS, rather than nothing. See the « WHAT IT DID
+        // NOT LOOK AT » block: the fallback would be a fiction, the stops are
+        // not one. A single layer (two `gradient(` = stacking, where we cannot
+        // tell which one paints) and all-opaque stops.
         const raw = String(ncs.backgroundImage);
         if ((raw.match(/gradient\(/g) || []).length === 1) {
           const cols = (raw.match(/rgba?\([^)]*\)/g) || []).map(parse).filter(Boolean);
@@ -200,13 +200,13 @@ function measureContrast() {
     const need0 = (size0 >= 24 || (size0 >= 18.66 && weight0 >= 700)) ? 3 : 4.5;
 
     if (gradient) {
-      if (!stops) { out.skipped++; out.skipDetail.push({ txt: txt.slice(0, 34), raison: "degrade-illisible" }); continue; }
-      // ENCADREMENT. Le pire arret et le meilleur bornent le vrai rapport,
-      // ou que le texte tombe sur le degrade.
+      if (!stops) { out.skipped++; out.skipDetail.push({ txt: txt.slice(0, 34), reason: "unreadable-gradient" }); continue; }
+      // BRACKETING. The worst stop and the best one bound the true ratio,
+      // wherever the text falls on the gradient.
       const rs = stops.map((st) => ratio(over(fg, st), st));
       const lo = Math.min(...rs), hi = Math.max(...rs);
-      if (lo >= need0) { out.measured++; continue; }          // passe partout
-      if (hi < need0) {                                        // echoue partout
+      if (lo >= need0) { out.measured++; continue; }          // passes everywhere
+      if (hi < need0) {                                        // fails everywhere
         out.measured++;
         out.findings.push({
           txt: txt.slice(0, 34), got: Math.round(lo * 100) / 100, need: need0,
@@ -216,8 +216,8 @@ function measureContrast() {
         });
         continue;
       }
-      // Entre les deux : depend vraiment de l'endroit. Signale, ne fait pas
-      // echouer — c'est la seule classe que ce script ne peut pas trancher.
+      // In between: it genuinely depends on where. Reported, never failed —
+      // it is the only class this script cannot decide.
       out.bounded++;
       out.findings.push({
         txt: txt.slice(0, 34), got: Math.round(lo * 100) / 100, need: need0,
@@ -227,7 +227,7 @@ function measureContrast() {
       });
       continue;
     }
-    if (!bg) { out.skipped++; out.skipDetail.push({ txt: txt.slice(0, 34), raison: "pas-de-fond-opaque" }); continue; }
+    if (!bg) { out.skipped++; out.skipDetail.push({ txt: txt.slice(0, 34), reason: "no-opaque-backdrop" }); continue; }
 
     const size = parseFloat(cs.fontSize) || 16;
     const weight = parseInt(cs.fontWeight, 10) || 400;
@@ -308,40 +308,39 @@ async function main() {
   const browser = await chromium.launch({ executablePath: exe });
   const failures = [], warnings = [];
   let totalMeasured = 0;
-  // CE QU'IL N'A PAS REGARDÉ, dit à voix haute.
+  // WHAT IT DID NOT LOOK AT, said out loud.
   //
-  // `measureContrast` compte déjà ses `skipped` — un élément dont le premier
-  // fond opaque au-dessus est un DÉGRADÉ ou introuvable est sauté, parce qu'on
-  // ne peut pas calculer un rapport contre un fond qui varie. Le compteur
-  // existait et n'était rapporté NULLE PART. C'est ce silence qui a laissé le
-  // TITRE DE LA BARRE DU HAUT hors mesure sur 35 écrans sur 36, aussi
-  // longtemps que cette barre a porté un dégradé : la campagne annonçait un
-  // total en hausse constante et ne disait pas qu'elle fermait les yeux sur un
-  // élément par écran. MESURÉ en rendant la barre opaque : 2558 → 2593
-  // éléments, +1 sur exactement 35 écrans, le 36e (`help`) n'ayant pas de
-  // TopBar.
+  // `measureContrast` already counts its `skipped` — an element whose first
+  // opaque backdrop above it is a GRADIENT or cannot be found is skipped,
+  // because a ratio cannot be computed against a background that varies. The
+  // counter existed and was reported NOWHERE. That silence is what left the
+  // TOP BAR'S TITLE unmeasured on 35 screens out of 36, for as long as that
+  // bar carried a gradient: the campaign announced a steadily rising total
+  // and never said it was turning a blind eye to one element per screen.
+  // MEASURED by making the bar opaque: 2558 → 2593 elements, +1 on exactly
+  // 35 screens, the 36th (`help`) having no TopBar.
   //
-  // Un total de mesures sans son total d'omissions se lit comme une
-  // couverture ; il n'en est pas une.
+  // A total of measurements without its total of omissions reads as
+  // coverage; it is not.
   let totalSkipped = 0;
   let totalBounded = 0;
   const skipReasons = {};
-  // PAR ÉCRAN, parce qu'un TOTAL ne se diagnostique pas.
+  // PER SCREEN, because a TOTAL cannot be diagnosed.
   //
-  // Le total par palette est passé de 2564 à 2558 entre deux campagnes
-  // séparées de plusieurs semaines. Vert des deux côtés, donc rien à corriger
-  // — mais six éléments de texte avaient disparu du jeu mesuré et il était
-  // impossible de dire LESQUELS, ni même si c'était un écran qui avait maigri
-  // ou un écran devenu partiellement inatteignable. Un écran silencieusement
-  // moins mesuré est la panne que la garde `totalMeasured === 0` attrape à
-  // l'échelle de la campagne entière et pas à celle d'un écran : la campagne
-  // reste verte tant qu'il en reste UN qui mesure.
+  // The per-palette total went from 2564 to 2558 between two campaigns
+  // several weeks apart. Green on both sides, so nothing to fix — but six
+  // text elements had vanished from the measured set and it was impossible to
+  // say WHICH, or even whether a screen had slimmed down or become partly
+  // unreachable. A screen that is silently measured less is the failure the
+  // `totalMeasured === 0` guard catches at the scale of the whole campaign
+  // and not at the scale of one screen: the campaign stays green as long as
+  // ONE screen still measures.
   //
-  // Ventilé ici et versé dans le vidage JSON, qui existait déjà pour le
-  // triage : c'est la forme COMPARABLE, celle qui se diffe d'une exécution à
-  // l'autre. La console garde sa ligne unique par défaut — 36 lignes de plus
-  // à chaque déploiement seraient du bruit sur une sortie que personne ne lit
-  // quand elle est verte — et les détaille sur `THEME_CONTRAST_SCREENS=1`.
+  // Broken down here and poured into the JSON dump, which already existed
+  // for triage: it is the COMPARABLE form, the one that diffs from one run to
+  // the next. The console keeps its single line by default — 36 more lines
+  // on every deploy would be noise on an output nobody reads when it is
+  // green — and itemises them on `THEME_CONTRAST_SCREENS=1`.
   const perScreen = Object.create(null);
 
   for (const theme of THEMES) {
@@ -387,24 +386,24 @@ async function main() {
         if (scr.dock !== null) {
           const btns = await page.locator("nav button, [role=navigation] button").all();
           if (btns.length > scr.dock) await btns[scr.dock].click({ force: true }).catch(() => {});
-          // Voir `awaitPaint` : seuls les six écrans du dock n'ont pas de
-          // marqueur, et ce sont les seuls à en avoir besoin.
+          // See `awaitPaint`: only the six dock screens have no marker, and
+          // they are the only ones that need it.
           if (!scr.expect) await H.awaitPaint(page);
         }
         if (scr.go) {
-          // Pas de sommeil : tout écran portant un `go` porte un `expect`, donc
-          // l'attente du marqueur ci-dessous EST la condition.
+          // No sleep: every screen carrying a `go` carries an `expect`, so
+          // waiting for the marker below IS the condition.
           try { await scr.go(page, dict, LANG); }
           catch { failures.push(`${theme}/${mode}/${scr.name}: could not be reached`); continue; }
         }
-        // LE MARQUEUR D'ABORD, PUIS `settle` — même ordre que la mise en page,
-        // et c'est lui qui rend sûre la suppression des sommeils. `awaitMarker`
-        // attend l'ATTACHEMENT, donc il rend la main pendant que la transition
-        // d'entrée tourne encore ; `settle` attend ensuite qu'elle finisse.
-        // Dans l'autre sens, `settle` ne verrait rien tourner (l'écran n'est pas
-        // monté) et rendrait aussitôt : on mesurerait en pleine animation, ce
-        // qui pour CE vérificateur veut dire mesurer l'opacité de l'ancêtre
-        // comme si c'était la couleur du texte.
+        // THE MARKER FIRST, THEN `settle` — same order as the layout check, and
+        // it is what makes removing the sleeps safe. `awaitMarker` waits for
+        // ATTACHMENT, so it returns while the entry transition is still
+        // running; `settle` then waits for it to finish. The other way round,
+        // `settle` would see nothing running (the screen is not mounted) and
+        // return at once: we would measure mid-animation, which for THIS
+        // checker means measuring the ancestor's opacity as if it were the
+        // text colour.
         if (scr.expect) {
           const rawM = dict[scr.expect];
           if (rawM) await H.awaitMarker(page, H.markerText(rawM, scr.expect));
@@ -448,18 +447,18 @@ async function main() {
         totalMeasured += r.measured;
         totalSkipped += r.skipped;
         totalBounded += r.bounded;
-        for (const d of (r.skipDetail || [])) skipReasons[d.raison] = (skipReasons[d.raison] || 0) + 1;
+        for (const d of (r.skipDetail || [])) skipReasons[d.reason] = (skipReasons[d.reason] || 0) + 1;
         perScreen[scr.name] = (perScreen[scr.name] || 0) + r.measured;
         for (const f of r.findings) {
           const line = `${theme}/${mode}/${scr.name}: "${f.txt}" ${f.got}:1 (needs ${f.need}:1, ${f.size}px, ${f.color} on ${f.bg})`;
           if (f.dimmed) { warnings.push(line + " [deliberately dimmed]"); continue; }
-          // ENCADRE : le rapport depend de l'endroit ou le texte tombe sur le
-          // degrade. Signale avec ses DEUX bornes, ne fait jamais echouer —
-          // une borne basse n'est pas une mesure, et faire echouer dessus
-          // ferait supprimer du travail correct.
+          // BRACKETED: the ratio depends on where the text falls on the
+          // gradient. Reported with BOTH its bounds, never failed — a lower
+          // bound is not a measurement, and failing on it would get correct
+          // work deleted.
           if (f.boundedOnly) {
             warnings.push(`${theme}/${mode}/${scr.name}: "${f.txt}" ${f.got}–${f.hi}:1 `
-              + `(needs ${f.need}:1, ${f.size}px, ${f.color} on ${f.bg}) [encadre sur degrade]`);
+              + `(needs ${f.need}:1, ${f.size}px, ${f.color} on ${f.bg}) [bracketed over a gradient]`);
             continue;
           }
           (f.got < FAIL_BELOW ? failures : warnings).push(line);
@@ -476,15 +475,15 @@ async function main() {
     die("measured 0 text elements — the seed or the selectors drifted, so a pass\n" +
         "  here would mean nothing.");
   }
-  // LE DETAIL DES OMISSIONS, pas seulement leur nombre. L'ancienne ligne
-  // disait « gradient or indeterminate backdrop » en agregeant les deux, et
-  // MESURE : les 59 etaient a 100 % des degrades, zero fond indeterminable —
-  // la moitie de la phrase decrivait une classe vide.
+  // THE BREAKDOWN OF THE OMISSIONS, not just their count. The old line said
+  // « gradient or indeterminate backdrop », lumping the two together, and
+  // MEASURED: the 59 were 100 % gradients, zero indeterminable backdrops —
+  // half the sentence described an empty class.
   const reasons = Object.keys(skipReasons).sort().map((k) => `${k}=${skipReasons[k]}`).join(", ");
   console.log(`${DIM}  ${totalMeasured} text elements measured, ${totalBounded} bounded over a gradient, `
     + `${totalSkipped} skipped${reasons ? ` (${reasons})` : ""}${OFF}`);
-  // Le détail seulement sur demande : trié par écran pour que deux exécutions
-  // se lisent côte à côte sans passer par le JSON.
+  // The detail only on request: sorted by screen so that two runs can be read
+  // side by side without going through the JSON.
   if (process.env["THEME_CONTRAST_SCREENS"]) {
     for (const name of Object.keys(perScreen).sort()) {
       console.log(`${DIM}    ${String(perScreen[name]).padStart(5)}  ${name}${OFF}`);

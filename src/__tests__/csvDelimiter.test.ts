@@ -1,24 +1,24 @@
-// Un seul séparateur pour tout ce que l'app ÉCRIT — et la lecture reste
-// agnostique.
+// One single delimiter for everything the app WRITES — and reading stays
+// agnostic.
 //
-// Les quatre sorties CSV produisaient déjà `;`, mais par TROIS orthographes
-// dans deux modules : un `var sep = ";"` local à `buildCsvLines`, un `join(";")`
-// littéral quatre-cent lignes plus bas dans le MÊME fichier pour le modèle, et
-// un `CATALOGUE_TEMPLATE_DELIM` dans `userCatalogue`. Trois copies d'une
-// décision unique, donc trois façons de diverger — c'est la panne que ce dépôt
-// paie en boucle (le prédicat de tags en quatre exemplaires, `FAMILY_AGING_MAX`
-// recopié dans l'importeur, `CATS` dans le validateur).
+// The four CSV outputs already produced `;`, but through THREE spellings in
+// two modules: a `var sep = ";"` local to `buildCsvLines`, a literal
+// `join(";")` four hundred lines further down in the SAME file for the
+// template, and a `CATALOGUE_TEMPLATE_DELIM` in `userCatalogue`. Three copies
+// of a single decision, hence three ways to diverge — the failure this
+// repository keeps paying for (the tag predicate in four copies,
+// `FAMILY_AGING_MAX` copied into the importer, `CATS` in the validator).
 //
-// CE QUE LE SÉPARATEUR DÉCIDE, et ce n'est pas l'analyse : `detectDelim` renifle
-// la ligne d'en-tête, donc un fichier à virgules, à points-virgules ou à
-// tabulations s'importe à l'identique. Ce qui change est ce qui se passe quand
-// on DOUBLE-CLIQUE le fichier — c'est-à-dire toute la raison d'être d'un modèle.
-// Excel prend son séparateur dans la liste système, et dans toute locale à
-// virgule décimale c'est `;` ; cinq des six langues de l'app le sont.
+// WHAT THE DELIMITER DECIDES, and it is not the parsing: `detectDelim` sniffs
+// the header line, so a comma-, semicolon- or tab-separated file imports
+// identically. What changes is what happens when the file is DOUBLE-CLICKED —
+// which is the whole point of a template. Excel takes its delimiter from the
+// system list, and in every decimal-comma locale that is `;`; five of the
+// app's six languages are such locales.
 //
-// Ces cas verrouillent la PROPRIÉTÉ (tous les écrivains s'accordent, le lecteur
-// n'est pas contraint), jamais une orthographe : ils lisent `CSV_DELIM` plutôt
-// que d'écrire `";"`, sinon ils seraient une quatrième copie.
+// These cases lock the PROPERTY (all writers agree, the reader is not
+// constrained), never a spelling: they read `CSV_DELIM` rather than writing
+// `";"`, otherwise they would be a fourth copy.
 
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
@@ -28,91 +28,91 @@ import { buildCatalogueTemplateCsv, parseCatalogueCsv } from "../utils/userCatal
 const HOOK = "src/hooks/useExportImport.ts";
 const CAT = "src/utils/userCatalogue.ts";
 
-/** Commentaires blanchis : plusieurs d'entre eux CITENT `";"` en prose. */
+/** Comments blanked out: several of them QUOTE `";"` in prose. */
 function code(path: string): string {
   return readFileSync(path, "utf8")
     .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, " "))
     .replace(/(^|[^:])\/\/[^\n]*/g, (_m, p) => p);
 }
 
-describe("un seul séparateur pour tout ce que l'app écrit", () => {
-  it("aucun écrivain ne réécrit le séparateur en dur", () => {
-    // La forme exacte qui existait : `var sep = ";"` et `join(";")`.
+describe("one single separator for everything the app writes", () => {
+  it("no writer hard-codes the separator again", () => {
+    // The exact form that existed: `var sep = ";"` and `join(";")`.
     for (const path of [HOOK, CAT]) {
       const src = code(path);
-      expect(src, `${path} : un séparateur littéral est une quatrième copie`)
+      expect(src, `${path}: a literal separator is a fourth copy`)
         .not.toMatch(/join\(\s*"[;,]"\s*\)/);
-      expect(src, `${path} : idem pour une variable locale`)
+      expect(src, `${path}: same for a local variable`)
         .not.toMatch(/\bsep\s*=\s*"[;,]"/);
     }
   });
 
-  it("les deux modules passent bien par la constante partagée", () => {
-    // Non-vacuité : sans cela, le cas ci-dessus passerait sur un fichier qui
-    // aurait cessé d'écrire du CSV.
+  it("both modules do go through the shared constant", () => {
+    // Non-vacuity: without this, the case above would pass on a file that had
+    // stopped writing CSV.
     expect(code(HOOK)).toContain("CSV_DELIM");
     expect(code(CAT)).toContain("CSV_DELIM");
   });
 
-  it("le modèle du catalogue sort avec ce séparateur", () => {
+  it("the catalogue template comes out with this separator", () => {
     const tpl = buildCatalogueTemplateCsv();
     const head = tpl.split(/\r?\n/)[0]!;
     expect(head).toContain(CSV_DELIM);
-    expect(detectDelim(head), "un tableur doit l'ouvrir en colonnes").toBe(CSV_DELIM);
+    expect(detectDelim(head), "a spreadsheet must open it in columns").toBe(CSV_DELIM);
   });
 
-  it("une cellule contenant le séparateur est citée, donc ne casse pas la ligne", () => {
-    // La garantie qui rend le choix sûr quel qu'il soit. Le modèle porte
-    // exprès une ligne d'exemple avec un point-virgule dans sa prose.
+  it("a cell containing the separator is quoted, so it does not break the row", () => {
+    // The guarantee that makes the choice safe whatever it is. The template
+    // deliberately carries a sample line with a semicolon in its prose.
     const tpl = buildCatalogueTemplateCsv();
     const parsed = parseCatalogueCsv(tpl);
-    expect(parsed.db, "le modèle doit se relire lui-même").toBeTruthy();
+    expect(parsed.db, "the template must read itself back").toBeTruthy();
     expect(parsed.skippedNoIdentity).toBe(0);
   });
 });
 
-describe("la LECTURE reste agnostique — ce n'est pas la même décision", () => {
+describe("READING stays agnostic — it is not the same decision", () => {
   const HEAD = "Marque;Nom;Poids (g);Prix (€)";
 
-  it("un fichier à points-virgules s'importe", () => {
+  it("a semicolon-separated file imports", () => {
     const r = parseTobaccoCsv(`${HEAD}\nVondel;Nº 7;50;12\n`);
     expect(r.tobaccos.length).toBe(1);
     expect(r.tobaccos[0]!.brand).toBe("Vondel");
   });
 
-  it("un fichier à VIRGULES s'importe encore — les anciens exports en vivent", () => {
-    // Le point que la constante ne doit jamais mettre en danger : l'app a
-    // émis des fichiers à virgules, et l'utilisateur peut en fabriquer un
-    // depuis n'importe quel tableur anglophone.
+  it("a COMMA-separated file still imports — old exports depend on it", () => {
+    // The point the constant must never endanger: the app has emitted
+    // comma-separated files, and the user can produce one from any
+    // English-language spreadsheet.
     const r = parseTobaccoCsv("Marque,Nom,Poids (g),Prix (€)\nVondel,Nº 7,50,12\n");
     expect(r.tobaccos.length).toBe(1);
     expect(r.tobaccos[0]!.brand).toBe("Vondel");
   });
 
-  it("un catalogue à virgules se relit à l'identique", () => {
+  it("a comma-separated catalogue reads back identically", () => {
     const csv = "brand_key,brand_name,blend_name,category,cut\nVondel,Vondel,Nº 7,Anglais,Ribbon\n";
     const r = parseCatalogueCsv(csv);
-    expect(r.db, "un catalogue déjà chargé ne doit rien perdre").toBeTruthy();
+    expect(r.db, "an already-loaded catalogue must lose nothing").toBeTruthy();
     expect(r.blends).toBe(1);
   });
 
-  it("`detectDelim` n'est jamais contraint par la constante d'écriture", () => {
-    // Le sens interdit, épinglé : c'est le renifleur qui décide en LECTURE.
+  it("`detectDelim` is never constrained by the write constant", () => {
+    // The forbidden direction, pinned: the sniffer decides when READING.
     expect(detectDelim("a,b,c")).toBe(",");
     expect(detectDelim("a;b;c")).toBe(";");
     expect(detectDelim("a\tb\tc")).toBe("\t");
   });
 });
 
-describe("la décimale à virgule survit à l'aller-retour", () => {
-  it("un poids « 2,5 » traverse l'export et le ré-import", () => {
-    // La raison pour laquelle `;` est cohérent et pas seulement préférable :
-    // l'app stocke les poids TELS QUE TAPÉS, donc une cave française porte
-    // légitimement « 2,5 ». Un fichier dont le séparateur EST la marque
-    // décimale est à une erreur d'édition d'une ligne coupée en deux.
+describe("the decimal comma survives the round trip", () => {
+  it("a weight « 2,5 » goes through export and re-import", () => {
+    // The reason `;` is consistent and not merely preferable: the app stores
+    // weights AS TYPED, so a French cellar legitimately carries « 2,5 ». A file
+    // whose delimiter IS the decimal mark is one editing mistake away from a
+    // line cut in two.
     const line = ["Vondel", "Nº 7", "2,5", "12,90"].join(CSV_DELIM);
     const r = parseTobaccoCsv(`Marque${CSV_DELIM}Nom${CSV_DELIM}Poids (g)${CSV_DELIM}Prix (€)\n${line}\n`);
-    expect(r.tobaccos.length, "la ligne ne doit pas être coupée").toBe(1);
+    expect(r.tobaccos.length, "the row must not be split").toBe(1);
     expect(r.tobaccos[0]!.lots[0]!.weightG).toBe("2.5");
   });
 });

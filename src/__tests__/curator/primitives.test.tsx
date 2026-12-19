@@ -336,41 +336,41 @@ describe("TopBar", () => {
   // under it (same recipe as FormScreen). Lock the invariant.
   it("is sticky-positioned at the top with an OPAQUE background", () => {
     /**
-     * RENVERSEMENT, consigné ici plutôt qu'effacé.
+     * REVERSAL, recorded here rather than erased.
      *
-     * Ce cas s'appelait « with a frosted background » et exigeait
-     * `linear-gradient` — sous un commentaire qui affirmait « un fond assez
-     * opaque pour que le contenu défilé ne transparaisse pas ». L'assertion
-     * verrouillait donc EXACTEMENT ce qui causait le défaut, au nom de
-     * l'intention inverse : le dégradé s'arrêtait à 80 % d'opacité, si bien
-     * qu'un cinquième de ce qui passait dessous arrivait à l'écran.
+     * This case was called « with a frosted background » and required
+     * `linear-gradient` — under a comment that asserted "a background opaque
+     * enough that scrolled content does not show through". The assertion
+     * therefore locked in EXACTLY what caused the defect, in the name of the
+     * opposite intention: the gradient stopped at 80 % opacity, so a fifth of
+     * what passed underneath reached the screen.
      *
-     * MESURÉ, en rendant la même barre deux fois — à vide, puis avec la liste
-     * poussée dessous — et en comparant les pixels : **2,05 % de la barre
-     * changeait, écart maximal 56**. À 92 % d'opacité il en restait 0,23 % ;
-     * opaque, 0 %. Rapporté par l'utilisateur d'un seul mot, « elle est
-     * trouble », sur un iPad où la première fiche porte une photo de boîte
-     * claire — un objet blanc sous une couche à 80 % produit un halo.
+     * MEASURED, by rendering the same bar twice — empty, then with the list
+     * pushed underneath — and comparing the pixels: **2.05 % of the bar
+     * changed, maximum difference 56**. At 92 % opacity 0.23 % remained;
+     * opaque, 0 %. Reported by the user in a single word, « elle est
+     * trouble » ("it's blurry"), on an iPad where the first record carries a
+     * photo of a light-coloured tin — a white object under an 80 % layer
+     * produces a halo.
      *
-     * CE QUE LE DÉGRADÉ COÛTAIT EN PLUS, et qui ne se voyait nulle part :
-     * `theme-contrast.cjs` SAUTE tout élément dont le premier fond opaque
-     * au-dessus est un dégradé (on ne calcule pas un rapport contre un fond
-     * qui varie). Le titre de cette barre n'était donc mesuré sur AUCUN des
-     * 35 écrans qui la portent. Fond devenu plat : 2558 → 2593 éléments
-     * mesurés, +1 sur exactement 35 écrans, le 36e (`help`) n'ayant pas de
-     * TopBar.
+     * WHAT THE GRADIENT ALSO COST, and which showed nowhere:
+     * `theme-contrast.cjs` SKIPS any element whose first opaque background
+     * above it is a gradient (no ratio is computed against a background that
+     * varies). This bar's title was therefore measured on NONE of the 35
+     * screens that carry it. Background made flat: 2558 → 2593 elements
+     * measured, +1 on exactly 35 screens, the 36th (`help`) having no TopBar.
      */
     const { container } = render(<TopBar title="Catalogue" />);
     const bar = container.firstChild as HTMLElement;
     expect(bar.style.position).toBe("sticky");
     expect(bar.style.top).toBe("0px");
-    // Une COULEUR, pas un dégradé : c'est la propriété, pas l'orthographe du
-    // token. Un dégradé quelconque rouvrirait les deux défauts d'un coup.
+    // A COLOUR, not a gradient: it is the property, not the token's spelling.
+    // Any gradient would reopen both defects at once.
     expect(bar.style.background).not.toContain("gradient");
     expect(bar.style.background).toBeTruthy();
-    // Et plus de `backdrop-filter` : inutile derrière un fond opaque, et il
-    // crée un bloc conteneur — la propriété qui a déjà fait tomber le dock
-    // fixe dans le flux sur la PWA iOS.
+    // And no more `backdrop-filter`: useless behind an opaque background, and
+    // it creates a containing block — the property that already made the
+    // fixed dock fall into the flow on the iOS PWA.
     expect(bar.style.backdropFilter || "").toBe("");
   });
 });
@@ -395,34 +395,34 @@ describe("SpecRow — seller link", () => {
   });
 });
 
-// ── UN CONTRÔLE OCCUPÉ RESTE UN CONTRÔLE ────────────────────────────────────
+// ── A BUSY CONTROL IS STILL A CONTROL ───────────────────────────────────────
 //
-// La convention pour mettre un déclencheur en veille pendant une action en vol
-// est la même que pour le désactiver : `onClick={cond ? undefined : cb}`. Or
-// `PressCard` n'accordait `role` / `tabIndex` que sur `onClick || ariaDisabled`
-// — donc une carte OCCUPÉE n'avait ni l'un ni l'autre et annonçait `aria-busy`
-// sur quelque chose qui n'était plus un contrôle. Elle sortait de l'arbre
-// d'accessibilité précisément pendant qu'elle avait quelque chose à dire.
+// The convention for putting a trigger on standby during an in-flight action
+// is the same as for disabling it: `onClick={cond ? undefined : cb}`. But
+// `PressCard` only granted `role` / `tabIndex` on `onClick || ariaDisabled` —
+// so a BUSY card had neither and announced `aria-busy` on something that was
+// no longer a control. It left the accessibility tree precisely while it had
+// something to say.
 //
-// Atteignable sur SIX sites : les deux boutons d'`AICard` pendant un
-// remplissage, et les quatre déclencheurs de géolocalisation. Tous sont des
-// déclencheurs, donc l'élargissement ne rend « bouton » à rien qui ne le soit.
-describe("PressCard — un contrôle occupé reste joignable", () => {
-  it("garde role et tabIndex quand ariaBusy, sans onClick", () => {
+// Reachable on SIX sites: the two `AICard` buttons during a fill, and the four
+// geolocation triggers. All of them are triggers, so the widening makes
+// nothing a « bouton » that is not one.
+describe("PressCard — a busy control stays reachable", () => {
+  it("keeps role and tabIndex when ariaBusy, without onClick", () => {
     const { container } = render(
       <PressCard ariaBusy ariaLabel="chercher"><span>x</span></PressCard>,
     );
     const el = container.querySelector('[aria-label="chercher"]') as HTMLElement;
-    expect(el, "la carte doit être rendue").toBeTruthy();
-    expect(el.getAttribute("role"), "occupée mais plus un bouton").toBe("button");
-    expect(el.getAttribute("tabindex"), "occupée mais plus atteignable").toBe("0");
+    expect(el, "the card must be rendered").toBeTruthy();
+    expect(el.getAttribute("role"), "busy but no longer a button").toBe("button");
+    expect(el.getAttribute("tabindex"), "busy but no longer reachable").toBe("0");
     expect(el.getAttribute("aria-busy")).toBe("true");
   });
 
-  it("…et reste INERTE — occupé n'est pas cliquable", () => {
-    // Le contre-cas de l'élargissement : rendre le rôle ne doit pas rendre
-    // l'action. Sans lui, « garde son rôle » serait satisfait par une carte qui
-    // relance l'appel en cours.
+  it("…and stays INERT — busy is not clickable", () => {
+    // The counter-case of the widening: restoring the role must not restore
+    // the action. Without it, "keeps its role" would be satisfied by a card
+    // that relaunches the call in progress.
     const cb = vi.fn();
     const { container } = render(
       <PressCard ariaBusy ariaLabel="occupé"><span>x</span></PressCard>,
@@ -431,9 +431,9 @@ describe("PressCard — un contrôle occupé reste joignable", () => {
     expect(cb).not.toHaveBeenCalled();
   });
 
-  it("une carte NI cliquable NI occupée NI désactivée n'est pas un bouton", () => {
-    // La non-vacuité : sans ce cas, accorder `role="button"` à tout le monde
-    // satisferait les deux cas au-dessus.
+  it("a card that is NEITHER clickable NOR busy NOR disabled is not a button", () => {
+    // Non-vacuity: without this case, granting `role="button"` to everyone
+    // would satisfy the two cases above.
     const { container } = render(
       <PressCard ariaLabel="décor"><span>x</span></PressCard>,
     );

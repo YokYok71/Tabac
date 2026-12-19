@@ -1,148 +1,146 @@
 import { shouldShowDock, type DockGate } from "./dockVisibility.ts";
 
-// Escamotage de la chrome au défilement — la décision, PURE.
+// Hiding the chrome on scroll — the decision, PURE.
 //
-// Même découpage que `dockVisibility.ts` : la règle vit ici pour être éprouvée
-// sans monter un navigateur, le hook (`useChromeAutoHide`) ne fait que lui
-// donner des mesures et poser un écouteur.
+// Same split as `dockVisibility.ts`: the rule lives here so it can be tested
+// without mounting a browser; the hook (`useChromeAutoHide`) merely feeds it
+// measurements and attaches a listener.
 //
-// CE QUI EST ESCAMOTÉ, ET OÙ. La barre du haut et le dock, sur les QUATRE vues
-// racines de liste seulement. Le périmètre n'est pas une prudence de principe,
-// il vient d'une vérification : sur ces quatre-là, le `leading` de la TopBar
-// est une icône DÉCORATIVE (feuille, pipe, livre, flamme), donc l'escamoter ne
-// retire aucune sortie. `CatalogView` en est exclue précisément parce que son
-// `leading` est un VRAI bouton retour (`nav("inv")`) — masquer la porte de
-// sortie pendant qu'on parcourt une longue liste est le défaut que cette
-// fonctionnalité ne doit pas introduire. Le Home est exclu aussi : il n'utilise
-// pas `TopBar` et ne défile pas assez pour qu'il y ait quoi que ce soit à
-// gagner.
+// WHAT IS HIDDEN, AND WHERE. The top bar and the dock, on the FOUR root list
+// views only. The scope is not caution on principle, it comes from a check:
+// on those four, the TopBar's `leading` is a DECORATIVE icon (leaf, pipe,
+// book, flame), so hiding it removes no exit. `CatalogView` is excluded
+// precisely because its `leading` is a REAL back button (`nav("inv")`) —
+// hiding the exit door while browsing a long list is the defect this feature
+// must not introduce. Home is excluded too: it does not use `TopBar` and does
+// not scroll enough for there to be anything to gain.
 //
-// LA MESURE `data-topbar` SURVIT, et c'est ce qui a levé la dernière objection.
-// `InventoryListView` lit `getBoundingClientRect().height` de la barre pour
-// amener une envie sous elle. Une TRANSLATION ne change pas une hauteur (un
-// `scaleY` l'aurait changée) : la mesure reste juste, barre visible ou non.
+// THE `data-topbar` MEASUREMENT SURVIVES, and that is what lifted the last
+// objection. `InventoryListView` reads the bar's
+// `getBoundingClientRect().height` to bring a wish under it. A TRANSLATION
+// does not change a height (a `scaleY` would have): the measurement stays
+// right, bar visible or not.
 
-/** La MÊME porte que le dock — c'est tout l'intérêt de dériver : une entrée
- *  ajoutée là-bas vaut ici sans qu'on y touche. */
+/** The SAME gate as the dock — that is the whole point of deriving: an entry
+ *  added there applies here without touching anything. */
 export type ChromeGate = DockGate;
 
-/** L'escamotage s'applique EXACTEMENT LÀ OÙ LA CHROME EST AFFICHÉE.
+/** Auto-hide applies EXACTLY WHERE THE CHROME IS SHOWN.
  *
- *  C'est `shouldShowDock` — pas une seconde liste. Le critère est de
- *  l'utilisateur, et il est meilleur que le mien : « toutes les pages où se
- *  trouvent les menus ». Si les barres sont là, elles peuvent s'effacer ; si
- *  elles n'y sont pas, la question ne se pose pas.
+ *  It is `shouldShowDock` — not a second list. The criterion is the user's,
+ *  and it is better than mine: « toutes les pages où se trouvent les menus »
+ *  (every page where the menus are). If the bars are there, they can fade
+ *  out; if they are not, the question does not arise.
  *
- *  CE QUE LA DUPLICATION A COÛTÉ, ET POURQUOI ELLE DISPARAÎT. J'ai d'abord
- *  tenu un `AUTO_HIDE_VIEWS` à la main, en parallèle de `NO_DOCK_VIEWS`. En
- *  trois commits, il a produit TROIS chaînes fantômes — `"catalogue"` (la vue
- *  s'appelle `catalog`), puis `"detail"`, `"pipeDet"`, `"accDet"` (des
- *  sous-états, pas des vues) — dont la dernière a livré le défaut même que le
- *  périmètre existait pour empêcher. Une liste d'identifiants recopiée
- *  s'accorde toujours avec elle-même et jamais avec l'application. En dérivant
- *  la décision, la classe entière disparaît : il n'y a plus d'identifiant à
- *  écrire, donc plus d'identifiant à inventer.
+ *  WHAT THE DUPLICATION COST, AND WHY IT GOES AWAY. I first kept an
+ *  `AUTO_HIDE_VIEWS` by hand, alongside `NO_DOCK_VIEWS`. In three commits it
+ *  produced THREE phantom strings — `"catalogue"` (the view is called
+ *  `catalog`), then `"detail"`, `"pipeDet"`, `"accDet"` (sub-states, not
+ *  views) — the last of which shipped the very defect the scope existed to
+ *  prevent. A copied list of identifiers always agrees with itself and never
+ *  with the app. By deriving the decision, the whole class disappears: there
+ *  is no identifier left to write, hence none left to invent.
  *
- *  MON OBJECTION D'ORIGINE ÉTAIT PLUS FAIBLE QUE JE NE L'AI DITE. J'excluais
- *  les fiches et le catalogue parce que leur barre porte le bouton retour.
- *  Mais ce bouton n'est PAS la seule sortie — `useBackNavigation` câble le
- *  retour système (bouton matériel, geste de bord) et `decideBack` sait fermer
- *  une fiche — et il n'est jamais absent plus d'une demi-seconde, puisque tout
- *  mouvement vers le haut ET l'arrêt le ramènent.
+ *  MY ORIGINAL OBJECTION WAS WEAKER THAN I MADE IT SOUND. I excluded the
+ *  detail records and the catalogue because their bar carries the back
+ *  button. But that button is NOT the only exit — `useBackNavigation` wires
+ *  the system back (hardware button, edge gesture) and `decideBack` knows how
+ *  to close a record — and it is never absent for more than half a second,
+ *  since any upward movement AND stopping bring it back.
  *
- *  RESTENT DEHORS, sans effort de notre part : la dégustation, les huit
- *  formulaires plein écran, les quatre pages de documentation et la
- *  superposition d'envies. Tous parce que le dock n'y est pas — donc il n'y a
- *  rien à escamoter. */
+ *  STAYING OUT, with no effort on our part: the tasting, the eight
+ *  full-screen forms, the four documentation pages and the wishlist overlay.
+ *  All because the dock is not there — so there is nothing to hide. */
 export function canAutoHideChrome(view: string, gate: ChromeGate = {}): boolean {
   return shouldShowDock(view, gate);
 }
 
-/** Zone haute où la chrome est TOUJOURS visible. Sans elle, un défilement
- *  minuscule depuis le sommet ferait disparaître la barre alors que l'on n'a
- *  encore rien gagné en place. */
+/** Top zone where the chrome is ALWAYS visible. Without it, a tiny scroll
+ *  from the top would make the bar disappear while no room has been gained
+ *  yet. */
 export var CHROME_REVEAL_TOP_PX = 80;
 
-/** Descente CUMULÉE, sur une même course, à partir de laquelle on masque.
- *  Assez pour qu'un tremblement de doigt ou le rebond iOS ne déclenche rien.
+/** CUMULATIVE downward travel, within a single run, beyond which we hide.
+ *  Enough that a trembling finger or the iOS bounce triggers nothing.
  *
- *  « CUMULÉE » EST LE MOT QUI MANQUAIT, ET SON ABSENCE ÉTAIT UN DÉFAUT LIVRÉ.
- *  Le commentaire disait déjà « cumulée » ; le code comparait le déplacement
- *  d'UNE TRAME. Or `useChromeAutoHide` ne mesure qu'une fois par trame, donc le
- *  seuil était devenu, sans que rien ne le dise, une VITESSE : 12 px par trame,
- *  soit ~720 px/s. Un geste vif la dépasse, un glissement posé — celui qu'on
- *  fait en lisant — ne l'atteint jamais. D'où le rapport « quand je swipe vers
- *  le haut ça ne se masque pas » : la fonctionnalité marchait pour qui jetait
- *  la liste et restait absente pour qui la lisait. Le seuil est maintenant
- *  mesuré depuis le début de la course en cours (voir `nextChromeState`), donc
- *  quatre trames à 3 px masquent comme une trame à 13 px. */
+ *  "CUMULATIVE" IS THE WORD THAT WAS MISSING, AND ITS ABSENCE WAS A SHIPPED
+ *  DEFECT. The comment already said "cumulative"; the code compared the
+ *  movement of ONE FRAME. Yet `useChromeAutoHide` only measures once per
+ *  frame, so the threshold had silently become a SPEED: 12 px per frame, i.e.
+ *  ~720 px/s. A brisk gesture exceeds it, a steady glide — the one you make
+ *  while reading — never reaches it. Hence the report « quand je swipe vers
+ *  le haut ça ne se masque pas » (when I swipe up it doesn't hide): the
+ *  feature worked for those who flung the list and was absent for those who
+ *  read it. The threshold is now measured from the start of the current run
+ *  (see `nextChromeState`), so four frames at 3 px hide just like one frame
+ *  at 13 px. */
 export var CHROME_HIDE_DELTA_PX = 12;
 
-/** Il faut au moins ce multiple de la hauteur d'écran À DÉFILER pour que
- *  masquer ait un sens. Sur une liste de trois lignes, escamoter la navigation
- *  ne gagne rien et la fait seulement clignoter. */
+/** At least this multiple of the screen height must be LEFT TO SCROLL for
+ *  hiding to make sense. On a three-row list, hiding the navigation gains
+ *  nothing and only makes it flicker. */
 export var CHROME_MIN_OVERFLOW_RATIO = 0.75;
 
-/** Délai d'immobilité au bout duquel la chrome revient d'elle-même.
+/** Idle delay after which the chrome comes back on its own.
  *
- *  C'est la moitié « ou à l'arrêt » de la règle, et elle est aussi le filet
- *  d'accessibilité : quoi qu'il arrive, une navigation escamotée réapparaît
- *  seule en moins d'une seconde, sans qu'il faille deviner le geste. */
+ *  It is the "or when stopped" half of the rule, and it is also the
+ *  accessibility safety net: whatever happens, hidden navigation reappears by
+ *  itself in under a second, without having to guess the gesture. */
 export var CHROME_IDLE_REVEAL_MS = 500;
 
-/** Ce qu'une trame MESURE. Aucune position antérieure ici : le passé est dans
- *  l'état, pas dans la mesure. */
+/** What a frame MEASURES. No previous position here: the past lives in the
+ *  state, not in the measurement. */
 export interface ScrollMetrics {
   scrollY: number;
   viewportH: number;
   docH: number;
 }
 
-/** Ce que la règle RETIENT d'une trame à l'autre.
+/** What the rule REMEMBERS from one frame to the next.
  *
- *  DEUX REPÈRES, ET IL EN FAUT BIEN DEUX — c'est là qu'était le défaut. Avec la
- *  seule position précédente, on ne peut lire qu'une VITESSE ; avec le seul
- *  point d'ancrage, on ne peut plus lire un RETOURNEMENT (descendu de 100 px
- *  puis remonté de 5, le cumul reste +95 et la barre ne reviendrait pas, alors
- *  que la remontée immédiate est la moitié de la règle sur laquelle
- *  l'utilisateur compte). Donc :
+ *  TWO REFERENCE POINTS, AND TWO ARE REALLY NEEDED — that is where the defect
+ *  was. With only the previous position, you can only read a SPEED; with only
+ *  the anchor point, you can no longer read a REVERSAL (down 100 px then up
+ *  5, the cumulative stays +95 and the bar would not come back, whereas the
+ *  immediate reveal on scrolling up is the half of the rule the user relies
+ *  on). Hence:
  *
- *   - `lastY`   : la dernière position mesurée. Sert à lire la DIRECTION.
- *   - `anchorY` : l'endroit où la course en cours a commencé. Sert à lire la
- *                 QUANTITÉ parcourue depuis, dans cette direction. Il est
- *                 remis à `lastY` à chaque retournement — ce qui fait
- *                 exactement du cumul « depuis le dernier changement de sens ». */
+ *   - `lastY`   : the last measured position. Used to read the DIRECTION.
+ *   - `anchorY` : where the current run started. Used to read the AMOUNT
+ *                 travelled since, in that direction. It is reset to `lastY`
+ *                 at every reversal — which yields exactly a cumulative total
+ *                 "since the last change of direction". */
 export interface ChromeScrollState {
   hidden: boolean;
   anchorY: number;
   lastY: number;
 }
 
-/** État de départ, et aussi état de RETOUR : révéler, c'est repartir d'ici.
- *  Le minuteur d'immobilité s'en sert pour que la course suivante se mesure
- *  depuis la position actuelle et non depuis un ancrage périmé. */
+/** Starting state, and also the RESET state: revealing means starting over
+ *  from here. The idle timer uses it so that the next run is measured from
+ *  the current position and not from a stale anchor. */
 export function initialChromeScrollState(scrollY: number): ChromeScrollState {
   return { hidden: false, anchorY: scrollY, lastY: scrollY };
 }
 
-/** LA RÈGLE. Rendue par `nextChromeState(étatPrécédent, mesures)`.
+/** THE RULE. Returned by `nextChromeState(previousState, metrics)`.
  *
- *  L'ordre des clauses EST la règle, et chacune l'emporte sur les suivantes :
+ *  The order of the clauses IS the rule, and each one wins over the next:
  *
- *   1. page trop courte  → visible (rien à gagner)
- *   2. près du sommet    → visible (on n'a encore rien gagné)
- *   3. course vers le haut, si courte soit-elle → visible, IMMÉDIATEMENT
- *   4. course vers le bas au-delà du seuil → masqué
- *   5. sinon             → on garde l'état, pour ne pas osciller sur le bruit
+ *   1. page too short    → visible (nothing to gain)
+ *   2. near the top      → visible (nothing gained yet)
+ *   3. upward run, however short → visible, IMMEDIATELY
+ *   4. downward run beyond the threshold → hidden
+ *   5. otherwise         → keep the state, so as not to oscillate on noise
  *
- *  La clause 3 avant la 4 est ce qui rend la remontée fiable : c'est le geste
- *  par lequel l'utilisateur redemande la recherche et les filtres, et il doit
- *  aboutir avant qu'il n'y arrive.
+ *  Clause 3 before clause 4 is what makes scrolling up reliable: it is the
+ *  gesture by which the user asks for search and filters again, and it must
+ *  succeed before they get there.
  *
- *  Les clauses 1 et 2 REPARTENT DE ZÉRO plutôt que de simplement rendre
- *  `false` : une course entamée dans une zone où l'on ne masque pas ne doit pas
- *  compter pour la suivante, sinon revenir au sommet puis redescendre de 2 px
- *  masquerait d'un coup. */
+ *  Clauses 1 and 2 START FROM ZERO rather than simply returning `false`: a
+ *  run begun in a zone where nothing is hidden must not count towards the
+ *  next one, otherwise going back to the top then scrolling down 2 px would
+ *  hide all at once. */
 export function nextChromeState(s: ChromeScrollState, m: ScrollMetrics): ChromeScrollState {
   if (!(m.docH - m.viewportH > m.viewportH * CHROME_MIN_OVERFLOW_RATIO)) {
     return initialChromeScrollState(m.scrollY);
@@ -151,7 +149,7 @@ export function nextChromeState(s: ChromeScrollState, m: ScrollMetrics): ChromeS
 
   var step = m.scrollY - s.lastY;
   var anchorY = s.anchorY;
-  // Retournement : la course précédente est close, la nouvelle part d'ici.
+  // Reversal: the previous run is closed, the new one starts here.
   if (step > 0 && s.anchorY > s.lastY) anchorY = s.lastY;
   if (step < 0 && s.anchorY < s.lastY) anchorY = s.lastY;
 

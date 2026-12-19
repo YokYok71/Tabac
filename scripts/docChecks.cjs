@@ -34,16 +34,16 @@
 function extractTreePaths(md, heading) {
   const head = heading || "## Repository Structure";
   const out = { paths: [], errors: [] };
-  // UN TITRE MARKDOWN EST UNE LIGNE QUI COMMENCE PAR `## `, PAS UNE
-  // SOUS-CHAÎNE — et l'ancienne version cherchait la sous-chaîne, ce qui a
-  // rendu la porte 9 VACUEUSE le jour où une phrase du document a cité le titre
-  // pour expliquer ce que la porte fait. C'est la classe que ce dépôt a déjà
-  // payée quatre fois (une garde qui lit sa propre prose comme une donnée), ici
-  // dans sa forme la plus coûteuse : la première occurrence était l'explication,
-  // la clôture suivante était une autre clôture, l'analyse rendait ZÉRO chemin
-  // et AUCUNE erreur — donc `doc:check` annonçait « OK » en n'examinant plus
-  // rien. Une porte qui cesse de voir son sujet ne rapporte pas une panne, elle
-  // rapporte un dépôt propre.
+  // A MARKDOWN HEADING IS A LINE THAT STARTS WITH `## `, NOT A SUBSTRING —
+  // and the old version searched for the substring, which made gate 9
+  // VACUOUS the day a sentence of the document quoted the heading to explain
+  // what the gate does. It is the class this repository has already paid for
+  // four times (a guard that reads its own prose as data), here in its
+  // costliest form: the first occurrence was the explanation, the next fence
+  // was a different fence, the parse returned ZERO paths and NO error — so
+  // `doc:check` announced « OK » while examining nothing at all. A gate that
+  // stops seeing its subject does not report a failure, it reports a clean
+  // repository.
   const m = new RegExp("^" + head.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*$", "m")
     .exec(String(md));
   if (!m) {
@@ -76,10 +76,10 @@ function extractTreePaths(md, heading) {
     if (/[*{]/.test(entry)) continue; // glob / brace pattern, not a literal path
     out.paths.push({ rel: stack.join("/"), isDir });
   }
-  // NON-VACUITÉ. Une clôture qui ne rend AUCUN chemin n'est pas un arbre : ou
-  // bien on a trouvé la mauvaise clôture, ou bien l'arbre a été vidé. Les deux
-  // sont des pannes, et sans cette ligne les deux passent en silence — c'est
-  // exactement ainsi que la porte 9 est restée verte en n'examinant rien.
+  // NON-VACUITY. A fence that yields NO path is not a tree: either the wrong
+  // fence was found, or the tree was emptied. Both are failures, and without
+  // this line both pass silently — which is exactly how gate 9 stayed green
+  // while examining nothing.
   if (out.paths.length === 0) {
     out.errors.push(
       "repository-structure fence parsed to ZERO paths — wrong fence, or the tree was emptied",
@@ -176,20 +176,20 @@ function findUserVisibleChanges(files, visible, never) {
  * @returns {{skip: boolean, error: string|null}}
  */
 /**
- * APP_BUILD, lu sans juger — la moitie pure de la correction ci-dessous.
+ * APP_BUILD, read without judging — the pure half of the fix below.
  *
- * LA PORTE DE BUMP NE VOYAIT PAS L'ARBRE DE TRAVAIL, et le defaut est
- * SYMETRIQUE. Elle comparait `git diff <dernier-bump> HEAD`, c'est-a-dire deux
- * COMMITS : (a) un bump deja ecrit mais pas encore commite lui etait invisible,
- * d'ou un faux rouge qui se resout tout seul au commit suivant — inoffensif et
- * deroutant, et c'est le genre de bruit qui apprend a ignorer une porte ;
- * (b) plus grave, une vue modifiee et NON commitee lui etait invisible aussi,
- * donc elle ne pouvait pas prevenir avant le commit, seulement apres. La
- * seconde moitie est celle qui compte : une porte qui n'avertit qu'apres coup
- * arrive trop tard pour servir.
+ * THE BUMP GATE DID NOT SEE THE WORKING TREE, and the defect is
+ * SYMMETRIC. It compared `git diff <last-bump> HEAD`, i.e. two COMMITS:
+ * (a) a bump already written but not yet committed was invisible to it,
+ * hence a false red that resolves itself at the next commit — harmless and
+ * confusing, and the kind of noise that teaches people to ignore a gate;
+ * (b) worse, a modified and UNCOMMITTED view was invisible to it too, so it
+ * could not warn before the commit, only after. The second half is the one
+ * that matters: a gate that only warns after the fact arrives too late to be
+ * of use.
  *
- * @param {string} constantsSrc  le contenu de src/constants.ts
- * @returns {string|null}        la valeur, ou null si la ligne a disparu
+ * @param {string} constantsSrc  the content of src/constants.ts
+ * @returns {string|null}        the value, or null if the line has disappeared
  */
 function readAppBuild(constantsSrc) {
   const m = String(constantsSrc == null ? "" : constantsSrc).match(/APP_BUILD\s*=\s*"([^"]+)"/);
@@ -310,29 +310,29 @@ function checkHelpAnchors(doc, sectionIds) {
   for (const code of codes) roots[code] = doc.getElementById("sec-" + code);
   if (!roots.fr) out.push('help.html: <div id="sec-fr"> wrapper is missing');
   if (!roots.en) out.push('help.html: <div id="sec-en"> wrapper is missing');
-  // « PAS ENCORE TRADUIT » ET « LE WRAPPER A DISPARU » SE RESSEMBLENT ET NE
-  // SONT PAS LA MEME CHOSE. Le `continue` ci-dessous les confondait : une
-  // langue sans wrapper etait sautee en silence. Or cette porte existe pour le
-  // cas ou une balise malformee auto-ferme `<div id="sec-XX">` — un wrapper
-  // ENTIEREMENT absent en est l'extreme, et la porte se taisait au lieu de
-  // crier plus fort. Le depart se lit sur les ANCRES : si les h2 de cette
-  // langue existent encore dans le document, la langue EST traduite et c'est
-  // son wrapper qui manque.
+  // "NOT TRANSLATED YET" AND "THE WRAPPER HAS DISAPPEARED" LOOK ALIKE AND ARE
+  // NOT THE SAME THING. The `continue` below conflated them: a language
+  // without a wrapper was skipped silently. Yet this gate exists for the case
+  // where a malformed tag auto-closes `<div id="sec-XX">` — a wrapper that is
+  // ENTIRELY absent is the extreme of that, and the gate went quiet instead
+  // of shouting louder. The two are told apart by the ANCHORS: if this
+  // language's h2s still exist in the document, the language IS translated
+  // and it is its wrapper that is missing.
   for (const code of codes) {
     if (roots[code]) continue;
     const orphelines = (sectionIds || [])
       .map((s) => s.ids[code]).filter(Boolean)
       .filter((id) => doc.getElementById(id));
     if (orphelines.length) {
-      out.push(`help.html: <div id="sec-${code}"> est absent alors que ${orphelines.length} de ses ancres h2 existent encore — ` +
-        "le wrapper a disparu, ces sections ne sont donc validees par personne et HelpView les rendrait comme des cartes vides.");
+      out.push(`help.html: <div id="sec-${code}"> is missing although ${orphelines.length} of its h2 anchors still exist — ` +
+        "the wrapper has disappeared, so nobody validates these sections and HelpView would render them as empty cards.");
     }
   }
 
   for (const { ids } of sectionIds || []) {
     for (const code of Object.keys(ids)) {
       const root = roots[code];
-      if (!root) continue; // langue absente de la page → traitee juste au-dessus
+      if (!root) continue; // language absent from the page → handled just above
       const id = ids[code];
       const h2 = doc.getElementById(id);
       if (!h2) out.push(`help.html: ${code} h2 id="${id}" is missing`);
@@ -347,11 +347,11 @@ function checkHelpAnchors(doc, sectionIds) {
 }
 
 /**
- * LA PORTEE DE LA PORTE PRECEDENTE, parce qu'un verdict sans son perimetre se
- * lit comme une couverture. `checkHelpAnchors` rend des ERREURS ; il ne disait
- * pas combien d'ancres il avait regardees ni quelles langues il avait laissees
- * de cote. Le meme defaut a ete trouve dans `theme:contrast` (59 elements
- * sautes, jamais rapportes) et dans `i18n:layout` (aucun denominateur du tout).
+ * THE SCOPE OF THE PREVIOUS GATE, because a verdict without its perimeter
+ * reads as coverage. `checkHelpAnchors` returns ERRORS; it did not say how
+ * many anchors it had looked at nor which languages it had left aside. The
+ * same defect was found in `theme:contrast` (59 skipped elements, never
+ * reported) and in `i18n:layout` (no denominator at all).
  *
  * @returns {{verified: number, skipped: string[]}}
  */
@@ -379,16 +379,17 @@ function helpAnchorScope(doc, sectionIds) {
  * the key-existence gate.
  */
 function findFallbackMismatches(fileText, refMap, label) {
-  // DEUX FORMES, ET LA SECONDE ÉTAIT L'ANGLE MORT. Cette porte ne connaissait
-  // que `t ? t("k") : "…"`. Or `SettingsModal` — le fichier qui en porte le
-  // plus — passe par un helper local `tr("k", "…")` qui fait exactement la même
-  // chose, et que le motif ne voyait pas. MESURÉ en élargissant : 107 replis de
-  // cette forme, dont 7 divergeaient du français sans que rien ne le dise.
+  // TWO FORMS, AND THE SECOND WAS THE BLIND SPOT. This gate only knew
+  // `t ? t("k") : "…"`. Yet `SettingsModal` — the file that carries the most
+  // of them — goes through a local helper `tr("k", "…")` that does exactly the
+  // same thing, and which the pattern did not see. MEASURED by widening it:
+  // 107 fallbacks of that form, 7 of which diverged from French with nothing
+  // saying so.
   //
-  // Le trou s'est révélé de la pire façon possible : j'ai réécrit deux libellés
-  // de la sélection d'import, la porte a dit OK, et leurs replis annonçaient
-  // encore le comportement d'avant. Une porte qui couvre une forme sur deux
-  // rassure exactement autant qu'une porte complète, ce qui est le problème.
+  // The hole revealed itself in the worst possible way: I rewrote two labels
+  // of the import selection, the gate said OK, and their fallbacks still
+  // announced the old behaviour. A gate that covers one form out of two is
+  // exactly as reassuring as a complete gate, which is the problem.
   const res = [
     /\bt\(\s*"([A-Za-z0-9_]+)"\s*\)\s*:\s*"((?:[^"\\]|\\.)*)"/g,
     /\btr\(\s*"([A-Za-z0-9_]+)"\s*,\s*"((?:[^"\\]|\\.)*)"\s*\)/g,
@@ -402,8 +403,8 @@ function findFallbackMismatches(fileText, refMap, label) {
   let m;
   while ((m = re.exec(String(fileText))) !== null) {
     const k = m[1], lit = m[2];
-    // Un même couple clé+repli peut être lu deux fois si les deux motifs se
-    // chevauchent un jour ; on ne le rapporte qu'une.
+    // The same key+fallback pair could be read twice if the two patterns ever
+    // overlap; it is reported only once.
     const sig = k + "\u0000" + lit;
     if (seen[sig]) continue;
     seen[sig] = true;
@@ -447,50 +448,53 @@ function findFallbackMismatches(fileText, refMap, label) {
  * mistake, pointing every reader at the wrong five files.
  */
 /**
- * LES ANCRES D'UNE ENTRÉE DE CHANGELOG — la porte qui manquait, et la seule
- * qui puisse agir au BON MOMENT.
+ * THE ANCHORS OF A CHANGELOG ENTRY — the gate that was missing, and the only
+ * one that can act at the RIGHT MOMENT.
  *
- * POURQUOI UN AUDIT NE SUFFIT PAS, mesuré deux fois sur le même défaut :
- * l'entrée « v1.1 Build 0 » annonce « les gestes qui effacent doivent
- * MAINTENANT demander avant » alors que la modale de confirmation était
- * retirée depuis trois jours. Or le changelog avait été AUDITÉ la veille
- * (`7b46ce8`, 27 août — quatre audits parallèles dont celui-ci), et refondu
- * intégralement quelques semaines plus tôt. **Un audit ne protège rien de ce
- * qui s'écrit après lui** ; sa valeur décroît dès le jour où il tourne. Refaire
- * un audit est donc précisément ce qui a déjà échoué deux fois.
+ * WHY AN AUDIT IS NOT ENOUGH, measured twice on the same defect: the entry
+ * « v1.1 Build 0 » announces « les gestes qui effacent doivent MAINTENANT
+ * demander avant » (erasing gestures must NOW ask first) while the
+ * confirmation modal had been removed three days earlier. Yet the changelog
+ * had been AUDITED the day before (`7b46ce8`, 27 August — four parallel
+ * audits, this one among them), and entirely rewritten a few weeks earlier.
+ * **An audit protects nothing written after it**; its value decays from the
+ * day it runs. Running another audit is therefore precisely what has already
+ * failed twice.
  *
- * CE QUE FAIT CETTE PORTE, ET CE QU'ELLE NE FAIT PAS. Une entrée doit porter
- * un commentaire `<!-- anchors: a, b, c -->` nommant les identifiants du code
- * qui la rendent vraie, et chacun doit EXISTER. Ce n'est pas un contrôle de
- * vérité — on ne peut pas prouver qu'une phrase décrit l'application — c'est
- * une RÈGLE D'ACQUITTEMENT, la forme que ce dépôt emploie déjà (`// scope-ok:`,
- * `// lang-axis-ok:`, `DOC_CHECK_SKIP_BUMP` qui exige de NOMMER les fichiers).
- * Elle attrape deux choses : une entrée qui décrit ce qui n'existe pas —
- * `CuratorDelConfirmModal` n'existait plus le 28 août, donc l'entrée n'aurait
- * PAS PU être écrite — et une entrée dont le sujet disparaît ensuite. Elle
- * n'attrape PAS une description fausse d'un symbole qui existe, et le prétendre
- * serait le genre d'affirmation que la RÈGLE ZÉRO interdit.
+ * WHAT THIS GATE DOES, AND WHAT IT DOES NOT. An entry must carry a
+ * `<!-- anchors: a, b, c -->` comment naming the code identifiers that make
+ * it true, and each one must EXIST. It is not a truth check — nobody can
+ * prove that a sentence describes the application — it is an
+ * ACKNOWLEDGEMENT RULE, the form this repository already uses (`// scope-ok:`,
+ * `// lang-axis-ok:`, `DOC_CHECK_SKIP_BUMP` which requires NAMING the files).
+ * It catches two things: an entry describing something that does not exist —
+ * `CuratorDelConfirmModal` no longer existed on 28 August, so the entry
+ * COULD NOT have been written — and an entry whose subject disappears later.
+ * It does NOT catch a false description of a symbol that exists, and claiming
+ * otherwise would be the kind of assertion that RULE ZERO (« RÈGLE ZÉRO »)
+ * forbids.
  *
- * LES ANCIENNES ENTRÉES SONT DISPENSÉES, et leur nombre est RAPPORTÉ : une
- * porte qui tait ce qu'elle ne regarde pas se lit comme une couverture — la
- * leçon des 59 éléments sautés par `theme:contrast`.
+ * OLD ENTRIES ARE EXEMPT, and their number is REPORTED: a gate that keeps
+ * quiet about what it does not look at reads as coverage — the lesson of the
+ * 59 elements skipped by `theme:contrast`.
  *
  * @param {string} changelogHtml
- * @param {string} version        la version courante (« 1.1 »)
- * @param {string} codeText       le code concaténé où chercher les ancres
+ * @param {string} version        the current version (« 1.1 »)
+ * @param {string} codeText       the concatenated code to search for anchors
  * @returns {{errors: string[], anchored: number, legacy: number}}
  */
 function checkChangelogAnchors(changelogHtml, version, codeText) {
   const errors = [];
   const src = String(changelogHtml || "");
   const code = String(codeText || "");
-  // NON-VACUITÉ : sans code à fouiller, chaque ancre serait « absente » et la
-  // porte hurlerait à tort ; sans entrée, elle passerait sans rien regarder.
+  // NON-VACUITY: with no code to search, every anchor would be "absent" and
+  // the gate would scream wrongly; with no entry, it would pass having looked
+  // at nothing.
   if (code.length < 1000) {
-    return { errors: ["changelog anchors: le code fourni est vide ou trop court — la porte ne peut rien vérifier"], anchored: 0, legacy: 0 };
+    return { errors: ["changelog anchors: the code supplied is empty or too short — the gate cannot verify anything"], anchored: 0, legacy: 0 };
   }
   const i = src.indexOf('<div id="sec-fr"');
-  if (i < 0) return { errors: ['changelog anchors: <div id="sec-fr"> introuvable'], anchored: 0, legacy: 0 };
+  if (i < 0) return { errors: ['changelog anchors: <div id="sec-fr"> not found'], anchored: 0, legacy: 0 };
   const rest = src.slice(i + 10);
   const j = rest.indexOf('<div id="sec-');
   const sec = src.slice(i, j > -1 ? i + 10 + j : src.length);
@@ -507,7 +511,7 @@ function checkChangelogAnchors(changelogHtml, version, codeText) {
     entries.push({ n, body: m[2] });
   }
   if (!entries.length) {
-    return { errors: [`changelog anchors: aucune entrée « ${tag}N » dans sec-fr — la porte passerait à vide`], anchored: 0, legacy: 0 };
+    return { errors: [`changelog anchors: no "${tag}N" entry in sec-fr — the gate would pass vacuously`], anchored: 0, legacy: 0 };
   }
 
   const latest = entries.reduce((a, b) => (b.n > a.n ? b : a), entries[0]);
@@ -516,53 +520,53 @@ function checkChangelogAnchors(changelogHtml, version, codeText) {
   for (const e of entries) {
     const am = /<!--\s*anchors:\s*([^>]*?)-->/.exec(e.body);
     if (!am) {
-      // Seule la DERNIÈRE entrée est obligée : c'est le moment de l'écriture
-      // qui est le point de contrôle, pas la relecture rétrospective.
+      // Only the LATEST entry is required: the moment of writing is the
+      // checkpoint, not a retrospective review.
       if (e.n === latest.n) {
         errors.push(
-          `changelog Build ${e.n}: l'entrée ne désigne aucun code. Ajoutez, sous son <h2>, ` +
-          "un commentaire `<!-- anchors: identifiant, identifiant -->` nommant les symboles " +
-          "(clé i18n, fonction, constante) qui rendent l'entrée vraie. La porte vérifie qu'ils EXISTENT : " +
-          "une entrée décrivant ce qui n'existe pas ne peut alors pas être écrite.");
+          `changelog Build ${e.n}: the entry names no code. Add, under its <h2>, ` +
+          "a `<!-- anchors: identifier, identifier -->` comment naming the symbols " +
+          "(i18n key, function, constant) that make the entry true. The gate checks that they EXIST: " +
+          "an entry describing something that does not exist then cannot be written.");
       } else legacy++;
       continue;
     }
     anchored++;
     const names = am[1].split(",").map((x) => x.trim()).filter(Boolean);
     if (!names.length) {
-      errors.push(`changelog Build ${e.n}: le commentaire anchors est vide.`);
+      errors.push(`changelog Build ${e.n}: the anchors comment is empty.`);
       continue;
     }
     for (const name of names) {
       if (!/^[A-Za-z_$][\w$.-]*$/.test(name)) {
-        errors.push(`changelog Build ${e.n}: « ${name} » n'est pas un identifiant — les ancres nomment du code, pas de la prose.`);
+        errors.push(`changelog Build ${e.n}: "${name}" is not an identifier — anchors name code, not prose.`);
         continue;
       }
       if (!code.includes(name)) {
         errors.push(
-          `changelog Build ${e.n}: l'ancre « ${name} » n'existe nulle part dans le code. ` +
-          "Soit l'entrée décrit une fonctionnalité disparue — elle est alors à corriger ou à retirer — " +
-          "soit l'ancre est mal orthographiée.");
+          `changelog Build ${e.n}: the anchor "${name}" exists nowhere in the code. ` +
+          "Either the entry describes a feature that is gone — then fix or remove it — " +
+          "or the anchor is misspelt.");
       }
     }
   }
   return { errors, anchored, legacy };
 }
 
-/** Fichiers hors de `src/` qui peuvent porter un symbole cité en ancre. */
+/** Files outside `src/` that can carry a symbol cited as an anchor. */
 const ANCHOR_HAY_EXTRAS = ["index.html", "public/sw.js", "public/manifest.json"];
 
 /**
- * LE FOIN DES ANCRES — tout ce qui peut porter un symbole : `src/` (tests
- * exclus), plus `ANCHOR_HAY_EXTRAS`. Partagé par la porte ET par le test de
- * câblage, parce que ce test tenait sa PROPRE liste, recopiée à la main :
- * deux fichiers, choisis pour les ancres du build 33. Le build 34 a ancré son
- * entrée dans `useAiAutoFill.ts`, la porte l'y a trouvée, et le test a rougi
- * sur un fichier juste — une énumération recopiée diverge de sa source,
- * comme toutes celles que ce dépôt a payées. `fs` est requis ICI, pas en tête
- * de module : `checkChangelogAnchors` reste pur, et ce fichier ne touche
- * toujours pas au disque en se chargeant (même précédent que `typescript`).
- * @param {string} root  racine du dépôt
+ * THE ANCHOR HAYSTACK — everything that can carry a symbol: `src/` (tests
+ * excluded), plus `ANCHOR_HAY_EXTRAS`. Shared by the gate AND by the wiring
+ * test, because that test kept its OWN list, copied by hand: two files,
+ * chosen for build 33's anchors. Build 34 anchored its entry in
+ * `useAiAutoFill.ts`, the gate found it there, and the test went red on a
+ * correct file — a copied enumeration diverges from its source, like every
+ * one this repository has paid for. `fs` is required HERE, not at the top of
+ * the module: `checkChangelogAnchors` stays pure, and this file still does not
+ * touch the disk when it loads (same precedent as `typescript`).
+ * @param {string} root  repository root
  * @returns {string}
  */
 function changelogAnchorHaystack(root) {
@@ -701,32 +705,32 @@ const FIX_HEADINGS = [
   "corrección", "correcciones",
   "behoben", "fehlerbehebung", "fehlerbehebungen",
   "correzione", "correzioni",
-  // PORTUGAIS. Il manquait, alors que `pt` est une section de plein droit du
-  // changelog depuis l'ajout de la sixième langue : la porte lisait cinq
-  // sections sur six et se taisait sur la dernière.
+  // PORTUGUESE. It was missing, although `pt` has been a full section of the
+  // changelog since the sixth language was added: the gate read five
+  // sections out of six and was silent on the last one.
   "correção", "correções", "correcção", "correcções",
 ];
 
-/** Un qualificatif ne doit PAS désarmer la porte.
+/** A qualifier must NOT disarm the gate.
  *
- *  LA COMPARAISON ÉTAIT `FIX_HEADINGS.includes(titre)`, donc une ÉGALITÉ SUR
- *  LE TITRE ENTIER — et une entrée sous-titrée « Correction **importante** »
- *  passait. MESURÉ sur le document publié : l'entrée du build 25 s'auto-classe
- *  comme correctif dans les SIX langues (« Correction importante », « Important
+ *  THE COMPARISON WAS `FIX_HEADINGS.includes(title)`, i.e. an EQUALITY ON THE
+ *  WHOLE HEADING — and an entry sub-titled « Correction **importante** »
+ *  passed. MEASURED on the published document: the build 25 entry classifies
+ *  itself as a fix in all SIX languages (« Correction importante », « Important
  *  fix », « Corrección importante », « Wichtige Behebung », « Correzione
- *  importante », « Correção importante ») et la porte rendait ZÉRO erreur.
+ *  importante », « Correção importante ») and the gate returned ZERO errors.
  *
- *  C'est la même classe que les exemptions qui énonçaient un DÉNOMBREMENT au
- *  lieu d'une PROPRIÉTÉ : une liste de chaînes exactes ne garde que les
- *  formulations qu'on a pensé à écrire, et l'adjectif le plus banal la
- *  contourne. La propriété réelle est « le titre CONTIENT un mot qui classe
- *  l'entrée comme correctif ».
+ *  It is the same class as the exemptions that stated an ENUMERATION instead
+ *  of a PROPERTY: a list of exact strings only guards the phrasings someone
+ *  thought of writing, and the most ordinary adjective gets around it. The
+ *  real property is "the heading CONTAINS a word that classifies the entry as
+ *  a fix".
  *
- *  DÉCOUPAGE PAR MOTS, ET NON `indexOf` : une sous-chaîne nue attraperait
- *  « correctionnel » ou l'anglais « prefix » (qui contient « fix »), et une
- *  porte qui fait supprimer une entrée correcte est pire qu'une porte absente.
- *  Les termes en deux mots (« bug fix ») sont testés à part, sur le titre
- *  entier normalisé. */
+ *  SPLIT INTO WORDS, NOT `indexOf`: a bare substring would catch
+ *  « correctionnel » or the English « prefix » (which contains « fix »), and
+ *  a gate that gets a correct entry deleted is worse than no gate. The
+ *  two-word terms (« bug fix ») are tested separately, on the whole
+ *  normalised heading. */
 function headingDeclaresAFix(txt) {
   const norm = String(txt).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
   if (!norm) return false;
@@ -828,24 +832,24 @@ function checkChangelogIsFunctional(changelogHtml, version) {
  * is TypeScript ESM. The shape it expects is the one the file already has:
  * `code: { field: …, … },` inside `export var LANG_ASSETS = { … };`.
  */
-/** LE DOCUMENT DE PROJET EST SEPT FICHIERS, ET LES PORTES LES LISENT TOUS.
+/** THE PROJECT DOCUMENT IS SEVEN FILES, AND THE GATES READ ALL OF THEM.
  *
- *  `CLAUDE.md` est injecté en entier dans chaque session ET dans chaque
- *  sous-agent, donc sa taille est un coût récurrent payé sur des travaux qui
- *  n'en lisent presque rien. MESURÉ : à 1,08 Mo (~270 k jetons) il évinçait les
- *  sous-agents de leur propre contexte — trois agents de sondage sur quatre
- *  sont morts avant leur première sonde. La narration a été déplacée VERBATIM
- *  dans `docs/*.md` ; rien n'a été réécrit, donc chaque porte garde exactement
- *  le même sujet et il suffit de lui remettre le même texte.
+ *  `CLAUDE.md` is injected in full into every session AND every subagent, so
+ *  its size is a recurring cost paid on work that reads almost none of it.
+ *  MEASURED: at 1.08 MB (~270k tokens) it crowded subagents out of their own
+ *  context — three probing agents out of four died before their first probe.
+ *  The narrative was moved VERBATIM into `docs/*.md`; nothing was rewritten,
+ *  so every gate keeps exactly the same subject and only needs to be handed
+ *  the same text again.
  *
- *  LA LISTE VIT ICI ET NON DANS `doc-check.cjs` parce qu'elle a TROIS lecteurs
- *  — la porte, `docChecks.test.ts` et `appSettings.test.ts` — et qu'une liste
- *  écrite trois fois est la dérive que ce dépôt paie en boucle.
+ *  THE LIST LIVES HERE AND NOT IN `doc-check.cjs` because it has THREE readers
+ *  — the gate, `docChecks.test.ts` and `appSettings.test.ts` — and a list
+ *  written three times is the drift this repository keeps paying for.
  *
- *  QUAND VOUS AJOUTEZ UN FICHIER DE DOC, AJOUTEZ-LE ICI : une porte qui cesse
- *  de voir son sujet ne rapporte RIEN, ce qui se lit exactement comme un dépôt
- *  propre. `docFiles.test.ts` inverse la charge et exige que tout `docs/*.md`
- *  suivi par git soit couvert. */
+ *  WHEN YOU ADD A DOC FILE, ADD IT HERE: a gate that stops seeing its subject
+ *  reports NOTHING, which reads exactly like a clean repository.
+ *  `docFiles.test.ts` inverts the burden and requires every git-tracked
+ *  `docs/*.md` to be covered. */
 const DOC_FILES = [
   "CLAUDE.md",
   "docs/architecture.md",
@@ -1620,18 +1624,18 @@ function countTestCases(sources) {
 }
 
 const TEST_FIGURE_RE = /~?([\d,]+)\s*tests?\s+across\s+~?([\d,]+)\s*source/gi;
-// LE COMPTE DE FICHIERS N'A PLUS DE BANDE, et c'est le cœur du correctif.
-// Il est DÉTERMINISTE : la porte le calcule elle-même, donc la « tolérance »
-// n'absorbait pas une incertitude de mesure, elle absorbait une prose périmée.
-// MESURÉ : « 305 fichiers » est resté dans CLAUDE.md pendant que le dépôt en
-// gagnait quatre — 1,3 % d'écart, invisible sous ±10 %, et faux à chaque
-// lecture. Un chiffre exact se vérifie exactement.
-const TEST_FILE_TOL = 0;      // exact — la porte connaît la vérité
-// Le compte de CAS garde sa bande, et l'asymétrie est le raisonnement, pas une
-// inconséquence : il vient d'un grep statique de `it(` / `test(`, qui
-// sous-compte structurellement les suites `.each` et les tests de propriété.
-// Exiger l'exactitude sur une mesure approchée ferait éditer le document pour
-// satisfaire la porte plutôt que pour être vrai.
+// THE FILE COUNT NO LONGER HAS A BAND, and that is the heart of the fix.
+// It is DETERMINISTIC: the gate computes it itself, so the "tolerance" was not
+// absorbing a measurement uncertainty, it was absorbing stale prose.
+// MEASURED: « 305 fichiers » stayed in CLAUDE.md while the repository gained
+// four — a 1.3 % gap, invisible under ±10 %, and wrong on every reading. An
+// exact figure is checked exactly.
+const TEST_FILE_TOL = 0;      // exact — the gate knows the truth
+// The CASE count keeps its band, and the asymmetry is the reasoning, not an
+// inconsistency: it comes from a static grep of `it(` / `test(`, which
+// structurally under-counts `.each` suites and property tests. Requiring
+// exactness on an approximate measurement would make people edit the document
+// to satisfy the gate rather than to be true.
 const TEST_CASE_TOL = 0.20;   // static grep under-counts — wider band
 
 /**
@@ -1836,7 +1840,7 @@ function findForeignLabelQuotes(html, dicts, exempt) {
   const skip = new Set(exempt || []);
   const src = String(html || "");
   const langs = Object.keys(dicts || {});
-  // valeur → langues qui l'emploient comme libellé (et une clé, pour le message)
+  // value → languages that use it as a label (and one key, for the message)
   const owners = Object.create(null);
   langs.forEach((lg) => {
     const d = dicts[lg] || {};
@@ -1857,17 +1861,17 @@ function findForeignLabelQuotes(html, dicts, exempt) {
   bounds.forEach((b, i) => {
     const end = i + 1 < bounds.length ? bounds[i + 1].at : src.length;
     const block = src.slice(b.at, end);
-    // On ne juge QUE les phrases mises en évidence — c'est là que le guide cite
-    // un contrôle. Le reste du texte n'a pas à éviter les mots des autres
-    // langues, et le prétendre rendrait la porte insupportable.
+    // ONLY the highlighted phrases are judged — that is where the guide quotes
+    // a control. The rest of the text has no need to avoid other languages'
+    // words, and pretending otherwise would make the gate unbearable.
     const reQ = /<strong>([^<]{1,120})<\/strong>/g;
     let mq;
     while ((mq = reQ.exec(block)) !== null) {
       const txt = mq[1].trim();
       if (!txt || skip.has(txt)) continue;
       const own = owners[txt];
-      if (!own) continue;              // pas un libellé : simple emphase
-      if (own.langs.has(b.lang)) continue; // libellé de CETTE langue : correct
+      if (!own) continue;              // not a label: mere emphasis
+      if (own.langs.has(b.lang)) continue; // label of THIS language: correct
       const d = dicts[b.lang] || {};
       const mine = d[own.key];
       out.push(
@@ -1920,12 +1924,11 @@ function findForeignLabelQuotes(html, dicts, exempt) {
 function checkHelpPaths(html, dicts, opts) {
   const out = [];
   const file = (opts && opts.file) || "help.html";
-  // Une page peut légitimement n'en contenir AUCUN — changelog.html est un
-  // historique, pas un mode d'emploi. Exiger la non-vacuité partout rendrait
-  // la porte rouge pour une raison qui n'est pas un défaut, et une porte
-  // rouge sans défaut se fait désactiver. Elle reste EXIGÉE là où des
-  // itinéraires existent aujourd'hui (help.html, privacy.html) : c'est là que
-  // le silence mentirait.
+  // A page may legitimately contain NONE — changelog.html is a history, not a
+  // user manual. Requiring non-vacuity everywhere would turn the gate red for
+  // a reason that is not a defect, and a gate that goes red without a defect
+  // gets disabled. It stays REQUIRED where itineraries exist today
+  // (help.html, privacy.html): that is where silence would lie.
   const requirePaths = !(opts && opts.requirePaths === false);
   const src = String(html || "");
   const codes = Object.keys(dicts || {});

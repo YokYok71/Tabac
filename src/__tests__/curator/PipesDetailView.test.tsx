@@ -469,28 +469,28 @@ describe("PipesDetailView — hero photo is keyboard-operable", () => {
   });
 });
 
-// LA MODALE D'ENTRETIEN DOIT SE SIGNALER, ET L'ASSERTION QUI PRÉTENDAIT LE
-// GARANTIR ÉTAIT CREUSE.
+// THE MAINTENANCE MODAL MUST REPORT ITSELF, AND THE ASSERTION THAT CLAIMED TO
+// GUARANTEE IT WAS HOLLOW.
 //
-// `maintForm` est un état LOCAL de cette vue, qu'App ne peut pas voir, donc la
-// modale se déclare elle-même via `ctx.setMaintFormOpen` — et c'est ce qui la
-// fait entrer dans `deferAutoUpdate`, le seul rempart entre une saisie en cours
-// et un rechargement. Une release « data-only » s'applique en silence au
-// prochain passage en arrière-plan : sans ce signal, une note d'entretien à
-// moitié écrite disparaît sans que rien ne l'ait annoncé.
+// `maintForm` is LOCAL state of this view, which App cannot see, so the modal
+// declares itself via `ctx.setMaintFormOpen` — and that is what brings it into
+// `deferAutoUpdate`, the only barrier between an input in progress and a
+// reload. A « data-only » release applies silently the next time the app goes
+// to the background: without this signal, a half-written maintenance note
+// disappears with nothing having announced it.
 //
-// `deferAutoUpdate.test.ts` verrouillait ça par `expect(PIPES).toContain(
-// "setMaintFormOpen")` — une recherche de chaîne sur tout le fichier. La chaîne
-// survit dans la déclaration (`const setMaintFormOpen = ctx.setMaintFormOpen`)
-// et dans le nettoyage, si bien que SONDÉ, supprimer l'appel qui SIGNALE
-// l'ouverture laisse les 17 cas verts. Seul le nettoyage était réellement
-// couvert (par une regex, celle-là non creuse).
+// `deferAutoUpdate.test.ts` locked this with `expect(PIPES).toContain(
+// "setMaintFormOpen")` — a string search over the whole file. The string
+// survives in the declaration (`const setMaintFormOpen = ctx.setMaintFormOpen`)
+// and in the cleanup, so that, PROBED, deleting the call that REPORTS the
+// opening leaves all 17 cases green. Only the cleanup was really covered (by a
+// regex, that one not hollow).
 //
-// Ce bloc pilote donc le VRAI composant : ouvrir, c'est signaler `true` ;
-// quitter la fiche, c'est signaler `false` — sinon la modale bloquerait toutes
-// les mises à jour pour le reste de la session, ce qui est le défaut inverse et
-// tout aussi silencieux.
-describe("PipesDetailView — la modale d'entretien se déclare", () => {
+// This block therefore drives the REAL component: opening reports `true`;
+// leaving the record reports `false` — otherwise the modal would block every
+// update for the rest of the session, which is the opposite defect and just as
+// silent.
+describe("PipesDetailView — the maintenance modal reports itself", () => {
   const ctxFor = (setMaintFormOpen: (v: boolean) => void) => ({
     view: "pipes",
     pipeDet: pipe,
@@ -498,22 +498,22 @@ describe("PipesDetailView — la modale d'entretien se déclare", () => {
     setMaintFormOpen,
   });
 
-  it("l'ouvrir signale true", () => {
+  it("opening it reports true", () => {
     const spy = vi.fn();
     const { getByText } = renderWithCtx(<CuratorPipesDetailView />, ctxFor(spy) as any);
-    // Au montage la vue signale déjà l'état FERMÉ ; c'est l'appel `true` qui
-    // porte la garantie.
+    // On mount the view already reports the CLOSED state; it is the `true`
+    // call that carries the guarantee.
     expect(spy).toHaveBeenCalledWith(false);
     spy.mockClear();
     fireEvent.click(getByText("maint_add"));
     expect(spy).toHaveBeenCalledWith(true);
   });
 
-  it("démonter la vue le remet à false", () => {
-    // Rien ne remet `maintForm` à zéro en quittant la fiche — l'invariant
-    // interdit à `nav()` de toucher à l'état des formulaires — donc sans ce
-    // nettoyage la modale resterait « ouverte » aux yeux d'App alors qu'elle a
-    // disparu de l'écran, et bloquerait chaque mise à jour, invisiblement.
+  it("unmounting the view resets it to false", () => {
+    // Nothing resets `maintForm` when leaving the record — the invariant
+    // forbids `nav()` from touching form state — so without this cleanup the
+    // modal would stay "open" as far as App is concerned while it has left the
+    // screen, and would block every update, invisibly.
     const spy = vi.fn();
     const { getByText, unmount } = renderWithCtx(<CuratorPipesDetailView />, ctxFor(spy) as any);
     fireEvent.click(getByText("maint_add"));
@@ -523,43 +523,41 @@ describe("PipesDetailView — la modale d'entretien se déclare", () => {
   });
 });
 
-// LE CARNET D'ENTRETIEN — deux survivantes de mutation, et la seconde porte la
-// seule suppression DURE de l'application.
+// THE MAINTENANCE LOG — two mutation survivors, and the second one carries the
+// app's only HARD delete.
 //
-// `maintenanceUndo.test.tsx` éprouve le câblage du contexte
-// (`removeMaintenance` est bien la variante enveloppée d'annulation) et jamais
-// l'ARGUMENT que le bouton lui passe. Or une entrée d'entretien n'a ni
-// `deletedAt` ni corbeille : effacer la mauvaise, c'est perdre ses notes libres
-// définitivement, avec un toast d'annulation qui restaurera… la mauvaise cave.
+// `maintenanceUndo.test.tsx` exercises the context wiring
+// (`removeMaintenance` is indeed the undo-wrapped variant) and never the
+// ARGUMENT the button passes to it. Yet a maintenance entry has neither
+// `deletedAt` nor a trash: erasing the wrong one loses its free-text notes for
+// good, with an undo toast that will restore… the wrong cellar.
 //
-// L'inversion `addMaintenance`/`updateMaintenance` a la même forme que celle
-// des trois formulaires : corriger une entrée la DOUBLERAIT, ce qui fausse en
-// prime le compteur de rappel — le carnet compte les nettoyages depuis le
-// dernier, donc deux entrées pour un seul nettoyage remettent le compteur à
-// zéro deux fois.
-describe("PipesDetailView — le carnet d'entretien écrit au bon endroit", () => {
-  // TOUJOURS CHERCHER DANS LA MODALE, JAMAIS DANS LA PAGE. Deux boutons
-  // portent `aria-label="btn_delete"` ici : celui de la PIPE, dans la barre du
-  // haut, et celui de l'entrée d'entretien. Une recherche globale prend le
-  // premier — donc un cas qui croit éprouver la suppression d'une entrée
-  // éprouve en fait la suppression de la pipe, et reste vert pour la mauvaise
-  // raison. Même leçon que celle déjà consignée pour `CompareModal` : en
-  // pilotant une modale, on se scope à `role="dialog"` ou on mesure la page
-  // qui est derrière.
+// Swapping `addMaintenance`/`updateMaintenance` has the same shape as the one
+// in the three forms: correcting an entry would DUPLICATE it, which on top of
+// that skews the reminder counter — the log counts cleanings since the last
+// one, so two entries for a single cleaning reset the counter twice.
+describe("PipesDetailView — the maintenance log writes to the right place", () => {
+  // ALWAYS SEARCH IN THE MODAL, NEVER IN THE PAGE. Two buttons carry
+  // `aria-label="btn_delete"` here: the PIPE's, in the top bar, and the
+  // maintenance entry's. A global search takes the first one — so a case that
+  // believes it exercises deleting an entry actually exercises deleting the
+  // pipe, and stays green for the wrong reason. Same lesson as the one already
+  // recorded for `CompareModal`: when driving a modal, scope to
+  // `role="dialog"` or you measure the page behind it.
   const inDialog = (getByRole: any, pick: (b: HTMLElement) => boolean): HTMLElement => {
     const dlg = getByRole("dialog") as HTMLElement;
     const hits = (Array.from(dlg.querySelectorAll("[role='button'], button")) as HTMLElement[]).filter(pick);
-    expect(hits.length, "contrôle introuvable dans la modale").toBeGreaterThan(0);
+    expect(hits.length, "control not found in the modal").toBeGreaterThan(0);
     return hits[0]!;
   };
 
   const entry = { id: "M1", date: "2026-05-02", kind: "full", tasks: ["swab"], notes: "Alcool et sel" };
   const pipeWithLog = { ...pipe, maintenance: [entry] };
 
-  // Le carnet est groupé par année puis par mois, et TOUT est replié par
-  // défaut (`collapsedMaint?.[key] !== false`). Les lignes ne sont donc pas
-  // dans le DOM tant qu'on n'a pas déplié : la graine ouvre les groupes,
-  // sinon le test « ne trouve pas la ligne » et ce n'est pas ce qu'il mesure.
+  // The log is grouped by year then by month, and EVERYTHING is collapsed by
+  // default (`collapsedMaint?.[key] !== false`). So the rows are not in the
+  // DOM until expanded: the seed opens the groups, otherwise the test "cannot
+  // find the row" and that is not what it measures.
   const openGroups = { "y:2026": false, "m:2026-05": false, "m:2026-06": false };
 
   const openLog = (over: any) => renderWithCtx(<CuratorPipesDetailView />, {
@@ -571,23 +569,23 @@ describe("PipesDetailView — le carnet d'entretien écrit au bon endroit", () =
     ...over,
   } as any);
 
-  it("corriger une entrée appelle updateMaintenance, jamais addMaintenance", () => {
+  it("correcting an entry calls updateMaintenance, never addMaintenance", () => {
     const add = vi.fn(); const upd = vi.fn();
     const { getByText, getByRole } = openLog({ addMaintenance: add, updateMaintenance: upd });
-    // Ouvrir l'entrée existante par ses NOTES, et non par sa date : le format
-    // de date dépend d'un réglage utilisateur (`dateFormat`), donc l'y accrocher
-    // ferait rougir ce cas au prochain changement de préférence — un détail qui
-    // n'est pas son sujet. Le clic remonte jusqu'au bouton de la ligne.
+    // Open the existing entry by its NOTES, not by its date: the date format
+    // depends on a user setting (`dateFormat`), so hooking onto it would turn
+    // this case red at the next preference change — a detail that is not its
+    // subject. The click bubbles up to the row's button.
     fireEvent.click(getByText("Alcool et sel"));
     fireEvent.click(inDialog(getByRole, (b) => (b.textContent || "").includes("btn_save")));
     expect(upd).toHaveBeenCalledTimes(1);
-    // L'identité de la cible compte autant que le choix de la fonction.
+    // The target's identity matters as much as the choice of function.
     expect(upd.mock.calls[0]![0]).toBe(pipe.id);
     expect(upd.mock.calls[0]![1]).toBe("M1");
     expect(add).not.toHaveBeenCalled();
   });
 
-  it("ajouter une entrée appelle addMaintenance, jamais updateMaintenance", () => {
+  it("adding an entry calls addMaintenance, never updateMaintenance", () => {
     const add = vi.fn(); const upd = vi.fn();
     const { getByText, getByRole } = openLog({ addMaintenance: add, updateMaintenance: upd });
     fireEvent.click(getByText("maint_add"));
@@ -597,10 +595,10 @@ describe("PipesDetailView — le carnet d'entretien écrit au bon endroit", () =
     expect(upd).not.toHaveBeenCalled();
   });
 
-  it("supprimer vise l'entrée OUVERTE, pas une autre", () => {
-    // Deux entrées, et on ouvre la SECONDE : avec une seule, une cible erronée
-    // serait indistinguable de la bonne — c'est la forme de mutant équivalent
-    // qui fait croire à une couverture qu'on n'a pas.
+  it("delete targets the OPEN entry, not another one", () => {
+    // Two entries, and we open the SECOND: with only one, a wrong target would
+    // be indistinguishable from the right one — that is the equivalent-mutant
+    // shape that makes you believe in coverage you do not have.
     const second = { id: "M2", date: "2026-06-11", kind: "light", tasks: [], notes: "Deuxième passage" };
     const twoEntries = { ...pipe, maintenance: [entry, second] };
     const rm = vi.fn();

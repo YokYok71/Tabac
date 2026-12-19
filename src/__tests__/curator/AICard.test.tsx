@@ -254,46 +254,46 @@ describe("AICard — provider tag stays on one line", () => {
   });
 
   /**
-   * LA NOTICE QUI DIT COMMENT SORTIR DE L'ÉTAT DÉSACTIVÉ N'EST PAS DÉSACTIVÉE.
+   * THE NOTICE THAT SAYS HOW TO LEAVE THE DISABLED STATE IS NOT DISABLED.
    *
-   * Le conteneur de la carte portait `opacity: hasKey ? 1 : 0.7`, qui éteignait
-   * TOUT son contenu — y compris `ai_no_key_hint`, « Ajoute une clé API dans
-   * Paramètres → IA », la seule phrase expliquant comment réactiver la
-   * fonction. MESURÉ par `theme:contrast` une fois les dégradés encadrés (ils
-   * étaient SAUTÉS, donc cette carte n'avait jamais été mesurée) : **3,15:1
-   * pour 4,5 requis** en sombre sur les six palettes et cinq écrans, et
-   * « Auto-compléter » à 3,31–3,34:1 en clair.
+   * The card's container carried `opacity: hasKey ? 1 : 0.7`, which dimmed ALL
+   * of its content — including `ai_no_key_hint`, « Ajoute une clé API dans
+   * Paramètres → IA » (add an API key in Settings → AI), the only sentence
+   * explaining how to re-enable the feature. MEASURED by `theme:contrast` once
+   * the gradients were bracketed (they were SKIPPED, so this card had never
+   * been measured): **3.15:1 for 4.5 required** in dark mode across the six
+   * palettes and five screens, and « Auto-compléter » at 3.31–3.34:1 in light.
    *
-   * Le signal « inactif » n'a jamais été porté par cette ligne : les DEUX
-   * commandes déclarent `aria-disabled`, portent leur propre `opacity` réduite
-   * et un curseur `not-allowed`. WCAG 1.4.3 exempte les composants INACTIFS —
-   * elles seules le sont. La garde tient les deux moitiés, car ne tenir que la
-   * première rendrait acceptable une carte qui ne signale plus rien du tout.
+   * The « inactive » signal was never carried by that line: BOTH controls
+   * declare `aria-disabled`, carry their own reduced `opacity` and a
+   * `not-allowed` cursor. WCAG 1.4.3 exempts INACTIVE components — they alone
+   * are. The guard holds both halves, because holding only the first would
+   * make acceptable a card that no longer signals anything at all.
    */
-  describe("sans clé API", () => {
+  describe("without an API key", () => {
     const render = () => renderWithCtx(
       <AICard kind="tobacco" apiKey="" aiLoad={false} aiErr="" aiAutoFill={vi.fn()} t={(k: string) => k} />,
     );
 
-    it("le conteneur n'éteint pas son propre texte d'aide", () => {
+    it("the container does not dim its own help text", () => {
       const { container } = render();
       const card = container.querySelector("div[style*='border-radius: 10px'], div[style*='borderRadius']")
         || container.firstElementChild;
-      expect(card, "la carte doit se rendre").toBeTruthy();
+      expect(card, "the card must render").toBeTruthy();
       const op = (card as HTMLElement).style.opacity;
       expect(op === "" || Number(op) >= 0.99,
-        `le conteneur de la carte porte opacity: ${op} — il assombrit la notice qui explique comment activer l'IA`).toBe(true);
+        `the card container carries opacity: ${op} — it dims the notice explaining how to enable the AI`).toBe(true);
     });
 
-    it("mais les COMMANDES, elles, se déclarent bien inactives", () => {
+    it("but the CONTROLS do declare themselves inactive", () => {
       const { container } = render();
       const off = container.querySelectorAll('[aria-disabled="true"]');
-      expect(off.length, "aucune commande ne se déclare inactive — le signal a disparu au lieu de se déplacer")
+      expect(off.length, "no control declares itself inactive — the signal disappeared instead of moving")
         .toBeGreaterThanOrEqual(1);
-      // et chacune le dit AUSSI visuellement, ce qui est ce que l'exemption
-      // WCAG suppose : un composant inactif, pas un texte simplement pâle.
+      // and each one ALSO says so visually, which is what the WCAG exemption
+      // assumes: an inactive component, not merely pale text.
       for (const el of Array.from(off) as HTMLElement[]) {
-        expect(el.style.cursor, "une commande inactive garde son curseur not-allowed").toBe("not-allowed");
+        expect(el.style.cursor, "an inactive control keeps its not-allowed cursor").toBe("not-allowed");
       }
     });
   });

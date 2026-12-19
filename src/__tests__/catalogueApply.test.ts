@@ -29,7 +29,7 @@ const wish = (over: any = {}) => Object.assign({}, BW, { id: 7, brand: "Halvorse
 const plan = (d: any) => planCatalogueApply(d, "fr", lookup);
 const run = (d: any) => applyCataloguePlan(d, plan(d), "2026-07-30T10:00:00.000Z");
 
-describe("catalogueLock — the per-fiche opt-out", () => {
+describe("catalogueLock — the per-record opt-out", () => {
   it("skips a pinned tobacco entirely and counts it apart", () => {
     // The promise is "never overwritten", so the row must not even reach the
     // lookup. It is counted in `locked` and NOT in unmatched/alreadyCurrent:
@@ -91,7 +91,7 @@ describe("catalogueLock — the per-fiche opt-out", () => {
     expect([...PROTECTED_FIELDS]).toContain("toBuy");
   });
 
-  it("is seeded by both templates, so a fresh fiche starts unlocked", () => {
+  it("is seeded by both templates, so a fresh record starts unlocked", () => {
     expect((BT as any).catalogueLock).toBe(false);
     expect((BW as any).catalogueLock).toBe(false);
   });

@@ -87,14 +87,14 @@ describe("extractTreePaths", () => {
     expect(D.extractTreePaths("## Repository Structure\nno fence").errors[0]).toMatch(/fence/);
   });
 
-  it("un titre CITÉ DANS UNE PHRASE n'est pas un titre", () => {
-    // LA RÉGRESSION QUI A RENDU LA PORTE 9 VACUEUSE, et elle a été introduite
-    // par la prose qui EXPLIQUAIT la porte. Au découpage du document, l'index
-    // de `CLAUDE.md` a écrit « gate 9 still slices the tree out of
-    // `## Repository Structure` » ; la recherche était une SOUS-CHAÎNE, donc
-    // elle tombait sur cette phrase, prenait la clôture suivante venue, rendait
-    // ZÉRO chemin et AUCUNE erreur — `doc:check` annonçait « OK » en
-    // n'examinant plus rien. Un titre markdown est une LIGNE.
+  it("a heading QUOTED IN A SENTENCE is not a heading", () => {
+    // THE REGRESSION THAT MADE GATE 9 VACUOUS, and it was introduced by the
+    // prose that EXPLAINED the gate. When the document was split, the
+    // `CLAUDE.md` index wrote « gate 9 still slices the tree out of
+    // `## Repository Structure` »; the search was a SUBSTRING, so it landed on
+    // that sentence, took the next fence that came along, returned ZERO paths
+    // and NO error — `doc:check` reported « OK » while examining nothing at
+    // all. A markdown heading is a LINE.
     const doc = [
       "voir `## Repository Structure` pour l'arbre",
       "```",
@@ -115,10 +115,10 @@ describe("extractTreePaths", () => {
     expect(r.paths.map((p: any) => p.rel)).toEqual(["package.json", "src", "src/App.tsx"]);
   });
 
-  it("une clôture qui rend ZÉRO chemin est une ERREUR, jamais une passe muette", () => {
-    // La non-vacuité, sans laquelle les deux pannes possibles — mauvaise
-    // clôture, arbre vidé — se lisent l'une comme l'autre comme un dépôt
-    // propre. C'est la moitié qui a laissé la régression ci-dessus invisible.
+  it("a fence that yields ZERO paths is an ERROR, never a silent pass", () => {
+    // Non-vacuity, without which both possible failures — wrong fence, emptied
+    // tree — each read like a clean repo. It is the half that left the
+    // regression above invisible.
     const r = D.extractTreePaths("## Repository Structure\n\n```\nrien du tout\n```");
     expect(r.paths).toEqual([]);
     expect(r.errors[0]).toMatch(/ZERO paths/);
@@ -127,12 +127,12 @@ describe("extractTreePaths", () => {
   it("the SHIPPED tree parses, and every path it lists exists", () => {
     // The same assertion doc:check makes — here so a stale tree also breaks
     // `npm test`, and so this module is proven against the real document.
-    // Le document est SEPT fichiers depuis le découpage : l'arbre a suivi la
-    // narration dans `docs/architecture.md`, donc lire `CLAUDE.md` seul
-    // mesurerait un document qui ne contient plus son sujet — et
-    // `extractTreePaths` rapporterait « section not found », c'est-à-dire un
-    // échec bruyant plutôt qu'une passe à vide. La concaténation est celle que
-    // la porte elle-même construit.
+    // The document has been SEVEN files since the split: the tree followed the
+    // narrative into `docs/architecture.md`, so reading `CLAUDE.md` alone would
+    // measure a document that no longer contains its subject — and
+    // `extractTreePaths` would report « section not found », i.e. a loud
+    // failure rather than an empty pass. The concatenation is the one the gate
+    // itself builds.
     const md = D.DOC_FILES.map((f: string) => readFileSync(f, "utf8")).join("\n");
     const { paths, errors } = D.extractTreePaths(md);
     expect(errors).toEqual([]);
@@ -1228,12 +1228,11 @@ describe("the extracted doc gates", () => {
       expect(keys.sort()).toEqual(["btn_save", "err_generic", "lbl_x"]);
     });
 
-    it("ne lit PAS un t(\"…\") écrit dans un COMMENTAIRE", () => {
-      // Le défaut vécu : un commentaire expliquant pourquoi le code n'utilise
-      // PAS une clé construite citait `t("prio_" + v)`, et la porte a exigé une
-      // entrée « prio_ » dans les six dictionnaires. Une prose d'exemple n'est
-      // pas une donnée — la leçon que la porte 15 avait déjà apprise, sur
-      // elle-même, un build plus tôt.
+    it("does NOT read a t(\"…\") written in a COMMENT", () => {
+      // The real defect: a comment explaining why the code does NOT use a
+      // built key quoted `t("prio_" + v)`, and the gate demanded a « prio_ »
+      // entry in all six dictionaries. Example prose is not data — the lesson
+      // gate 15 had already learned, about itself, one build earlier.
       const keys = D.extractTKeys([
         [
           '// jamais appelée : t("ghost_line")',
@@ -1244,24 +1243,24 @@ describe("the extracted doc gates", () => {
       expect(keys).toEqual(["real"]);
     });
 
-    it("mais garde tous les VRAIS appels — sinon la porte cesserait de garder", () => {
-      // Le contre-cas. Un blanchiment trop large silencierait des sites
-      // d'appel réels, c'est-à-dire transformerait la correction d'un faux
-      // positif en la perte de la garantie.
+    it("but keeps every REAL call — otherwise the gate would stop guarding", () => {
+      // The counter-case. Over-broad blanking would silence real call sites,
+      // i.e. it would turn the fix for a false positive into the loss of the
+      // guarantee.
       const keys = D.extractTKeys(['const u = "https://x/y"; t("a"); t("b");']);
       expect(keys.sort()).toEqual(["a", "b"]);
     });
 
-    it("LE DÉFAUT VÉCU : `/*` dans une CHAÎNE n'ouvre pas un commentaire", () => {
-      // Reproduction fidèle d'AICard.tsx. La version à deux expressions
-      // régulières lisait le `/*` de `accept="image/*"` comme une ouverture de
-      // bloc, courant jusqu'au `*/` suivant — ici le commentaire JSX deux
-      // lignes plus bas — et avalait ~29 lignes de JSX vivant avec lui.
+    it("THE DEFECT MET IN PRACTICE: `/*` in a STRING does not open a comment", () => {
+      // Faithful reproduction of AICard.tsx. The two-regex version read the
+      // `/*` of `accept="image/*"` as a block opening, running to the next
+      // `*/` — here the JSX comment two lines below — and swallowed ~29 lines
+      // of live JSX with it.
       //
-      // CE QUE ÇA COÛTE n'est pas l'avertissement de la porte 11 : la porte 9
-      // (une clé appelée doit exister dans le dictionnaire) est une porte
-      // d'ERREUR branchée sur la MÊME extraction, donc une région avalée est
-      // une région où une clé mal tapée passe sans contrôle.
+      // WHAT IT COSTS is not gate 11's warning: gate 9 (a called key must exist
+      // in the dictionary) is an ERROR gate plugged into the SAME extraction,
+      // so a swallowed region is a region where a mistyped key passes
+      // unchecked.
       const src = [
         '<input accept="image/*" />',
         '{t ? t("ai_scan_btn") : "Scanner la boîte"}',
@@ -1271,20 +1270,20 @@ describe("the extracted doc gates", () => {
       expect(D.extractTKeys([src]).sort()).toEqual(["ai_scan_btn", "apres"]);
     });
 
-    it("…et `//` dans une chaîne non plus, même sans les deux-points", () => {
-      // L'ancienne garde était `(^|[^:])//`, qui ne tenait que grâce au « : »
-      // d'une URL. Un chemin relatif n'en a pas.
+    it("…and neither does `//` in a string, even without the colon", () => {
+      // The old guard was `(^|[^:])//`, which only held thanks to a URL's
+      // « : ». A relative path has none.
       expect(D.extractTKeys(['const p = "a//b"; t("apres");'])).toEqual(["apres"]);
     });
 
-    it("un commentaire reste blanchi quand il SUIT du code sur la même ligne", () => {
-      // Le sens inverse du cas ci-dessus : corriger le faux négatif ne doit pas
-      // rouvrir le faux positif que tout ceci répare.
+    it("a comment stays blanked when it FOLLOWS code on the same line", () => {
+      // The reverse of the case above: fixing the false negative must not
+      // reopen the false positive all of this repairs.
       expect(D.extractTKeys(['t("vrai"); // et pas t("faux")'])).toEqual(["vrai"]);
     });
 
-    it("le blanchiment préserve longueurs et lignes", () => {
-      // Porteur : les portes qui l'utilisent rapportent des NUMÉROS DE LIGNE.
+    it("blanking preserves lengths and lines", () => {
+      // Load-bearing: the gates that use it report LINE NUMBERS.
       const src = 'a // x\n/* y\nz */\nb';
       expect(D.blankComments(src).length).toBe(src.length);
       expect(D.blankComments(src).split("\n").length).toBe(src.split("\n").length);
@@ -1466,9 +1465,9 @@ describe("checkHelpEnumTables (gate 22)", () => {
 // vs "Cigarro", four languages keeping the French "Ivoirite" against
 // "Ivorite"). Cardinality is blind to a rename: the count was right every time.
 describe("checkHelpPaths (gate 27)", () => {
-  // Deux langues suffisent à éprouver la règle : l'une dont l'itinéraire est
-  // juste, l'autre dont la section a dérivé — la forme de TOUS les défauts que
-  // l'audit a trouvés (six citations, quatre langues, aucune en français).
+  // Two languages are enough to test the rule: one whose itinerary is right,
+  // the other whose section has drifted — the shape of ALL the defects the
+  // audit found (six quotations, four languages, none in French).
   const DICTS = {
     fr: { tab_data: "Données", tab_prefs: "Préférences", tab_app: "Application",
           tab_help: "Aide", sec_cloud: "☁️ Sauvegarde cloud" },
@@ -1482,27 +1481,27 @@ describe("checkHelpPaths (gate 27)", () => {
     "Impostazioni → Dati → Backup cloud, e salva.",
   );
 
-  it("accepte un itinéraire dont la section existe, emoji et accents mis à part", () => {
-    // « Sauvegarde cloud » cité contre « ☁️ Sauvegarde cloud » stocké : la
-    // normalisation doit laisser passer, sinon le guide devrait recopier les
-    // emojis et personne ne le ferait.
+  it("accepts an itinerary whose section exists, emoji and accents aside", () => {
+    // « Sauvegarde cloud » quoted against « ☁️ Sauvegarde cloud » stored: the
+    // normalisation must let it through, otherwise the guide would have to copy
+    // the emojis and nobody would.
     expect(D.checkHelpPaths(JUSTE, DICTS)).toEqual([]);
   });
 
-  it("attrape une section qui a dérivé, dans la langue qui l'a citée", () => {
+  it("catches a section that drifted, in the language that quoted it", () => {
     const out = D.checkHelpPaths(
       page("Paramètres → Données → Sauvegarde cloud.", "Impostazioni → Dati → Backup su cloud."),
       DICTS,
     );
     expect(out.length).toBe(1);
-    expect(out[0], "le message doit nommer la langue fautive").toContain("(it)");
+    expect(out[0], "the message must name the offending language").toContain("(it)");
     expect(out[0]).toContain("Backup su cloud");
   });
 
-  it("IGNORE un chemin vers les réglages du SYSTÈME — ce n'est pas notre ressort", () => {
-    // « Safari » n'est pas l'un de nos quatre onglets. Sans cette exclusion la
-    // porte crierait au loup sur chaque instruction iOS ou Android du guide,
-    // et une porte qui crie au loup finit désactivée.
+  it("IGNORES a path into the SYSTEM settings — not our business", () => {
+    // « Safari » is not one of our four tabs. Without this exclusion the gate
+    // would cry wolf on every iOS or Android instruction in the guide, and a
+    // gate that cries wolf ends up disabled.
     const out = D.checkHelpPaths(
       page("Réglages → Safari → Avancé → Données de sites web.", "Impostazioni → Dati → Backup cloud."),
       DICTS,
@@ -1510,9 +1509,9 @@ describe("checkHelpPaths (gate 27)", () => {
     expect(out).toEqual([]);
   });
 
-  it("une section EXACTE, pas contenue : la règle lâche absorbait les vrais défauts", () => {
-    // Éprouvé pendant l'audit : avec une comparaison par sous-chaîne,
-    // « Backup su cloud » trouvait un autre libellé quelconque et passait.
+  it("an EXACT section, not a contained one: the loose rule absorbed real defects", () => {
+    // Proven during the audit: with a substring comparison, « Backup su cloud »
+    // found some other label or other and passed.
     const avecBruit = {
       ...DICTS,
       it: { ...DICTS.it, une_autre_cle: "Backup su cloud remoto" },
@@ -1521,55 +1520,55 @@ describe("checkHelpPaths (gate 27)", () => {
       page("Paramètres → Données → Sauvegarde cloud.", "Impostazioni → Dati → Backup su cloud."),
       avecBruit,
     );
-    expect(out.length, "une valeur qui CONTIENT la citation ne doit pas l'absoudre").toBe(1);
+    expect(out.length, "a value that CONTAINS the quote must not absolve it").toBe(1);
   });
 
-  it("nomme la page qu'on lui donne, pas « help.html » par défaut", () => {
-    // Écrit après coup : la porte a été étendue à privacy.html et
-    // changelog.html, et son premier jet codait « help.html » en dur dans
-    // CHAQUE message. Un défaut de privacy.html aurait envoyé le lecteur
-    // chercher dans le guide — une porte qui désigne le mauvais fichier coûte
-    // plus de temps qu'elle n'en fait gagner.
+  it("names the page it is given, not \"help.html\" by default", () => {
+    // Written after the fact: the gate was extended to privacy.html and
+    // changelog.html, and its first draft hard-coded « help.html » in EVERY
+    // message. A privacy.html defect would have sent the reader searching the
+    // guide — a gate that points at the wrong file costs more time than it
+    // saves.
     const out = D.checkHelpPaths(
       page("Paramètres → Données → Sauvegarde cloud.", "Impostazioni → Dati → Backup su cloud."),
       DICTS, { file: "privacy.html" },
     );
     expect(out.length).toBe(1);
     expect(out[0]).toContain("privacy.html (it)");
-    expect(out[0], "plus aucune mention du guide").not.toContain("help.html");
+    expect(out[0], "no mention of the guide any more").not.toContain("help.html");
   });
 
-  it("`requirePaths: false` laisse passer une page qui n'en contient aucun", () => {
-    // changelog.html est un HISTORIQUE : il ne guide personne et n'a aucun
-    // itinéraire. Exiger la non-vacuité là aussi rendrait la porte rouge sans
-    // qu'il y ait de défaut, et une porte rouge sans défaut se fait
-    // désactiver. L'exigence reste sur les deux pages qui en ont vraiment.
+  it("`requirePaths: false` lets through a page that contains none", () => {
+    // changelog.html is a HISTORY: it guides nobody and has no itinerary.
+    // Requiring non-vacuity there too would turn the gate red with no defect,
+    // and a gate that is red with no defect gets disabled. The requirement
+    // stays on the two pages that really have itineraries.
     const vide = page("Rien à signaler.", "Niente da segnalare.");
     expect(D.checkHelpPaths(vide, DICTS, { file: "changelog.html", requirePaths: false }))
       .toEqual([]);
     expect(D.checkHelpPaths(vide, DICTS, { file: "changelog.html" }).length,
-      "l'exigence reste le DÉFAUT — il faut la lever explicitement").toBe(1);
+      "the requirement stays the DEFAULT — it must be lifted explicitly").toBe(1);
   });
 
-  it("échoue plutôt que de passer à vide — dictionnaires absents", () => {
+  it("fails rather than passing vacuously — dictionaries missing", () => {
     expect(D.checkHelpPaths(JUSTE, {})[0]).toContain("vacuously");
   });
 
-  it("échoue plutôt que de passer à vide — aucun bloc de langue", () => {
+  it("fails rather than passing vacuously — no language block", () => {
     expect(D.checkHelpPaths("<p>Paramètres → Données → Sauvegarde cloud</p>", DICTS)[0])
       .toContain("sec-");
   });
 
-  it("échoue plutôt que de passer à vide — aucun itinéraire examiné", () => {
-    // Le cas qui compte le plus : si la reconnaissance se met à ne rien
-    // trouver (flèche changée, balisage réécrit), le silence ressemble trait
-    // pour trait à un fichier propre.
+  it("fails rather than passing vacuously — no itinerary examined", () => {
+    // The case that matters most: if recognition starts finding nothing
+    // (arrow changed, markup rewritten), the silence looks feature for feature
+    // like a clean file.
     const out = D.checkHelpPaths(page("Rien à signaler.", "Niente da segnalare."), DICTS);
     expect(out.length).toBe(1);
     expect(out[0]).toContain("zero itineraries");
   });
 
-  it("signale une langue dont aucun onglet ne se lit, au lieu de la sauter", () => {
+  it("reports a language none of whose tabs can be read, instead of skipping it", () => {
     const out = D.checkHelpPaths(JUSTE, { ...DICTS, it: { sec_cloud: "☁️ Backup cloud" } });
     expect(out.some((e: string) => e.includes("(it)") && e.includes("tab label"))).toBe(true);
   });
@@ -1848,58 +1847,58 @@ describe("checkChangelogLanguageParity", () => {
   });
 });
 
-describe("findFallbackMismatches connaît les DEUX formes de repli", () => {
-  // L'ANGLE MORT, TROUVÉ EN LE HEURTANT. Cette porte ne lisait que
-  // `t ? t("k") : "…"`. Or `SettingsModal` — le fichier qui porte le plus de
-  // replis — passe par un helper local `tr("k", "…")`, invisible au motif.
-  // Mesuré en l'élargissant : 107 replis de cette forme, dont 7 divergeaient du
-  // français sans que rien ne le dise. Le trou s'est révélé de la pire façon :
-  // j'ai réécrit deux libellés, la porte a dit OK, et leurs replis annonçaient
-  // encore le comportement d'avant.
+describe("findFallbackMismatches knows BOTH fallback forms", () => {
+  // THE BLIND SPOT, FOUND BY RUNNING INTO IT. This gate only read
+  // `t ? t("k") : "…"`. Yet `SettingsModal` — the file that carries the most
+  // fallbacks — goes through a local helper `tr("k", "…")`, invisible to the
+  // pattern. Measured when widening it: 107 fallbacks of that shape, 7 of
+  // which diverged from the French with nothing saying so. The hole revealed
+  // itself in the worst way: I rewrote two labels, the gate said OK, and
+  // their fallbacks still announced the old behaviour.
   const ref = { k_a: "Bonjour", k_b: "Au revoir" };
 
-  it("attrape la forme ternaire", () => {
+  it("catches the ternary form", () => {
     const out = D.findFallbackMismatches('x = t ? t("k_a") : "Salut";', ref, "f");
     expect(out).toHaveLength(1);
     expect(out[0].key).toBe("k_a");
   });
 
-  it("attrape AUSSI la forme helper `tr(clé, repli)`", () => {
+  it("ALSO catches the helper form `tr(key, fallback)`", () => {
     const out = D.findFallbackMismatches('x = tr("k_a", "Salut");', ref, "f");
-    expect(out, "la forme tr() reste invisible").toHaveLength(1);
+    expect(out, "the tr() form stays invisible").toHaveLength(1);
     expect(out[0].key).toBe("k_a");
   });
 
-  it("se tait quand le repli est EXACT, dans les deux formes", () => {
-    // Non-vacuité : sans cette moitié, une fonction qui signale tout passerait
-    // les deux cas ci-dessus.
+  it("stays silent when the fallback is EXACT, in both forms", () => {
+    // Non-vacuity: without this half, a function that flags everything would
+    // pass both cases above.
     expect(D.findFallbackMismatches('t ? t("k_a") : "Bonjour"', ref, "f")).toHaveLength(0);
     expect(D.findFallbackMismatches('tr("k_b", "Au revoir")', ref, "f")).toHaveLength(0);
   });
 
-  it("ignore une clé inconnue plutôt que d'inventer une divergence", () => {
+  it("ignores an unknown key rather than inventing a mismatch", () => {
     expect(D.findFallbackMismatches('tr("k_inexistante", "n\'importe")', ref, "f")).toHaveLength(0);
   });
 
-  it("ne rapporte qu'UNE fois un même couple clé + repli", () => {
+  it("reports the same key + fallback pair only ONCE", () => {
     const out = D.findFallbackMismatches(
       'a = tr("k_a", "Salut"); b = tr("k_a", "Salut");', ref, "f");
     expect(out).toHaveLength(1);
   });
 });
 
-describe("findForeignLabelQuotes — une section cite les libellés de SA langue", () => {
-  // TROIS DÉFAUTS RÉELS, tous de la même forme : une section nomme un contrôle
-  // par un mot que sa langue n'emploie pas — pt « Selecionar itens » et
-  // « Reconectar » (espagnol), de « Stats » quand le dock allemand dit « Stat. ».
-  // Le lecteur cherche alors à l'écran une commande qui n'y est pas, dans le
-  // document écrit pour lui éviter de chercher.
+describe("findForeignLabelQuotes — a section quotes the labels of ITS language", () => {
+  // THREE REAL DEFECTS, all of the same shape: a section names a control by a
+  // word its language does not use — pt « Selecionar itens » and
+  // « Reconectar » (Spanish), de « Stats » when the German dock says « Stat. ».
+  // The reader then looks on screen for a command that is not there, in the
+  // very document written to spare them the search.
   //
-  // ET CETTE PORTE N'EXISTAIT PAS. J'avais affirmé deux fois — à l'utilisateur
-  // et dans un message de commit — que doc:check vérifiait déjà « que le guide
-  // cite un libellé réel ». C'était faux : rien ne comparait le guide aux
-  // dictionnaires. Inventer une garde pour expliquer un défaut est la pire
-  // façon de se tromper sur son propre filet.
+  // AND THIS GATE DID NOT EXIST. I had claimed twice — to the user and in a
+  // commit message — that doc:check already verified "that the guide quotes
+  // a real label". That was false: nothing compared the guide with the
+  // dictionaries. Inventing a guard to explain a defect is the worst way to
+  // be wrong about your own safety net.
   const dicts = {
     fr: { dock_stats: "Stats", btn_go: "Valider" },
     de: { dock_stats: "Stat.", btn_go: "Bestätigen" },
@@ -1907,65 +1906,66 @@ describe("findForeignLabelQuotes — une section cite les libellés de SA langue
   const page = (lang: string, body: string) =>
     `<div id="sec-${lang}" class="section">${body}</div>`;
 
-  it("signale un libellé emprunté à une autre langue", () => {
+  it("reports a label borrowed from another language", () => {
     const out = D.findForeignLabelQuotes(page("de", "<strong>Stats</strong>"), dicts, []);
     expect(out).toHaveLength(1);
     expect(out[0]).toContain("de:");
-    expect(out[0], "le message doit donner le mot JUSTE").toContain("Stat.");
+    expect(out[0], "the message must give the RIGHT word").toContain("Stat.");
   });
 
-  it("se tait quand la section cite SON propre libellé", () => {
-    // Non-vacuité : sans cette moitié, une fonction qui signale tout passerait
-    // le cas précédent.
+  it("stays silent when the section quotes ITS own label", () => {
+    // Non-vacuity: without this half, a function that flags everything would
+    // pass the previous case.
     expect(D.findForeignLabelQuotes(page("de", "<strong>Stat.</strong>"), dicts, [])).toHaveLength(0);
     expect(D.findForeignLabelQuotes(page("fr", "<strong>Stats</strong>"), dicts, [])).toHaveLength(0);
   });
 
-  it("IGNORE l'emphase ordinaire — c'est ce qui l'empêche de policer la prose", () => {
-    // Une phrase mise en évidence qui n'est un libellé dans AUCUNE langue n'est
-    // pas une citation. Sans cette règle, la porte exigerait que chaque langue
-    // évite les mots des autres, ce qui est intenable.
+  it("IGNORES ordinary emphasis — that is what stops it policing the prose", () => {
+    // An emphasised phrase that is a label in NO language is not a quotation.
+    // Without this rule, the gate would require every language to avoid the
+    // others' words, which is untenable.
     expect(D.findForeignLabelQuotes(page("de", "<strong>sehr wichtig</strong>"), dicts, [])).toHaveLength(0);
   });
 
-  it("chaque section est jugée avec SA langue, pas celle de la première", () => {
+  it("each section is judged with ITS language, not the first one's", () => {
     const html = page("fr", "<strong>Stats</strong>") + page("de", "<strong>Stats</strong>");
     const out = D.findForeignLabelQuotes(html, dicts, []);
-    expect(out, "la section allemande seule est fautive").toHaveLength(1);
+    expect(out, "only the German section is at fault").toHaveLength(1);
     expect(out[0]).toContain("de:");
   });
 
-  it("l'exemption fonctionne, et elle est VIDE dans la vraie porte", () => {
-    // Elle existe pour l'emphase qui coïnciderait un jour avec le libellé d'une
-    // autre langue. Mesuré à l'introduction : 1020 citations reconnues dans le
-    // guide, 2 fautives, 0 faux positif — d'où l'absence de filtre de longueur,
-    // « Stats » (cinq caractères) étant l'un des deux vrais défauts.
+  it("the exemption works, and it is EMPTY in the real gate", () => {
+    // It exists for emphasis that might one day coincide with another
+    // language's label. Measured at introduction: 1020 quotations recognised
+    // in the guide, 2 faulty, 0 false positives — hence no length filter,
+    // « Stats » (five characters) being one of the two real defects.
     expect(D.findForeignLabelQuotes(page("de", "<strong>Stats</strong>"), dicts, ["Stats"])).toHaveLength(0);
     const wiring = readFileSync("scripts/doc-check.cjs", "utf8");
-    expect(wiring, "la porte n'est pas câblée").toContain("findForeignLabelQuotes(");
+    expect(wiring, "the gate is not wired").toContain("findForeignLabelQuotes(");
   });
 });
 
-describe("docs/storage-keys.md ne peut plus mentir sur ce qui quitte l'appareil", () => {
+describe("docs/storage-keys.md can no longer lie about what leaves the device", () => {
   /**
-   * SEPT LIGNES DISAIENT « jamais dans les sauvegardes » DE CLÉS QUI VOYAGENT.
+   * SEVEN ROWS SAID « jamais dans les sauvegardes » (never in backups) OF KEYS
+   * THAT TRAVEL.
    *
    * `cave-theme`, `cave-theme-mode`, `cave-font-scale`, `cave-wish-sort`,
-   * `cave-maint-threshold`, `cave-maint-reminders-enabled` et la famille
-   * `ai-model-*` sont toutes dans `SETTINGS_KEYS`, donc `collectSettings()`
-   * les met dans `_settings` et elles partent dans chaque export. Rien de
-   * sensible ne fuit — ce sont des préférences, et la clé d'API est exclue par
-   * un mécanisme séparé — mais c'est la table de référence de ce qui quitte
-   * l'appareil, et elle affirmait le contraire du code.
+   * `cave-maint-threshold`, `cave-maint-reminders-enabled` and the
+   * `ai-model-*` family are all in `SETTINGS_KEYS`, so `collectSettings()`
+   * puts them in `_settings` and they leave in every export. Nothing
+   * sensitive leaks — they are preferences, and the API key is excluded by a
+   * separate mechanism — but it is the reference table of what leaves the
+   * device, and it asserted the opposite of the code.
    *
-   * TROUVÉ PAR UN AUDIT DE LA PROSE, PAS PAR UNE PORTE, et c'est la raison
-   * d'être de ce test : la vérité est MÉCANIQUE (« cette clé est-elle dans
-   * SETTINGS_KEYS ? »), donc la laisser à la relecture humaine était un choix
-   * par défaut, pas une décision.
+   * FOUND BY AN AUDIT OF THE PROSE, NOT BY A GATE, and that is this test's
+   * reason to exist: the truth is MECHANICAL ("is this key in
+   * SETTINGS_KEYS?"), so leaving it to human review was a default, not a
+   * decision.
    *
-   * DÉRIVÉ DES DEUX CÔTÉS — la liste vient de `appSettings.ts`, les lignes du
-   * document. Aucune énumération recopiée : une clé ajoutée aux préférences
-   * fait rougir ce test tant que sa ligne n'est pas corrigée.
+   * DERIVED FROM BOTH SIDES — the list comes from `appSettings.ts`, the rows
+   * from the document. No copied enumeration: a key added to the preferences
+   * turns this test red until its row is corrected.
    */
   const SETTINGS_KEYS: string[] = (() => {
     const src = readFileSync("src/utils/appSettings.ts", "utf8");
@@ -1978,14 +1978,14 @@ describe("docs/storage-keys.md ne peut plus mentir sur ce qui quitte l'appareil"
     .map((line, i) => ({ line, n: i + 1, key: (/^\| `([^`]+)`/.exec(line) || [])[1] }))
     .filter((r) => r.key);
 
-  it("lit vraiment les deux côtés (non-vacuité)", () => {
+  it("really reads both sides (non-vacuity)", () => {
     expect(SETTINGS_KEYS.length).toBeGreaterThan(20);
     expect(rows.length).toBeGreaterThan(50);
   });
 
-  it("aucune ligne ne déclare « never in backups » pour une clé de SETTINGS_KEYS", () => {
-    // Une ligne peut documenter une FAMILLE (`ai-model-` + provider), donc le
-    // préfixe compte comme une correspondance.
+  it("no row declares \"never in backups\" for a SETTINGS_KEYS key", () => {
+    // A row can document a FAMILY (`ai-model-` + provider), so the prefix
+    // counts as a match.
     const travels = (key: string) =>
       SETTINGS_KEYS.some((k) => k === key || (key.endsWith("-") && k.startsWith(key)));
     const lying = rows
@@ -1994,10 +1994,10 @@ describe("docs/storage-keys.md ne peut plus mentir sur ce qui quitte l'appareil"
     expect(lying).toEqual([]);
   });
 
-  it("et chaque clé de SETTINGS_KEYS a bien une ligne", () => {
-    // L'autre sens : une préférence exportée dont personne n'a écrit la ligne
-    // est invisible autrement — la porte 4 vérifie qu'elle est quelque part
-    // dans les sept fichiers, pas qu'elle est DANS CETTE TABLE.
+  it("and every SETTINGS_KEYS key does have a row", () => {
+    // The other direction: an exported preference whose row nobody wrote is
+    // otherwise invisible — gate 4 checks that it is somewhere in the seven
+    // files, not that it is IN THIS TABLE.
     const documented = new Set(rows.map((r) => r.key!));
     const missing = SETTINGS_KEYS.filter(
       (k) => !documented.has(k) && ![...documented].some((d) => d.endsWith("-") && k.startsWith(d)),
@@ -2006,23 +2006,23 @@ describe("docs/storage-keys.md ne peut plus mentir sur ce qui quitte l'appareil"
   });
 });
 
-describe("la marge haute a UNE seule définition", () => {
+describe("the top margin has ONE single definition", () => {
   /**
-   * QUATORZE FICHIERS ÉCRIVAIENT `max(env(safe-area-inset-top, 0), <plancher>)`
-   * à la main. C'est la classe de duplication que ce dépôt a déjà payée six
-   * fois, et elle a coûté ici exactement ce qu'elle promet : l'utilisateur
-   * demande « remonter le menu un peu » et la réponse est de toucher quatorze
-   * fichiers sans en oublier un.
+   * FOURTEEN FILES WROTE `max(env(safe-area-inset-top, 0), <floor>)` by hand.
+   * It is the class of duplication this repo has already paid for six times,
+   * and here it cost exactly what it promises: the user asks « remonter le
+   * menu un peu » (move the menu up a little) and the answer is to touch
+   * fourteen files without missing one.
    *
-   * MESURÉ avant de choisir le retrait, sur un écran de 395 × 859 pt : les
-   * glyphes de la barre d'état s'arrêtent à 39 pt, le premier pixel du titre
-   * de l'app est à 88 pt — 50 pt d'espace libre, parce que
-   * `env(safe-area-inset-top)` mesure jusqu'au bas de l'îlot dynamique et non
-   * jusqu'au bas du texte.
+   * MEASURED before choosing the inset, on a 395 × 859 pt screen: the status
+   * bar glyphs end at 39 pt, the first pixel of the app's title is at 88 pt
+   * — 50 pt of free space, because `env(safe-area-inset-top)` measures down
+   * to the bottom of the Dynamic Island and not down to the bottom of the
+   * text.
    *
-   * LA GARDE PORTE SUR L'ABSENCE, pas sur la présence : elle échoue si un
-   * quinzième site réintroduit l'expression brute. C'est le seul sens utile —
-   * compter les appels à `safeTop` ne dirait rien d'une copie ajoutée à côté.
+   * THE GUARD IS ON ABSENCE, not on presence: it fails if a fifteenth site
+   * reintroduces the raw expression. It is the only useful direction —
+   * counting calls to `safeTop` would say nothing about a copy added beside it.
    */
   const files: string[] = [];
   const walk = (d: string) => {
@@ -2034,39 +2034,39 @@ describe("la marge haute a UNE seule définition", () => {
   };
   walk("src");
 
-  it("aucun fichier ne réécrit l'expression à la main", () => {
+  it("no file rewrites the expression by hand", () => {
     const raw = files.filter((f) => {
-      if (f.endsWith("theme-curator.ts")) return false;   // la définition elle-même
+      if (f.endsWith("theme-curator.ts")) return false;   // the definition itself
       const s = readFileSync(f, "utf8");
-      // la vraie expression CSS, pas une mention en commentaire : elle est
-      // toujours à l'intérieur d'un littéral de gabarit ou d'une chaîne.
+      // the real CSS expression, not a mention in a comment: it is always
+      // inside a template literal or a string.
       return /["'`][^"'`]*env\(safe-area-inset-top/.test(s);
     });
     expect(raw).toEqual([]);
   });
 
-  it("et la définition partagée existe vraiment (non-vacuité)", () => {
+  it("and the shared definition really exists (non-vacuity)", () => {
     const src = readFileSync("src/theme-curator.ts", "utf8");
     expect(src).toContain("export function safeTop(");
     expect(src).toMatch(/TOP_INSET_TRIM_PX\s*=\s*\d+/);
-    // le plancher doit rester un plancher : `max(...)` et non `calc(...)` seul,
-    // sinon un appareil sans encoche recevrait une valeur négative.
+    // the floor must stay a floor: `max(...)` and not `calc(...)` alone,
+    // otherwise a device without a notch would get a negative value.
     expect(src).toMatch(/return\s*`max\(calc\(env\(safe-area-inset-top/);
   });
 
   /**
-   * RECENSEMENT DES PLANCHERS. La garde précédente interdit de réécrire
-   * l'expression CSS à la main ; elle ne dit RIEN d'un quinzième `safeTop("14px")`
-   * ajouté à côté, qui est exactement la dérive qui a suivi — les trois en-têtes
-   * de page portaient le même littéral en trois exemplaires, et « remonter le
-   * menu » demandait de les retrouver tous les trois.
+   * CENSUS OF THE FLOORS. The previous guard forbids rewriting the CSS
+   * expression by hand; it says NOTHING about a fifteenth `safeTop("14px")`
+   * added beside it, which is exactly the drift that followed — the three page
+   * headers carried the same literal in three copies, and « remonter le
+   * menu » (move the menu up) meant finding all three of them.
    *
-   * La garde est DÉRIVÉE : elle lit les arguments réels au lieu de les redire.
-   * Ajouter un calque avec un nouveau plancher la fait rougir en NOMMANT la
-   * valeur — c'est une ligne à mettre à jour, et c'est voulu : un plancher est
-   * une décision visuelle, pas un détail.
+   * The guard is DERIVED: it reads the real arguments instead of restating
+   * them. Adding an overlay with a new floor turns it red by NAMING the value
+   * — it is a line to update, and that is intended: a floor is a visual
+   * decision, not a detail.
    */
-  it("les trois en-têtes de page partagent UN seul plancher, et les autres sont recensés", () => {
+  it("the three page headers share ONE single floor, and the others are listed", () => {
     const calls: Record<string, string[]> = {};
     for (const f of files) {
       if (f.endsWith("theme-curator.ts")) continue;
@@ -2077,11 +2077,11 @@ describe("la marge haute a UNE seule définition", () => {
       }
     }
 
-    // Les trois en-têtes — la « barre de menu du haut » — passent par
-    // `headerTop()`, jamais par `safeTop` ni par un littéral. Elles s'en sont
-    // détachées le jour où l'on a mesuré que l'inset DOUBLE-COMPTE la bande
-    // d'état en autonome iOS (voir le commentaire de `headerTop`) : ce que
-    // `safeTop` ajoute là-bas a déjà été donné par le système.
+    // The three headers — the « barre de menu du haut » (top menu bar) — go
+    // through `headerTop()`, never through `safeTop` nor a literal. They were
+    // detached from it the day it was measured that the inset DOUBLE-COUNTS
+    // the status bar in iOS standalone (see the `headerTop` comment): what
+    // `safeTop` adds there has already been given by the system.
     const enTetes: string[] = [];
     for (const f of files) {
       if (f.endsWith("theme-curator.ts")) continue;
@@ -2092,13 +2092,13 @@ describe("la marge haute a UNE seule définition", () => {
       "src/components/curator/primitives.tsx",
       "src/views/curator/HomeViewV2.tsx",
     ]);
-    // et le littéral qu'elles portaient a bien disparu du dépôt.
+    // and the literal they carried has indeed gone from the repo.
     expect(calls['"14px"'] ?? []).toEqual(["src/views/curator/LightboxOverlay.tsx"]);
 
-    // Recensement complet : tout ce qui passe ENCORE par `safeTop` est un
-    // calque (bandeaux, modales, visionneuse, portail de conditions), pas une
-    // barre de menu — et aucun d'eux n'a été mesuré contre le voile, ce qui est
-    // précisément pourquoi la règle n'est pas entrée dans `safeTop`.
+    // Full census: everything that STILL goes through `safeTop` is an overlay
+    // (banners, modals, viewer, terms gate), not a menu bar — and none of
+    // them has been measured against the veil, which is precisely why the
+    // rule did not go into `safeTop`.
     expect(Object.keys(calls).sort()).toEqual([
       '"10px"', '"14px"', '"22px"', '"72px"', '"8%"', '"8px"',
     ].sort());
@@ -2106,174 +2106,174 @@ describe("la marge haute a UNE seule définition", () => {
 });
 
 /**
- * L'ENCADREMENT SUR DÉGRADÉ ne doit pas redevenir un abandon.
+ * BOUNDING ON A GRADIENT must not turn back into giving up.
  *
- * `theme-contrast.cjs` portait `if (gradient || !bg) { skipped++; continue; }`
- * sous un raisonnement à moitié juste : un rapport calculé contre la couleur
- * de REPLI serait une fiction — d'où il concluait, à tort, qu'on ne peut rien
- * calculer. Les ARRÊTS du dégradé bornent le vrai rapport où que le texte
- * tombe. MESURÉ : **59 éléments sautés par palette, 100 % des dégradés** (zéro
- * fond indéterminable, alors que la ligne de rapport annonçait les deux), et
- * 54 d'entre eux se sont révélés des mesures DÉFINITIVES. Elles cachaient deux
- * défauts réels : le texte d'aide de la carte IA à 3,15:1 et le CTA de
- * dégustation à 2,76:1.
+ * `theme-contrast.cjs` carried `if (gradient || !bg) { skipped++; continue; }`
+ * under half-right reasoning: a ratio computed against the FALLBACK colour
+ * would be a fiction — from which it concluded, wrongly, that nothing can be
+ * computed. The gradient's STOPS bound the true ratio wherever the text
+ * falls. MEASURED: **59 elements skipped per palette, 100 % of them
+ * gradients** (zero indeterminable backgrounds, although the report line
+ * announced both), and 54 of them turned out to be DEFINITIVE measurements.
+ * They hid two real defects: the AI card's help text at 3.15:1 and the
+ * tasting CTA at 2.76:1.
  *
- * La garde porte sur la DÉCISION À TROIS BRANCHES, qui est ce qui rend
- * l'encadrement honnête : passe-partout → mesure, échoue-partout → défaut,
- * entre-deux → signalé avec ses deux bornes et JAMAIS mis en échec. Retirer la
- * branche du milieu ferait échouer sur une borne basse, c'est-à-dire supprimer
- * du travail correct ; retirer les deux autres ramènerait l'abandon.
+ * The guard is on the THREE-BRANCH DECISION, which is what makes the bounding
+ * honest: passes everywhere → measured, fails everywhere → defect, in
+ * between → reported with both bounds and NEVER failed. Removing the middle
+ * branch would fail on a lower bound, i.e. delete correct work; removing the
+ * other two would bring back the giving up.
  */
-describe("theme:contrast encadre les dégradés au lieu de les sauter", () => {
+describe("theme:contrast brackets gradients instead of skipping them", () => {
   const src = readFileSync("scripts/theme-contrast.cjs", "utf8");
 
-  it("il lit les arrêts du dégradé (non-vacuité)", () => {
-    expect(src).toMatch(/rgba\?\\\(\[\^\)\]\*\\\)/);      // l'extraction des arrêts
-    expect(src).toMatch(/stops\.map\(/);                   // un rapport par arrêt
+  it("it reads the gradient's stops (non-vacuity)", () => {
+    expect(src).toMatch(/rgba\?\\\(\[\^\)\]\*\\\)/);      // extracting the stops
+    expect(src).toMatch(/stops\.map\(/);                   // one ratio per stop
     expect(src).toMatch(/Math\.min\(\.\.\.rs\)/);
     expect(src).toMatch(/Math\.max\(\.\.\.rs\)/);
   });
 
-  it("les trois branches existent, celle du milieu comprise", () => {
-    expect(src).toMatch(/if \(lo >= need0\)/);             // passe partout
-    expect(src).toMatch(/if \(hi < need0\)/);              // échoue partout
-    expect(src).toMatch(/boundedOnly: true/);              // dépend de l'endroit
+  it("the three branches exist, the middle one included", () => {
+    expect(src).toMatch(/if \(lo >= need0\)/);             // passes everywhere
+    expect(src).toMatch(/if \(hi < need0\)/);              // fails everywhere
+    expect(src).toMatch(/boundedOnly: true/);              // depends on where
   });
 
-  it("un encadrement ne fait JAMAIS échouer — il part en avertissement", () => {
-    // La branche `boundedOnly` doit pousser dans `warnings` et retourner avant
-    // d'atteindre le tri `failures`. Sans ce `continue`, une borne basse
-    // ferait tomber la porte sur une mesure qui n'en est pas une.
-    // Découpé PAR INDEX et non par accolade : une regex non gourmande sur `}`
-    // s'arrête à la première accolade venue, qui est celle d'un `${theme}` À
-    // L'INTÉRIEUR du littéral de gabarit — la branche paraissait alors vide.
+  it("a bracket NEVER fails — it goes to the warnings", () => {
+    // The `boundedOnly` branch must push into `warnings` and return before
+    // reaching the `failures` sort. Without this `continue`, a lower bound
+    // would bring the gate down on a measurement that is not one.
+    // Sliced BY INDEX and not by brace: a non-greedy regex on `}` stops at the
+    // first brace that comes along, which is that of a `${theme}` INSIDE the
+    // template literal — the branch then looked empty.
     const i = src.indexOf("if (f.boundedOnly) {");
-    expect(i, "la branche boundedOnly a disparu du tri des findings").toBeGreaterThan(-1);
+    expect(i, "the boundedOnly branch has disappeared from the findings sort").toBeGreaterThan(-1);
     const j = src.indexOf("continue;", i);
-    expect(j, "la branche boundedOnly ne sort plus par continue").toBeGreaterThan(i);
+    expect(j, "the boundedOnly branch no longer exits via continue").toBeGreaterThan(i);
     const branch = src.slice(i, j);
     expect(branch).toContain("warnings.push");
     expect(branch).not.toContain("failures");
   });
 
-  it("les garde-fous de l'extraction restent (un seul calque, arrêts opaques)", () => {
-    // Deux `gradient(` = superposition : on ne sait pas lequel peint, donc on
-    // ne borne pas. Un arrêt translucide devrait être fondu sur ce qu'il y a
-    // dessous — non fait, donc non borné.
+  it("the extraction's safeguards remain (a single layer, opaque stops)", () => {
+    // Two `gradient(` = layering: we do not know which one paints, so we do
+    // not bound. A translucent stop would have to be blended over what lies
+    // beneath — not done, so not bounded.
     expect(src).toMatch(/gradient\\\(\/g\).*length === 1|length === 1/);
     expect(src).toMatch(/every\(\(c\) => c\.a > 0\.95\)/);
   });
 
-  it("le décompte des omissions est ventilé par raison, pas agrégé", () => {
-    // L'ancienne ligne disait « gradient or indeterminate backdrop » en
-    // agrégeant les deux — et MESURÉ, la seconde classe était VIDE.
+  it("the skip count is broken down by reason, not aggregated", () => {
+    // The old line said « gradient or indeterminate backdrop », aggregating
+    // the two — and, MEASURED, the second class was EMPTY.
     expect(src).toContain("skipReasons");
     expect(src).not.toContain("skipped (gradient or indeterminate backdrop)");
   });
 });
 
 /**
- * LA QUATRIÈME RÈGLE DOIT VOIR LE TEXTE PROPRE D'UN NŒUD MIXTE.
+ * THE FOURTH RULE MUST SEE THE OWN TEXT OF A MIXED NODE.
  *
- * Elle a été écrite pour le défaut « BEARBE » — une rangée de boutons peinte
- * hors d'un ancêtre `overflow: hidden`, qu'aucune des trois premières règles ne
- * pouvait voir. Elle est pourtant restée `leaves only`, ce qui est juste quand
- * le texte vit dans un ENFANT et aveugle quand il vit DIRECTEMENT dans le
- * nœud. MESURÉ : **13 792 éléments, 18,9 % de la population porteuse de
- * texte**, qu'aucune des quatre règles ne regardait — dont les puces de filtre
- * (« Tous », « En cave », « jeune 2 » : un libellé plus un compteur enfant).
+ * It was written for the « BEARBE » defect — a row of buttons painted outside
+ * an `overflow: hidden` ancestor, which none of the first three rules could
+ * see. Yet it stayed `leaves only`, which is right when the text lives in a
+ * CHILD and blind when it lives DIRECTLY in the node. MEASURED: **13 792
+ * elements, 18.9 % of the text-bearing population**, which none of the four
+ * rules looked at — including the filter chips (« Tous », « En cave »,
+ * « jeune 2 »: a label plus a child counter).
  *
- * ZÉRO coupe réelle aujourd'hui, ce qui rend l'ajout gratuit et non inutile :
- * la démonstration est qu'un défaut INJECTÉ dans un nœud mixte passait au vert
- * (exit 0, aucune mention) avant, et fait échouer la campagne après, en
- * nommant les 257 px de débordement.
+ * ZERO real clipping today, which makes the addition free rather than
+ * useless: the demonstration is that a defect INJECTED into a mixed node
+ * passed green (exit 0, no mention) before, and fails the campaign after,
+ * naming the 257 px of overflow.
  *
- * La garde porte sur les DEUX moitiés, car chacune sans l'autre est creuse :
- * mesurer le texte propre par un Range (le rectangle de l'ÉLÉMENT engloberait
- * ses enfants — ce n'est pas la bonne mesure), et compter cet élément dans le
- * dénominateur.
+ * The guard covers BOTH halves, since each without the other is hollow:
+ * measuring the own text with a Range (the ELEMENT's rectangle would enclose
+ * its children — that is not the right measurement), and counting that
+ * element in the denominator.
  */
-describe("i18n:layout regarde le texte propre des nœuds mixtes, et annonce sa portée", () => {
+describe("i18n:layout looks at the own text of mixed nodes, and states its scope", () => {
   const src = readFileSync("scripts/i18n-layout.cjs", "utf8");
 
-  it("la branche des nœuds mixtes mesure et rapporte", () => {
+  it("the mixed-node branch measures and reports", () => {
     const i = src.indexOf("if (el.children.length > 0) {");
-    expect(i, "la branche des nœuds mixtes a disparu").toBeGreaterThan(-1);
-    // Borné sur la ligne qui SUIT la branche, jamais sur un délimiteur qui
-    // apparaît À L'INTÉRIEUR : `indexOf("continue;")` tombait sur le `continue`
-    // de la boucle sur les nœuds enfants et rendait une tranche tronquée —
-    // la même erreur que la regex sur `}` qui s'arrêtait dans un `${theme}`.
+    expect(i, "the mixed-node branch has disappeared").toBeGreaterThan(-1);
+    // Bounded on the line that FOLLOWS the branch, never on a delimiter that
+    // appears INSIDE it: `indexOf("continue;")` landed on the `continue` of
+    // the loop over child nodes and returned a truncated slice — the same
+    // mistake as the regex on `}` that stopped inside a `${theme}`.
     const fin = src.indexOf('const txt = (el.textContent || "").trim();', i);
-    expect(fin, "la borne de fin de branche a disparu").toBeGreaterThan(i);
+    expect(fin, "the end-of-branch bound has disappeared").toBeGreaterThan(i);
     const branch = src.slice(i, fin);
-    // un Range par nœud de texte DIRECT, pas le rectangle de l'élément
+    // one Range per DIRECT text node, not the element's rectangle
     expect(branch).toContain("nodeType !== 3");
     expect(branch).toContain("createRange");
     expect(branch).toContain("reportIfCut");
     expect(branch).toContain("out.examined++");
   });
 
-  it("les feuilles passent par le MÊME juge (sinon les deux chemins dérivent)", () => {
-    // `reportIfCut` + `clipAncestorOf` extraits exprès : deux copies de la
-    // marche vers l'ancêtre coupant, c'est la classe de dérive que ce dépôt a
-    // déjà payée six fois.
+  it("leaves go through the SAME judge (otherwise the two paths drift)", () => {
+    // `reportIfCut` + `clipAncestorOf` extracted on purpose: two copies of the
+    // walk up to the clipping ancestor is the class of drift this repo has
+    // already paid for six times.
     expect(src).toMatch(/const clipAncestorOf = /);
     expect(src).toMatch(/const reportIfCut = /);
-    // Deux SITES D'APPEL — la définition s'écrit `reportIfCut = (`, donc elle
-    // ne compte pas ici ; c'est bien « les deux chemins passent par le même
-    // juge » que l'on vérifie.
+    // Two CALL SITES — the definition is written `reportIfCut = (`, so it does
+    // not count here; what we check is indeed "both paths go through the same
+    // judge".
     expect((src.match(/reportIfCut\(/g) || []).length).toBeGreaterThanOrEqual(2);
   });
 
-  it("un écran qui n'examine RIEN fait échouer la campagne", () => {
-    // Un écran silencieusement non mesuré était indiscernable d'un écran
-    // propre : c'est la panne que le dénominateur rend visible.
+  it("a screen that examines NOTHING fails the campaign", () => {
+    // A silently unmeasured screen was indistinguishable from a clean screen:
+    // that is the failure the denominator makes visible.
     expect(src).toMatch(/r\.examined === 0/);
     expect(src).toMatch(/text elements examined/);
   });
 });
 
 /**
- * LA PORTE DE BUMP VOIT L'ARBRE DE TRAVAIL, DANS LES DEUX SENS.
+ * THE BUMP GATE SEES THE WORKING TREE, IN BOTH DIRECTIONS.
  *
- * Elle comparait `git diff <dernier-bump> HEAD`, c'est-à-dire deux COMMITS.
- * Le défaut est symétrique et la seconde moitié est la grave : (a) un bump
- * écrit mais pas encore commité lui était invisible — faux rouge qui se résout
- * seul au commit, inoffensif et déroutant, le genre de bruit qui apprend à
- * ignorer une porte ; (b) une vue modifiée et NON commitée lui était invisible
- * aussi, donc elle n'avertissait qu'APRÈS le commit — trop tard pour servir.
+ * It compared `git diff <last-bump> HEAD`, i.e. two COMMITS. The defect is
+ * symmetric and the second half is the serious one: (a) a bump written but
+ * not yet committed was invisible to it — a false red that resolves itself on
+ * commit, harmless and confusing, the kind of noise that teaches people to
+ * ignore a gate; (b) a view modified and NOT committed was invisible to it
+ * too, so it only warned AFTER the commit — too late to be of use.
  *
- * Sondé dans les deux sens : une vue modifiée non commitée sans bump la fait
- * échouer en la nommant ; la même chose AVEC le bump écrit passe. Le second
- * essai a d'abord rougi pour une AUTRE raison (`version.json` resté à l'ancien
- * numéro, une porte différente qui avait raison) — vérifier LAQUELLE a tiré
- * avant de conclure, sinon on attribue un rouge au mauvais gardien.
+ * Probed in both directions: an uncommitted modified view without a bump
+ * fails it, naming the view; the same thing WITH the bump written passes. The
+ * second attempt first went red for ANOTHER reason (`version.json` left at
+ * the old number, a different gate that was right) — check WHICH one fired
+ * before concluding, otherwise a red gets blamed on the wrong guard.
  */
-describe("la porte de bump lit l'arbre de travail", () => {
-  it("readAppBuild lit la valeur, et rend null plutôt que de deviner", () => {
+describe("the bump gate reads the working tree", () => {
+  it("readAppBuild reads the value, and returns null rather than guessing", () => {
     expect(D.readAppBuild('export var APP_BUILD = "42";')).toBe("42");
-    expect(D.readAppBuild("aucune ligne de ce genre")).toBeNull();
+    expect(D.readAppBuild("no such line")).toBeNull();
     expect(D.readAppBuild(null)).toBeNull();
-    // Non-vacuité : la vraie source doit se lire, sinon la garde ci-dessous
-    // vérifierait un extracteur qui ne trouve jamais rien.
+    // Non-vacuity: the real source must be readable, otherwise the guard
+    // below would be checking an extractor that never finds anything.
     expect(D.readAppBuild(readFileSync("src/constants.ts", "utf8"))).toMatch(/^\d+$/);
   });
 
-  it("le script compare l'arbre de travail, pas HEAD", () => {
+  it("the script compares the working tree, not HEAD", () => {
     const src = readFileSync("scripts/doc-check.cjs", "utf8");
     expect(src).toContain("function bumpIsInWorkTree(");
-    // `diff --name-only <sha>` SANS HEAD : c'est ce qui fait entrer les
-    // modifications non commitées dans le jeu des offenders.
+    // `diff --name-only <sha>` WITHOUT HEAD: that is what brings uncommitted
+    // changes into the set of offenders.
     expect(src).toMatch(/diff --name-only \$\{lastBumpSha\}`/);
     expect(src).not.toMatch(/diff --name-only \$\{lastBumpSha\} HEAD/);
-    // et les fichiers neufs, que `git diff` ne voit pas du tout
+    // and new files, which `git diff` does not see at all
     expect(src).toContain("ls-files --others --exclude-standard");
   });
 
-  it("une lecture ratée ne blanchit pas la porte", () => {
-    // `show` peut échouer (clone superficiel) ; dans ce cas on ne conclut RIEN
-    // et on retombe sur le comportement d'avant, plutôt que de déclarer le
-    // bump fait sur une lecture manquée.
+  it("a failed read does not whitewash the gate", () => {
+    // `show` can fail (shallow clone); in that case we conclude NOTHING and
+    // fall back to the previous behaviour, rather than declaring the bump done
+    // on a failed read.
     const src = readFileSync("scripts/doc-check.cjs", "utf8");
     const i = src.indexOf("function bumpIsInWorkTree(");
     const branch = src.slice(i, src.indexOf("\n}", i));
@@ -2282,26 +2282,27 @@ describe("la porte de bump lit l'arbre de travail", () => {
 });
 
 /**
- * « PAS ENCORE TRADUIT » ET « LE WRAPPER A DISPARU » NE SONT PAS LA MÊME CHOSE.
+ * "NOT YET TRANSLATED" AND "THE WRAPPER HAS DISAPPEARED" ARE NOT THE SAME THING.
  *
- * `checkHelpAnchors` sautait en silence toute langue sans wrapper, au nom de
- * « pas encore traduite ». Or cette porte existe précisément pour le cas où une
- * balise malformée AUTO-FERME `<div id="sec-XX">` — un wrapper entièrement
- * absent en est l'extrême, et la porte se taisait au lieu de crier plus fort.
- * Le départ se lit sur les ANCRES : si les h2 de cette langue existent encore,
- * la langue EST traduite et c'est son wrapper qui manque.
+ * `checkHelpAnchors` silently skipped any language without a wrapper, in the
+ * name of "not yet translated". Yet this gate exists precisely for the case
+ * where a malformed tag AUTO-CLOSES `<div id="sec-XX">` — an entirely missing
+ * wrapper is the extreme of that, and the gate went quiet instead of
+ * shouting louder. The difference shows in the ANCHORS: if that language's
+ * h2s still exist, the language IS translated and it is its wrapper that is
+ * missing.
  *
- * MESURÉ sur le vrai `help.html` : en retirant `sec-pt`, la porte passe de
- * **108 à 90 ancres vérifiées** et nomme les 18 orphelines. Avant, exit 0.
+ * MEASURED on the real `help.html`: removing `sec-pt` takes the gate from
+ * **108 to 90 verified anchors** and names the 18 orphans. Before: exit 0.
  */
-describe("helpAnchorScope + le wrapper disparu", () => {
+describe("helpAnchorScope + the vanished wrapper", () => {
   const IDS2 = [{ ids: { fr: "fr-tabac", en: "en-tobacco", pt: "pt-tobacco" } }];
   const parse2 = (html: string) => new DOMParser().parseFromString(html, "text/html");
   const base =
     '<div id="sec-fr"><h2 id="fr-tabac">Tabac</h2></div>' +
     '<div id="sec-en"><h2 id="en-tobacco">Tobacco</h2></div>';
 
-  it("une langue vraiment absente reste silencieuse, et est COMPTÉE", () => {
+  it("a genuinely absent language stays silent, and is COUNTED", () => {
     const doc = parse2(base);
     expect(D.checkHelpAnchors(doc, IDS2)).toEqual([]);
     const p = D.helpAnchorScope(doc, IDS2);
@@ -2309,16 +2310,16 @@ describe("helpAnchorScope + le wrapper disparu", () => {
     expect(p.skipped).toEqual(["pt"]);
   });
 
-  it("un wrapper absent dont les ancres SUBSISTENT est une erreur nommée", () => {
+  it("a missing wrapper whose anchors SURVIVE is a named error", () => {
     const doc = parse2(base + '<h2 id="pt-tobacco">Tabaco</h2>');
     const out = D.checkHelpAnchors(doc, IDS2);
-    expect(out.length, "le wrapper disparu doit être signalé").toBe(1);
+    expect(out.length, "the vanished wrapper must be reported").toBe(1);
     expect(out[0]).toContain("sec-pt");
-    expect(out[0]).toContain("1 de ses ancres");
+    expect(out[0]).toContain("1 of its h2 anchors");
   });
 
-  it("la portée rétrécit quand une langue sort du périmètre", () => {
-    // C'est ce chiffre qui distingue « six langues validées » de « une seule ».
+  it("the scope shrinks when a language leaves the perimeter", () => {
+    // This number is what distinguishes "six languages validated" from "just one".
     const complet = parse2(base + '<div id="sec-pt"><h2 id="pt-tobacco">Tabaco</h2></div>');
     expect(D.helpAnchorScope(complet, IDS2).verified).toBe(3);
     expect(D.helpAnchorScope(parse2(base), IDS2).verified).toBe(2);
@@ -2326,48 +2327,49 @@ describe("helpAnchorScope + le wrapper disparu", () => {
 });
 
 /**
- * LE BUDGET DE POIDS REFUSE DE PASSER À VIDE.
+ * THE SIZE BUDGET REFUSES TO PASS VACUOUSLY.
  *
- * `eagerNames` vient d'un regex sur le HTML bâti. MESURÉ en cassant le motif :
- * la porte imprimait « [ok ] eager scripts (home) 0.0 KB / 332.0 KB » puis
- * « check-bundle-size OK » et sortait 0 — un budget respecté parce qu'on n'a
- * rien pesé. Et un fichier RÉFÉRENCÉ mais absent du disque était sauté d'un
- * `continue` muet, ce qui retirait son poids du total : l'omission rendait la
- * porte PLUS FACILE à passer, et c'est en outre un 404 pour le navigateur.
+ * `eagerNames` comes from a regex over the built HTML. MEASURED by breaking
+ * the pattern: the gate printed « [ok ] eager scripts (home) 0.0 KB / 332.0 KB »
+ * then « check-bundle-size OK » and exited 0 — a budget respected because
+ * nothing was weighed. And a file REFERENCED but missing from disk was skipped
+ * by a silent `continue`, which removed its weight from the total: the
+ * omission made the gate EASIER to pass, and on top of that it is a 404 for
+ * the browser.
  */
-describe("check-bundle-size refuse de passer à vide", () => {
+describe("check-bundle-size refuses to pass vacuously", () => {
   const src = readFileSync("scripts/check-bundle-size.cjs", "utf8");
 
-  it("un jeu de scripts VIDE fait échouer la porte", () => {
+  it("an EMPTY script set fails the gate", () => {
     expect(src).toMatch(/eagerNames\.size === 0/);
     const i = src.indexOf("eagerNames.size === 0");
     expect(src.slice(i, i + 600)).toContain("process.exit(1)");
   });
 
-  it("un script référencé et introuvable est une erreur, pas une omission", () => {
+  it("a referenced script that cannot be found is an error, not an omission", () => {
     expect(src).toMatch(/manquants\.push\(name\)/);
     const i = src.indexOf("if (manquants.length)");
-    expect(i, "le refus sur fichier absent a disparu").toBeGreaterThan(-1);
+    expect(i, "the refusal on a missing file has disappeared").toBeGreaterThan(-1);
     expect(src.slice(i, i + 500)).toContain("process.exit(1)");
   });
 
-  it("le total annonce sur COMBIEN de fichiers il porte", () => {
-    expect(src).toMatch(/eagerNames\.size\} fichier/);
+  it("the total states HOW MANY files it covers", () => {
+    expect(src).toMatch(/eagerNames\.size\} file/);
   });
 });
 
 /**
- * LES ANCRES DU CHANGELOG — la porte qui agit au MOMENT DE L'ÉCRITURE.
+ * THE CHANGELOG ANCHORS — the gate that acts AT WRITING TIME.
  *
- * Deux audits ont manqué le même défaut, et pour la même raison structurelle :
- * le changelog a été refondu (avant le 25 août) puis AUDITÉ (`7b46ce8`, le
- * 27 août) — et l'entrée fausse a été écrite le **28**. Un audit ne protège
- * rien de ce qui s'écrit après lui ; sa valeur décroît dès qu'il tourne.
- * Refaire un audit est donc exactement ce qui a déjà échoué deux fois.
+ * Two audits missed the same defect, and for the same structural reason: the
+ * changelog was reworked (before 25 August) then AUDITED (`7b46ce8`, on
+ * 27 August) — and the false entry was written on the **28th**. An audit
+ * protects nothing written after it; its value decays as soon as it has run.
+ * Running another audit is therefore exactly what has already failed twice.
  *
- * Ce n'est PAS un contrôle de vérité — aucune porte ne peut prouver qu'une
- * phrase décrit l'application. C'est une RÈGLE D'ACQUITTEMENT : l'entrée doit
- * DÉSIGNER le code qui la rend vraie, et ces symboles doivent exister.
+ * This is NOT a truth check — no gate can prove that a sentence describes
+ * the app. It is an ACKNOWLEDGEMENT RULE: the entry must POINT AT the code
+ * that makes it true, and those symbols must exist.
  */
 describe("checkChangelogAnchors", () => {
   const CODE = "export var safeTop = 1; var THEME_COLOR_META = {};" + "x".repeat(2000);
@@ -2377,52 +2379,52 @@ describe("checkChangelogAnchors", () => {
     "<h3>Nouveau</h3><ul><li>Du texte</li></ul>";
   const page = (...es: string[]) => `<div id="sec-fr">${es.join("")}</div><div id="sec-en"></div>`;
 
-  it("le cas nominal passe, et la portée est rendue", () => {
+  it("the nominal case passes, and the scope is returned", () => {
     const r = D.checkChangelogAnchors(page(entry(2, "safeTop"), entry(1, null)), "1.1", CODE);
     expect(r.errors).toEqual([]);
     expect(r.anchored).toBe(1);
-    expect(r.legacy).toBe(1);   // l'ancienne est dispensée ET comptée
+    expect(r.legacy).toBe(1);   // the old one is exempt AND counted
   });
 
-  it("LE DÉFAUT DU 28 AOÛT : une ancre qui ne désigne plus rien", () => {
-    // `CuratorDelConfirmModal` n'existait plus quand l'entrée l'a annoncé.
+  it("THE 28 AUGUST DEFECT: an anchor that no longer names anything", () => {
+    // `CuratorDelConfirmModal` no longer existed when the entry announced it.
     const r = D.checkChangelogAnchors(page(entry(2, "CuratorDelConfirmModal")), "1.1", CODE);
     expect(r.errors.length).toBe(1);
     expect(r.errors[0]).toContain("CuratorDelConfirmModal");
   });
 
-  it("la DERNIÈRE entrée doit être ancrée — c'est le moment de l'écriture", () => {
+  it("the LATEST entry must be anchored — the moment of writing is the checkpoint", () => {
     const r = D.checkChangelogAnchors(page(entry(2, null), entry(1, null)), "1.1", CODE);
     expect(r.errors.length).toBe(1);
     expect(r.errors[0]).toContain("Build 2");
-    expect(r.legacy).toBe(1);   // la précédente reste dispensée
+    expect(r.legacy).toBe(1);   // the previous one stays exempt
   });
 
-  it("une ancre doit nommer du CODE, pas de la prose", () => {
+  it("an anchor must name CODE, not prose", () => {
     const r = D.checkChangelogAnchors(page(entry(2, "la barre est jolie")), "1.1", CODE);
     expect(r.errors.length).toBe(1);
-    expect(r.errors[0]).toContain("n'est pas un identifiant");
+    expect(r.errors[0]).toContain("is not an identifier");
   });
 
-  it("sans code à fouiller, elle REFUSE au lieu de tout déclarer absent", () => {
-    // Non-vacuité dans les deux sens : un foin vide rendrait chaque ancre
-    // « absente » et la porte hurlerait à tort.
+  it("with no code to search, it REFUSES instead of declaring everything missing", () => {
+    // Non-vacuity in both directions: an empty haystack would make every
+    // anchor "missing" and the gate would scream wrongly.
     const r = D.checkChangelogAnchors(page(entry(2, "safeTop")), "1.1", "");
     expect(r.errors.length).toBe(1);
-    expect(r.errors[0]).toContain("vide ou trop court");
+    expect(r.errors[0]).toContain("empty or too short");
   });
 
-  it("sans entrée de la version courante, elle REFUSE de passer à vide", () => {
+  it("with no entry for the current version, it REFUSES to pass vacuously", () => {
     const r = D.checkChangelogAnchors(page(), "1.1", CODE);
     expect(r.errors.length).toBe(1);
-    expect(r.errors[0]).toContain("passerait à vide");
+    expect(r.errors[0]).toContain("would pass vacuously");
   });
 
-  it("et elle tourne VERT sur le vrai fichier (non-vacuité du câblage)", () => {
+  it("and it runs GREEN on the real file (non-vacuity of the wiring)", () => {
     const html = readFileSync("public/changelog.html", "utf8");
-    // Le MÊME foin que la porte : ce test tenait sa propre liste (deux
-    // fichiers, choisis pour les ancres du build 33) et a rougi au build 34
-    // sur un changelog juste, dont les ancres vivent dans useAiAutoFill.ts.
+    // The SAME haystack as the gate: this test kept its own list (two files,
+    // chosen for build 33's anchors) and went red at build 34 on a correct
+    // changelog whose anchors live in useAiAutoFill.ts.
     const code = D.changelogAnchorHaystack(process.cwd());
     const r = D.checkChangelogAnchors(html, "1.1", code);
     expect(r.errors).toEqual([]);

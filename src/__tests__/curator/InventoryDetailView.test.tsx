@@ -819,25 +819,24 @@ describe("InventoryDetailView — sessions on the lot detail modal", () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────
-// Où revient un lot réactivé — et les deux portes qui le suppriment.
+// Where a reactivated lot goes back to — and the two doors that delete it.
 //
-// LE RETOUR. Le commentaire au-dessus du bouton « Réactiver » énonce le dégât
-// mot pour mot : `originalStatus` vaut « cellar » pour à peu près tout lot que
-// l'app crée, donc un pot ouvert en 2023 et fumé sur cent grammes revenait
-// SCELLÉ — et la branche cave d'`applyLifecycleDates` EFFACE `dateOpened`, le
-// seul témoin de sa date d'ouverture. La règle est donc `wasSmoked ||
-// originalStatus === "jar"` → jar. Sondée, elle passait au vert dans les deux
-// sens : le seul cas existant nourrit `sessions: []`, donc il exerce la moitié
-// « cellar » et jamais celle qui répare quelque chose. Un fixture qui ne peut
-// produire qu'une des deux réponses ne teste ni l'une ni l'autre.
+// THE RETURN. The comment above the « Réactiver » button states the damage
+// word for word: `originalStatus` is « cellar » for roughly every lot the app
+// creates, so a jar opened in 2023 and smoked over a hundred grams came back
+// SEALED — and the cellar branch of `applyLifecycleDates` ERASES `dateOpened`,
+// the only witness of its opening date. The rule is therefore `wasSmoked ||
+// originalStatus === "jar"` → jar. Probed, it went green both ways: the only
+// existing case feeds `sessions: []`, so it exercises the « cellar » half and
+// never the one that repairs something. A fixture that can produce only one
+// of the two answers tests neither.
 //
-// LES DEUX PORTES. Le lot se supprime depuis la modale d'ÉDITION et depuis la
-// modale de DÉTAIL, chacune appelant `removeLot(tob.id, lotId)`, et aucune des
-// deux n'était assertée — alors qu'un id de lot n'est PAS unique globalement
-// (c'est écrit sur `useTrashOps` : c'est la paire `tobaccoId|lotId` qui est une
-// identité). Une suppression qui vise le mauvais couple porte sur un autre lot
-// que celui affiché.
-describe("réactivation et suppression d'un lot", () => {
+// THE TWO DOORS. The lot is deleted from the EDIT modal and from the DETAIL
+// modal, each calling `removeLot(tob.id, lotId)`, and neither was asserted —
+// even though a lot id is NOT globally unique (it is written on `useTrashOps`:
+// it is the `tobaccoId|lotId` pair that is an identity). A deletion aimed at
+// the wrong pair hits a different lot from the one displayed.
+describe("reactivating and deleting a lot", () => {
   const finishedLot = {
     id: "L1", status: "finished", weightG: "25",
     dateProduction: "", datePurchased: "", dateOpened: "2024-01-01",
@@ -861,13 +860,13 @@ describe("réactivation et suppression d'un lot", () => {
   function reactivate(container: HTMLElement) {
     const btn = Array.from(container.querySelectorAll("button"))
       .find(b => /btn_reactivate/i.test(b.textContent || ""));
-    expect(btn, "le bouton Réactiver doit être rendu sur un lot fini").toBeTruthy();
+    expect(btn, "the « Réactiver » button must be rendered on a finished lot").toBeTruthy();
     fireEvent.click(btn!);
   }
 
-  it("un lot qui a HÉBERGÉ des séances revient EN POT, pas en cave", () => {
-    // On ne peut pas fumer d'une boîte scellée : une séance prouve
-    // l'ouverture, quoi que dise `originalStatus`.
+  it("a lot that HOSTED sessions goes back to the JAR, not the cellar", () => {
+    // You cannot smoke from a sealed tin: a session proves the opening,
+    // whatever `originalStatus` says.
     const { ctx, container } = renderFiche({
       data: {
         tobaccos: [tobFin],
@@ -879,7 +878,7 @@ describe("réactivation et suppression d'un lot", () => {
     expect(ctx.changeLotStatus).toHaveBeenCalledWith("1", "L1", "jar");
   });
 
-  it("un lot NÉ en pot y revient, même sans séance", () => {
+  it("a lot BORN in a jar goes back there, even with no session", () => {
     const born = { ...tobFin, lots: [{ ...finishedLot, originalStatus: "jar" }] };
     const { ctx, container } = renderFiche({
       detail: born,
@@ -889,53 +888,53 @@ describe("réactivation et suppression d'un lot", () => {
     expect(ctx.changeLotStatus).toHaveBeenCalledWith("1", "L1", "jar");
   });
 
-  it("un lot JAMAIS fumé et né en cave y revient — la moitié qui doit rester", () => {
-    // Contre-cas : sans lui, répondre « jar » systématiquement passerait les
-    // deux cas ci-dessus, et le bouton cesserait de distinguer quoi que ce
-    // soit. C'est aussi le cas d'origine de ce fichier, conservé ici en regard
-    // de ses jumeaux pour que les trois réponses se lisent ensemble.
+  it("a lot NEVER smoked and born in the cellar goes back there — the half that must stay", () => {
+    // Counter-case: without it, always answering « jar » would pass the two
+    // cases above, and the button would stop distinguishing anything at all.
+    // It is also this file's original case, kept here next to its twins so
+    // that the three answers read together.
     const { ctx, container } = renderFiche();
     reactivate(container as HTMLElement);
     expect(ctx.changeLotStatus).toHaveBeenCalledWith("1", "L1", "cellar");
   });
 
-  // Les deux portes de suppression du lot. `data-lot-row` est le point
-  // d'accroche que la ligne expose exprès, et l'activation est au CLAVIER :
-  // `PressCard` installe un écouteur de capture à usage unique qui avale le
-  // clic programmatique suivant, donc un `click()` ne prouverait rien.
+  // The lot's two deletion doors. `data-lot-row` is the hook the row exposes
+  // on purpose, and activation is by KEYBOARD: `PressCard` installs a
+  // one-shot capture listener that swallows the next programmatic click, so a
+  // `click()` would prove nothing.
   function openLotDetail(container: HTMLElement) {
     const row = container.querySelector('[data-lot-row="L1"]') as HTMLElement | null;
-    expect(row, "la ligne du lot doit être rendue et porter son point d'accroche").toBeTruthy();
+    expect(row, "the lot row must be rendered and carry its hook attribute").toBeTruthy();
     row!.focus();
     fireEvent.keyDown(row!, { key: "Enter" });
   }
 
-  // SCOPÉ À LA MODALE, et c'est le piège : la barre du haut de la fiche porte
-  // elle aussi un `btn_delete` (celui du TABAC), donc une recherche globale
-  // prend le premier et un cas qui croit éprouver la suppression d'un LOT
-  // éprouve la suppression du tabac — vert pour la mauvaise raison.
-  // On ne cherche QUE dans les modales, et c'est le piège : la barre du haut
-  // de la fiche porte elle aussi un `btn_delete` (celui du TABAC), donc une
-  // recherche globale prend le premier et un cas qui croit éprouver la
-  // suppression d'un LOT éprouve la suppression du tabac — vert pour la
-  // mauvaise raison. Les deux modales nomment leur bouton différemment
-  // (`btn_delete` pour la lecture, `aria_delete_lot` pour l'édition), ce qui
-  // est une raison de plus de ne pas se fier au premier venu.
+  // SCOPED TO THE MODAL, and that is the trap: the sheet's top bar carries
+  // a `btn_delete` too (the TOBACCO's), so a global search takes the first one
+  // and a case that thinks it exercises deleting a LOT exercises deleting the
+  // tobacco — green for the wrong reason.
+  // We search ONLY inside the modals, and that is the trap: the sheet's top
+  // bar carries a `btn_delete` too (the TOBACCO's), so a global search takes
+  // the first one and a case that thinks it exercises deleting a LOT exercises
+  // deleting the tobacco — green for the wrong reason. The two modals name
+  // their button differently (`btn_delete` for the read view,
+  // `aria_delete_lot` for editing), which is one more reason not to trust the
+  // first match.
   function tapDelete(container: HTMLElement) {
     const dialogs = Array.from(container.querySelectorAll('[role="dialog"]'));
-    expect(dialogs.length, "une modale doit être ouverte").toBeGreaterThan(0);
+    expect(dialogs.length, "a modal must be open").toBeGreaterThan(0);
     const del = dialogs
       .flatMap(d => Array.from(d.querySelectorAll("button, [role=button]")))
       .find(b => /btn_delete|aria_delete_lot/i.test(
         b.getAttribute("aria-label") || b.textContent || ""));
-    expect(del, "la modale doit offrir une suppression nommée").toBeTruthy();
+    expect(del, "the modal must offer a named delete").toBeTruthy();
     fireEvent.click(del as Element);
   }
 
-  it("la modale de DÉTAIL supprime le couple tabac|lot affiché", () => {
-    // Un id de lot n'est PAS unique globalement — c'est la paire
-    // `tobaccoId|lotId` qui est une identité (voir useTrashOps) — donc viser
-    // le mauvais couple porte sur un autre lot que celui à l'écran.
+  it("the DETAIL modal deletes the displayed tobacco|lot pair", () => {
+    // A lot id is NOT globally unique — it is the `tobaccoId|lotId` pair that
+    // is an identity (see useTrashOps) — so aiming at the wrong pair hits a
+    // different lot from the one on screen.
     const { ctx, container } = renderFiche();
     openLotDetail(container as HTMLElement);
     tapDelete(container as HTMLElement);
@@ -943,12 +942,12 @@ describe("réactivation et suppression d'un lot", () => {
     expect(ctx.removeLot).toHaveBeenCalledWith("1", "L1");
   });
 
-  it("la modale d'ÉDITION supprime le même couple — la seconde porte", () => {
+  it("the EDIT modal deletes the same pair — the second door", () => {
     const { ctx, container } = renderFiche();
     openLotDetail(container as HTMLElement);
     const edit = Array.from(container.querySelectorAll('[role="dialog"] button, [role="dialog"] [role=button]'))
       .find(b => /btn_edit/i.test(b.getAttribute("aria-label") || b.textContent || ""));
-    expect(edit, "la modale de détail doit mener à l'édition").toBeTruthy();
+    expect(edit, "the detail modal must lead to editing").toBeTruthy();
     fireEvent.click(edit as Element);
     tapDelete(container as HTMLElement);
     expect(ctx.removeLot).toHaveBeenCalledTimes(1);

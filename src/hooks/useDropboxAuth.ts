@@ -46,19 +46,19 @@ export function dbxAuthClear(): void {
 }
 
 /**
- * « L'APPEL A ÉCHOUÉ » N'EST PAS « VOTRE AUTORISATION EST MORTE ».
+ * "THE CALL FAILED" IS NOT "YOUR AUTHORISATION IS DEAD".
  *
- * `fetch` rejette sur une coupure, un DNS mort ou le délai de garde de 20 s,
- * et un 5xx à corps non-JSON fait rejeter `r.json()`. Ces rejets remontaient
- * jusqu'à `getToken`, indiscernables d'un grant absent ou révoqué — et
- * `getToken` répondait à tout par une redirection vers dropbox.com. Une panne
- * passagère éjectait donc l'utilisateur hors de son application ; hors ligne,
- * dropbox.com échoue aussi, et sur une PWA installée il faut fermer et
- * rouvrir. `gdriveGetToken` ne peut pas faire ça : il ne fait AUCUN appel
- * réseau avant de décider.
+ * `fetch` rejects on a dropped connection, a dead DNS or the 20 s watchdog
+ * timeout, and a 5xx with a non-JSON body makes `r.json()` reject. Those
+ * rejections bubbled up to `getToken`, indistinguishable from a missing or
+ * revoked grant — and `getToken` answered everything with a redirect to
+ * dropbox.com. A transient outage therefore threw the user out of their
+ * application; offline, dropbox.com fails too, and on an installed PWA the
+ * user has to close and reopen. `gdriveGetToken` cannot do that: it makes NO
+ * network call before deciding.
  *
- * Le marqueur est posé ici, au seul endroit qui sait que le rejet vient du
- * transport et non du contenu de la réponse.
+ * The marker is set here, in the only place that knows the rejection comes
+ * from the transport and not from the content of the response.
  */
 export var NETWORK_FAILURE = "__cloudNetworkFailure__";
 function markNetwork(e: any): any {
@@ -137,10 +137,10 @@ export function useDropboxAuth({
   // effect picks the return up, same dance as the iOS Drive flow.
   function getToken(action: string): Promise<string> {
     return getTokenSilent().catch(function (e: any) {
-      // Une panne de TRANSPORT ne justifie pas de quitter l'application : on
-      // le dit et on reste. Seules « pas de grant » et « grant révoqué »
-      // méritent la redirection — dans les deux cas il n'y a effectivement
-      // plus d'autorisation à renouveler en silence.
+      // A TRANSPORT failure does not justify leaving the application: we say
+      // so and stay. Only "no grant" and "grant revoked" warrant the redirect
+      // — in both cases there is genuinely no authorisation left to renew
+      // silently.
       if (e && (e as any)[NETWORK_FAILURE]) {
         throw new Error(t ? t("err_cloud_unreachable") : "Destination cloud injoignable. Vérifiez votre connexion, puis réessayez.");
       }

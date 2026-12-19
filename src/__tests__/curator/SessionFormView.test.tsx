@@ -783,17 +783,17 @@ describe("SessionFormView — accounting-off weight handling", () => {
   });
 });
 
-// LE BOUTON ENREGISTRER N'ÉTAIT JAMAIS TAPÉ — ce fichier ne contenait AUCUNE
-// occurrence d'`addSession` ni d'`updateSession`.
+// THE SAVE BUTTON WAS NEVER TAPPED — this file contained NO occurrence of
+// `addSession` or `updateSession`.
 //
-// Une campagne de mutation sur les vues l'a mis en évidence : `SessionFormView`
-// a rendu 0 mise à mort sur 10. Les cas existants rendent la vue, vérifient des
-// pré-remplissages et des états `aria-disabled`, et n'exercent jamais l'écriture
-// — d'où douze survivantes sur les trois formulaires, dont l'inversion
-// ajout/édition, qui fait qu'éditer CRÉE un doublon et qu'ajouter ÉCRASE.
+// A mutation campaign over the views exposed it: `SessionFormView` scored 0
+// kills out of 10. The existing cases render the view, check prefills and
+// `aria-disabled` states, and never exercise the write — hence twelve
+// survivors across the three forms, among them the add/edit inversion, which
+// makes editing CREATE a duplicate and adding OVERWRITE.
 //
-// Ce bloc tape le bouton.
-describe("SessionFormView — le chemin d'écriture", () => {
+// This block taps the button.
+describe("SessionFormView — the write path", () => {
   const dataWith = (tobs: any[]) => ({
     tobaccos: tobs, pipes: [{ id: "P1", brand: "Vondel", name: "Corvane", status: "active" }],
     sessions: [], accessories: [], wishlist: [],
@@ -808,7 +808,7 @@ describe("SessionFormView — le chemin d'écriture", () => {
     ...over,
   } as any);
 
-  it("Ajouter appelle addSession, jamais updateSession", () => {
+  it("« Ajouter » calls addSession, never updateSession", () => {
     const add = vi.fn(); const upd = vi.fn();
     const { getByText } = renderForm({ view: "addJ", editSessId: null, addSession: add, updateSession: upd });
     fireEvent.click(getByText("btn_add"));
@@ -816,11 +816,10 @@ describe("SessionFormView — le chemin d'écriture", () => {
     expect(upd).not.toHaveBeenCalled();
   });
 
-  it("Enregistrer appelle updateSession, jamais addSession", () => {
-    // L'inversion des deux est la survivante la plus coûteuse des trois
-    // formulaires : en édition elle mint un nouvel `id` ET un nouvel `uid`,
-    // donc la séance existe en double et son grammage est déduit une seconde
-    // fois du lot.
+  it("« Enregistrer » calls updateSession, never addSession", () => {
+    // Swapping the two is the costliest survivor of the three forms: in edit
+    // mode it mints a new `id` AND a new `uid`, so the session exists twice
+    // and its weight is deducted from the lot a second time.
     const add = vi.fn(); const upd = vi.fn();
     const { getByText } = renderForm({ view: "editJ", editSessId: "S1", addSession: add, updateSession: upd });
     fireEvent.click(getByText("btn_save"));
@@ -828,40 +827,41 @@ describe("SessionFormView — le chemin d'écriture", () => {
     expect(add).not.toHaveBeenCalled();
   });
 
-  // CHANGER DE TABAC ET LE LOT — un constat d'agent que j'ai VÉRIFIÉ et qui ne
-  // tient pas, ce qui vaut d'être écrit ici.
+  // CHANGING TOBACCO AND THE LOT — an agent's finding that I VERIFIED and that
+  // does not hold, which is worth writing down here.
   //
-  // Le rapport de mutation présentait la suppression de `lotId: ""` dans le
-  // patch comme une dérive de stock permanente et silencieuse : le lot du tabac
-  // PRÉCÉDENT survivrait, la séance serait orpheline, les grammes ne sortiraient
-  // d'aucune boîte. La conséquence est juste — c'est ce que produirait un
-  // `lotId` étranger — mais l'état ne s'atteint pas.
+  // The mutation report presented removing `lotId: ""` from the patch as a
+  // permanent, silent stock drift: the PREVIOUS tobacco's lot would survive,
+  // the session would be orphaned, the grams would come out of no tin. The
+  // consequence is right — it is what a foreign `lotId` would produce — but
+  // the state cannot be reached.
   //
-  // La couche absorbante est celle que CLAUDE.md documente déjà : `tobOptions`
-  // n'inscrit un tabac que s'il a un lot UTILISABLE (ou, en édition, s'il est
-  // celui déjà choisi), et `pickSessionLot` choisit précisément parmi ces
-  // lots-là. Donc tout tabac qu'on peut ATTEINDRE dans la liste se voit
-  // réattribuer un lot à lui dans la même passe, et la remise à zéro initiale
-  // est écrasée avant d'avoir servi. C'est exactement la garantie « par
-  // construction » pour laquelle `pickSessionLot` a été extrait.
+  // The absorbing layer is the one CLAUDE.md already documents: `tobOptions`
+  // lists a tobacco only if it has a USABLE lot (or, in edit mode, if it is
+  // the one already chosen), and `pickSessionLot` picks precisely among those
+  // lots. So any tobacco that can be REACHED in the list gets one of its own
+  // lots reassigned in the same pass, and the initial reset is overwritten
+  // before it has served. That is exactly the « by construction » guarantee
+  // `pickSessionLot` was extracted for.
   //
-  // Il reste UNE différence observable, et c'est elle qui est épinglée : le
-  // choix VIDE, où la branche `if (v)` ne s'exécute pas. Sans la remise à zéro,
-  // le formulaire porterait un lot sans tabac. Le dégât reste borné —
-  // `canSave` exige un tabac — mais l'état est incohérent et la ligne le ferme.
-  it("choisir « aucun tabac » remet aussi le lot à zéro", () => {
+  // ONE observable difference remains, and it is the one pinned here: the
+  // EMPTY choice, where the `if (v)` branch does not run. Without the reset,
+  // the form would carry a lot with no tobacco. The damage stays bounded —
+  // `canSave` requires a tobacco — but the state is inconsistent and the line
+  // closes it.
+  it("picking « aucun tabac » also resets the lot", () => {
     const setForm = vi.fn();
     const { container } = renderForm({ setSessForm: setForm });
     const select = container.querySelector("select") as HTMLSelectElement;
     fireEvent.change(select, { target: { value: "" } });
     const calls = setForm.mock.calls.map((c) => c[0]).filter((p: any) => p && p.tobaccoId === "");
-    expect(calls.length, "le choix vide n'a rien écrit").toBeGreaterThan(0);
+    expect(calls.length, "the empty choice wrote nothing").toBeGreaterThan(0);
     expect(calls[0]).toMatchObject({ tobaccoId: "", lotId: "" });
   });
 
-  it("changer de tabac réattribue un lot DU NOUVEAU tabac", () => {
-    // La vraie garantie, celle qui empêche la dérive décrite plus haut : le lot
-    // retenu appartient au tabac qu'on vient de choisir, jamais au précédent.
+  it("changing tobacco reassigns a lot FROM THE NEW tobacco", () => {
+    // The real guarantee, the one that prevents the drift described above: the
+    // lot kept belongs to the tobacco just chosen, never to the previous one.
     const setForm = vi.fn();
     const other = {
       id: "T9", brand: "Aldwych", name: "Rivière Dorée",
@@ -873,25 +873,25 @@ describe("SessionFormView — le chemin d'écriture", () => {
     const select = container.querySelector("select") as HTMLSelectElement;
     fireEvent.change(select, { target: { value: "T9" } });
     const withTob = setForm.mock.calls.map((c) => c[0]).filter((p: any) => p && p.tobaccoId === "T9");
-    expect(withTob.length, "le changement de tabac n'a rien écrit").toBe(1);
+    expect(withTob.length, "the tobacco change wrote nothing").toBe(1);
     expect(withTob[0]).toMatchObject({ tobaccoId: "T9", lotId: "L9" });
-    // Et surtout : jamais le lot de l'ancien.
+    // And above all: never the old one's lot.
     expect(withTob[0].lotId).not.toBe("L1");
   });
 
-  it("comptabilité activée, un poids nul interdit l'enregistrement", () => {
-    // Le commentaire du garde nomme `pipeId` et le poids positif ; aucun cas
-    // ne faisait varier ni l'un ni l'autre seul. Une séance à 0 g enregistrée
-    // comptabilité activée ne fait bouger aucun stock.
+  it("accounting enabled, a zero weight forbids saving", () => {
+    // The guard's comment names `pipeId` and the positive weight; no case
+    // varied either of them on its own. A 0 g session saved with accounting
+    // on moves no stock at all.
     const add = vi.fn();
     const { getByText } = renderForm({ sessForm: { ...ready, weightG: "0" }, addSession: add });
     fireEvent.click(getByText("btn_add"));
     expect(add).not.toHaveBeenCalled();
   });
 
-  it("comptabilité désactivée, le même poids nul l'autorise", () => {
-    // Non-vacuité : en mode hors comptabilité le poids est forcé à « 0 » et le
-    // champ est caché, donc bloquer là-dessus enfermerait l'utilisateur.
+  it("accounting disabled, the same zero weight allows it", () => {
+    // Non-vacuity: with accounting off the weight is forced to « 0 » and the
+    // field is hidden, so blocking on it would lock the user in.
     const add = vi.fn();
     const { getByText } = renderForm({
       sessForm: { ...ready, weightG: "0" }, accountingEnabled: false, addSession: add,
@@ -900,7 +900,7 @@ describe("SessionFormView — le chemin d'écriture", () => {
     expect(add).toHaveBeenCalledTimes(1);
   });
 
-  it("sans pipe, l'enregistrement est refusé", () => {
+  it("without a pipe, saving is refused", () => {
     const add = vi.fn();
     const { getByText } = renderForm({ sessForm: { ...ready, pipeId: "" }, addSession: add });
     fireEvent.click(getByText("btn_add"));
