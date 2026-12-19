@@ -4,6 +4,7 @@
 ## npm Scripts
 
 ```bash
+npm install / npm ci # Runs `prepare` → scripts/install-hooks.cjs: points git at .githooks/ (the commit-title hook); never fails an install
 npm run dev         # Start Vite dev server (http://localhost:5173)
 npm run build       # Production build → dist/
 npm run preview     # Preview production build locally

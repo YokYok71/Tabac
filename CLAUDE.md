@@ -262,8 +262,10 @@ After every significant task (bug fix, feature, security change, release), alway
   the build carries no number (a bare title means « no new build »).
   Set by the user, standing (19 Dec 2026). **Enforced at commit time by
   `.githooks/commit-msg`** (`scripts/commitTitle.cjs` compares APP_BUILD in
-  HEAD with the index) — **enable it once per clone: `git config
-  core.hooksPath .githooks`**, which a fresh cloud session has NOT done.
+  HEAD with the index). **`npm install` / `npm ci` enable it** through the
+  `prepare` script (`scripts/install-hooks.cjs`, which never fails an
+  install and leaves a hooksPath the developer set alone); in a clone where
+  no install has run, enable it by hand: `git config core.hooksPath .githooks`.
   `commitTitles.test.ts` re-checks every commit since the rule as a backstop;
   it needs full history, so it skips in CI's shallow clone and only a local
   run sees it. A pushed title cannot be fixed without rewriting `main`, which
