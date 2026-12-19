@@ -198,7 +198,7 @@ describe("the accord is wired and visible", () => {
     expect(src).toMatch(/pipeAccordsWithFamily\(/);
     // The pool argument must actually REACH suggestRestedPipe — a preferIds
     // set computed and never handed over is the "button does nothing" class.
-    expect(src).toMatch(/suggestRestedPipe\([^;]*accordPrefer\)/);
+    expect(src).toMatch(/suggestRestedPipe\([^;]*familyMatchPrefer\)/);
   });
 
   it("the Home renders the accord word, in every language", () => {

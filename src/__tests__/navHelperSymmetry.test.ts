@@ -80,7 +80,7 @@ describe("nav-helper filter-reset symmetry", () => {
         "setJournalFilterDate",
         "setJournalFilterPipe",
         "setJournalFilterTobacco",
-        "setJournalFilterCommune",
+        "setJournalFilterCity",
         "setJournalFilterCountry",
       ],
     );

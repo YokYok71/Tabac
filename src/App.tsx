@@ -320,8 +320,8 @@ function App() {
   // section (commune / country bars). Each composes AND with the other
   // journal filters; shown as removable chips in JournalView.
   var _jfc = useState(""),
-    journalFilterCommune = _jfc[0],
-    setJournalFilterCommune = _jfc[1];
+    journalFilterCity = _jfc[0],
+    setJournalFilterCity = _jfc[1];
   var _jfco = useState(""),
     journalFilterCountry = _jfco[0],
     setJournalFilterCountry = _jfco[1];
@@ -1581,7 +1581,7 @@ function App() {
     setJournalFilterTobacco("");
     setJournalFilterYear("");
     setJournalFilterDate("");
-    setJournalFilterCommune("");
+    setJournalFilterCity("");
     setJournalFilterCountry("");
     setAccDet(null);
     setShowRetiredAcc(false);
@@ -1818,7 +1818,7 @@ function App() {
     // navToJournalFilteredByDate / …ByLocation — do). A lingering commune /
     // country filter would otherwise silently narrow this year/pipe/tobacco
     // drill.
-    setJournalFilterCommune("");
+    setJournalFilterCity("");
     setJournalFilterCountry("");
     scrollToTopRef.current = true;
     setView("journal");
@@ -1838,7 +1838,7 @@ function App() {
     setJournalFilterYear("");
     setJournalFilterPipe("");
     setJournalFilterTobacco("");
-    setJournalFilterCommune("");
+    setJournalFilterCity("");
     setJournalFilterCountry("");
     scrollToTopRef.current = true;
     setView("journal");
@@ -1847,14 +1847,14 @@ function App() {
     setAccDet(null);
   }
   // Click-thru from the StatsView "Lieux" section. `kind` is
-  // "commune" or "country". Sets just the chosen location filter and
+  // "city" or "country". Sets just the chosen location filter and
   // clears every other journal filter for a clean drill-down.
   function navToJournalFilteredByLocation(kind: any, value: any) {
     // Record origin (Stats "Lieux") so back returns there, not Home.
     navHistoryRef.current = pushDrillOrigin(navHistoryRef.current, captureLoc());
     drillOverlayRef.current = false;
     var v = value ? String(value) : "";
-    setJournalFilterCommune(kind === "commune" ? v : "");
+    setJournalFilterCity(kind === "city" ? v : "");
     setJournalFilterCountry(kind === "country" ? v : "");
     setJournalFilterPipe("");
     setJournalFilterTobacco("");
@@ -3754,8 +3754,8 @@ function App() {
     setJournalFilterYear,
     journalFilterDate,
     setJournalFilterDate,
-    journalFilterCommune,
-    setJournalFilterCommune,
+    journalFilterCity,
+    setJournalFilterCity,
     journalFilterCountry,
     setJournalFilterCountry,
     navToJournalFilteredByLocation,

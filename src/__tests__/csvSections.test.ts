@@ -279,7 +279,7 @@ describe("…in all six languages, and by derivation", () => {
     // They do not come from `CSV_VALUES` but from `ENUM_TRANSLATIONS`, whose
     // inverse the reader derives. Eight tables × five languages copied by hand
     // would have been the usual frozen list; this case attests the derivation.
-    const cas: Array<[string, readonly string[], string[], number]> = [
+    const cases: Array<[string, readonly string[], string[], number]> = [
       ["Forme", SHAPES, ["Billiard", "Dublin", "Tulipe"], 2],
       ["Courbure", BENDS, ["Droite", "Courbée"], 3],
       ["Filtre", FILTERS, ["9mm", "Balsa"], 6],
@@ -287,7 +287,7 @@ describe("…in all six languages, and by derivation", () => {
       ["Tuyau", STEM_MATS, ["Acrylique", "Ébonite"], 10],
       ["Finition", FINISHES, ["Lisse", "Sablée"], 11],
     ];
-    for (const [, list, values] of cas) {
+    for (const [, list, values] of cases) {
       expect(list.length, "empty canonical list").toBeGreaterThan(1);
       for (const v of values) expect(list).toContain(v);
     }

@@ -844,7 +844,7 @@ describe("reactivating and deleting a lot", () => {
   };
   const tobFin = { ...tobacco, lots: [finishedLot] };
 
-  function renderFiche(over: Record<string, any> = {}) {
+  function renderDetail(over: Record<string, any> = {}) {
     const ctx: Record<string, any> = {
       view: "inv",
       detail: tobFin,
@@ -867,7 +867,7 @@ describe("reactivating and deleting a lot", () => {
   it("a lot that HOSTED sessions goes back to the JAR, not the cellar", () => {
     // You cannot smoke from a sealed tin: a session proves the opening,
     // whatever `originalStatus` says.
-    const { ctx, container } = renderFiche({
+    const { ctx, container } = renderDetail({
       data: {
         tobaccos: [tobFin],
         sessions: [{ id: 1, tobaccoId: "1", pipeId: 1, lotId: "L1", date: "2024-03-02", duration: "30", weightG: "2.5" }],
@@ -880,7 +880,7 @@ describe("reactivating and deleting a lot", () => {
 
   it("a lot BORN in a jar goes back there, even with no session", () => {
     const born = { ...tobFin, lots: [{ ...finishedLot, originalStatus: "jar" }] };
-    const { ctx, container } = renderFiche({
+    const { ctx, container } = renderDetail({
       detail: born,
       data: { tobaccos: [born], sessions: [], pipes: [], accessories: [], wishlist: [] },
     });
@@ -893,7 +893,7 @@ describe("reactivating and deleting a lot", () => {
     // cases above, and the button would stop distinguishing anything at all.
     // It is also this file's original case, kept here next to its twins so
     // that the three answers read together.
-    const { ctx, container } = renderFiche();
+    const { ctx, container } = renderDetail();
     reactivate(container as HTMLElement);
     expect(ctx.changeLotStatus).toHaveBeenCalledWith("1", "L1", "cellar");
   });
@@ -935,7 +935,7 @@ describe("reactivating and deleting a lot", () => {
     // A lot id is NOT globally unique — it is the `tobaccoId|lotId` pair that
     // is an identity (see useTrashOps) — so aiming at the wrong pair hits a
     // different lot from the one on screen.
-    const { ctx, container } = renderFiche();
+    const { ctx, container } = renderDetail();
     openLotDetail(container as HTMLElement);
     tapDelete(container as HTMLElement);
     expect(ctx.removeLot).toHaveBeenCalledTimes(1);
@@ -943,7 +943,7 @@ describe("reactivating and deleting a lot", () => {
   });
 
   it("the EDIT modal deletes the same pair — the second door", () => {
-    const { ctx, container } = renderFiche();
+    const { ctx, container } = renderDetail();
     openLotDetail(container as HTMLElement);
     const edit = Array.from(container.querySelectorAll('[role="dialog"] button, [role="dialog"] [role=button]'))
       .find(b => /btn_edit/i.test(b.getAttribute("aria-label") || b.textContent || ""));

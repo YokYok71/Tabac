@@ -52,7 +52,7 @@ const BASE_CTX = {
   weightUnit: "g", lengthUnit: "mm", dateFormat: "fr", currencySymbol: "\u20ac",
 };
 
-const FORMULAIRES = [
+const FORM_CASES = [
   {
     formName: "tabac",
     View: CuratorTobaccoFormView,
@@ -82,7 +82,7 @@ const FORMULAIRES = [
   },
 ] as const;
 
-function mounted(f: (typeof FORMULAIRES)[number], form: any) {
+function mounted(f: (typeof FORM_CASES)[number], form: any) {
   const setFormGuard = vi.fn();
   const write = vi.fn();
   const nav = vi.fn();
@@ -107,7 +107,7 @@ function lastGuard(setFormGuard: ReturnType<typeof vi.fn>) {
 }
 
 describe("every form hands a guard to the context", () => {
-  for (const f of FORMULAIRES) {
+  for (const f of FORM_CASES) {
     it(`${f.formName} — the guard is REGISTERED in add mode`, () => {
       // The probe that motivated this file: `useUnsavedFormGuard(false, …)` on
       // any of these views left the whole suite green, and a modified form was

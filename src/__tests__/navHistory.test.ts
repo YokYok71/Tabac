@@ -334,9 +334,9 @@ describe("navHistory — decideBack (the whole routing)", () => {
     // navToInvFiltered records the open pipe fiche via pushDrillOrigin, then
     // clears the fiche and lands on a FILTERED inv list (no overlay open). Back
     // must pop to the pipe fiche, not fall through to Home.
-    const pipeFiche = L("pipes", { pipeDetId: 4 });
-    const a = decideBack({ ...base, view: "inv", stack: [pipeFiche] });
-    expect(a).toEqual({ kind: "pop", loc: pipeFiche, rest: [] });
+    const pipeDetail = L("pipes", { pipeDetId: 4 });
+    const a = decideBack({ ...base, view: "inv", stack: [pipeDetail] });
+    expect(a).toEqual({ kind: "pop", loc: pipeDetail, rest: [] });
   });
 
   it("Stats drill → filtered list → back returns to Stats", () => {

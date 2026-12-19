@@ -150,7 +150,7 @@ describe("CatalogView — group rendering", () => {
 // These tests drive the real fiche → direct-add flow and lock the payload,
 // the group expand, and that there is NO review-modal save step.
 describe("CatalogView — add to wishlist / inventory from catalog", () => {
-  async function openDuskfallFiche(container: HTMLElement) {
+  async function openDuskfallDetail(container: HTMLElement) {
     const searchInput = container.querySelector('input[type="search"]') as HTMLInputElement;
     fireEvent.change(searchInput, { target: { value: "Halvorsen Duskfall" } });
     // The catalog defaults to grouped-collapsed, so the blend rows hide inside
@@ -186,7 +186,7 @@ describe("CatalogView — add to wishlist / inventory from catalog", () => {
     await waitFor(() => {
       expect(container.textContent || "").toMatch(/\d+\/\d+\s+(catalog_results|blends)/i);
     });
-    await openDuskfallFiche(container);
+    await openDuskfallDetail(container);
     // Fiche modal → "add to wishlist" action (label key catalog_add_wish_btn).
     // This adds DIRECTLY — there is no review modal / btn_save step.
     const wishBtn = await findByText(/catalog_add_wish_btn/);
@@ -216,7 +216,7 @@ describe("CatalogView — add to wishlist / inventory from catalog", () => {
     await waitFor(() => {
       expect(container.textContent || "").toMatch(/\d+\/\d+\s+(catalog_results|blends)/i);
     });
-    await openDuskfallFiche(container);
+    await openDuskfallDetail(container);
     // Fiche modal → "add to inventory" action (label key catalog_add_btn).
     // direct add — no review modal / btn_save step.
     const invBtn = await findByText(/catalog_add_btn/);
@@ -243,7 +243,7 @@ describe("CatalogView — add to wishlist / inventory from catalog", () => {
     await waitFor(() => {
       expect(container.textContent || "").toMatch(/\d+\/\d+\s+(catalog_results|blends)/i);
     });
-    await openDuskfallFiche(container);
+    await openDuskfallDetail(container);
     // Search is active before the add.
     const searchInput = container.querySelector('input[type="search"]') as HTMLInputElement;
     expect(searchInput.value).toBe("Halvorsen Duskfall");
@@ -385,11 +385,11 @@ describe("catalogue fiche — the alias line", () => {
     // in BlendRow further up the file, and an unscoped indexOf compared the
     // fiche's alias line against the LIST's category chip — which passes or
     // fails on where the two components happen to sit, not on the layout.
-    const fiche = src.slice(src.indexOf("function CatalogDetailContent"));
-    expect(fiche.length, "CatalogDetailContent must be findable").toBeGreaterThan(500);
-    const name = fiche.indexOf("{entry.name}");
-    const alias = fiche.indexOf("aliasNames.length > 0");
-    const cat = fiche.indexOf("catColor(entry.category)");
+    const detailSrc = src.slice(src.indexOf("function CatalogDetailContent"));
+    expect(detailSrc.length, "CatalogDetailContent must be findable").toBeGreaterThan(500);
+    const name = detailSrc.indexOf("{entry.name}");
+    const alias = detailSrc.indexOf("aliasNames.length > 0");
+    const cat = detailSrc.indexOf("catColor(entry.category)");
     expect(name, "the title must be findable").toBeGreaterThan(-1);
     expect(cat, "the category row must be findable").toBeGreaterThan(-1);
     expect(alias).toBeGreaterThan(name);
@@ -413,13 +413,13 @@ describe("catalogue fiche — the alias line", () => {
     // function, so a `[^>]*` pattern stops at the `=>` and never reaches the
     // props after it — which is how the first version of this assertion failed
     // against correct code.
-    const ficheModal = src.slice(0, src.indexOf('t("catalog_fiche_aria")'));
-    const openTag = ficheModal.slice(ficheModal.lastIndexOf("<Modal"));
+    const detailModalSrc = src.slice(0, src.indexOf('t("catalog_fiche_aria")'));
+    const openTag = detailModalSrc.slice(detailModalSrc.lastIndexOf("<Modal"));
     expect(openTag, "the fiche Modal must cap its own height").toContain("capHeight");
-    const fiche = src.slice(src.indexOf("function CatalogDetailContent"));
-    expect(fiche).toContain('overscrollBehavior: "contain"');
-    expect(fiche, "flex:1 + minHeight:0 give the region the leftover height").toMatch(/flex:\s*1,\s*minHeight:\s*0/);
-    expect(fiche, "a vh guess cannot know the backdrop's padding").not.toMatch(/maxHeight:\s*"\d+vh"/);
+    const detailSrc = src.slice(src.indexOf("function CatalogDetailContent"));
+    expect(detailSrc).toContain('overscrollBehavior: "contain"');
+    expect(detailSrc, "flex:1 + minHeight:0 give the region the leftover height").toMatch(/flex:\s*1,\s*minHeight:\s*0/);
+    expect(detailSrc, "a vh guess cannot know the backdrop's padding").not.toMatch(/maxHeight:\s*"\d+vh"/);
   });
 
   it("renders nothing at all when there is no alias worth showing", () => {

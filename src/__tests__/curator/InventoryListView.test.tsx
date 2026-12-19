@@ -165,16 +165,16 @@ describe("CuratorInventoryListView", () => {
     // And verify ✕ sits alongside the POT / CAVE badges — the closest
     // ancestor that ALSO contains a "POT" or "CAVE" text node is the
     // shared badges row.
-    const potOrCave = Array.from(container.querySelectorAll("span")).find(
+    const jarOrCellarChip = Array.from(container.querySelectorAll("span")).find(
       (s) => /^(lbl_jar_upper|lbl_cellar_upper|POT|CAVE|JAR|CELLAR)$/i.test((s.textContent || "").trim())
     );
-    expect(potOrCave, "POT/CAVE chip should render for cellar lots").toBeTruthy();
+    expect(jarOrCellarChip, "POT/CAVE chip should render for cellar lots").toBeTruthy();
     // Walk up from ✕ until we find the ancestor that also contains the
     // POT/CAVE chip — must exist within a few hops (the badges row).
     let anc: HTMLElement | null = xSpan!.parentElement;
     let foundShared = false;
     for (let i = 0; i < 6 && anc; i++) {
-      if (anc.contains(potOrCave!)) { foundShared = true; break; }
+      if (anc.contains(jarOrCellarChip!)) { foundShared = true; break; }
       anc = anc.parentElement;
     }
     expect(foundShared, "✕ should be in the same row as POT/CAVE badges").toBe(true);

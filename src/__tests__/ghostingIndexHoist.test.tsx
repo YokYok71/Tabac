@@ -1,7 +1,7 @@
 // THE HOME REBUILT THE WHOLE GHOSTING TALLY ONCE PER PIPE, ON EVERY RENDER.
 //
 // `HomeViewV2` computes two sets in its RENDER BODY — `ghostExclude` (pipes
-// that would ghost tonight's tobacco) and `accordPrefer` (pipes whose history
+// that would ghost tonight's tobacco) and `familyMatchPrefer` (pipes whose history
 // suits it) — each by filtering every pipe through an O(tobaccos + sessions)
 // helper. Neither is a `useMemo`, and neither can be: both sit BELOW the
 // view's `if (view !== "home") return null`, where a hook would break hook

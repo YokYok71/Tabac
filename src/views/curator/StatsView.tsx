@@ -198,9 +198,9 @@ export function CuratorStatsView() {
     // ignored on purpose — only commune + country are aggregated). Pure,
     // top 10 each. Display-only (no drill-down filter for location yet).
     const _loc = computeLocationStats(data?.sessions || [], 10);
-    const locCommunes = _loc.byCommune.map((x: any, i: number) => ({
+    const locCities = _loc.byCity.map((x: any, i: number) => ({
       label: x.label, value: x.count, color: PIPE_COLORS[i % PIPE_COLORS.length],
-      onClick: () => navToJournalFilteredByLocation && navToJournalFilteredByLocation("commune", x.label),
+      onClick: () => navToJournalFilteredByLocation && navToJournalFilteredByLocation("city", x.label),
     }));
     const locCountries = _loc.byCountry.map((x: any, i: number) => {
       // Display the country in the ACTIVE UI language when it
@@ -222,7 +222,7 @@ export function CuratorStatsView() {
     });
     return { catW, brandW, ratings, pShapes, pBowl, pStem,
       monthlyDur, monthlyWeight, yearlyDur, yearlyWeight, topTobaccos, topPipes,
-      locCommunes, locCountries };
+      locCities, locCountries };
     // `lang` is here as the proxy for `xl` (a closure created on
     // every App render that depends on `lang`); listing `xl` directly
     // would defeat the memo. Ctx setters (setDetail / setPipeDet /
@@ -819,14 +819,14 @@ export function CuratorStatsView() {
             {/* Session location — commune + country (counts),
                 placed under the smoking calendar (it's session-derived).
                 Tap a bar → journal filtered on that commune / country. */}
-            {(ci.locCommunes.length > 0 || ci.locCountries.length > 0) && (
+            {(ci.locCities.length > 0 || ci.locCountries.length > 0) && (
               <div style={{
                 display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr)",
                 gap: 10, margin: "0 12px 16px",
               }}>
-                {ci.locCommunes.length > 0 && (
+                {ci.locCities.length > 0 && (
                   <MiniCard title={t ? t("stat_chart_commune") : "Communes"} accent={C.sage}>
-                    {bars(ci.locCommunes, Math.max(60, Math.floor((typeof window !== "undefined" ? window.innerWidth : 480) / 2) - 44))}
+                    {bars(ci.locCities, Math.max(60, Math.floor((typeof window !== "undefined" ? window.innerWidth : 480) / 2) - 44))}
                   </MiniCard>
                 )}
                 {ci.locCountries.length > 0 && (

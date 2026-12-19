@@ -50,7 +50,7 @@ const FINISHED = {
   boxNumber: "1", price: "18", seller: "", disposed: false,
 };
 
-function fiche(over: any = {}) {
+function renderDetail(over: any = {}) {
   const lots = over.lots || [FINISHED];
   const tob: any = {
     id: 1, brand: "Halvorsen", name: "Early Tide", category: "Virginia",
@@ -108,7 +108,7 @@ const sessions = [
 
 describe("reactivating a lot that was SMOKED to zero", () => {
   it("does not pre-fill a hardcoded 50 g", () => {
-    const { container } = fiche({ sessions });
+    const { container } = renderDetail({ sessions });
     reactivate(container);
     const w = weightField(container);
     expect(w, "the form invented 50 g of stock").not.toBe("50");
@@ -118,7 +118,7 @@ describe("reactivating a lot that was SMOKED to zero", () => {
     // What the user gets if they accept the form as it opens. Σ(sessions) is
     // 100 and `weightInitial` is 100, so ANY positive weight overflows —
     // permanently, with no repair tool.
-    const { container } = fiche({ sessions });
+    const { container } = renderDetail({ sessions });
     reactivate(container);
     const w = weightField(container);
     const reactivated = Object.assign({}, FINISHED, {
@@ -149,7 +149,7 @@ describe("the reactivate target follows the lot's HISTORY, not its origin flag",
   it("a NEVER-smoked lot still honours originalStatus — the mis-marked finish", () => {
     // The case the auto path's comment carves out, and the reason the manual
     // button reads `originalStatus` at all. It must keep working.
-    const { container, changeLotStatus } = fiche({
+    const { container, changeLotStatus } = renderDetail({
       sessions: [],
       lots: [Object.assign({}, FINISHED, { weightG: "40", originalStatus: "cellar" })],
     });
@@ -158,7 +158,7 @@ describe("the reactivate target follows the lot's HISTORY, not its origin flag",
   });
 
   it("a lot with sessions and stock left goes to jar, not cellar", () => {
-    const { container, changeLotStatus } = fiche({
+    const { container, changeLotStatus } = renderDetail({
       sessions,
       lots: [Object.assign({}, FINISHED, { weightG: "40" })],
     });

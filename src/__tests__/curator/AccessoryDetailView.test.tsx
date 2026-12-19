@@ -5,7 +5,7 @@ import { fireEvent } from "@testing-library/react";
 import { renderWithCtx } from "../viewTestUtils";
 import { CuratorAccessoryDetailView } from "../../views/curator/AccessoryDetailView";
 
-const briquet = {
+const lighter = {
   id: "1", brand: "IM Corona", name: "Old Boy",
   type: "Briquet", fuel: "Gaz",
   rating: 4, status: "active", imageUrl: "",
@@ -16,7 +16,7 @@ const briquet = {
 describe("AccessoryDetailView — visibility", () => {
   it("returns null when view !== 'acc'", () => {
     const { container } = renderWithCtx(<CuratorAccessoryDetailView />, {
-      view: "home", accDet: briquet,
+      view: "home", accDet: lighter,
     });
     expect(container.firstChild).toBeNull();
   });
@@ -30,7 +30,7 @@ describe("AccessoryDetailView — visibility", () => {
 
   it("renders the brand + name + type", () => {
     const { container } = renderWithCtx(<CuratorAccessoryDetailView />, {
-      view: "acc", accDet: briquet,
+      view: "acc", accDet: lighter,
     });
     expect(container.textContent).toContain("IM Corona");
     expect(container.textContent).toContain("Old Boy");
@@ -38,7 +38,7 @@ describe("AccessoryDetailView — visibility", () => {
 
   it("renders notes when present", () => {
     const { container } = renderWithCtx(<CuratorAccessoryDetailView />, {
-      view: "acc", accDet: briquet,
+      view: "acc", accDet: lighter,
     });
     expect(container.textContent).toContain("Reliable pipe lighter");
   });
@@ -52,7 +52,7 @@ describe("AccessoryDetailView — Edit", () => {
     const BA = { name: "", brand: "", type: "Autre", fuel: "", datePurchased: "", price: "", seller: "", imageUrl: "", rating: 0, notes: "", status: "active" };
     const { getAllByRole } = renderWithCtx(<CuratorAccessoryDetailView />, {
       view: "acc",
-      accDet: briquet,
+      accDet: lighter,
       setAccForm,
       setEditAccId,
       nav,
@@ -78,7 +78,7 @@ describe("AccessoryDetailView — no in-detail status toggle", () => {
     const changeAccStatus = vi.fn();
     const { container } = renderWithCtx(<CuratorAccessoryDetailView />, {
       view: "acc",
-      accDet: briquet,
+      accDet: lighter,
       changeAccStatus,
     });
     const presses = Array.from(container.querySelectorAll("[role='button']"));
@@ -100,14 +100,14 @@ describe("AccessoryDetailView — no in-detail status toggle", () => {
 describe("AccessoryDetailView — status badge", () => {
   it("shows the 'Actif' badge when status === 'active'", () => {
     const { container } = renderWithCtx(<CuratorAccessoryDetailView />, {
-      view: "acc", accDet: { ...briquet, status: "active" },
+      view: "acc", accDet: { ...lighter, status: "active" },
     });
     expect((container.textContent || "")).toContain("acc_active");
   });
 
   it("shows the 'Retiré' badge when status === 'retired'", () => {
     const { container } = renderWithCtx(<CuratorAccessoryDetailView />, {
-      view: "acc", accDet: { ...briquet, status: "retired" },
+      view: "acc", accDet: { ...lighter, status: "retired" },
     });
     expect((container.textContent || "")).toContain("acc_retired");
   });
