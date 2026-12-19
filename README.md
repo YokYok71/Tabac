@@ -110,25 +110,38 @@ to the site itself in `public/*.html`, and `public/.well-known/security.txt`.
 - **GitHub** — the repository settings below.
 
 **GitHub repository settings.** None of these live in a file, so a fork
-starts without them. Read off the original repository on 19 Dec 2026, except
-where marked « not readable »: the session that wrote this list could not read
-those settings through the API, so check them by hand.
+starts without them. State of the original repository on 19 Dec 2026: the
+Pages, Environments, Actions and Secrets pages were read off screenshots by
+the owner, the rest through the API.
 
 - **Pages** (Settings → Pages): Source = **GitHub Actions**, since
   `deploy.yml` publishes with `actions/deploy-pages`. **Enter the custom domain
   there too**: a site published by an Actions workflow IGNORES the `CNAME` file
   (GitHub's own documentation), so the file alone does not set the domain.
-  Enforce HTTPS. The build assumes the site sits at the ROOT of a domain
-  (`base: '/'`). *Not readable.*
+  Enforce HTTPS ON. The build assumes the site sits at the ROOT of a domain
+  (`base: '/'`). Here the domain field read « DNS Check in Progress » while the
+  site was live. That is probably because Cloudflare proxies the domain, so
+  GitHub's DNS check does not see its own addresses. This was NOT verified,
+  and it is harmless while the site answers.
 - **Environment `github-pages`** (Settings → Environments): created by the
-  first deploy. Recommended: restrict its deployment branches to `main`.
-  *Not readable.*
-- **Actions** (Settings → Actions → General): every workflow declares its own
-  `permissions:`, so the read-only default token is enough. *Not readable.*
-- **Secret `LHCI_GITHUB_APP_TOKEN`** (Settings → Secrets → Actions): used by
-  `lighthouse.yml` to post the Lighthouse CI result to GitHub through the
-  Lighthouse CI GitHub App. *Not readable*, so whether it is set here is
-  unknown.
+  first deploy. Deployment branches and tags = « Selected branches and tags »,
+  `main` only, so no other branch can publish the site. A dry run of
+  `deploy.yml` from a feature branch skips its `deploy` job anyway. No required
+  reviewers, no wait timer (either would hold every deploy, and the pre-push
+  hook would then wait on it). Administrators may bypass. No environment
+  secrets or variables.
+- **Actions** (Settings → Actions → General): workflow permissions
+  « Read repository contents and packages » (read-only); every workflow
+  declares the extra `permissions:` it needs. « Allow GitHub Actions to create
+  and approve pull requests » OFF. « Allow all actions and reusable
+  workflows ». **Leave « Require actions to be pinned to a full-length commit
+  SHA » OFF**: every `uses:` in `.github/workflows/` names a version tag
+  (`actions/checkout@v7`), none a SHA, so turning it on stops every workflow,
+  the deploy included.
+- **Secrets** (Settings → Secrets and variables → Actions): NONE. The
+  workflows need none. `lighthouse.yml` reads an optional
+  `LHCI_GITHUB_APP_TOKEN`, which would let the Lighthouse CI GitHub App post
+  its own status. It is not set, and the `lhci` check passes without it.
 - **Code security** (Settings → Advanced Security): Dependabot alerts and
   security updates ON (`.github/dependabot.yml` covers only the weekly version
   updates); secret scanning and push protection ON; private vulnerability
