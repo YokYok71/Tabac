@@ -17,7 +17,7 @@ export var CONTACT_ENDPOINT = "/api/contact";
 export var CONTACT_LIMITS = { name: 100, email: 254, message: 5000 };
 
 export type ContactError =
-  | "offline" | "network" | "rate_limited" | "unavailable"
+  | "offline" | "network" | "rate_limited" | "daily_limit" | "unavailable"
   | "message_required" | "message_too_long" | "name_too_long" | "bad_email";
 
 export interface ContactDraft { name: string; email: string; message: string }
@@ -43,6 +43,7 @@ export function validateContactDraft(d: ContactDraft): ContactError | null {
 // `obj["__proto__"]` on a plain object is not a miss.
 var SERVER_ERRORS = new Map<string, ContactError>([
   ["rate_limited", "rate_limited"],
+  ["daily_limit", "daily_limit"],
   ["message_required", "message_required"],
   ["message_too_long", "message_too_long"],
   ["name_too_long", "name_too_long"],

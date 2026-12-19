@@ -57,6 +57,8 @@ describe("sendContactMessage", () => {
   it("passes the Worker's actionable refusals through", async () => {
     expect(await sendContactMessage(DRAFT, META, fakeFetch(429, { ok: false, error: "rate_limited" })))
       .toEqual({ ok: false, error: "rate_limited" });
+    expect(await sendContactMessage(DRAFT, META, fakeFetch(429, { ok: false, error: "daily_limit" })))
+      .toEqual({ ok: false, error: "daily_limit" });
     expect(await sendContactMessage(DRAFT, META, fakeFetch(400, { ok: false, error: "bad_email" })))
       .toEqual({ ok: false, error: "bad_email" });
   });
