@@ -408,6 +408,7 @@ npm run release:data # scripts/data-only-release.cjs — bump APP_BUILD and writ
 | Dependabot version PRs — `npm` and `github-actions` | Sunday 06:00, `Europe/Paris` | `.github/dependabot.yml` (`schedule`) |
 | CDN / SRI check | Sunday 05:00 **UTC** (06:00 Paris in winter, 07:00 in summer) | `.github/workflows/cdn-check.yml` (`cron`) |
 | CodeQL weekly scan | Sunday 03:00 UTC | `.github/workflows/codeql.yml` (`cron`) |
+| PR processing — the routine below, run by a Claude Code scheduled task (« Routine PR du dimanche », created 21 Dec 2026) | Sunday 11:40, `Europe/Paris` | The user's Claude Code scheduled tasks — **not in this repository**: no file holds it, so a fork does not inherit it, and it is checked or changed there, not with a grep |
 
 **Not on that schedule, and cannot be:** Dependabot **security** alerts and security-update PRs fire when an advisory is published (switched on in Settings → Advanced Security, not in `dependabot.yml`); GitHub's weekly *security alert digest* email lists whatever is open; the push / PR workflows run on every push. **Editing `dependabot.yml` also triggers an immediate Dependabot run**, off schedule: the documentation commit `9a06961` (Thursday 26 Nov, 05:33 UTC) produced PR #59 two minutes later. A PR on a weekday after a config edit is that, not a broken schedule. And **GitHub starts scheduled workflows late, sometimes by hours** — a cron set for 08:00 UTC once started at 18:22 — so « Sunday morning » means Sunday.
 
