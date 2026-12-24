@@ -214,6 +214,30 @@ headers (CLAUDE.md → CSP, `frame-ancestors`). This section records the TLS
 settings that keep that pairing working, as read in the two dashboards on
 19 Dec 2026 (owner's screenshots).
 
+- **Cloudflare → Rules → Transform Rules → Modify Response Header, rule
+  « Anti-framing »: five headers, not two.** Beside
+  `Content-Security-Policy: frame-ancestors 'none'` and `X-Frame-Options:
+  DENY`, the rule also sets **`X-Content-Type-Options`** and
+  **`Referrer-Policy`**. REPORTED BY THE OWNER on 24 Dec 2026, from the
+  dashboard: adding them was refused with « Header names must be unique »
+  because both were already in the rule. Their VALUES were not read by the
+  session that wrote this line, and the live site cannot be reached from a
+  session, so check them on securityheaders.com rather than trusting a figure
+  here. The expected values are `nosniff` and
+  `strict-origin-when-cross-origin`; `Referrer-Policy` must never be
+  `no-referrer`, because Nominatim's usage policy wants a Referer that
+  identifies the app (session geolocation, `geo.ts`). **The fifth,
+  `Cross-Origin-Opener-Policy: same-origin-allow-popups`, was ADDED by the
+  owner the same day**, also reported and not read here. It is the one header
+  of the five that can break something: the Google sign-in POPUP. The check
+  is a Google Drive sign-in in Safari, not from the installed icon (the
+  installed app signs in by redirect and would not show the problem). The
+  owner's screenshot minutes after reporting the header added shows Safari
+  on iPhone with « Dernière sauvegarde manuelle : 24.12.2026 13:33 » on
+  Google Drive, so a sign-in completed with it; a desktop browser was not
+  tried. **If Google
+  sign-in in a browser ever stays on « Connexion… », remove this header
+  first.** Dropbox signs in by redirect and is not concerned.
 - **Cloudflare → SSL/TLS → encryption mode = « Full ». NEVER « Full
   (strict) »**, and never « Flexible ». « Full » encrypts Cloudflare → GitHub
   but does not validate GitHub's certificate, so the site keeps working the

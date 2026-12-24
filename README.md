@@ -106,7 +106,9 @@ to the site itself in `public/*.html`, and `public/.well-known/security.txt`.
   secret `CONTACT_TO` and your own KV namespace id in `wrangler.jsonc`. Without
   it the form answers « unavailable » and offers the contact address. The
   anti-framing response headers are a Cloudflare Transform Rule too
-  (`frame-ancestors 'none'`, `X-Frame-Options: DENY`).
+  (`frame-ancestors 'none'`, `X-Frame-Options: DENY`), and the same rule
+  carries `X-Content-Type-Options`, `Referrer-Policy` and
+  `Cross-Origin-Opener-Policy: same-origin-allow-popups`.
 - **GitHub** — the repository settings below.
 
 **GitHub repository settings.** None of these live in a file, so a fork
