@@ -53,6 +53,7 @@ import {
 } from "./useGdriveAuth.ts";
 import { gdriveProvider, dropboxProvider } from "../utils/cloudProvider.ts";
 import { lsGet, lsSet, lsRemove } from "../utils/appStorage.ts";
+import { noteCloudRestoreForAutoSave } from "../utils/autoSaveReminder.ts";
 import { safeJsonParse } from "../utils/safeJson.ts";
 import { catalogueGetCsv, catalogueGetMeta, catalogueSave } from "../utils/catalogueStore.ts";
 import { tobaccoDbInvalidate } from "../utils/tobaccoDb.ts";
@@ -908,7 +909,7 @@ export function useGdriveSync({
     // `onApplied` fires once the import is COMMITTED (either mode), never on
     // cancel — the cloud-newer banner acks the backup there rather than at
     // stage time, so backing out of the picker leaves the warning armed.
-    options?: { autoApply?: "replace" | "merge"; replaceIsLossless?: boolean; onApplied?: (mode: "replace" | "merge", info?: { sameAsFile: boolean }) => void },
+    options?: { autoApply?: "replace" | "merge"; replaceIsLossless?: boolean; unencryptedFile?: boolean; onApplied?: (mode: "replace" | "merge", info?: { sameAsFile: boolean }) => void },
   ) => void;
   markExported?: () => void;
   t: (k: string) => string;
@@ -1741,12 +1742,14 @@ export function useGdriveSync({
     setCloudRestoreBusy(true);
     setGdriveStatus(t("st_downloading"));
     function finishBusy() { setCloudRestoreBusy(false); }
+    // Whether the file arrived in clear — see stageCloudRestore.
+    var cnbPlain = false;
     cloud.download(tk, fileId, 180000)
       .then(function (r: any) {
         if (!r.ok) throw new Error("HTTP " + r.status);
         return r.text();
       })
-      .then(function (txt: string) { return maybeDecryptText(txt); })
+      .then(function (txt: string) { cnbPlain = !isEncryptedEnvelopeJSON(txt); return maybeDecryptText(txt); })
       .then(function (jsonText: string | null) {
         if (jsonText === null) {
           setGdriveStatus(t("enc_err_decrypt"));
@@ -1799,7 +1802,7 @@ export function useGdriveSync({
         // The pack's missing photos first (build 54 — see attachPhotoPack).
         return attachPhotoPack(tk, d).then(function (d2: any) {
           setImportModal(true);
-          stageCloudRestore(d2, ackTs, ackName);
+          stageCloudRestore(d2, ackTs, ackName, cnbPlain);
           reportPhotoPackMissing(d2);
           finishBusy();
         });
@@ -3303,6 +3306,8 @@ export function useGdriveSync({
           scheduleStatusClear(4000);
           return;
         }
+        // Whether the file arrived in clear — see stageCloudRestore.
+        var lazyPlain = false;
         // 180s download timeout (full payloads with embedded
         // photos) — AbortController plumbing lives in the provider now.
         cloud.download(tk, opt.id, 180000)
@@ -3314,6 +3319,7 @@ export function useGdriveSync({
             // Optional decryption step. Plaintext envelopes
             // pass through unchanged; encrypted envelopes block on a
             // passphrase prompt before yielding the decrypted JSON.
+            lazyPlain = !isEncryptedEnvelopeJSON(txt);
             return maybeDecryptText(txt);
           })
           .then(function (jsonText) {
@@ -3345,7 +3351,7 @@ export function useGdriveSync({
             // See `ackOnApplied`: acknowledged once APPLIED, not downloaded.
             // The pack's missing photos first (build 54 — see attachPhotoPack).
             return attachPhotoPack(tk as string, d).then(function (d2: any) {
-              stageCloudRestore(d2, optAckTs(opt), opt && opt.name);
+              stageCloudRestore(d2, optAckTs(opt), opt && opt.name, lazyPlain);
               reportPhotoPackMissing(d2);
             });
           })
@@ -3370,14 +3376,16 @@ export function useGdriveSync({
     // was loaded for its counts only, so its photo pack is fetched now.
     var preD = opt.d;
     // An old-format file (photos inside, or none) stages at once, as before.
+    // `opt.d` comes from the preview loader, which parses the downloaded
+    // text as it is: a payload with `tobaccos` there was a file in clear.
     if (!needsPhotoPack(preD)) {
-      stageCloudRestore(preD, optAckTs(opt), opt && opt.name);
+      stageCloudRestore(preD, optAckTs(opt), opt && opt.name, true);
       return;
     }
     getLiveCloudTokenSilent().then(function (tk) {
       return tk ? attachPhotoPack(tk, preD) : preD;
     }).catch(function () { return preD; }).then(function (d2: any) {
-      stageCloudRestore(d2, optAckTs(opt), opt && opt.name);
+      stageCloudRestore(d2, optAckTs(opt), opt && opt.name, true);
       reportPhotoPackMissing(d2);
     });
   }
@@ -3453,11 +3461,19 @@ export function useGdriveSync({
   // The lineage and this device's revision are read NOW, before the import's
   // own save() stamps a new one; `replaceIsLossless` lets the picker say that
   // Replace is the right choice (see readLineage).
-  function stageCloudRestore(d: any, ackTs?: number, ackName?: string) {
+  //
+  // `plain`: the file was NOT an encrypted envelope. With encryption switched
+  // on here, that is worth saying before anything is applied: a file in clear
+  // was accepted without a word, so whoever can write to the cloud folder
+  // could have a cellar of their own restored as if it were the user's. It is
+  // also the ordinary state of a backup made before encryption was enabled,
+  // which is why this WARNS in the Replace / Merge panel and refuses nothing.
+  function stageCloudRestore(d: any, ackTs?: number, ackName?: string, plain?: boolean) {
     var lineage = readLineage(d);
     var preRev = currentCellarRev();
     stageImport(d, "drive", {
       replaceIsLossless: fileDescendsFrom(lineage, preRev),
+      unencryptedFile: !!plain && encryptionOn(),
       onApplied: function (mode: "replace" | "merge", info?: { sameAsFile: boolean }) {
         cloudRestoreApplied(mode, ackTs, ackName, info, { preRev: preRev, lineage: lineage });
       },
@@ -3490,6 +3506,9 @@ export function useGdriveSync({
     lin: { preRev: string; lineage: string[] },
   ) {
     ackCloudNewerBackup(ackTs, ackName);
+    // A restore on a device whose auto-save is off: the Home offers to turn
+    // it on (utils/autoSaveReminder.ts).
+    noteCloudRestoreForAutoSave();
     var rev = backupRev(ackName || "");
     var lineage = lin.lineage || [];
     var descends = fileDescendsFrom(lineage, lin.preRev) && revUntouchedSince(lin.preRev);

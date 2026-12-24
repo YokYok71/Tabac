@@ -100,6 +100,8 @@ export const FORBIDDEN = [
   // device-local cloud routing — copying these makes two devices fight over
   // one auto-file (the convergence bug three releases were spent on)
   "cave-device-id", "cave-device-name", "cave-autosave",
+  // the reminder that auto-save is off answers for THIS device's switch
+  "cave-autosave-reminder-dismissed", "cave-autosave-offer",
   "cave-cellar-rev", "cave-cellar-revs",
   "cave-cloud-switched-gdrive", "cave-cloud-switched-dropbox",
   "cave-saved-rev-gdrive", "cave-saved-rev-dropbox",

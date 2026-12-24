@@ -3,7 +3,7 @@
 // Cloudflare, not in the app bundle, so it is exercised here through the
 // standard Request/Response classes with a fake `send_email` binding.
 import { describe, it, expect, vi } from "vitest";
-import worker, { validate, buildEmail, oneLine, isEmail, rateKey, readBody, quotaKey, secondsToUtcMidnight } from "../../workers/contact/src/index.js";
+import worker, { validate, buildEmail, oneLine, isEmail, rateKey, readBody, quotaKey, secondsToUtcMidnight, visitorKey } from "../../workers/contact/src/index.js";
 
 const ORIGIN = "https://t-cellar.app";
 const URL_OK = "https://t-cellar.app/api/contact";
@@ -20,10 +20,10 @@ function makeEnv(over: Record<string, unknown> = {}) {
   return { env, send, limit };
 }
 
-function post(body: unknown, init: { origin?: string | null; type?: string; url?: string; raw?: string } = {}) {
+function post(body: unknown, init: { origin?: string | null; type?: string; url?: string; raw?: string; ip?: string } = {}) {
   const headers: Record<string, string> = { "Content-Type": init.type ?? "application/json" };
   if (init.origin !== null) headers.Origin = init.origin ?? ORIGIN;
-  headers["CF-Connecting-IP"] = "203.0.113.7";
+  headers["CF-Connecting-IP"] = init.ip ?? "203.0.113.7";
   return new Request(init.url ?? URL_OK, {
     method: "POST",
     headers,
@@ -255,6 +255,77 @@ describe("contact worker — global and daily caps", () => {
     expect(quotaKey(t)).toBe("sent:2026-12-31");
     expect(secondsToUtcMidnight(t)).toBe(60);
     expect(quotaKey(t + 60_000)).toBe("sent:2027-01-01");
+  });
+});
+
+// One address could fill the day's hundred by itself (three a minute, about
+// half an hour) and close the form to everyone (security audit, 24 Dec 2026).
+describe("contact worker — one visitor's daily cap", () => {
+  const IP = "203.0.113.7";
+
+  it("refuses a visitor at their cap without sending and without spending the shared allowance", async () => {
+    const { env: probe } = makeEnv();
+    const key = await visitorKey(probe, IP, Date.now());
+    const kv = fakeKv({ [key]: "5" });
+    const global = vi.fn().mockResolvedValue({ success: true });
+    const { env, send } = makeEnv({ CONTACT_QUOTA: kv, CONTACT_LIMITER_GLOBAL: { limit: global } });
+    const r = await call(post(GOOD), env);
+    expect(r).toMatchObject({ status: 429, body: { error: "daily_limit" } });
+    expect(Number(r.res.headers.get("Retry-After"))).toBeGreaterThan(0);
+    expect(send).not.toHaveBeenCalled();
+    expect(global, "a capped visitor must not use up everyone's per-minute allowance").not.toHaveBeenCalled();
+    expect(kv.put).not.toHaveBeenCalled();
+  });
+
+  it("another address is not affected by it", async () => {
+    const { env: probe } = makeEnv();
+    const kv = fakeKv({ [await visitorKey(probe, IP, Date.now())]: "5" });
+    const { env, send } = makeEnv({ CONTACT_QUOTA: kv });
+    expect((await call(post(GOOD, { ip: "198.51.100.20" }), env)).status).toBe(200);
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it("five messages go, the sixth is refused, and the counter only moves on a send", async () => {
+    const kv = fakeKv();
+    const { env, send } = makeEnv({ CONTACT_QUOTA: kv });
+    for (let i = 0; i < 5; i++) expect((await call(post(GOOD), env)).status).toBe(200);
+    expect((await call(post(GOOD), env)).body.error).toBe("daily_limit");
+    expect(send).toHaveBeenCalledTimes(5);
+    const key = await visitorKey(env, IP, Date.now());
+    expect(kv.store.get(key)).toBe("5");
+    expect(kv.put).toHaveBeenCalledWith(key, "1", { expirationTtl: 172800 });
+    // Junk and a failed send cost the visitor nothing.
+    const kv2 = fakeKv();
+    const second = makeEnv({ CONTACT_QUOTA: kv2 });
+    expect((await call(post({ ...GOOD, message: "" }), second.env)).status).toBe(400);
+    second.send.mockRejectedValueOnce(new Error("x"));
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect((await call(post(GOOD), second.env)).status).toBe(502);
+    err.mockRestore();
+    expect(kv2.put).not.toHaveBeenCalled();
+  });
+
+  it("honours CONTACT_VISITOR_DAILY_MAX", async () => {
+    const { env: probe } = makeEnv();
+    const kv = fakeKv({ [await visitorKey(probe, IP, Date.now())]: "1" });
+    const { env } = makeEnv({ CONTACT_QUOTA: kv, CONTACT_VISITOR_DAILY_MAX: "1" });
+    expect((await call(post(GOOD), env)).body.error).toBe("daily_limit");
+  });
+
+  it("the stored key holds no address, changes every day, and needs the Worker's secret", async () => {
+    const { env } = makeEnv();
+    const t = Date.UTC(2026, 11, 24, 12, 0, 0);
+    const key = await visitorKey(env, IP, t);
+    expect(key).toMatch(/^visitor:2026-12-24:[0-9a-f]{24}$/);
+    expect(key).not.toContain("203");
+    expect(await visitorKey(env, IP, t), "stable within the day").toBe(key);
+    const hash = (k: string) => k.split(":")[2];
+    expect(hash(await visitorKey(env, IP, t + 86_400_000)), "unlinkable from one day to the next").not.toBe(hash(key));
+    expect(hash(await visitorKey(env, "203.0.113.8", t))).not.toBe(hash(key));
+    const other = makeEnv({ CONTACT_TO: "someone-else@example.test" });
+    expect(hash(await visitorKey(other.env, IP, t)), "keyed: not a plain hash of the address").not.toBe(hash(key));
+    // One IPv6 subscriber line is one visitor.
+    expect(await visitorKey(env, "2001:db8:1:2:aaaa::1", t)).toBe(await visitorKey(env, "2001:db8:1:2:bbbb::9", t));
   });
 });
 

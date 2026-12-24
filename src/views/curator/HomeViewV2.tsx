@@ -16,6 +16,7 @@ import {
 } from "../../components/curator/primitives.tsx";
 import { Ico, Orn } from "../../components/curator/icons.tsx";
 import { CuratorTrashIndicator } from "../../components/curator/TrashIndicator.tsx";
+import { AutoSaveOffCard } from "../../components/curator/AutoSaveOffCard.tsx";
 import { computeSmokeSuggestions, suggestRestedPipe, rotateDailyHero, dailyWindow, seededShuffle, FEATURE_ROTATE_MS } from "../../utils/suggest.ts";
 import { homeRotationSeed } from "../../utils/homeRotation.ts";
 import { computePipeGhostingRisk, pipeAccordsWithFamily, buildPipeCategoryIndex } from "../../utils/ghosting.ts";
@@ -649,6 +650,10 @@ export function CuratorHomeViewV2() {
             </div>
           </div>
         )}
+
+        {/* Cloud auto-save is off on a device that uses the cloud (returns
+            null otherwise, and while the block above is shown). */}
+        <AutoSaveOffCard />
 
         {/* Title + mini strip */}
         {/* This is the page's `<h1>`, and it is the only

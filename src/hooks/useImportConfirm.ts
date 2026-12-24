@@ -649,6 +649,11 @@ export interface ImportConfirmState {
    *  « Fusionner » (Merge) would give a less faithful copy — incoming
    *  sessions lose their lot there. */
   replaceIsLossless?: boolean | undefined;
+  /** A CLOUD file that arrived in clear while backup encryption is switched
+   *  on here (see `stageCloudRestore` in useGdriveSync). The panel says so
+   *  before anything is applied; it refuses nothing, because a backup made
+   *  before encryption was enabled is in exactly this state. */
+  unencryptedFile?: boolean | undefined;
   /** The CSV-specific READING recap, shown before applying.
    *
    *  The panel can say what is going to COME IN (counters, duplicates); it
@@ -755,6 +760,8 @@ export function useImportConfirm({
       mergeOnly?: boolean;
       /** See `ImportConfirmState.replaceIsLossless`. */
       replaceIsLossless?: boolean;
+      /** See `ImportConfirmState.unencryptedFile`. */
+      unencryptedFile?: boolean;
       csvSummary?: { rows: number; lots: number; issues: number; ignoredColumns: string[] };
     },
   ) {
@@ -909,6 +916,7 @@ export function useImportConfirm({
       onApplied: (options && options.onApplied) || undefined,
       mergeOnly: (options && options.mergeOnly) || undefined,
       replaceIsLossless: (options && options.replaceIsLossless) || undefined,
+      unencryptedFile: (options && options.unencryptedFile) || undefined,
       csvSummary: (options && options.csvSummary) || undefined,
     });
   }

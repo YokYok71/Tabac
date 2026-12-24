@@ -21,9 +21,11 @@
 // it gets a 200 and nothing is sent.
 // Answers are JSON: { ok: true } or { ok: false, error: "<code>" }.
 //
-// LIMITS, in the order they apply: 3 per minute per IPv4 address or IPv6 /64
-// (CONTACT_LIMITER), 5 per minute for everyone (CONTACT_LIMITER_GLOBAL), 100
-// per UTC day (CONTACT_QUOTA in KV; CONTACT_DAILY_MAX overrides the figure).
+// LIMITS, in the order they apply: 2 per minute per IPv4 address or IPv6 /64
+// (CONTACT_LIMITER), 5 per UTC day for one visitor (CONTACT_QUOTA in KV;
+// CONTACT_VISITOR_DAILY_MAX overrides the figure), 5 per minute for everyone
+// (CONTACT_LIMITER_GLOBAL), 100 per UTC day for everyone (CONTACT_QUOTA;
+// CONTACT_DAILY_MAX overrides the figure).
 
 const DEFAULT_ALLOWED_ORIGIN = "https://t-cellar.app";
 const DEFAULT_FROM = "formulaire@t-cellar.app";
@@ -31,6 +33,7 @@ const PATH = "/api/contact";
 const MAX_BODY_BYTES = 16 * 1024;
 const LIMITS = { name: 100, email: 254, message: 5000, lang: 8, build: 32 };
 const DEFAULT_DAILY_MAX = 100; // the user's figure, 19 Dec 2026
+const DEFAULT_VISITOR_DAILY_MAX = 5;
 const QUOTA_TTL_SECONDS = 2 * 24 * 3600;
 
 function json(status, body, extraHeaders) {
@@ -195,6 +198,31 @@ function dailyMax(env) {
   return n > 0 ? n : DEFAULT_DAILY_MAX;
 }
 
+function visitorDailyMax(env) {
+  const n = parseInt(String(env.CONTACT_VISITOR_DAILY_MAX || ""), 10);
+  return n > 0 ? n : DEFAULT_VISITOR_DAILY_MAX;
+}
+
+// One visitor's daily counter key. NOT the address: a keyed hash (HMAC-SHA-256)
+// of the rate key and the UTC day. A plain hash of an IPv4 address can be
+// undone by trying all four billion of them, so the hash is keyed with a
+// value only this Worker holds — CONTACT_TO, already a secret, which keeps
+// the cap from needing a second one. The day is part of the input, so the
+// same visitor gets an unrelated key tomorrow and the entries cannot be
+// joined across days; each one expires with QUOTA_TTL_SECONDS.
+export async function visitorKey(env, ip, now) {
+  const day = new Date(now).toISOString().slice(0, 10);
+  const enc = new TextEncoder();
+  const secret = await crypto.subtle.importKey(
+    "raw", enc.encode("t-cellar-contact|" + String(env.CONTACT_TO || "")),
+    { name: "HMAC", hash: "SHA-256" }, false, ["sign"],
+  );
+  const mac = new Uint8Array(await crypto.subtle.sign("HMAC", secret, enc.encode(day + "|" + rateKey(ip))));
+  let hex = "";
+  for (let i = 0; i < 12; i++) hex += (mac[i] + 0x100).toString(16).slice(1);
+  return "visitor:" + day + ":" + hex;
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -225,6 +253,31 @@ export default {
     if (!checked.ok) return json(400, { ok: false, error: checked.error });
     if (checked.spam) return json(200, { ok: true });
 
+    if (!env.SEND_EMAIL || !env.CONTACT_TO) return json(500, { ok: false, error: "not_configured" });
+
+    // One visitor's daily cap. The two shared limits below guard the owner's
+    // mailbox, and nothing stopped ONE address from using all of them up:
+    // three messages a minute filled the day's hundred in about half an hour
+    // and closed the form to everyone until midnight UTC (security audit,
+    // 24 Dec 2026). Checked HERE, before the shared per-minute limit, so a
+    // visitor past their own cap no longer spends that allowance either.
+    // Same contract as the daily cap: read before sending, counted after a
+    // send that worked, and a KV failure lets the message through. It stops
+    // one address; an attacker who changes address for every message meets
+    // only the shared limits, as before.
+    const now = Date.now();
+    let visitor = "";
+    let sentByVisitor = 0;
+    if (env.CONTACT_QUOTA) {
+      try {
+        visitor = await visitorKey(env, request.headers.get("CF-Connecting-IP"), now);
+        sentByVisitor = parseInt(String((await env.CONTACT_QUOTA.get(visitor)) || "0"), 10) || 0;
+      } catch { visitor = ""; sentByVisitor = 0; }
+      if (sentByVisitor >= visitorDailyMax(env)) {
+        return json(429, { ok: false, error: "daily_limit" }, { "Retry-After": String(secondsToUtcMidnight(now)) });
+      }
+    }
+
     // Everyone together, one constant key: what an attacker rotating
     // addresses meets once the per-IP limit no longer does. Counted HERE,
     // after validation — unlike the per-IP limit above. It guards the SEND,
@@ -239,15 +292,12 @@ export default {
       if (!success) return json(429, { ok: false, error: "rate_limited" }, { "Retry-After": "60" });
     }
 
-    if (!env.SEND_EMAIL || !env.CONTACT_TO) return json(500, { ok: false, error: "not_configured" });
-
     // The daily cap. Read BEFORE sending, counted only AFTER a send that
     // worked, so a failed send costs nothing. KV is not a lock: two messages
     // landing in the same instant can both read 99 and both go, so the cap
     // can be passed by the few messages the per-minute limit lets through at
     // once — a ceiling on a flood, not an exact count. Without the binding,
     // or if KV fails, the message goes: the cap must never stop a real one.
-    const now = Date.now();
     const key = quotaKey(now);
     let sentToday = 0;
     if (env.CONTACT_QUOTA) {
@@ -269,6 +319,7 @@ export default {
     if (env.CONTACT_QUOTA) {
       try {
         await env.CONTACT_QUOTA.put(key, String(sentToday + 1), { expirationTtl: QUOTA_TTL_SECONDS });
+        if (visitor) await env.CONTACT_QUOTA.put(visitor, String(sentByVisitor + 1), { expirationTtl: QUOTA_TTL_SECONDS });
       } catch (err) {
         console.error("contact: quota write failed", err && err.name ? String(err.name) : "unknown");
       }

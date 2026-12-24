@@ -32,6 +32,7 @@ import { dbxRtGet, dbxTkGet } from "../../hooks/useDropboxAuth.ts";
 import { hintClear } from "../../hooks/useGdriveAuth.ts";
 import { readOAuthEvent, clearOAuthEvent } from "../../utils/oauthDiag.ts";
 import { lsGet, lsSet, lsRemove } from "../../utils/appStorage.ts";
+import { writeAutoSavePref, cloudUsedOnThisDevice } from "../../utils/autoSaveReminder.ts";
 import {
   findDuplicateGroups, duplicateCount, mergeDuplicates,
   type DupGroup, type DupKind,
@@ -271,7 +272,7 @@ export function CuratorSettingsModal() {
             value={!!autoSaveDrive}
             setValue={(v) => {
               setAutoSaveDrive && setAutoSaveDrive(v);
-              lsSet("cave-autosave", v ? "1" : "0");
+              writeAutoSavePref(v);
             }}
             label={t ? t("lbl_autosave") : "Sauvegarde auto cloud"}
             hint={(function () {
@@ -291,6 +292,18 @@ export function CuratorSettingsModal() {
               return lab + " " + (lastAutoSaveTs ? fmtDateTime(lastAutoSaveTs, dateFormat) : "—");
             })()}
           />
+          {/* OFF on a device that uses the cloud: say what that means, right
+              under the switch. Nothing did, and a cellar restored on a
+              device whose storage was emptied comes back with it off (see
+              utils/autoSaveReminder.ts). Not dismissable: it is one line,
+              and it is where the user looks to find out. */}
+          {!autoSaveDrive && cloudUsedOnThisDevice() && (
+            <div role="note" data-testid="autosave-off-warn" style={{
+              margin: "2px 0 8px", color: C.amber, fontSize: fs(13), lineHeight: 1.45, fontFamily: F.body,
+            }}>
+              ⚠ {t ? t("autosave_off_warn") : "Éteinte : rien ne part automatiquement dans le cloud depuis cet appareil."}
+            </div>
+          )}
           {/* Visible auto-save diagnostic. The auto-save
               path is silent by design, so a genuinely-broken save looked
               identical to "nothing happened". This surfaces the LAST
@@ -1600,6 +1613,7 @@ function ImportConfirmPanel({
     incoming: { tobaccos: number; pipes: number; wishlist: number; accessories: number; sessions: number };
     mergeOnly?: boolean | undefined;
     replaceIsLossless?: boolean | undefined;
+    unencryptedFile?: boolean | undefined;
     csvSummary?: { rows: number; lots: number; issues: number; ignoredColumns: string[] } | undefined;
   };
   applyImport: (mode: "replace" | "merge", selection?: Set<string>) => void;
@@ -1607,7 +1621,7 @@ function ImportConfirmPanel({
   dateFormat?: "fr" | "en";
   t?: (k: string) => string;
 }) {
-  const { incoming, dupCounts, parsed, mergeOnly, csvSummary, replaceIsLossless } = importConfirm;
+  const { incoming, dupCounts, parsed, mergeOnly, csvSummary, replaceIsLossless, unencryptedFile } = importConfirm;
   // Only when Replace is actually on offer.
   const lossless = !!replaceIsLossless && !mergeOnly;
   const tr = (k: string, frFallback: string) => (t ? t(k) : frFallback);
@@ -1677,6 +1691,19 @@ function ImportConfirmPanel({
           {row(incoming.accessories, dupCounts.accessories, tr("aria_accessories",  "Accessoires"))}
           {row(incoming.sessions,    0,                     tr("stat_sessions",     "Séances"))}
         </div>
+
+        {/* A CLOUD FILE IN CLEAR WHILE ENCRYPTION IS ON. It used to be accepted
+            without a word. `role="alert"`: this is the one line of the panel
+            that may change the user's decision, and it must be announced. */}
+        {unencryptedFile && (
+          <div role="alert" data-testid="import-unencrypted-warn" style={{
+            padding: "8px 12px", marginBottom: 12, borderRadius: 8,
+            background: alpha(C.amber, "1f"), border: `1px solid ${alpha(C.amber, "88")}`,
+            color: C.amber, fontSize: fs(13.5), lineHeight: 1.45,
+          }}>
+            ⚠ {tr("import_unencrypted_warn", "Cette sauvegarde n'est pas chiffrée, alors que le chiffrement est activé sur cet appareil. C'est normal si elle date d'avant l'activation du chiffrement. Dans le doute, annulez.")}
+          </div>
+        )}
 
         {/* WHAT THE READ COST, BEFORE APPLYING. The block above says what is
             going to COME IN; this one says what the file yielded — rows read,

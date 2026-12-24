@@ -22,17 +22,20 @@
   "send_email": [
     { "name": "SEND_EMAIL", "allowed_sender_addresses": ["formulaire@t-cellar.app"] }
   ],
-  // 3 messages per minute per IP (per /64 for IPv6), and 5 per minute for
+  // 2 messages per minute per IP (per /64 for IPv6), and 5 per minute for
   // EVERYONE together (a constant key). Both are counted per Cloudflare
   // location and approximate; the binding only knows 10 s or 60 s periods.
   "ratelimits": [
-    { "name": "CONTACT_LIMITER", "namespace_id": "1001", "simple": { "limit": 3, "period": 60 } },
+    { "name": "CONTACT_LIMITER", "namespace_id": "1001", "simple": { "limit": 2, "period": 60 } },
     { "name": "CONTACT_LIMITER_GLOBAL", "namespace_id": "1002", "simple": { "limit": 5, "period": 60 } }
   ],
   // The DAILY cap (DEFAULT_DAILY_MAX in src/index.js, 100; CONTACT_DAILY_MAX
   // from the dashboard overrides it): one counter per UTC day, key
-  // `sent:YYYY-MM-DD`, value a number, expiring after two days. No message,
-  // address or IP is ever written here. The id names the namespace; it grants
+  // `sent:YYYY-MM-DD`, value a number, expiring after two days. ONE VISITOR'S
+  // daily cap (DEFAULT_VISITOR_DAILY_MAX, 5; CONTACT_VISITOR_DAILY_MAX
+  // overrides it) lives here too: key `visitor:YYYY-MM-DD:<keyed hash>`, same
+  // expiry — see visitorKey in src/index.js. No message, address or IP is
+  // ever written here. The id names the namespace; it grants
   // nothing, so it is not a secret.
   "kv_namespaces": [
     { "binding": "CONTACT_QUOTA", "id": "0db4ffd678c64733935a985dd3a910f6" }

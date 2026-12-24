@@ -279,6 +279,28 @@ describe("SettingsModal — the import panel", () => {
     } finally { spy.mockRestore(); }
   });
 
+  // A cloud file that arrived in clear while encryption is on used to be
+  // accepted without a word. The panel says it before anything is applied,
+  // and refuses nothing: a backup older than the switch is in this state.
+  it("unencrypted cloud file with encryption on: an announced warning, and both choices still there", () => {
+    const base = renderPanel();
+    expect(base.container.querySelector("[data-testid='import-unencrypted-warn']"), "control: no warning by default").toBeNull();
+    base.unmount();
+    const { container } = renderPanel({
+      importConfirm: {
+        parsed, imgData: {}, unencryptedFile: true,
+        dupCounts: { tobaccos: 0, pipes: 0, wishlist: 0, accessories: 0 },
+        incoming: { tobaccos: 2, pipes: 1, wishlist: 0, accessories: 0, sessions: 0 },
+      },
+    });
+    const warn = container.querySelector("[data-testid='import-unencrypted-warn']");
+    expect(warn, "the warning is shown").not.toBeNull();
+    expect(warn!.getAttribute("role")).toBe("alert");
+    expect(warn!.textContent).toContain(trFr("import_unencrypted_warn"));
+    findCard(container as HTMLElement, trFr("import_replace"));
+    findCard(container as HTMLElement, trFr("import_merge"));
+  });
+
   it("merge only (CSV): no recommendation for an absent « Remplacer »", () => {
     const { container } = renderPanel({
       importConfirm: {

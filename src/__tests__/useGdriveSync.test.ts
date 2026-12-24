@@ -186,7 +186,7 @@ describe("doGdriveConfirm — delegates to stageImport", () => {
     const payload = { tobaccos: [{ id: 1, name: "Balkan" }], _apiKey: "sk-x" };
     const { stageImport } = renderAndConfirm({}, payload);
     expect(stageImport).toHaveBeenCalledTimes(1);
-    expect(stageImport).toHaveBeenCalledWith(payload, "drive", { onApplied: expect.any(Function), replaceIsLossless: false });
+    expect(stageImport).toHaveBeenCalledWith(payload, "drive", { onApplied: expect.any(Function), replaceIsLossless: false, unencryptedFile: false });
   });
 
   // The acknowledgement used to be written at DOWNLOAD time, before the
@@ -381,7 +381,7 @@ describe("doGdriveConfirm — lazy download validates before it stages", () => {
     const name = "cave-tabac-auto-abc123-20260102-030405-t1-p0-w0-a0-j0.json";
     const { stageImport } = pick({ id: "f1", name, modifiedTime });
     await settleRestore();
-    expect(stageImport).toHaveBeenCalledWith(payload, "drive", { onApplied: expect.any(Function), replaceIsLossless: false });
+    expect(stageImport).toHaveBeenCalledWith(payload, "drive", { onApplied: expect.any(Function), replaceIsLossless: false, unencryptedFile: false });
     expect(localStorage.getItem(cloudRestoredKeys(false).name)).toBeNull(); // not before it is applied
     act(() => { stageImport.mock.calls[0]![2].onApplied(); });
     // Same rule the pre-loaded branch already had: the dismissed floor is
