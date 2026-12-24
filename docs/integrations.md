@@ -229,7 +229,22 @@ settings that keep that pairing working, as read in the two dashboards on
 
   This is what the DASHBOARD holds; what the site actually SENDS cannot be
   read from a session (the live site is unreachable there), so re-check it on
-  securityheaders.com rather than trusting this table. Two rules for whoever
+  securityheaders.com rather than trusting this table. SEEN ON THE WIRE:
+  the owner's two securityheaders.com scans of 24 Dec 2026 (13:02 and 13:03
+  UTC) show all five, with these values, both on the page itself
+  (`https://t-cellar.app/`, HTTP 200, grade A) and on Cloudflare's own `301`
+  from `http://` to `https://`. The `http://` scan is graded « R » and warns
+  « served over HTTP »: it did not follow the redirect and describes only
+  that `301`. The same scan shows two things this section did not know.
+  **`Strict-Transport-Security: max-age=15552000; includeSubDomains` IS
+  sent** (180 days); nothing in the repository says who sends it, and the
+  « HSTS stays as it is » rule below applies to it. And GitHub Pages answers
+  `Access-Control-Allow-Origin: *`, which the scanner flags; it is the host's
+  own header on a public static site that sets no cookie, and not something
+  this project can change. The one header reported missing is
+  `Permissions-Policy`, set nowhere. If it is ever added, it must leave
+  `geolocation`, `screen-wake-lock`, `clipboard-write` and `web-share` to
+  `self`: the app uses all four. Two rules for whoever
   edits it. **`Referrer-Policy` must never be `no-referrer`**: Nominatim's
   usage policy wants a Referer that identifies the app (session geolocation,
   `geo.ts`). **`Cross-Origin-Opener-Policy` is the one header of the five
