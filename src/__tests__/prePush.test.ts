@@ -82,7 +82,7 @@ describe("pre-push deploy guard", () => {
 
 // Check 4: the contact Worker, published by Cloudflare Workers Builds and
 // reported as a GitHub check run on the last commit touching workers/contact.
-// The shape below is the one the API returned for cf709d9 (19 Dec 2026).
+// The shape below is the one the API returned for c064064 (19 Dec 2026).
 describe("pre-push Cloudflare Worker guard", () => {
   const W = "c".repeat(40);
   const build = (over: Partial<Check> = {}): Check => ({

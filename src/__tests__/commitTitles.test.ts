@@ -18,7 +18,7 @@ const { readAppBuild } = req("../../scripts/docChecks.cjs") as {
 };
 
 // The commit that adopted the rule: everything after it must follow it.
-const RULE_COMMIT = "9d4a4e591d8125ee6d7967258bf76bacec7ec8c5";
+const RULE_COMMIT = "bdfa70e769280045d8deae2e38be738fc2df681b";
 
 function git(args: string[]): string | null {
   try {
