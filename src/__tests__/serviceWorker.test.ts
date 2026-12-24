@@ -503,7 +503,54 @@ describe("sw.js — an HTML page does not wait for the network for ever", () => 
 
   it("is applied to the HTML branch", () => {
     const code = SW.replace(/^\s*\/\/.*$/gm, "");
-    expect(code).toMatch(/isHtmlDoc\(event\.request\.url\)\) \{\s*event\.respondWith\(withDeadline\(/);
+    expect(code).toMatch(/isHtmlDoc\(event\.request\.url\)\) \{\s*var key = docKey\(event\.request\.url\);\s*event\.respondWith\(withDeadline\(/);
+  });
+});
+
+// One copy of a document per PATH. Each query string used to be its own cache
+// entry, which let a site holding a window on the app fill the origin's
+// storage by navigating it in a loop (security audit, 24 Dec 2026).
+describe("sw.js — a document is cached under its path, whatever the query", () => {
+  function loadDocKey(): (u: string) => string {
+    const m = SW.match(/function docKey\(rawUrl\) \{[\s\S]*?\n\}/);
+    if (!m) throw new Error("sw.js no longer exposes docKey in the expected form — update this extraction");
+    const self = { location: { origin: "https://t-cellar.app" } };
+    return new Function("self", m[0] + "\nreturn docKey;")(self) as (u: string) => string;
+  }
+
+  it("drops the query string and the fragment", () => {
+    const docKey = loadDocKey();
+    expect(docKey("https://t-cellar.app/?a=1")).toBe("https://t-cellar.app/");
+    expect(docKey("https://t-cellar.app/?code=abc&state=xyz")).toBe("https://t-cellar.app/");
+    expect(docKey("https://t-cellar.app/help.html?x=2#fr-install")).toBe("https://t-cellar.app/help.html");
+    expect(docKey("https://t-cellar.app/index.html")).toBe("https://t-cellar.app/index.html");
+  });
+
+  it("a thousand different queries are one entry", () => {
+    const docKey = loadDocKey();
+    const keys = new Set<string>();
+    for (let i = 0; i < 1000; i++) keys.add(docKey("https://t-cellar.app/?n=" + i));
+    expect(keys.size).toBe(1);
+  });
+
+  it("leaves another origin and an unreadable address as they are", () => {
+    const docKey = loadDocKey();
+    expect(docKey("https://evil.example/?a=1")).toBe("https://evil.example/?a=1");
+    expect(docKey("not a url")).toBe("not a url");
+  });
+
+  it("the HTML branch stores and looks up under that key only", () => {
+    const code = SW.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+    const from = code.indexOf("isHtmlDoc(event.request.url)) {");
+    const to = code.indexOf("return;", from);
+    expect(from).toBeGreaterThan(-1);
+    const branch = code.slice(from, to);
+    expect(branch).toContain("var key = docKey(event.request.url);");
+    expect(branch).toContain("cache.put(key, clone)");
+    // The request itself must not be a cache key anywhere in this branch.
+    expect(branch).not.toMatch(/cache\.put\(event\.request/);
+    expect(branch).not.toMatch(/caches\.match\(event\.request\)/);
+    expect(branch).toMatch(/withDeadline\(key,/);
   });
 });
 

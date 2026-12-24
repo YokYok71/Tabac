@@ -131,7 +131,7 @@ export var gdriveProvider: CloudProvider = {
 
   overwrite: function (token, fileId, name, content) {
     return fetchWithTimeout(
-      "https://www.googleapis.com/upload/drive/v3/files/" + fileId + "?uploadType=multipart",
+      "https://www.googleapis.com/upload/drive/v3/files/" + encodeURIComponent(fileId) + "?uploadType=multipart",
       {
         method: "PATCH",
         headers: { Authorization: "Bearer " + token },
@@ -147,7 +147,7 @@ export var gdriveProvider: CloudProvider = {
 
   download: function (token, fileId, timeoutMs) {
     return fetchWithTimeout(
-      "https://www.googleapis.com/drive/v3/files/" + fileId + "?alt=media",
+      "https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(fileId) + "?alt=media",
       { headers: { Authorization: "Bearer " + token } },
       timeoutMs,
     );
@@ -155,7 +155,7 @@ export var gdriveProvider: CloudProvider = {
 
   remove: function (token, fileId) {
     return fetchWithTimeout(
-      "https://www.googleapis.com/drive/v3/files/" + fileId,
+      "https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(fileId),
       { method: "DELETE", headers: { Authorization: "Bearer " + token } },
     );
   },

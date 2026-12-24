@@ -104,4 +104,24 @@ describe("gcOrphans", () => {
     expect(count).toBe(0);
     expect(del).not.toHaveBeenCalled();
   });
+
+  // Security audit, 24 Dec 2026: `now - ts < 5 min` was also true of any stamp
+  // in the FUTURE, so an orphan named with one was kept for ever. An imported
+  // file names its own keys.
+  it("collects an orphan whose stamp is in the future", async () => {
+    vi.spyOn(imgCache, "keys").mockResolvedValue([
+      "local-photo-9999999999999",
+      "local-photo-" + (Date.now() + 3600_000),
+    ]);
+    const del = vi.spyOn(imgCache, "del").mockResolvedValue(true as any);
+    expect(await gcOrphans(new Set<string>())).toBe(2);
+    expect(del).toHaveBeenCalledWith("local-photo-9999999999999");
+  });
+
+  it("still keeps a photo stamped a few milliseconds ahead (an import numbers its keys upwards from now)", async () => {
+    vi.spyOn(imgCache, "keys").mockResolvedValue(["local-photo-" + (Date.now() + 40)]);
+    const del = vi.spyOn(imgCache, "del").mockResolvedValue(true as any);
+    expect(await gcOrphans(new Set<string>())).toBe(0);
+    expect(del).not.toHaveBeenCalled();
+  });
 });

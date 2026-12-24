@@ -40,8 +40,11 @@ export function recordOAuthEvent(
 ): void {
   try {
     var entry: OAuthDiagEntry = { ts: Date.now(), type: type };
-    if (action) entry.action = action;
-    if (detail) entry.detail = detail;
+    // Both can come straight from the address bar (`#error=…` on a link
+    // someone else wrote): bounded, so a crafted return cannot park an
+    // arbitrary amount of text in storage and in the copied diagnostic.
+    if (action) entry.action = String(action).slice(0, 40);
+    if (detail) entry.detail = String(detail).slice(0, 120);
     lsSet(OAUTH_DIAG_KEY, JSON.stringify(entry));
   } catch (_e) {}
 }

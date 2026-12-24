@@ -191,6 +191,25 @@ describe("contact worker — global and daily caps", () => {
     expect(send).not.toHaveBeenCalled();
   });
 
+  // Charged before validation, six empty requests a minute used up the
+  // allowance every visitor shares (security audit, 24 Dec 2026).
+  it("a request that would send nothing does not spend the shared allowance", async () => {
+    const global = vi.fn().mockResolvedValue({ success: true });
+    const { env, send } = makeEnv({ CONTACT_LIMITER_GLOBAL: { limit: global } });
+    const junk = [
+      new Request(URL_OK, { method: "POST", headers: { Origin: ORIGIN, "Content-Type": "application/json" }, body: "" }),
+      new Request(URL_OK, { method: "POST", headers: { Origin: ORIGIN, "Content-Type": "application/json" }, body: "{not json" }),
+      post({ ...GOOD, message: "" }),
+      post({ ...GOOD, email: "not-an-address" }),
+    ];
+    for (const r of junk) expect((await call(r, env)).status).toBe(400);
+    expect(global).not.toHaveBeenCalled();
+    expect(send).not.toHaveBeenCalled();
+    // A real message still does.
+    expect((await call(post(GOOD), env)).status).toBe(200);
+    expect(global).toHaveBeenCalledTimes(1);
+  });
+
   it("refuses once today's counter reaches the cap, without sending", async () => {
     const kv = fakeKv({ [quotaKey(Date.now())]: "100" });
     const { env, send } = makeEnv({ CONTACT_QUOTA: kv });

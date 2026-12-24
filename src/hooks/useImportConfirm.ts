@@ -15,7 +15,7 @@
 // the UX is identical for JSON import and Drive restore.
 import { applySettings } from "../utils/appSettings.ts";
 import { lsGet, lsSet } from "../utils/appStorage.ts";
-import { sanitizePurged, mergePurged, isPurgedStale } from "../utils/tombstones.ts";
+import { sanitizePurged, mergePurged, isPurgedStale, clampStagedStamps, clampPurgedStamps } from "../utils/tombstones.ts";
 import { applyLotWeightDelta, reDeductRestoredSessions } from "../utils/lotUtils.ts";
 
 // One-shot marker so the "an imported API key replaced
@@ -27,6 +27,7 @@ export var APIKEY_REPLACED_KEY = "cave-apikey-replaced";
 import React from "react";
 import { INIT, PIPE_MAX_EXTRA_PHOTOS } from "../constants.ts";
 import { imgCache, imgMap } from "../utils/imgCache.ts";
+import { collectPhotoKeys } from "../utils/gdriveApi.ts";
 import { isPlausibleBackup, monotonicId, newUid, stableStringify, stripDangerousKeys, lotRefKey, MAINT_LEGACY_MAP } from "../utils.ts";
 import { tobaccoDbCanonicalKey } from "../utils/tobaccoDb.ts";
 
@@ -822,7 +823,8 @@ export function useImportConfirm({
     // applied only on REPLACE — see _runImport.
     var pendingSettings: any = staged._settings;
     delete staged._settings;
-    var imgData: Record<string, string> = staged._imageData || {};
+    var _rawImg: any = staged._imageData;
+    var imgData: Record<string, string> = (_rawImg && typeof _rawImg === "object" && !Array.isArray(_rawImg)) ? _rawImg : {};
     delete staged._imageData;
     // Legacy JSON exports inline base64 photos directly
     // into `imageUrl` (no `_imageData` map — that path was added later
@@ -1133,6 +1135,9 @@ export function useImportConfirm({
     } else {
       var have: any = migrateData(Object.assign({}, INIT, data || {}));
       var _wu = lsGet("cave-weight-unit") === "oz" ? "oz" : "g";
+      // The file's stamps decide the whole merge: none may claim the future
+      // (see clampStagedStamps). Before everything that compares one.
+      clampStagedStamps(staged);
       // See restoreNewerFromStaged: BEFORE any matching.
       var pre = restoreNewerFromStaged(have, staged, _wu);
       have = pre.data;
@@ -1143,7 +1148,7 @@ export function useImportConfirm({
       // matching, so they are neither added nor merged into anything; a copy
       // edited after the purge is kept — the more recent decision wins.
       var localPurged = sanitizePurged(have.purgedUids);
-      var stagedPurged = sanitizePurged(staged && staged.purgedUids);
+      var stagedPurged = clampPurgedStamps(sanitizePurged(staged && staged.purgedUids));
       var purgedSkipped = 0;
       function _dropPurged(rows: any): any[] {
         return (Array.isArray(rows) ? rows : []).filter(function (r: any) {
@@ -2041,8 +2046,17 @@ export function useImportConfirm({
     // photos are canvas-resized to ~800px JPEG (well under 3 MB); 15 MB leaves
     // generous headroom for legacy full-res inline photos while bounding abuse.
     var IMG_MAX_BYTES = 15 * 1024 * 1024;
+    // ONLY THE PHOTOS THE RESULTING CELLAR REFERENCES. Every valid key of the
+    // file used to be written, referenced or not: a file could fill the photo
+    // store with 15 MB blobs no fiche points at (and, named with a timestamp
+    // in the future, the orphan collector never removed them — fixed in
+    // imgCache.gcOrphans). A backup made by the app carries exactly the keys
+    // its cellar references, so nothing legitimate is dropped.
+    var _wanted: Record<string, true> = Object.create(null);
+    collectPhotoKeys(next).forEach(function (k) { _wanted[k] = true; });
     var iKeys = Object.keys(imgData).filter(function (k) {
       return (
+        _wanted[k] === true &&
         k.indexOf("local-photo-") === 0 &&
         typeof imgData[k] === "string" &&
         (imgData[k] as string).length <= IMG_MAX_BYTES &&

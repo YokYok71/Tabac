@@ -435,6 +435,8 @@ export interface AppCtxType {
   encryptionPrompt?: { mode: "setup" | "unlock"; resolve: (pw: string | null) => void } | null;
   resolveEncryptionPrompt: (...args: any[]) => any;
   requestDrivePassphrase: (...args: any[]) => any;
+  /** Ask for the passphrase and cache it ONLY if it matches the verifier. */
+  unlockDrivePassphrase: () => Promise<"ok" | "wrong" | "cancelled">;
   aiProvider: string;
   saveAiProvider: (...args: any[]) => any;
   aiModel: string;

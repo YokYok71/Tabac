@@ -51,6 +51,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   localStorage.clear();
 });
 
@@ -59,6 +60,9 @@ describe("resetAll disarms the cloud auto-save before the photo clear", () => {
     localStorage.setItem("cave-autosave", "1");
     localStorage.setItem("dropbox-rt", "refresh-token");
     localStorage.setItem("unrelated-app-key", "keep-me");
+    // The reset also asks Dropbox to disable the grant; no test reaches the
+    // network.
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
     // A clear that never resolves stands in for a slow one: the assertion
     // below then runs inside exactly the window the 1.2 s timer fires in.
     vi.spyOn(imgCache, "clear").mockImplementation(function () {

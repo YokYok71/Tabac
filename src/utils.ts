@@ -125,11 +125,22 @@ export function _resetMonotonicIdForTests(): void { _lastMonoId = 0; }
 // A strictly-positive integer id, or null. Non-integer strings ("T1") and
 // 0 / negatives / NaN all yield null. Used to seed dedupeIds' counter above
 // any existing valid numeric id.
+//
+// AND NO LARGER THAN MAX_ENTITY_ID. Past 2^53 a number stops having a
+// successor: `9007199254740992 + 1 === 9007199254740992`. A backup carrying
+// `"nxT": 9007199254740993`, or one row with such an id, left the counter on
+// that value for ever — every tobacco added afterwards got the SAME id, and
+// editing one overwrote the others (`updateTobacco` matches by id). The reload
+// repair could not help: its own counter was stuck on the same number
+// (security audit, 24 Dec 2026). 2^50 leaves the app's real ids far below
+// (counters start at 1; lot and maintenance ids are millisecond timestamps,
+// about 2^41) and keeps a thousand billion increments of headroom.
+export var MAX_ENTITY_ID = Math.pow(2, 50);
 function _idNum(x: any): number | null {
-  if (typeof x === "number") return (isFinite(x) && x > 0 && Math.floor(x) === x) ? x : null;
+  if (typeof x === "number") return (isFinite(x) && x > 0 && x <= MAX_ENTITY_ID && Math.floor(x) === x) ? x : null;
   if (typeof x === "string" && /^\d+$/.test(x)) {
     var n = parseInt(x, 10);
-    return n > 0 ? n : null;
+    return (n > 0 && n <= MAX_ENTITY_ID) ? n : null;
   }
   return null;
 }
@@ -165,8 +176,10 @@ export function dedupeIds(arr: any[], startAt?: number): number {
       ? raw
       : (typeof raw === "string" && /^-?\d+$/.test(raw) ? parseInt(raw, 10) : NaN);
     var nonPositive = !isNaN(asNum) && asNum <= 0;
+    // Past the bound (or infinite): no successor, see MAX_ENTITY_ID.
+    var tooLarge = !isNaN(asNum) && !(asNum <= MAX_ENTITY_ID);
     var key = String(raw);
-    if (missing || nonPositive || seen[key]) {
+    if (missing || nonPositive || tooLarge || seen[key]) {
       r.id = counter++;
       seen[String(r.id)] = true;
     } else {
@@ -1434,6 +1447,46 @@ function _clampRating(obj: any): void {
   obj.rating = !isFinite(n) ? 5 : Math.min(5, Math.max(0, Math.round(n)));
 }
 
+// The other 0-5 scales (`force`, `taste`, `roomNote`): same clamp, for the same
+// reason — they are rendered as a number and drive a bar's width — except that
+// what is not a number reads as 0, the « not rated » these fields default to,
+// and a value in range is left exactly as it is (no rounding: the catalogue and
+// the AI may legitimately give 2.5).
+function _clampScales(obj: any, keys: string[]): void {
+  if (!obj) return;
+  for (var i = 0; i < keys.length; i++) {
+    var k = keys[i]!;
+    var v = obj[k];
+    if (v === undefined || v === null) continue;
+    var n = (typeof v === "number" || typeof v === "string") ? Number(v) : NaN;
+    obj[k] = isNaN(n) ? 0 : Math.min(5, Math.max(0, n));
+  }
+}
+
+// A session's frozen `{ brand, name, imageUrl }`. Anything that is not a plain
+// object is DROPPED (the back-fill below rebuilds it while the entity exists);
+// inside one, the three strings are coerced like every other rendered string.
+function _sanitizeSnapshot(sess: any, key: string): void {
+  var snap = sess[key];
+  if (snap === undefined) return;
+  if (!snap || typeof snap !== "object" || Array.isArray(snap)) { delete sess[key]; return; }
+  _coerceStringFields(snap, _SNAP_STR_FIELDS);
+}
+
+// The few fields that are neither a string, a 0-5 scale nor a structured list:
+// a lot's `disposed` flag, a tobacco's three-state `rebuy`, and a session's
+// three references. An object there reads as « true », or as a reference to
+// nothing; it becomes the field's own empty value. Any other value is left
+// alone — these are not strict-literal checks, only the removal of a shape
+// no version of the app has ever written.
+function _dropObjectValues(obj: any, keys: string[], empty: any): void {
+  if (!obj) return;
+  for (var i = 0; i < keys.length; i++) {
+    var k = keys[i]!;
+    if (obj[k] !== null && typeof obj[k] === "object") obj[k] = empty;
+  }
+}
+
 function _coerceStringFields(obj: any, keys: string[]): boolean {
   if (!obj) return false;
   var changed = false;
@@ -1494,11 +1547,27 @@ function _truncateToYear(obj: any, keys: string[]): void {
 // every migrateData pass. Mirrors the schema in src/types.ts +
 // constants.ts (BT / BL / BP / BA / BJ templates).
 var _TOB_STR_FIELDS = ["name","brand","category","blend","cut","tastingNotes","description","imageUrl","agingMax"];
-var _LOT_STR_FIELDS = ["weightG","weightInitial","datePurchased","dateProduction","dateOpened","dateFinished","boxNumber","price","seller","status","originalStatus"];
-var _PIPE_STR_FIELDS = ["name","brand","shape","courbure","length","weight","filterType","chamberDiameter","chamberDepth","bowlMaterial","stemMaterial","finish","datePurchased","dateProduction","price","seller","description","notes","imageUrl","status"];
-var _ACC_STR_FIELDS = ["name","brand","type","fuel","datePurchased","price","seller","notes","imageUrl","status"];
-var _SESS_STR_FIELDS = ["date","duration","weightG","notes"];
+var _LOT_STR_FIELDS = ["weightG","weightInitial","datePurchased","dateProduction","dateOpened","dateFinished","boxNumber","storageLocation","price","seller","sellerUrl","status","originalStatus"];
+var _PIPE_STR_FIELDS = ["name","brand","shape","courbure","length","weight","filterType","chamberDiameter","chamberDepth","bowlMaterial","stemMaterial","finish","datePurchased","dateProduction","price","seller","sellerUrl","description","notes","imageUrl","status"];
+var _ACC_STR_FIELDS = ["name","brand","type","fuel","datePurchased","price","seller","sellerUrl","notes","imageUrl","status"];
+var _SESS_STR_FIELDS = ["date","time","duration","weightG","notes","locationName","locationCity","locationCountry"];
 var _WISH_STR_FIELDS = ["name","brand","category","blend","cut","tastingNotes","description","imageUrl","notes","priority","agingMax"];
+// THE LISTS ABOVE WERE INCOMPLETE, and each missing name was a screen that
+// crashed for ever. A field left out keeps an object value, React throws
+// « Objects are not valid as a React child » where it is rendered, and the only
+// error boundary wraps the whole app: `sessions[].time` took the whole Journal
+// (so the bad session could not even be deleted), a lot's `storageLocation`
+// its tobacco's fiche, a maintenance entry's `notes` its pipe's fiche, a
+// snapshot's `brand` the session's detail. Found by fuzzing each field of a
+// stored cellar with an object (security audit, 24 Dec 2026). The fields added
+// then: `storageLocation` and `sellerUrl`, `time` and the three `location*`,
+// plus the three lists below. `migrateShapes.test.ts` now derives the fields
+// from the blank templates (BT, BL, BP, BA, BJ, BW), so a scalar field added to
+// a template and forgotten here fails a test instead of a user's screen.
+var _MAINT_STR_FIELDS = ["date","notes"];
+var _SNAP_STR_FIELDS = ["brand","name","imageUrl"];
+// The 0-5 scales other than `rating` (tobaccos and wishes).
+var _SCALE_FIELDS = ["force","roomNote","taste"];
 
 // Reconcile an id counter PAST the max id
 // already present in its collection. The clamp above only guarantees `>= 1`;
@@ -1508,6 +1577,14 @@ var _WISH_STR_FIELDS = ["name","brand","category","blend","cut","tastingNotes","
 // one id, and every later update/delete keyed on that id hits the wrong row.
 // This was silent for tobaccos / wishlist / sessions (no uniqueness invariant
 // existed for them at the time — they are in lotInvariants.ts now).
+// An id counter: an integer >= 1, and one that still HAS a successor. A value
+// past MAX_ENTITY_ID restarts at 1 — bumpCounterPastMaxId then lifts it above
+// the highest valid id actually present, which is the only thing it must clear.
+function _clampCounter(x: any): number {
+  var n = Math.max(1, parseInt(x) || 1);
+  return n <= MAX_ENTITY_ID ? n : 1;
+}
+
 export function bumpCounterPastMaxId(counter: number, arr: any): number {
   if (!Array.isArray(arr)) return counter;
   var maxId = 0;
@@ -1516,8 +1593,9 @@ export function bumpCounterPastMaxId(counter: number, arr: any): number {
     if (!it) continue;
     // Lots use Date.now() ids that don't feed these counters; top-level ids
     // are the app-assigned integers the counters mint, so parseInt is exact.
+    // An id past MAX_ENTITY_ID is not counted: dedupeIds re-stamps that row.
     var id = parseInt(it.id);
-    if (!isNaN(id) && id > maxId) maxId = id;
+    if (!isNaN(id) && id <= MAX_ENTITY_ID && id > maxId) maxId = id;
   }
   return Math.max(counter, maxId + 1);
 }
@@ -1695,11 +1773,11 @@ export function migrateData(d: any): any {
   for (var _sp = 0; _sp < d.pipes.length; _sp++) {
     if (Array.isArray(d.pipes[_sp].maintenance)) _pruneRows(d.pipes[_sp].maintenance);
   }
-  d.nxT = Math.max(1, parseInt(d.nxT) || 1);
-  d.nxW = Math.max(1, parseInt(d.nxW) || 1);
-  d.nxP = Math.max(1, parseInt(d.nxP) || 1);
-  d.nxA = Math.max(1, parseInt(d.nxA) || 1);
-  d.nxJ = Math.max(1, parseInt(d.nxJ) || 1);
+  d.nxT = _clampCounter(d.nxT);
+  d.nxW = _clampCounter(d.nxW);
+  d.nxP = _clampCounter(d.nxP);
+  d.nxA = _clampCounter(d.nxA);
+  d.nxJ = _clampCounter(d.nxJ);
   // Reconcile each counter past the max existing id of its collection so the
   // next add() can never reuse a live id (see bumpCounterPastMaxId above).
   d.nxT = bumpCounterPastMaxId(d.nxT, d.tobaccos);
@@ -1771,6 +1849,8 @@ export function migrateData(d: any): any {
     for (var ti = 0; ti < d.tobaccos.length; ti++) {
       _coerceStringFields(d.tobaccos[ti], _TOB_STR_FIELDS);
       _clampRating(d.tobaccos[ti]);
+      _clampScales(d.tobaccos[ti], _SCALE_FIELDS);
+      _dropObjectValues(d.tobaccos[ti], ["rebuy"], null);
       // Normalise user tags (drops garbage from a forged import,
       // trims, dedups, caps). Leaves legacy tobaccos without `tags` untouched.
       var _tob = d.tobaccos[ti];
@@ -1797,6 +1877,7 @@ export function migrateData(d: any): any {
       if (Array.isArray(lots)) {
         for (var li2 = 0; li2 < lots.length; li2++) {
           _coerceStringFields(lots[li2], _LOT_STR_FIELDS);
+          _dropObjectValues(lots[li2], ["disposed"], false);
           // A DECIMAL COMMA in a stored number ("45,5") is read by parseFloat
           // as 45 — the weight, the initial weight and the price all silently
           // lost their fraction (old-backups audit, finding 4). The form has
@@ -1876,6 +1957,7 @@ export function migrateData(d: any): any {
           if (!Array.isArray(_me.tasks)) _me.tasks = _mapped.tasks.slice();
         }
         if (_me.kind !== "light" && _me.kind !== "full" && _me.kind !== "none") _me.kind = "light";
+        _coerceStringFields(_me, _MAINT_STR_FIELDS);
         // The optional cleaning TIME. Anything that is not a literal "HH:MM" is
         // DROPPED rather than coerced: the field feeds `sessionStartMs`, which
         // builds `date + "T" + time` and yields NaN on a malformed value — and
@@ -1937,11 +2019,17 @@ export function migrateData(d: any): any {
       // `aromas`) untouched.
       var _s = d.sessions[si];
       if (_s && _s.aromas !== undefined) _s.aromas = sanitizeAromas(_s.aromas);
+      if (_s && typeof _s === "object") {
+        _dropObjectValues(_s, ["tobaccoId", "pipeId", "lotId"], "");
+        _sanitizeSnapshot(_s, "tobaccoSnapshot");
+        _sanitizeSnapshot(_s, "pipeSnapshot");
+      }
     }
   }
   if (Array.isArray(d.wishlist)) {
     for (var wi = 0; wi < d.wishlist.length; wi++) {
       _coerceStringFields(d.wishlist[wi], _WISH_STR_FIELDS);
+      _clampScales(d.wishlist[wi], _SCALE_FIELDS);
       // See the tobacco loop above — strict boolean, `=== true`.
       var _w = d.wishlist[wi];
       if (_w && _w.catalogueLock !== undefined) _w.catalogueLock = _w.catalogueLock === true;

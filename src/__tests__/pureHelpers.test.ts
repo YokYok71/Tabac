@@ -482,6 +482,23 @@ describe("matchEnum", () => {
     expect(matchEnum("zzz", CUTS)).toBe("");
     expect(matchEnum("", CUTS)).toBe("");
   });
+  // Security audit, 24 Dec 2026: `aliases[v]` went up the prototype chain, so
+  // a reply of "constructor" put a FUNCTION in the form and "__proto__" an
+  // object. The value is the AI's — or whatever a page it read told it to say.
+  it("a name inherited from Object.prototype is not an alias", () => {
+    const aliases = { "Long Cut": "Ribbon" };
+    for (const word of ["constructor", "__proto__", "toString", "hasOwnProperty", "valueOf"]) {
+      const got = matchEnum(word, CUTS, aliases);
+      expect(typeof got, word).toBe("string");
+      expect(got, word).toBe("");
+    }
+  });
+  it("a value that is not text matches nothing, and never throws", () => {
+    for (const bad of [{}, [], null, undefined, true, () => "Flake"]) {
+      expect(matchEnum(bad as any, CUTS, { x: "Ribbon" })).toBe("");
+    }
+    expect(matchEnum(42 as any, ["42", "Autre"])).toBe("42");
+  });
 });
 
 // ── findDuplicateEntry (literal path — DB cache not loaded in this test) ──

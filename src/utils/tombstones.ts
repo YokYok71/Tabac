@@ -140,3 +140,89 @@ export function isPurgedStale(row: any, purged: Record<string, string> | null | 
   var upd = row && typeof row.updatedAt === "string" ? row.updatedAt : "";
   return !(upd > ts);
 }
+
+// ── Stamps from an IMPORTED file are claims, not facts ──────────────────────
+//
+// The merge decides everything by comparing `updatedAt` / `deletedAt` STRINGS
+// (`entityLwwNewer`, `restoreNewerFromStaged`, `applyStagedDeletions`), and it
+// took whatever the file said. A file carrying `"updatedAt": "9999-12-31…"` —
+// or `"zzzz"`, which sorts after every date — won last-write-wins against
+// everything, un-deleted rows the user had deleted, and went on beating every
+// later genuine correction (security audit, 24 Dec 2026). No honest file holds
+// such a stamp: every one the app writes is `new Date().toISOString()`.
+//
+// So, on the STAGED side of a merge only:
+//   • a stamp later than now + STAMP_SKEW_MS becomes « now » — the row still
+//     counts as fresh, but a later real edit beats it;
+//   • a stamp that parses but is not in the canonical form is rewritten in it,
+//     so the string comparison means what it says;
+//   • an `updatedAt` that does not parse is removed (the row falls back to the
+//     no-stamp rule: add-only, never overwriting);
+//   • a `deletedAt` that does not parse becomes « now »: the row stays in the
+//     trash, where the user can see and restore it, and leaves it in 30 days.
+//
+// NEVER on this device's own cellar, and never in migrateData: a device whose
+// clock was once ahead would have its stamps rewritten at every launch, each
+// time a new revision to upload.
+//
+// The skew: another device whose clock runs a few minutes ahead is ordinary.
+export var STAMP_SKEW_MS = 10 * 60 * 1000;
+
+var CANONICAL_STAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
+
+/** The stamp to keep, or null when it cannot be read as a date. */
+function _clampStamp(v: any, now: number): string | null {
+  if (typeof v !== "string" || !v) return null;
+  var t = Date.parse(v);
+  if (!isFinite(t)) return null;
+  if (t > now + STAMP_SKEW_MS) return new Date(now).toISOString();
+  return CANONICAL_STAMP.test(v) ? v : new Date(t).toISOString();
+}
+
+function _clampRowStamps(row: any, now: number, nowIso: string): number {
+  if (!row || typeof row !== "object") return 0;
+  var changed = 0;
+  if (row.updatedAt !== undefined) {
+    var u = _clampStamp(row.updatedAt, now);
+    if (u === null) { delete row.updatedAt; changed++; }
+    else if (u !== row.updatedAt) { row.updatedAt = u; changed++; }
+  }
+  if (row.deletedAt !== undefined && row.deletedAt !== null && row.deletedAt !== "") {
+    var d = _clampStamp(row.deletedAt, now);
+    if (d === null) d = nowIso;
+    if (d !== row.deletedAt) { row.deletedAt = d; changed++; }
+  }
+  return changed;
+}
+
+/** Bring every stamp of a STAGED cellar back to what a clock could have
+ *  written (see above). In place; returns how many stamps were changed. */
+export function clampStagedStamps(staged: any, nowMs?: number): number {
+  if (!staged || typeof staged !== "object") return 0;
+  var now = typeof nowMs === "number" ? nowMs : Date.now();
+  var nowIso = new Date(now).toISOString();
+  var changed = 0;
+  ["tobaccos", "pipes", "wishlist", "accessories", "sessions"].forEach(function (key) {
+    var rows = staged[key];
+    if (!Array.isArray(rows)) return;
+    rows.forEach(function (row: any) {
+      changed += _clampRowStamps(row, now, nowIso);
+      if (key === "tobaccos" && row && Array.isArray(row.lots)) {
+        row.lots.forEach(function (lot: any) { changed += _clampRowStamps(lot, now, nowIso); });
+      }
+    });
+  });
+  return changed;
+}
+
+/** The same rule for a staged purge map: a purge dated in the future would
+ *  delete the matching local row whatever its last edit. */
+export function clampPurgedStamps(purged: Record<string, string>, nowMs?: number): Record<string, string> {
+  var now = typeof nowMs === "number" ? nowMs : Date.now();
+  var out: Record<string, string> = Object.create(null);
+  Object.keys(purged || {}).forEach(function (uid) {
+    var s = _clampStamp(purged[uid], now);
+    if (s !== null) out[uid] = s;
+  });
+  return out;
+}

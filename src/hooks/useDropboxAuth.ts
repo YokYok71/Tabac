@@ -19,6 +19,7 @@ import {
   pkceChallengeS256,
   buildDropboxAuthUrl,
   processDropboxReturn,
+  stripOAuthReturn,
 } from "../utils/dropboxAuthCore.ts";
 
 var useState = React.useState,
@@ -75,6 +76,58 @@ function tokenEndpoint(body: URLSearchParams): Promise<any> {
     function (r) { return r.json().catch(function (e: any) { throw markNetwork(e); }); },
     function (e: any) { throw markNetwork(e); },
   );
+}
+
+/**
+ * SIGN OUT OF DROPBOX FOR REAL: forget the tokens here AND have Dropbox
+ * disable them.
+ *
+ * « Déconnecter Dropbox » and the factory reset only erased the tokens from
+ * this device. The refresh token is long-lived: a copy taken beforehand (a
+ * device backup, another person at the keyboard, a browser extension) went on
+ * opening the app folder for ever (security audit, 24 Dec 2026).
+ * `/2/auth/token/revoke` disables the access token it is called with and the
+ * refresh token it came from — this device's grant only, not the other
+ * devices' (each has its own).
+ *
+ * Storage is cleared FIRST and synchronously: whatever the network does, the
+ * device is signed out. The revocation is best-effort — offline, it simply
+ * does not happen, which is what happened every time before. The promise
+ * never rejects and settles within `REVOKE_BUDGET_MS`, so a caller about to
+ * reload the page can wait for it. An expired access token is renewed once
+ * (and NOT stored) because the revoke call needs a live one.
+ */
+export var REVOKE_BUDGET_MS = 3000;
+export function dbxRevokeAndClear(): Promise<void> {
+  var live: string | null = null;
+  try {
+    var cached = JSON.parse(dbxTkGet() || "null");
+    if (cached && typeof cached.t === "string" && cached.x > Date.now()) live = cached.t;
+  } catch (_e) { /* unreadable: treated as absent */ }
+  var rt = dbxRtGet();
+  dbxAuthClear();
+  if (!live && !rt) return Promise.resolve();
+  var tokenReady: Promise<string | null> = live
+    ? Promise.resolve(live)
+    : (function () {
+        var body = new URLSearchParams();
+        body.set("grant_type", "refresh_token");
+        body.set("refresh_token", rt);
+        body.set("client_id", DROPBOX_APP_KEY);
+        return tokenEndpoint(body).then(function (resp: any) {
+          return resp && typeof resp.access_token === "string" ? resp.access_token : null;
+        });
+      })();
+  var work = tokenReady.then(function (tok) {
+    if (!tok) return;
+    return fetchWithTimeout("https://api.dropboxapi.com/2/auth/token/revoke", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + tok },
+      keepalive: true,
+    }, 4000).then(function () { /* the answer changes nothing here */ });
+  }).catch(function () { /* best-effort: see above */ });
+  var budget = new Promise<void>(function (done) { setTimeout(done, REVOKE_BUDGET_MS); });
+  return Promise.race([work, budget]).then(function () { /* void */ });
 }
 
 function cacheAccessToken(resp: any): string | null {
@@ -170,6 +223,15 @@ export function useDropboxAuth({
   // pending action for the sync layer's dispatcher.
   useEffect(function () {
     var retMaybe = processDropboxReturn(window.location.search);
+    // A return that was REFUSED (state mismatch, no verifier) used to stay in
+    // the address bar: `?code=…&state=…` survived in the history, in a shared
+    // link, in a screenshot. It is consumed either way — strip it.
+    if (!retMaybe) {
+      try {
+        var refused = stripOAuthReturn(window.location.search);
+        if (refused !== null) window.history.replaceState(null, "", window.location.pathname + refused + window.location.hash);
+      } catch (_e) { /* the address bar is cosmetic here */ }
+    }
     if (!retMaybe || exchangingRef.current) return;
     // Capture in a const so the narrowing survives into the async
     // closures below (TS doesn't carry it across function boundaries).

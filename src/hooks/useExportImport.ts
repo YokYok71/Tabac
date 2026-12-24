@@ -1,6 +1,7 @@
 import React from "react";
 import { collectSettings } from "../utils/appSettings.ts";
 import { wipeAppStorage } from "../utils/appStorage.ts";
+import { dbxRevokeAndClear } from "./useDropboxAuth.ts";
 import { INIT, SCHEMA_VERSION } from "../constants.ts";
 import { daysSince, fmtDate, fmtNum, isTrashed, stripDeleted, isPlausibleBackup, monotonicId, today, localDayKey } from "../utils.ts";
 import { sanitizeAromas, aromaLabelKey } from "../utils/aromas.ts";
@@ -1156,6 +1157,12 @@ export function useExportImport({
     //
     // The photo clear still gates the RELOAD below: restarting over an
     // in-flight IndexedDB transaction is how blobs survive a wipe.
+    // Before the wipe: it needs the tokens it is about to disable. A reset
+    // is « this device forgets everything » — the Dropbox grant included, or
+    // a copy of the refresh token would outlive it. Waited for below, within
+    // its own time budget, so the reload does not cut the call short.
+    var revoked: Promise<void> = Promise.resolve();
+    try { revoked = dbxRevokeAndClear(); } catch (_e) { /* the wipe still happens */ }
     wipeAppStorage();
     var done = function () {
       try { window.location.reload(); } catch (_e) { nav("home"); }
@@ -1168,7 +1175,7 @@ export function useExportImport({
     // neuf ». Cleared here alongside the photos, and the reload waits for
     // BOTH, for the same in-flight-transaction reason. `catalogueClear`
     // never rejects (it resolves false when IndexedDB is unavailable).
-    var pending: Promise<any>[] = [];
+    var pending: Promise<any>[] = [revoked];
     try {
       var p = imgCache.clear ? imgCache.clear() : null;
       if (p && typeof p.then === "function") pending.push(p.then(null, function () { /* see done */ }));

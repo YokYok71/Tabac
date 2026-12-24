@@ -215,12 +215,6 @@ export default {
       const { success } = await env.CONTACT_LIMITER.limit({ key: rateKey(request.headers.get("CF-Connecting-IP")) });
       if (!success) return json(429, { ok: false, error: "rate_limited" }, { "Retry-After": "60" });
     }
-    // Everyone together, one constant key: what an attacker rotating
-    // addresses meets once the per-IP limit no longer does.
-    if (env.CONTACT_LIMITER_GLOBAL) {
-      const { success } = await env.CONTACT_LIMITER_GLOBAL.limit({ key: "all" });
-      if (!success) return json(429, { ok: false, error: "rate_limited" }, { "Retry-After": "60" });
-    }
 
     const body = await readBody(request);
     if (body.tooLarge) return json(413, { ok: false, error: "too_large" });
@@ -230,6 +224,20 @@ export default {
     const checked = validate(input);
     if (!checked.ok) return json(400, { ok: false, error: checked.error });
     if (checked.spam) return json(200, { ok: true });
+
+    // Everyone together, one constant key: what an attacker rotating
+    // addresses meets once the per-IP limit no longer does. Counted HERE,
+    // after validation — unlike the per-IP limit above. It guards the SEND,
+    // and it used to be charged first: six requests a minute carrying no
+    // message at all (an empty body is enough, from any address) used up the
+    // shared allowance and every real visitor was answered « rate_limited »
+    // for as long as that went on (security audit, 24 Dec 2026). Junk is
+    // still throttled, per address, by the limit above; only a message that
+    // would actually be sent now spends the shared one.
+    if (env.CONTACT_LIMITER_GLOBAL) {
+      const { success } = await env.CONTACT_LIMITER_GLOBAL.limit({ key: "all" });
+      if (!success) return json(429, { ok: false, error: "rate_limited" }, { "Retry-After": "60" });
+    }
 
     if (!env.SEND_EMAIL || !env.CONTACT_TO) return json(500, { ok: false, error: "not_configured" });
 

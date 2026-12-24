@@ -29,6 +29,7 @@ import { Notice, statusToneFromMessage } from "../../components/curator/Notice.t
 import { ScrollableChipRow } from "../../components/curator/FilterControls.tsx";
 import { AI_MODEL_OPTIONS } from "../../hooks/useAiAutoFill.ts";
 import { dbxRtGet, dbxTkGet } from "../../hooks/useDropboxAuth.ts";
+import { hintClear } from "../../hooks/useGdriveAuth.ts";
 import { readOAuthEvent, clearOAuthEvent } from "../../utils/oauthDiag.ts";
 import { lsGet, lsSet, lsRemove } from "../../utils/appStorage.ts";
 import {
@@ -61,7 +62,7 @@ export function CuratorSettingsModal() {
     accountingEnabled, saveAccountingEnabled,
     // Optional Drive backup encryption (Phase 1)
     driveEncryptionEnabled, saveDriveEncryptionEnabled,
-    drivePassphrase, setDrivePassphrase, requestDrivePassphrase,
+    drivePassphrase, setDrivePassphrase, requestDrivePassphrase, unlockDrivePassphrase,
     gdriveStatus, setGdriveStatus, gdriveConfirm, setGdriveConfirm,
     doGdriveConfirm, gdriveSave, gdriveRestore,
     checkCloudNewerNow,
@@ -469,9 +470,13 @@ export function CuratorSettingsModal() {
                     if (drivePassphrase) {
                       if (setDrivePassphrase) setDrivePassphrase(null);
                     } else {
-                      if (!requestDrivePassphrase || !setDrivePassphrase) return;
-                      requestDrivePassphrase("unlock").then(function (pw: string | null) {
-                        if (pw) setDrivePassphrase(pw);
+                      // Verified before it is cached — see
+                      // unlockDrivePassphrase in App.tsx.
+                      if (!unlockDrivePassphrase) return;
+                      unlockDrivePassphrase().then(function (res) {
+                        if (res !== "wrong" || !setGdriveStatus) return;
+                        setGdriveStatus(t ? t("enc_err_wrong_passphrase") : "Phrase secrète incorrecte : elle ne correspond pas à celle de vos sauvegardes chiffrées.");
+                        setTimeout(() => setGdriveStatus && setGdriveStatus(null), 6000);
                       });
                     }
                   }}
@@ -675,6 +680,9 @@ export function CuratorSettingsModal() {
                 lsRemove("gdrive-auto-fid");
               } catch (_e) {}
               if (tkClear) tkClear();
+              // The remembered address goes with the account: it used to stay
+              // on the device until the next sign-in.
+              hintClear();
               const g = (window as any).google;
               if (g?.accounts?.id) g.accounts.id.disableAutoSelect();
               setGdriveStatus && setGdriveStatus(t ? t("drive_account_unlinked") : "Compte déconnecté — utilisez Sauvegarder pour changer");

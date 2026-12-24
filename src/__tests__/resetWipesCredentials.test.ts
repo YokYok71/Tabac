@@ -146,6 +146,13 @@ describe("resetAll is WIRED to the sweep", () => {
     localStorage.setItem("dropbox-rt", "refresh-forever");
     localStorage.setItem("anthropic-api-key", "sk-real");
     vi.spyOn(window, "confirm").mockReturnValue(true);
+    // The reset also has Dropbox disable the grant (dbxRevokeAndClear): a
+    // network call, answered here, and one the reload waits for.
+    const calls: string[] = [];
+    vi.stubGlobal("fetch", vi.fn().mockImplementation((url: any) => {
+      calls.push(String(url));
+      return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ access_token: "renewed" }) });
+    }));
     const { result } = renderHook(() =>
       useExportImport({
         data: { ...INIT }, save: vi.fn(), withPhotos: vi.fn(), nav: vi.fn(),
@@ -160,7 +167,10 @@ describe("resetAll is WIRED to the sweep", () => {
     // font scale once pre-mount, and the terms gate keys on a flag read at
     // mount, so the running app would otherwise hold preferences that no
     // longer exist on disk.
-    expect(reload, "the reset must restart the app").toHaveBeenCalled();
+    await waitFor(() => expect(reload, "the reset must restart the app").toHaveBeenCalled());
+    expect(calls, "the grant is disabled at Dropbox, not only forgotten here")
+      .toContain("https://api.dropboxapi.com/2/auth/token/revoke");
+    vi.unstubAllGlobals();
   });
 
   it("erases nothing when the user cancels", async () => {

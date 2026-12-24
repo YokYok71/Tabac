@@ -270,7 +270,13 @@ export function gcOrphans(referenced: Set<string>): Promise<number> {
       var m = String(k).match(/^local-photo-(\d+)/);
       if (m && m[1]) {
         var ts = parseInt(m[1]);
-        if (isFinite(ts) && now - ts < fiveMinutesMs) continue;
+        // The grace period is for a photo JUST attached: a stamp in the
+        // last five minutes. `now - ts < fiveMinutes` alone was also true of
+        // any stamp in the FUTURE, so a key such as `local-photo-9999999999999`
+        // (an imported file names its own keys) was never collected. One
+        // minute of tolerance ahead: an import numbers its keys from « now »
+        // upwards, a few milliseconds into the future.
+        if (isFinite(ts) && ts - now <= 60000 && now - ts < fiveMinutesMs) continue;
       }
       deletions.push(imgCache.del(k));
     }

@@ -125,3 +125,17 @@ export function processDropboxReturn(
 
   return { code: code, action: action as string, verifier: verifier };
 }
+
+/**
+ * The query string without an OAuth return's `code` and `state`, or null when
+ * it carries no such return (nothing to do). Any other parameter is kept.
+ */
+export function stripOAuthReturn(search: string): string | null {
+  var params: URLSearchParams;
+  try { params = new URLSearchParams(search || ""); } catch (_e) { return null; }
+  if (!params.has("code") || !params.has("state")) return null;
+  params.delete("code");
+  params.delete("state");
+  var rest = params.toString();
+  return rest ? "?" + rest : "";
+}

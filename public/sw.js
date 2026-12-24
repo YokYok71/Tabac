@@ -1,4 +1,4 @@
-var CACHE_NAME = 'cave-tabac-v1-0-3';
+var CACHE_NAME = 'cave-tabac-v1-0-4';
 var CORE_URLS = [
   './',
   './index.html',
@@ -134,6 +134,26 @@ function isHtmlDoc(rawUrl) {
          path.slice(-5).toLowerCase() === '.html';
 }
 
+// The cache key of a document: its address WITHOUT query string or fragment.
+//
+// The HTML branch used to store every successful answer under the FULL
+// address, so each new query string was a new copy of the page: `/?a=1`,
+// `/?a=2`… A site holding a window on the app (it opened it, or the user came
+// from a link there) could navigate that window in a loop and fill the
+// origin's storage — and a browser short of space evicts an origin's storage
+// as a whole, the cellar and its photos included (unless the browser granted
+// persistent storage). A Dropbox sign-in return
+// (`?code=…&state=…`) was kept there too (security audit, 24 Dec 2026).
+// A static host answers the same file whatever the query, so one copy per
+// path is all there is to keep — and an offline launch from a `?…` address
+// now finds it.
+function docKey(rawUrl) {
+  var u;
+  try { u = new URL(rawUrl); } catch (_e) { return rawUrl; }
+  if (u.origin !== self.location.origin) return rawUrl;
+  return u.origin + u.pathname;
+}
+
 self.addEventListener('fetch', function(event) {
   if (event.request.url.indexOf('?_v=') >= 0) return;
   if (shouldBypass(event.request.url)) return;
@@ -179,21 +199,22 @@ self.addEventListener('fetch', function(event) {
   //     request carries on and still refreshes the cache if it lands. Without
   //     a cached copy there is nothing better to show, so it keeps waiting.
   if (event.request.mode === 'navigate' || isHtmlDoc(event.request.url)) {
-    event.respondWith(withDeadline(event.request,
+    var key = docKey(event.request.url);
+    event.respondWith(withDeadline(key,
       fetch(event.request).then(function(response) {
         if (response.ok) {
           var clone = response.clone();
-          caches.open(CACHE_NAME).then(function(cache) { cache.put(event.request, clone); });
+          caches.open(CACHE_NAME).then(function(cache) { cache.put(key, clone); });
           return response;
         }
         if (response.status >= 500) {
-          return caches.match(event.request).then(function(cached) {
+          return caches.match(key).then(function(cached) {
             return cached || response;
           });
         }
         return response;
       }).catch(function() {
-        return caches.match(event.request).then(function(r) {
+        return caches.match(key).then(function(r) {
           if (r) return r;
           return caches.match('./index.html').then(function(r2) {
             return r2 || new Response('Offline', {status: 503, headers: {'Content-Type': 'text/plain'}});

@@ -139,9 +139,15 @@ export function matchEnum(
   list: readonly string[],
   aliases?: Record<string, string>,
 ): string {
-  if (!v) return "";
+  // A STRING, and an OWN key of the alias table. `v` is the AI's reply — or
+  // whatever a page its web search read told it to say — and `aliases[v]`
+  // went up the prototype chain: "__proto__" returned Object.prototype and
+  // "constructor" a function, straight into the form (security audit, 24 Dec
+  // 2026). A number is accepted as its text; anything else matches nothing.
+  if (typeof v === "number") v = String(v);
+  if (typeof v !== "string" || !v) return "";
   if (list.indexOf(v) >= 0) return v;
-  if (aliases && aliases[v]) return aliases[v];
+  if (aliases && Object.prototype.hasOwnProperty.call(aliases, v) && typeof aliases[v] === "string") return aliases[v]!;
   var vl = String(v).toLowerCase();
   var found = list.filter(function (c) {
     return c !== "Autre" && (String(c).toLowerCase() === vl || vl.indexOf(String(c).toLowerCase()) >= 0);

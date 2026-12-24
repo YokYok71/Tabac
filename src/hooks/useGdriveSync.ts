@@ -56,7 +56,7 @@ import { lsGet, lsSet, lsRemove } from "../utils/appStorage.ts";
 import { safeJsonParse } from "../utils/safeJson.ts";
 import { catalogueGetCsv, catalogueGetMeta, catalogueSave } from "../utils/catalogueStore.ts";
 import { tobaccoDbInvalidate } from "../utils/tobaccoDb.ts";
-import { useDropboxAuth } from "./useDropboxAuth.ts";
+import { useDropboxAuth, dbxRevokeAndClear } from "./useDropboxAuth.ts";
 // Defense-in-depth scrub for the diagnostic
 // detail. The detail is always a provider error code/count today (verified
 // secret-free), but routing it through the shared redactor guarantees a
@@ -1053,6 +1053,12 @@ export function useGdriveSync({
     return String((err && err.message) || "");
   }
 
+  // The LATEST render's encryption switch and passphrase, for saves that
+  // started in an earlier one — see encryptionOn().
+  var encPropRef = useRef(!!driveEncryptionEnabled);
+  encPropRef.current = !!driveEncryptionEnabled;
+  var passPropRef = useRef<string | null>(drivePassphrase || null);
+  passPropRef.current = drivePassphrase || null;
   var quietSaveInProgressRef = useRef(false);
   // « The alert for repeated refusals has already been raised for the current streak. »
   var autosaveAlertRef = useRef(false);
@@ -1878,9 +1884,25 @@ export function useGdriveSync({
   //      until the user enters one or cancels
   //   3. user cancelled → throw so the calling Promise rejects and the
   //      caller surfaces the error to the user
+  //
+  // WHETHER ENCRYPTION IS ON IS ASKED AT THE MOMENT OF THE UPLOAD, NOT AT THE
+  // RENDER THAT STARTED THE SAVE (security audit, 24 Dec 2026). The prop is a
+  // React state seeded once at launch, and each save closes over the render
+  // it started in. Two ways a backup therefore left IN CLEAR with the switch
+  // ON, both reproduced: a quiet save already in flight when the user
+  // finished the setup dialog, and a second tab (or the installed app beside
+  // a browser tab) opened before the switch, which never learnt of it. The
+  // answer is now « on » as soon as EITHER the latest render or the stored
+  // flag says so — it fails closed: when the two disagree the save encrypts
+  // (asking for the passphrase) or, on the quiet path, is skipped.
+  function encryptionOn(): boolean {
+    if (encPropRef.current) return true;
+    try { return lsGet("cave-drive-encryption-enabled") === "1"; } catch (_e) { return false; }
+  }
+  function cachedPassphrase(): string | null { return passPropRef.current || null; }
   function maybeEncryptPayload(plaintext: string): Promise<string> {
-    if (!driveEncryptionEnabled) return Promise.resolve(plaintext);
-    var existing = drivePassphrase || null;
+    if (!encryptionOn()) return Promise.resolve(plaintext);
+    var existing = cachedPassphrase();
     var pwPromise: Promise<string | null> = existing
       ? Promise.resolve(existing)
       : (requestDrivePassphrase ? requestDrivePassphrase("unlock") : Promise.resolve(null));
@@ -1920,9 +1942,10 @@ export function useGdriveSync({
   // (js/insecure-randomness, alert #24), and a variable that may hold
   // something other than a passphrase is exactly how a real one gets misused.
   function maybeEncryptPayloadQuiet(plaintext: string): Promise<string | null> {
-    if (!driveEncryptionEnabled) return Promise.resolve(plaintext);
-    if (!drivePassphrase) return Promise.resolve(null);
-    return encryptBackup(plaintext, drivePassphrase);
+    if (!encryptionOn()) return Promise.resolve(plaintext);
+    var cached = cachedPassphrase();
+    if (!cached) return Promise.resolve(null);
+    return encryptBackup(plaintext, cached);
   }
 
   // Matching decrypt helper for the restore path. Detects an
@@ -1933,7 +1956,7 @@ export function useGdriveSync({
   // saves stay restorable forever.
   function maybeDecryptText(txt: string): Promise<string | null> {
     if (!isEncryptedEnvelopeJSON(txt)) return Promise.resolve(txt);
-    var existing = drivePassphrase || null;
+    var existing = cachedPassphrase();
     var pwPromise: Promise<string | null> = existing
       ? Promise.resolve(existing)
       : (requestDrivePassphrase ? requestDrivePassphrase("unlock") : Promise.resolve(null));
@@ -1947,7 +1970,7 @@ export function useGdriveSync({
         // silently mint an unrecoverable backup (the exact risk the verifier
         // closes). Only when encryption is on + no verifier exists yet;
         // best-effort, never blocks the restore.
-        if (driveEncryptionEnabled) {
+        if (encryptionOn()) {
           var hasVerifier = false;
           try { hasVerifier = !!lsGet("cave-drive-enc-verifier"); } catch (_e) { /* noop */ }
           if (!hasVerifier) {
@@ -2920,7 +2943,7 @@ export function useGdriveSync({
       // Encryption ON with the passphrase NOT cached → SKIP the auto-save
       // silently (the lock indicator in Settings says why; the next manual
       // save prompts and recovers). OFF → plaintext; ON + cached → encrypted.
-      if (driveEncryptionEnabled && !drivePassphrase) {
+      if (encryptionOn() && !cachedPassphrase()) {
         releaseQuietLock();
         return;
       }
@@ -3165,7 +3188,7 @@ export function useGdriveSync({
             throw err;
           }
           var landed = typeof f.name === "string" && f.name ? f.name : pName;
-          writePhotoPackRecord(isDbx, { fp: photoPackFingerprint(imgMap, !!driveEncryptionEnabled), name: landed });
+          writePhotoPackRecord(isDbx, { fp: photoPackFingerprint(imgMap, encryptionOn()), name: landed });
           return landed;
         });
       }
@@ -3180,7 +3203,7 @@ export function useGdriveSync({
         var rec = readPhotoPackRecord(isDbx);
         var inCloud = !!rec && _ownPacks.some(function (f: any) { return f.name === rec!.name; });
         if (_photosLost) return Promise.resolve(inCloud ? rec!.name : "");
-        if (inCloud && rec!.fp === photoPackFingerprint(imgMap, !!driveEncryptionEnabled)) {
+        if (inCloud && rec!.fp === photoPackFingerprint(imgMap, encryptionOn())) {
           return Promise.resolve(rec!.name);
         }
         return uploadPack();
@@ -3700,8 +3723,17 @@ export function useGdriveSync({
         .then(function (token: any) {
           cloudTokenPersist(token as string);
           setCatCloudStatus(t("st_saving"));
-          var blob = new Blob([csv], { type: "text/csv" });
-          return cloud.uploadNew(token, makeCatalogueName((meta && meta.name) || undefined), blob)
+          // Through the SAME envelope as the cellar when encryption is on.
+          // The catalogue went up raw whatever the switch said, while the
+          // guide promises that someone reading the cloud folder « ne verrait
+          // que des données opaques » (security audit, 24 Dec 2026). A user
+          // cancelling the passphrase prompt rejects, and the catch below
+          // reports it — nothing is uploaded.
+          return maybeEncryptPayload(String(csv))
+            .then(function (body: string) {
+              var blob = new Blob([body], { type: body === csv ? "text/csv" : "application/json" });
+              return cloud.uploadNew(token, makeCatalogueName((meta && meta.name) || undefined), blob);
+            })
             .then(function (resp: any) { return resp.json(); })
             .then(function (f: any) {
               if (f.error) {
@@ -3790,7 +3822,15 @@ export function useGdriveSync({
                 if (!resp.ok) throw new Error("HTTP " + resp.status);
                 return resp.text();
               })
-              .then(function (csv: string) {
+              // An encrypted catalogue is opened first; one saved in clear
+              // (before the switch, or by a device without it) passes through.
+              .then(function (raw: string) { return maybeDecryptText(String(raw || "")); })
+              .then(function (csv: string | null): any {
+                if (csv === null) {
+                  setCatCloudStatus(t("enc_err_decrypt"));
+                  scheduleCatCloudClear(5000);
+                  return { ok: false, reason: "cancelled" };
+                }
                 // Through `catalogueSave` deliberately: it re-parses with the
                 // CURRENT parser, refuses a file that yields zero blends
                 // (replacing a working catalogue with an empty one because the
@@ -3799,6 +3839,7 @@ export function useGdriveSync({
                 return catalogueSave(String(csv || ""), String(newest.name || ""), Date.now());
               })
               .then(function (res: any) {
+                if (res && res.reason === "cancelled") return false;
                 if (!res || !res.ok) {
                   setCatCloudStatus(t(res && res.reason === "parse" ? "cat_err_parse" : "cat_err_write"));
                   scheduleCatCloudClear(5000);
@@ -3843,7 +3884,8 @@ export function useGdriveSync({
     // Full Dropbox sign-out — wipes both tokens and the
     // per-provider file ids so a re-connect starts clean.
     dropboxDisconnect: function () {
-      dbx.dbxAuthClear();
+      // Forgets the tokens here at once, then has Dropbox disable them.
+      void dbxRevokeAndClear();
       dbxTokenRef.current = null;
       lsRemove("dropbox-fid");
       lsRemove("dropbox-auto-fid");

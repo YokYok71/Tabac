@@ -60,6 +60,7 @@ import { bumpFormSession } from "./utils/formSession.ts";
 import { IS_IOS, IS_IOS_STANDALONE } from "./utils/platform.ts";
 import { appStorage, lsGet, lsSet, lsRemove } from "./utils/appStorage.ts";
 import { makeEncryptionVerifier } from "./utils/cryptoBackup.ts";
+import { applyEncryptionSwitch, checkTypedPassphrase } from "./utils/encryptionSwitch.ts";
 import { useOrphanPhotoGC } from "./hooks/useOrphanPhotoGC.ts";
 import { useStorageQuotaWarning } from "./hooks/useStorageQuotaWarning.ts";
 import { useLotIntegrityProbe } from "./hooks/useLotIntegrityProbe.ts";
@@ -67,7 +68,7 @@ import { useTrashOps } from "./hooks/useTrashOps.ts";
 import { planCatalogueApply, applyCataloguePlan } from "./utils/catalogueApply.ts";
 import { loadTobaccoDb, tobaccoDbLookupSync } from "./utils/tobaccoDb.ts";
 import { useAiAutoFill } from "./hooks/useAiAutoFill.ts";
-import { useGdriveSync, stampNewCellarRev } from "./hooks/useGdriveSync.ts";
+import { useGdriveSync, stampNewCellarRev, requestImmediateCloudSave } from "./hooks/useGdriveSync.ts";
 import { useExportImport } from "./hooks/useExportImport.ts";
 import { useUserCatalogue } from "./hooks/useUserCatalogue.ts";
 import { useImportConfirm, APIKEY_REPLACED_KEY } from "./hooks/useImportConfirm.ts";
@@ -656,14 +657,28 @@ function App() {
       setEncryptionPrompt({ mode: mode, resolve: ok });
     });
   }
+  // The one way to cache a passphrase typed outside a save or a restore:
+  // checked against the verifier first (see checkTypedPassphrase).
+  function unlockDrivePassphrase(): Promise<"ok" | "wrong" | "cancelled"> {
+    return requestDrivePassphrase("unlock").then(function (pw): Promise<"ok" | "wrong" | "cancelled"> | "cancelled" {
+      if (!pw) return "cancelled";
+      var typed = pw;
+      return checkTypedPassphrase(typed).then(function (res) {
+        if (res === "ok") setDrivePassphrase(typed);
+        return res;
+      });
+    });
+  }
   function saveDriveEncryptionEnabled(v: boolean) {
-    lsSet("cave-drive-encryption-enabled", v ? "1" : "0");
+    applyEncryptionSwitch(v);
     setDriveEncryptionEnabledState(v);
-    if (!v) {
+    if (v) {
+      // Re-upload the automatic backup, encrypted this time — see
+      // applyEncryptionSwitch, which raised the stored flag.
+      setPendingSync(true);
+      requestImmediateCloudSave();
+    } else {
       setDrivePassphrase(null); // disabling clears the memory passphrase
-      // Drop the verifier too — a later re-enable sets a new
-      // passphrase, and a stale verifier would reject it.
-      lsRemove("cave-drive-enc-verifier");
     }
   }
   function acceptTerms() {
@@ -1310,6 +1325,17 @@ function App() {
   // An unreadable value is ignored rather than adopted.
   useEffect(function () {
     function onStorage(e: StorageEvent) {
+      // The encryption switch, flipped in ANOTHER tab. This tab's copy was
+      // read once at launch; without this it went on showing « off » (the
+      // upload itself re-reads the stored flag, see encryptionOn() in
+      // useGdriveSync). A passphrase is never shared between tabs: switching
+      // off elsewhere forgets ours.
+      if (e.key === "cave-drive-encryption-enabled") {
+        var encOn = e.newValue === "1";
+        setDriveEncryptionEnabledState(encOn);
+        if (!encOn) setDrivePassphrase(null);
+        return;
+      }
       if (e.key !== SK || typeof e.newValue !== "string" || !e.newValue) return;
       var parsed: any;
       try { parsed = JSON.parse(e.newValue); } catch (_e) { return; }
@@ -1328,7 +1354,7 @@ function App() {
     return function () { window.removeEventListener("storage", onStorage); };
     // The three setters are stable (useState); listed because the rule cannot
     // tell, through the `_x[1]` destructuring this file uses.
-  }, [setCellarChars, setData, setSaveWarn]);
+  }, [setCellarChars, setData, setSaveWarn, setDriveEncryptionEnabledState, setDrivePassphrase]);
   // RESOLVE EVERY COVER PHOTO INTO `imgLocal` — ONCE, NOT ON EVERY SAVE.
   //
   // MEASURED on a 300-cover cellar by driving the real App with a counting
@@ -3933,6 +3959,7 @@ function App() {
     encryptionPrompt,
     resolveEncryptionPrompt,
     requestDrivePassphrase,
+    unlockDrivePassphrase,
     aiProvider,
     saveAiProvider,
     aiModel,

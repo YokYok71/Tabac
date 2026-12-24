@@ -352,8 +352,14 @@ describe("applyImport('replace')", () => {
 // as it arrived, and never follow it to the write. The write is where the
 // forged entry would land.
 describe("applyImport — _imageData is filtered before it reaches IndexedDB", () => {
+  // One tobacco per entry, each naming its entry as its photo: an import now
+  // writes only the photos the resulting cellar references (see the last
+  // cases of this block), so every entry must be referenced for these cases
+  // to test what they are about — the key, the value and the size.
   const withImages = (imageData: Record<string, unknown>) => ({
-    tobaccos: [{ id: 10, brand: "Halvorsen", name: "Duskfall", lots: [] }],
+    tobaccos: Object.keys(imageData).map((key, i) => (
+      { id: 10 + i, brand: "Halvorsen", name: "Duskfall " + i, imageUrl: key, lots: [] }
+    )),
     pipes: [], wishlist: [], accessories: [], sessions: [],
     _imageData: imageData,
   });
@@ -453,6 +459,47 @@ describe("applyImport — _imageData is filtered before it reaches IndexedDB", (
     const { written, merged } = applyWith({ "evil": "data:image/png;base64,AAAA" });
     expect(written).toEqual([]);
     expect(merged).toEqual({});
+  });
+
+  // Security audit, 24 Dec 2026. Every valid entry of the file used to be
+  // written, referenced or not: a file could park any number of 15 MB blobs
+  // in the photo store with no fiche pointing at them.
+  it("writes only the photos the resulting cellar references", () => {
+    const setImgLocal = vi.fn();
+    const props = makeProps({ data: baseLocal, setImgLocal });
+    const { result } = renderHook(() => useImportConfirm(props as any));
+    act(() => {
+      result.current.stageImport({
+        tobaccos: [{ id: 10, brand: "Halvorsen", name: "Duskfall", imageUrl: "local-photo-1700000001", lots: [] }],
+        pipes: [{ id: 1, brand: "Halvorsen", name: "Billiard", photos: ["local-photo-1700000002"] }],
+        wishlist: [], accessories: [], sessions: [],
+        _imageData: {
+          "local-photo-1700000001": "data:image/jpeg;base64,AAAA",
+          "local-photo-1700000002": "data:image/jpeg;base64,BBBB",
+          "local-photo-1700000003": "data:image/jpeg;base64,CCCC",
+          "local-photo-9999999999999": "data:image/jpeg;base64,DDDD",
+        },
+      }, "file");
+    });
+    act(() => { result.current.applyImport("replace"); });
+    expect(putCalls.map((c) => c[0]).sort()).toEqual(["local-photo-1700000001", "local-photo-1700000002"]);
+  });
+
+  it("an _imageData that is not an object is ignored without throwing", () => {
+    for (const bad of ["local-photo-1", 42, ["data:image/png;base64,AAAA"], true]) {
+      putCalls.length = 0;
+      const props = makeProps({ data: baseLocal });
+      const { result } = renderHook(() => useImportConfirm(props as any));
+      act(() => {
+        result.current.stageImport({
+          tobaccos: [{ id: 10, brand: "Halvorsen", name: "Duskfall", imageUrl: "local-photo-1", lots: [] }],
+          pipes: [], wishlist: [], accessories: [], sessions: [],
+          _imageData: bad,
+        }, "file");
+      });
+      act(() => { result.current.applyImport("replace"); });
+      expect(putCalls).toEqual([]);
+    }
   });
 });
 
