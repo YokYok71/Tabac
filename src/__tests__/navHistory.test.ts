@@ -10,7 +10,6 @@ import {
   nextStackOnNav,
   fallbackParent,
   decideBack,
-  firstOpenModal,
   type NavLoc,
 } from "../utils/navHistory";
 
@@ -185,19 +184,6 @@ describe("navHistory — nextStackOnNav (clear-on-root)", () => {
     // inv (bare) → catalog: target catalog is a sub-screen, but the leaving inv
     // is a bare root → not recorded; back from catalog falls back to inv.
     expect(nextStackOnNav([], "catalog", L("inv"))).toEqual([]);
-  });
-});
-
-describe("navHistory — firstOpenModal", () => {
-  it("returns null when no modal is open", () => {
-    expect(firstOpenModal({})).toBeNull();
-    expect(firstOpenModal({ lightbox: false, search: false, trash: false, settings: false })).toBeNull();
-  });
-  it("closes the front-most modal in priority order", () => {
-    expect(firstOpenModal({ lightbox: true, settings: true })).toBe("lightbox");
-    expect(firstOpenModal({ search: true, trash: true, settings: true })).toBe("search");
-    expect(firstOpenModal({ trash: true, settings: true })).toBe("trash");
-    expect(firstOpenModal({ settings: true })).toBe("settings");
   });
 });
 

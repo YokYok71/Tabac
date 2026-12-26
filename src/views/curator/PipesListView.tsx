@@ -54,7 +54,6 @@ export function CuratorPipesListView() {
     BP, setPipeForm, setEditPipeId,
     pShapeFilter, setPShapeFilter,
     pBrandFilter, setPBrandFilter,
-    pFilterFilter, setPFilterFilter,
     pRatingFilter, setPRatingFilter,
     // Material filters wired from StatsView click-thrus
     // ("Matière du bol" / "Matière du bec" charts). Exposed here so
@@ -195,7 +194,7 @@ export function CuratorPipesListView() {
   // EXCLUDED — it widens the list rather than narrowing it, so a reset that
   // turned it off would remove rows the user just asked to see.
   const pipesFiltered = !!(
-    pShapeFilter || pBrandFilter || pFilterFilter || pRatingFilter
+    pShapeFilter || pBrandFilter || pRatingFilter
     || pBowlMaterialFilter || pStemMaterialFilter || pTagFilter || pFamilyFilter
   );
   // See openAddTobacco in InventoryListView for the full
@@ -213,7 +212,6 @@ export function CuratorPipesListView() {
   const resetPipeFilters = () => {
     setPShapeFilter && setPShapeFilter("");
     setPBrandFilter && setPBrandFilter("");
-    setPFilterFilter && setPFilterFilter("");
     setPRatingFilter && setPRatingFilter(0);
     setPBowlMaterialFilter && setPBowlMaterialFilter("");
     setPStemMaterialFilter && setPStemMaterialFilter("");
@@ -252,7 +250,7 @@ export function CuratorPipesListView() {
         </div>
 
         {/* Active filter pills */}
-        {(pShapeFilter || pBrandFilter || pFilterFilter || pRatingFilter
+        {(pShapeFilter || pBrandFilter || pRatingFilter
           || pBowlMaterialFilter || pStemMaterialFilter || pFamilyFilter || pTagFilter) && (
           <div style={{ padding: "0 12px 10px", display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
             <Lbl color={C.oxbloodHi}>{t ? t("lbl_filter_colon") : "Filtre :"}</Lbl>
@@ -261,12 +259,6 @@ export function CuratorPipesListView() {
               accent={C.oxbloodHi} accentBase={C.oxblood} />}
             {pBrandFilter && <ActiveFilterPill label={pBrandFilter}
               onClear={() => setPBrandFilter && setPBrandFilter("")}
-              accent={C.oxbloodHi} accentBase={C.oxblood} />}
-            {pFilterFilter && <ActiveFilterPill
-              label={pFilterFilter === "__none__"
-                ? (t ? t("lbl_filter_none") : "Aucun filtre")
-                : (xl ? xl(pFilterFilter, FILTERS_EN) : pFilterFilter)}
-              onClear={() => setPFilterFilter && setPFilterFilter("")}
               accent={C.oxbloodHi} accentBase={C.oxblood} />}
             {pRatingFilter ? <ActiveFilterPill label={"★ " + pRatingFilter}
               onClear={() => setPRatingFilter && setPRatingFilter(0)}

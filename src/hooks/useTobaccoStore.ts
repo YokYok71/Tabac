@@ -10,7 +10,6 @@ export function useTobaccoStore({
   save,
   latestData,
   nav,
-  setSearch,
   fromWishRef,
 }: {
   data: any;
@@ -22,7 +21,6 @@ export function useTobaccoStore({
    *  built from `data` silently overwrites the first write. See App.tsx. */
   latestData?: () => any;
   nav: (v: string, opts?: { restoreScroll?: boolean }) => void;
-  setSearch: (s: string) => void;
   fromWishRef: React.MutableRefObject<any>;
 }) {
   // The base every mutation below builds on. Falls back to the render snapshot
@@ -42,24 +40,12 @@ export function useTobaccoStore({
   var _lf = useState(Object.assign({}, BL)),
     lotForm = _lf[0],
     setLotForm = _lf[1];
-  var _al = useState(false),
-    addLotMode = _al[0],
-    setAddLotMode = _al[1];
-  var _el = useState<any>(null),
-    editLotIdx = _el[0],
-    setEditLotIdx = _el[1];
-  var _ld = useState<any>(null),
-    lotDet = _ld[0],
-    setLotDet = _ld[1];
   // « Acquérir » an envie you ALREADY own → open that tabac's fiche with the
   // add-a-lot form up, carrying the wish id so saving the lot retires it.
   // Set by InventoryListView, consumed (and cleared) by InventoryDetailView.
   var _lfr = useState<{ tobId: any; fromWishId: any } | null>(null),
     lotFormRequest = _lfr[0],
     setLotFormRequest = _lfr[1];
-  var _sf = useState(false),
-    showFinished = _sf[0],
-    setShowFinished = _sf[1];
   var _tg = useState(readDefaultGrouped),
     tobGrouped = _tg[0],
     setTobGrouped = _tg[1];
@@ -205,11 +191,6 @@ export function useTobaccoStore({
     setEditId(null);
     setForm(Object.assign({}, BT));
     setDetail(null);
-    setSearch("");
-    setAddLotMode(false);
-    setEditLotIdx(null);
-    setLotDet(null);
-    setShowFinished(false);
     // Closing a sub-form: keep the user's previous list position.
     nav("inv", { restoreScroll: true });
   }
@@ -418,7 +399,6 @@ export function useTobaccoStore({
       }),
     );
     setLotForm(Object.assign({}, BL));
-    setAddLotMode(false);
   }
 
   function updateLotInTobacco(tobId: any, lotId: any, lotOverride?: any) {
@@ -501,7 +481,6 @@ export function useTobaccoStore({
       }),
     );
     setLotForm(Object.assign({}, BL));
-    setEditLotIdx(null);
   }
 
   function removeLot(tobId: any, lotId: any) {
@@ -584,14 +563,6 @@ export function useTobaccoStore({
     setDetail,
     lotForm,
     setLotForm,
-    addLotMode,
-    setAddLotMode,
-    editLotIdx,
-    setEditLotIdx,
-    lotDet,
-    setLotDet,
-    showFinished,
-    setShowFinished,
     tobGrouped,
     setTobGrouped,
     collapsedTobGroups,

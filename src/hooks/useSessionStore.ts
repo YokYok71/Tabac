@@ -462,7 +462,6 @@ export function useSessionStore({
     sessGrouped,
     setSessGrouped,
     collapsedSessGroups,
-    setCollapsedSessGroups,
     addSession,
     addSessionFromTasting,
     updateSession,

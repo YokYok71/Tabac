@@ -133,9 +133,9 @@ export function lotInScope(lot: any, scope: WeightScope | null, agingMax?: any):
 /**
  * Age (days) of the OLDEST lot in `scope`, 0 when there is none.
  * The fiche, the card, the list sort and the group sort had each grown their
- * own copy of this reduce — and `oldestAge(tob)` (utils.ts), which two of them
- * still used, spans every non-finished lot AND counts soft-deleted ones. One
- * helper, so "le plus ancien" means the same thing everywhere.
+ * own copy of this reduce — and `oldestAge(tob)` (utils.ts, since removed), which
+ * two of them still used, spanned every non-finished lot AND counted
+ * soft-deleted ones. One helper, so "le plus ancien" means the same thing everywhere.
  */
 export function scopedOldestAgeDays(tob: any, scope: WeightScope | null, agingMax?: any): number {
   var lots = (tob && Array.isArray(tob.lots)) ? tob.lots : [];

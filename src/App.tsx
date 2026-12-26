@@ -29,7 +29,6 @@ import {
 import {
   SK,
   BT,
-  BL,
   BW,
   BA,
   BJ,
@@ -41,7 +40,7 @@ import {
   xlValue,
 } from "./constants.ts";
 import { applyTheme, THEMES, themeColorFor } from "./theme-curator.ts";
-import { pickJarLot, detailAfterLotUndo, markLotDisposed } from "./utils/lotUtils.ts";
+import { detailAfterLotUndo, markLotDisposed } from "./utils/lotUtils.ts";
 import { buildTobaccoAromaIndex, tobaccoMatchesAromas } from "./utils/aromas.ts";
 import { lotMaturityBucket, isRecentPurchase, scopeFromStatusFilter, lotInScope, scopedHeldWeight, scopedOldestAgeDays } from "./utils/cellarInsights.ts";
 import { isLowStock, lowStockThreshold } from "./utils/shopping.ts";
@@ -171,9 +170,6 @@ function App() {
   var _v = useState("home"),
     view = _v[0],
     setView = _v[1];
-  var _sr = useState(""),
-    search = _sr[0],
-    setSearch = _sr[1];
   var _so = useState("name"),
     sortBy = _so[0],
     setSortBy = _so[1];
@@ -256,9 +252,6 @@ function App() {
   var _pbf = useState(""),
     pBrandFilter = _pbf[0],
     setPBrandFilter = _pbf[1];
-  var _pff = useState(""),
-    pFilterFilter = _pff[0],
-    setPFilterFilter = _pff[1];
   // Bowl + stem material filters for the pipe list — gate
   // click-thrus from the StatsView "Matière du bol" / "Matière du bec"
   // charts. Same shape as pShapeFilter / pBrandFilter (empty string =
@@ -1570,15 +1563,10 @@ function App() {
     //   - cleared by the form's cancel() or by the store's
     //     updateXxx()/addXxx() success path
     // Nothing else should touch them.
-    setSearch("");
     // Nav defaults to "Actifs" (matches the useState default
     // above). Charts-driven entries via navToInvFiltered explicitly set
     // "active" too, so every entry point converges to the same view.
     setStatusFilter("active");
-    setAddLotMode(false);
-    setEditLotIdx(null);
-    setLotDet(null);
-    setShowFinished(false);
     setShowFinishedPipes(false);
     setShowWishForm(false);
     setCatFilter("");
@@ -1594,7 +1582,6 @@ function App() {
     setRatingFilter(0);
     setPShapeFilter("");
     setPBrandFilter("");
-    setPFilterFilter("");
     setPRatingFilter(0);
     // Any forward nav() lands on a fresh screen — the current
     // overlay (if any) is closed below, so it's no longer a drill target.
@@ -1678,7 +1665,6 @@ function App() {
     setDetail(null);
     setPipeDet(null);
     setAccDet(null);
-    setSearch("");
     // The Home "Familles" chart only counts active tabacs
     // (computeStats → hasActive filter), so navigating to "all"
     // surfaced finished tabacs the user wasn't expecting from the
@@ -1699,7 +1685,6 @@ function App() {
     setTagFilter("");
     setRatingFilter(0);
     setAromaFilter(key ? [key] : []);
-    setSearch("");
     setStatusFilter("active");
     scrollToTopRef.current = true;
     setView("inv");
@@ -1719,7 +1704,6 @@ function App() {
     setRatingFilter(0);
     setAromaFilter([]);
     setTagFilter(String(tag == null ? "" : tag));
-    setSearch("");
     setStatusFilter("active");
     scrollToTopRef.current = true;
     setView("inv");
@@ -1732,7 +1716,7 @@ function App() {
   function navToPipesByTag(tag: any) {
     navHistoryRef.current = pushDrillOrigin(navHistoryRef.current, captureLoc());
     drillOverlayRef.current = false;
-    setPShapeFilter(""); setPBrandFilter(""); setPFilterFilter(""); setPRatingFilter(0);
+    setPShapeFilter(""); setPBrandFilter(""); setPRatingFilter(0);
     setPBowlMaterialFilter(""); setPStemMaterialFilter("");
     setPTagFilter(String(tag == null ? "" : tag));
     setShowFinishedPipes(false);
@@ -1764,7 +1748,6 @@ function App() {
     setTagFilter("");
     setAromaFilter([]);
     setRatingFilter(Number(rating) || 0);
-    setSearch("");
     setStatusFilter("active");
     scrollToTopRef.current = true;
     setView("inv");
@@ -1778,11 +1761,10 @@ function App() {
     drillOverlayRef.current = false;
     setPShapeFilter(shape || "");
     setPBrandFilter(brand || "");
-    // Clear the REST of the pipe filter set (rating / filter-type /
+    // Clear the REST of the pipe filter set (rating /
     // bowl+stem material / tag) — a lingering one silently narrowed this
     // shape/brand chart drill. Matches navToPipesByTag / …ByMaterial. Locked by
     // navHelperSymmetry.test.ts.
-    setPFilterFilter("");
     setPRatingFilter(0);
     setPBowlMaterialFilter("");
     setPStemMaterialFilter("");
@@ -1812,7 +1794,6 @@ function App() {
     drillOverlayRef.current = false;
     setPShapeFilter("");
     setPBrandFilter("");
-    setPFilterFilter("");
     setPRatingFilter(0);
     // Clear the tag filter too (symmetry with the other pipe
     // drills — a lingering tag would narrow this material drill).
@@ -2130,17 +2111,9 @@ function App() {
   var {
     form,
     setForm,
-    editId: _editId,
     setEditId,
     detail,
     setDetail,
-    // Kept only for `nav()`'s transient-state reset below. NONE of these is
-    // exposed on ctx any more — see the note at the appCtx literal.
-    setAddLotMode,
-    setEditLotIdx,
-    setLotDet,
-    showFinished,
-    setShowFinished,
     tobGrouped,
     setTobGrouped,
     collapsedTobGroups,
@@ -2166,7 +2139,6 @@ function App() {
     // handler must build on the freshest committed payload, not this render's.
     latestData,
     nav,
-    setSearch,
     fromWishRef,
   });
   var {
@@ -2174,7 +2146,6 @@ function App() {
     setPipeForm,
     pipeDet,
     setPipeDet,
-    editPipeId: _editPipeId,
     setEditPipeId,
     showFinishedPipes,
     setShowFinishedPipes,
@@ -2185,7 +2156,6 @@ function App() {
     addPipe,
     updatePipe,
     deletePipe,
-    changePipeStatus,
     togglePipeGroup,
     addMaintenance,
     updateMaintenance,
@@ -2203,7 +2173,6 @@ function App() {
     sessGrouped,
     setSessGrouped,
     collapsedSessGroups,
-    setCollapsedSessGroups,
     addSession,
     addSessionFromTasting,
     updateSession,
@@ -2240,18 +2209,15 @@ function App() {
     setAccForm,
     accDet,
     setAccDet,
-    editAccId: _editAccId,
     setEditAccId,
     showRetiredAcc,
     setShowRetiredAcc,
     accsGrouped,
     setAccsGrouped,
     collapsedAccGroups,
-    setCollapsedAccGroups,
     addAccessory,
     updateAccessory,
     deleteAccessory,
-    changeAccStatus,
     toggleAccGroup,
   } = useAccessoryStore({
     data,
@@ -2284,13 +2250,11 @@ function App() {
   });
   var {
     updateStatus,
-    updateAvailable,
     newerBuild,
     lastCheckOkMs,
     updatePillDismissed,
     setUpdatePillDismissed,
     justUpdated,
-    setJustUpdated: _setJustUpdated,
     setUpdateStatus,
     checkUpdate,
     doUpdate,
@@ -2388,11 +2352,8 @@ function App() {
   var {
     aiLoad,
     aiErr,
-    setAiErr: _setAiErr,
     apiKey,
-    setApiKey: _setApiKey,
     aiProvider,
-    setAiProvider: _setAiProvider,
     excludeApiKey,
     setExcludeApiKey,
     saveApiKey,
@@ -2405,7 +2366,6 @@ function App() {
     aiAutoFill,
     aiScanLabel,
     aiSource,
-    setAiSource,
     aiCompare,
     aiCompareCheck,
     applyAiCompare,
@@ -2436,7 +2396,6 @@ function App() {
     gdriveRestore,
     doGdriveConfirm,
     gdriveLoadOptionPayload,
-    gatherLocalImages: _gatherLocalImages,
     withPhotos,
     tkClear,
     tkGet,
@@ -2576,9 +2535,6 @@ function App() {
       return ok;
     });
   }
-  var _if = useState({}),
-    imgFail = _if[0],
-    setImgFail = _if[1];
   // `liveData` — the raw `data` minus rows tagged with `deletedAt`
   // and lots tagged with `deletedAt`.
   // Every consumer that drives the UI reads from this — including
@@ -2782,33 +2738,6 @@ function App() {
           return tobaccoMatchesAromas(aromaIdx, t.id, aromaFilter);
         });
       }
-      if (search) {
-        var q = String(search).toLowerCase();
-        ls = ls.filter(function (t) {
-          return [
-            t.name,
-            t.brand,
-            t.blend,
-            t.category,
-            t.cut,
-            t.tastingNotes,
-          ].some(function (f) {
-            return f && String(f).toLowerCase().indexOf(q) >= 0;
-          }) ||
-            // Match user tags / collections too.
-            (Array.isArray(t.tags) && t.tags.some(function (tg: any) {
-              return tg && String(tg).toLowerCase().indexOf(q) >= 0;
-            })) ||
-            // Lot-level fields — storage location + box
-            // number. Typing "armoire A" surfaces every tobacco with a
-            // lot stored there.
-            (t.lots || []).some(function (l: any) {
-              return [l.storageLocation, l.boxNumber].some(function (f: any) {
-                return f && String(f).toLowerCase().indexOf(q) >= 0;
-              });
-            });
-        });
-      }
       return ls.slice().sort(function (a, b) {
         // String() coerce every localeCompare input — old or
         // imported records can carry these fields as numbers, which
@@ -2840,7 +2769,7 @@ function App() {
         return compareByBrandThenName(a, b);
       });
     },
-    [liveData, statusFilter, search, sortBy, catFilter, cutFilter, brandFilter, tagFilter, ratingFilter, aromaFilter, watchLowWeight, weightUnit],
+    [liveData, statusFilter, sortBy, catFilter, cutFilter, brandFilter, tagFilter, ratingFilter, aromaFilter, watchLowWeight, weightUnit],
   );
 
   var filteredPipes = useMemo(
@@ -2860,12 +2789,6 @@ function App() {
       if (pShapeFilter)
         ps = ps.filter(function (p) {
           return p.shape === pShapeFilter;
-        });
-      if (pFilterFilter)
-        ps = ps.filter(function (p) {
-          return pFilterFilter === "__none__"
-            ? !p.filterType
-            : p.filterType === pFilterFilter;
         });
       if (pRatingFilter)
         ps = ps.filter(function (p) {
@@ -2893,16 +2816,7 @@ function App() {
       ps = sortByBrandThenName(ps);
       return ps;
     },
-    [liveData, showFinishedPipes, pBrandFilter, pShapeFilter, pFilterFilter, pRatingFilter, pBowlMaterialFilter, pStemMaterialFilter, pTagFilter],
-  );
-  var filteredSessions = useMemo(
-    function () {
-      if (!liveData) return [];
-      return (liveData.sessions || []).slice().sort(function (a, b) {
-        return String(b.date || "").localeCompare(String(a.date || ""));
-      });
-    },
-    [liveData],
+    [liveData, showFinishedPipes, pBrandFilter, pShapeFilter, pRatingFilter, pBowlMaterialFilter, pStemMaterialFilter, pTagFilter],
   );
   // There is NO `filteredAccessories` memo, and that is
   // deliberate. It existed until here and had no consumer: `AccListView` is
@@ -2915,6 +2829,10 @@ function App() {
   // locally is a defensible shape and two copies is not.
   // If you need a ctx-level accessory list, wire the VIEW to it in the same
   // commit — do not reintroduce an unread memo.
+  //
+  // Same for `filteredSessions`: it sat here, date-sorted, exposed on ctx and
+  // read by nothing (`JournalView` builds its own list from `data.sessions`).
+  // Removed for the same reason.
 
   // Delegated to `computeStats` (utils.ts) so the aggregate logic is
   // unit-testable in isolation. Memoised on the liveData ref alone —
@@ -3012,7 +2930,8 @@ function App() {
     // encryption prompt, the catalog QuickAdd/fiche, lot & maintenance modals,
     // cellar-confirm, unsaved-changes confirm — registers on the shared modal
     // stack in visual (LIFO) order. closeTopModal closes the TOP-most, which
-    // fixes the earlier bug where firstOpenModal claimed Settings even when a
+    // fixes the earlier bug where a fixed priority list (`firstOpenModal`,
+    // since removed) claimed Settings even when a
     // child modal (encryption prompt / import picker) was stacked above it — so
     // system-back closed Settings underneath and left the child floating.
     if (hasOpenModal()) { closeTopModal(); return; }
@@ -3280,7 +3199,6 @@ function App() {
     },
     [_tobs, _pipesArr, _sessions, topTobaccos, topPipes],
   );
-  var pickJarLotForCtx = useCallback(function(tob: any) { return pickJarLot(tob, weightUnit); }, [weightUnit]);
 
 
   // Removed the top-level `if (loading) return <pipe-icon/>`
@@ -3570,8 +3488,6 @@ function App() {
     setPhotoErr,
     imgLocal,
     setImgLocal,
-    imgFail,
-    setImgFail,
     addTobacco,
     updateTobacco,
     updateTobaccoTastingNotes,
@@ -3609,11 +3525,9 @@ function App() {
     accountingEnabled,
     saveAccountingEnabled,
     dateFormat,
-    filteredSessions,
     sessGrouped,
     setSessGrouped,
     collapsedSessGroups,
-    setCollapsedSessGroups,
     toggleSessGroup,
     sessDefaultWeight,
     setSessDefaultWeight,
@@ -3628,7 +3542,6 @@ function App() {
     restoreSelectionFromTrash,
     permanentlyDelete,
     emptyTrash,
-    pickJarLot: pickJarLotForCtx,
     pipeIsActive,
     addSession,
     updateSession,
@@ -3661,13 +3574,11 @@ function App() {
     aromaFilter,
     setAromaFilter,
     setBrandFilter,
-    setSearch,
     setStatusFilter,
     tobGrouped,
     pipesGrouped,
     setCollapsedTobGroups,
     setCollapsedPipeGroups,
-    scrollToTopRef,
     // ScrollSaveRef was historically NOT exposed on ctx,
     // so the InventoryListView write sites (`scrollSaveRef.current["wish"]`)
     // silently no-op'd — they read `undefined` from ctx and skipped via the
@@ -3680,7 +3591,6 @@ function App() {
     crossOpenDetail,
     crossOpenSession,
     BT,
-    BL,
     BP,
     BA,
     BJ,
@@ -3690,7 +3600,6 @@ function App() {
     aiLoad,
     aiErr,
     aiSource,
-    setAiSource,
     aiCompare,
     aiCompareCheck,
     applyAiCompare,
@@ -3730,7 +3639,6 @@ function App() {
     navToAccByTag,
     ratingFilter,
     statusFilter,
-    search,
     sortBy,
     setSortBy,
     filtered,
@@ -3745,8 +3653,6 @@ function App() {
     setLightbox,
     setEditId,
     ageLabel,
-    showFinished,
-    setShowFinished,
     // `lotForm` / `setLotForm` / `addLotMode` / `editLotIdx` / `lotDet` are NO
     // LONGER EXPOSED. They had zero readers in any view — the lot modal is
     // LOCAL state in `InventoryDetailView` that shadows the name — and the one
@@ -3754,9 +3660,14 @@ function App() {
     // permanently truthy and blocked every update from an open fiche.
     //
     // Removed rather than left standing: a ctx key that LOOKS wired is what
-    // made that defect survive. The store still owns the state internally
+    // made that defect survive. The store still owns `lotForm` internally
     // (`addLotToTobacco` reads `lotOverride || lotForm`); only the exposure is
     // gone. Same call as `filteredAccessories`, for the same reason.
+    //
+    // `addLotMode` / `editLotIdx` / `lotDet` — and `showFinished`, exposed
+    // just above until then — have since been DELETED from the store as well:
+    // they were write-only state, reset by `nav()` and by the store's own
+    // success paths and read by nothing.
     updateLotInTobacco,
     addLotToTobacco,
     deleteTobacco: deleteTobaccoU,
@@ -3765,8 +3676,6 @@ function App() {
     filteredPipes,
     pShapeFilter,
     setPShapeFilter,
-    pFilterFilter,
-    setPFilterFilter,
     pRatingFilter,
     setPRatingFilter,
     pBowlMaterialFilter,
@@ -3793,9 +3702,7 @@ function App() {
     togglePipeGroup,
     // PipesDetailView
     setEditPipeId,
-    setView,
     deletePipe: deletePipeU,
-    changePipeStatus,
     addMaintenance,
     updateMaintenance,
     // The ctx key keeps its name so no view changes, but it is the
@@ -3836,7 +3743,6 @@ function App() {
     accsGrouped,
     setAccsGrouped,
     collapsedAccGroups,
-    setCollapsedAccGroups,
     showRetiredAcc,
     setShowRetiredAcc,
     aBrandFilter,
@@ -3850,7 +3756,6 @@ function App() {
     setAccForm,
     setEditAccId,
     deleteAccessory: deleteAccessoryU,
-    changeAccStatus,
     // AccessoryFormView
     accForm,
     addAccessory,
@@ -3897,8 +3802,7 @@ function App() {
     syncDiagBusy,
     syncDiagErr,
     syncDiagSource,
-    IS_IOS_STANDALONE,
-    // Expose IS_IOS too so SettingsModal can re-use it
+    // Expose IS_IOS so SettingsModal can re-use it
     // instead of duplicating the userAgent / matchMedia detection
     // (single source of truth = harder to drift).
     IS_IOS,
@@ -3949,7 +3853,6 @@ function App() {
     // while a language is fetched and a notice when it could not be.
     langPending,
     langErr,
-    termsAccepted,
     acceptTerms,
     // Drive backup encryption (Phase 1)
     driveEncryptionEnabled,
@@ -3971,7 +3874,6 @@ function App() {
     saveApiKey,
     excludeApiKey,
     setExcludeApiKey,
-    updateAvailable,
     newerBuild,
     lastCheckOkMs,
     setMaintFormOpen,

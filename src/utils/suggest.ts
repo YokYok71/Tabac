@@ -199,7 +199,7 @@ export function computeSmokeSuggestions(
 export function rotateDailyHero<T>(list: T[], now: number, pool = 4, bucketMs: number = DAY_MS): T[] {
   if (!list || list.length <= 1) return list ? list.slice() : [];
   var p = Math.min(Math.max(1, pool), list.length);
-  // Optional bucketMs cadence (mirrors dailyWindow / pickDailyTie).
+  // Optional bucketMs cadence (mirrors dailyWindow).
   // The Home "Ce soir ?" hero passes FEATURE_ROTATE_MS (12 h) so the big visual
   // refreshes on the same rhythm as the secondary list and the "du moment"
   // picks — the whole home block breathes together instead of the hero lagging
@@ -212,33 +212,6 @@ export function rotateDailyHero<T>(list: T[], now: number, pool = 4, bucketMs: n
 }
 
 /**
- * Daily-rotating pick among the TOP TIE GROUP. `list` must
- * already be sorted best-first; `tieKey` maps an item to the ranking signals
- * that define "same standing" (EXCLUDING the id/date tiebreak). Items that
- * share the first item's `tieKey` are equally deserving of the spotlight, so
- * the feature rotates among them by calendar day — a clear single leader
- * (unique top key) is returned unchanged, no artificial rotation. Fixes the
- * "tabac/pipe du moment" always showing the same entry when several tie on
- * the same session-count + rating. Pure (now explicit); undefined on empty.
- */
-export function pickDailyTie<T>(
-  list: T[] | null | undefined,
-  now: number,
-  tieKey: (t: T) => string,
-  // The rotation bucket. Defaults to a calendar day; the Home
-  // "du moment" picks pass FEATURE_ROTATE_MS (12 h) so the featured tobacco
-  // and pipe alternate twice as often.
-  bucketMs: number = DAY_MS,
-): T | undefined {
-  if (!list || list.length === 0) return undefined;
-  var k0 = tieKey(list[0] as T);
-  var n = 1;
-  while (n < list.length && tieKey(list[n] as T) === k0) n++;
-  var bucket = Math.floor(now / (bucketMs > 0 ? bucketMs : DAY_MS));
-  return list[((bucket % n) + n) % n];
-}
-
-/**
  * Rotating window of `size` items. Returns `size` consecutive
  * items starting at `bucket % length`, wrapping around — so the visible slice
  * cycles through the whole list bucket-to-bucket (unlike rotateDailyHero which
@@ -246,7 +219,7 @@ export function pickDailyTie<T>(
  * so it alternates instead of always showing the same runners-up. Pure (now
  * explicit); returns [] on empty, at most `min(size, length)` items.
  *
- * Gained the optional `bucketMs` cadence (mirrors pickDailyTie).
+ * Gained the optional `bucketMs` cadence (mirrors rotateDailyHero).
  * The Home "Ce soir ?" list passes FEATURE_ROTATE_MS (12 h) so it rotates on
  * the SAME cadence as the featured "du moment" picks — the previous day-only
  * cadence combined with a window that covered the whole (post-hero) pool made

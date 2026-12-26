@@ -138,7 +138,7 @@ function makeDevice(name: string, initial: any): Device {
   const fromWishRef = { current: null } as any;
 
   const h = renderHook(() => ({
-    tob: useTobaccoStore({ data: box.data, save, latestData, nav: noop, setSearch: noop, fromWishRef }),
+    tob: useTobaccoStore({ data: box.data, save, latestData, nav: noop, fromWishRef }),
     sess: useSessionStore({ data: box.data, save, latestData, nav: noop, weightUnit: "g" }),
     trash: useTrashOps({ data: box.data, save, weightUnit: "g" }),
     imp: useImportConfirm({

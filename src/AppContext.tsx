@@ -1,5 +1,5 @@
 import React from "react";
-import type { AppData, Tobacco, Pipe, Accessory, Session } from "./types.ts";
+import type { AppData, Tobacco, Pipe, Accessory } from "./types.ts";
 import type { TastingState } from "./hooks/useTastingSession.ts";
 import type { ImportConfirmState } from "./hooks/useImportConfirm.ts";
 import type { AiCompareState } from "./hooks/useAiAutoFill.ts";
@@ -24,7 +24,7 @@ export type JournalLocationKind = "city" | "country";
 // The keys still `?: any` are a DELIBERATE tail, not an oversight:
 // working-copy form objects (`form` / `pipeForm` / `sessForm` / …, which carry
 // transient non-entity fields), refs (`scrollSaveRef` / `modalOpenTs`), the
-// blank-record templates (`BT` / `BL` / …), and polymorphic dialog/state
+// blank-record templates (`BT` / `BP` / …), and polymorphic dialog/state
 // unions (`stats` / `chartData` / `updateStatus` / `*Confirm` / …). A key the
 // code switches on by string literal is the exception: reuse the hook's type
 // (`tasting`, `importConfirm`, `encryptionPrompt`, `aiCompare` do).
@@ -54,8 +54,6 @@ export interface AppCtxType {
   setPhotoErr: (...args: any[]) => void;
   imgLocal?: Record<string, string>;
   setImgLocal: (...args: any[]) => void;
-  imgFail?: any;
-  setImgFail: (...args: any[]) => void;
   addTobacco: (override?: any) => void;
   updateTobacco: () => void;
   updateTobaccoTastingNotes: (tobId: any, notes: string) => void;
@@ -94,11 +92,9 @@ export interface AppCtxType {
   accountingEnabled?: boolean;
   saveAccountingEnabled: (...args: any[]) => any;
   dateFormat: string;
-  filteredSessions?: Session[];
   sessGrouped?: boolean;
   setSessGrouped: (...args: any[]) => void;
   collapsedSessGroups?: Record<string, boolean>;
-  setCollapsedSessGroups: (...args: any[]) => void;
   toggleSessGroup: (key: any) => void;
   sessDefaultWeight: string;
   setSessDefaultWeight: (...args: any[]) => void;
@@ -117,7 +113,6 @@ export interface AppCtxType {
   restoreSelectionFromTrash: (...args: any[]) => any;
   permanentlyDelete: (...args: any[]) => any;
   emptyTrash: (...args: any[]) => any;
-  pickJarLot: (...args: any[]) => any;
   pipeIsActive: (...args: any[]) => any;
   addSession: () => void;
   updateSession: () => void;
@@ -154,20 +149,17 @@ export interface AppCtxType {
   setPTagFilter: (...args: any[]) => void;
   setATagFilter: (...args: any[]) => void;
   setBrandFilter: (...args: any[]) => void;
-  setSearch: (...args: any[]) => void;
   setStatusFilter: (...args: any[]) => void;
   tobGrouped?: boolean;
   pipesGrouped?: boolean;
   setCollapsedTobGroups: (...args: any[]) => void;
   setCollapsedPipeGroups: (...args: any[]) => void;
-  scrollToTopRef?: any;
   scrollSaveRef?: any;
   setDetail: (...args: any[]) => void;
   setPipeDet: (...args: any[]) => void;
   crossOpenDetail: (...args: any[]) => void;
   crossOpenSession: (...args: any[]) => void;
   BT?: any;
-  BL?: any;
   BP?: any;
   BA?: any;
   BJ?: any;
@@ -177,7 +169,6 @@ export interface AppCtxType {
   aiLoad?: boolean;
   aiErr?: string | null;
   aiSource?: string;
-  setAiSource: (...args: any[]) => void;
   aiCompare?: AiCompareState | null;
   aiCompareCheck: (...args: any[]) => any;
   applyAiCompare: (...args: any[]) => any;
@@ -207,7 +198,6 @@ export interface AppCtxType {
   aromaFilter: string[];
   setAromaFilter: (...args: any[]) => void;
   statusFilter: string;
-  search: string;
   sortBy: string;
   setSortBy: (...args: any[]) => void;
   filtered?: Tobacco[];
@@ -221,8 +211,6 @@ export interface AppCtxType {
   setLightbox: (...args: any[]) => void;
   setEditId: (...args: any[]) => void;
   ageLabel: (...args: any[]) => any;
-  showFinished?: boolean;
-  setShowFinished: (...args: any[]) => void;
   updateLotInTobacco: (tobId: any, lotId: any, lotOverride?: any) => void;
   addLotToTobacco: (tobId: any, lotOverride?: any, count?: any, opts?: { fromWishId?: any }) => void;
   /** « Acquérir » a wish already owned → the fiche opens its add-lot form for
@@ -234,8 +222,6 @@ export interface AppCtxType {
   filteredPipes?: Pipe[];
   pShapeFilter: string;
   setPShapeFilter: (...args: any[]) => void;
-  pFilterFilter: string;
-  setPFilterFilter: (...args: any[]) => void;
   pRatingFilter: number;
   setPRatingFilter: (...args: any[]) => void;
   pBowlMaterialFilter?: string;
@@ -261,9 +247,7 @@ export interface AppCtxType {
   setPipesGrouped: (...args: any[]) => void;
   togglePipeGroup: (key: any) => void;
   setEditPipeId: (...args: any[]) => void;
-  setView: (...args: any[]) => void;
   deletePipe: (id: any) => void;
-  changePipeStatus: (id: any, ns: any) => void;
   addMaintenance: (pipeId: any, entry: any) => void;
   updateMaintenance: (pipeId: any, entryId: any, entry: any) => void;
   removeMaintenance: (pipeId: any, entryId: any) => void;
@@ -302,7 +286,6 @@ export interface AppCtxType {
   accsGrouped?: boolean;
   setAccsGrouped: (...args: any[]) => void;
   collapsedAccGroups?: Record<string, boolean>;
-  setCollapsedAccGroups: (...args: any[]) => void;
   showRetiredAcc?: boolean;
   setShowRetiredAcc: (...args: any[]) => void;
   aBrandFilter: string;
@@ -315,7 +298,6 @@ export interface AppCtxType {
   setAccForm: (...args: any[]) => void;
   setEditAccId: (...args: any[]) => void;
   deleteAccessory: (id: any) => void;
-  changeAccStatus: (id: any, ns: any) => void;
   accForm?: any;
   addAccessory: () => void;
   updateAccessory: () => void;
@@ -357,7 +339,6 @@ export interface AppCtxType {
   syncDiagBusy?: boolean;
   syncDiagErr?: string | null;
   syncDiagSource?: "check" | "diag";
-  IS_IOS_STANDALONE?: boolean;
   IS_IOS?: boolean;
   backupStatus?: string | null;
   doExport: (...args: any[]) => any;
@@ -426,7 +407,6 @@ export interface AppCtxType {
   /** Language code that failed to load ("" when none). Offline and
    *  never downloaded — the app stays on the current language. */
   langErr: string;
-  termsAccepted?: boolean;
   acceptTerms: (...args: any[]) => any;
   driveEncryptionEnabled?: boolean;
   saveDriveEncryptionEnabled: (...args: any[]) => any;
@@ -452,7 +432,6 @@ export interface AppCtxType {
   saveApiKey: (...args: any[]) => any;
   excludeApiKey?: boolean;
   setExcludeApiKey: (...args: any[]) => void;
-  updateAvailable?: { version: string; build: string } | null;
   // A newer build exists, whatever the automatic paths decide.
   newerBuild?: { version: string; build: string } | null;
   // Ms of the last SUCCESSFUL version check (null = never).

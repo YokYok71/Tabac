@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { computeSmokeSuggestions, suggestRestedPipe, rotateDailyHero, pickDailyTie, dailyWindow, seededShuffle, mulberry32, FEATURE_ROTATE_MS } from "../utils/suggest";
+import { computeSmokeSuggestions, suggestRestedPipe, rotateDailyHero, dailyWindow, seededShuffle, mulberry32, FEATURE_ROTATE_MS } from "../utils/suggest";
 
 const DAY = 86400000;
 
@@ -245,91 +245,6 @@ describe("rotateDailyHero", () => {
 
   it("hero falls back to the day bucket when bucketMs is non-positive", () => {
     expect(rotateDailyHero(list, 1 * DAY, 4, 0)[0]).toBe(rotateDailyHero(list, 1 * DAY, 4)[0]);
-  });
-});
-
-describe("pickDailyTie", () => {
-  // sorted best-first; tieKey = the ranking signal (recent count + rating)
-  const key = (x: any) => x.n + "|" + x.r;
-
-  it("returns undefined on empty", () => {
-    expect(pickDailyTie([], 0, key)).toBeUndefined();
-  });
-
-  it("returns the sole leader unchanged when the top key is unique", () => {
-    const list = [{ id: "top", n: 5, r: 5 }, { id: "b", n: 2, r: 4 }, { id: "c", n: 2, r: 4 }];
-    expect(pickDailyTie(list, 0 * DAY, key)!.id).toBe("top");
-    expect(pickDailyTie(list, 9 * DAY, key)!.id).toBe("top"); // never rotates a clear leader
-  });
-
-  it("rotates among the top tie-group by calendar day", () => {
-    // three tobaccos all with 3 sessions + rating 5 (the user's case)
-    const list = [
-      { id: "x", n: 3, r: 5 },
-      { id: "y", n: 3, r: 5 },
-      { id: "z", n: 3, r: 5 },
-      { id: "w", n: 1, r: 5 }, // outside the tie group
-    ];
-    expect(pickDailyTie(list, 0 * DAY, key)!.id).toBe("x");
-    expect(pickDailyTie(list, 1 * DAY, key)!.id).toBe("y");
-    expect(pickDailyTie(list, 2 * DAY, key)!.id).toBe("z");
-    expect(pickDailyTie(list, 3 * DAY, key)!.id).toBe("x"); // wraps (group size 3)
-  });
-
-  it("never picks outside the tie group", () => {
-    const list = [{ id: "x", n: 3, r: 5 }, { id: "y", n: 3, r: 5 }, { id: "w", n: 1, r: 5 }];
-    for (let d = 0; d < 10; d++) {
-      expect(pickDailyTie(list, d * DAY, key)!.id).not.toBe("w");
-    }
-  });
-
-  // The optional bucketMs param rotates the tie-group on a custom
-  // cadence. The Home "du moment" picks pass FEATURE_ROTATE_MS (12 h) so the
-  // featured tobacco + pipe alternate twice per day instead of once.
-  it("rotates on a 12 h bucket when bucketMs = FEATURE_ROTATE_MS", () => {
-    const list = [{ id: "x", n: 3, r: 5 }, { id: "y", n: 3, r: 5 }];
-    const H12 = 12 * 3600 * 1000;
-    expect(FEATURE_ROTATE_MS).toBe(H12);
-    // Two picks within the SAME calendar day but different 12 h halves differ.
-    expect(pickDailyTie(list, 0 * H12, key, FEATURE_ROTATE_MS)!.id).toBe("x");
-    expect(pickDailyTie(list, 1 * H12, key, FEATURE_ROTATE_MS)!.id).toBe("y"); // +12 h → flips
-    expect(pickDailyTie(list, 2 * H12, key, FEATURE_ROTATE_MS)!.id).toBe("x"); // +24 h → back
-  });
-
-  it("still rotates once per calendar day with the default bucket", () => {
-    const list = [{ id: "x", n: 3, r: 5 }, { id: "y", n: 3, r: 5 }];
-    // Two picks 6 h apart on the default (day) bucket stay identical.
-    expect(pickDailyTie(list, 0, key)!.id).toBe(pickDailyTie(list, 6 * 3600 * 1000, key)!.id);
-  });
-
-  // The Home "du moment" picks key the tie on the recent-USE COUNT
-  // ONLY (not count + rating). With the old count+rating key, the common
-  // "no recent sessions" case (every candidate at count 0 but DIFFERENT
-  // ratings) produced a unique top key → the feature was pinned to the
-  // highest-rated one and never rotated. A count-only key puts all
-  // equally-used candidates in one tie group so they cycle.
-  const countKey = (x: any) => String(x.n);
-  it("count-only tie-key rotates equally-used candidates that differ only by rating", () => {
-    // Sorted best-first by rating within the same (zero) recent count.
-    const list = [
-      { id: "a", n: 0, r: 5 },
-      { id: "b", n: 0, r: 3 },
-      { id: "c", n: 0, r: 1 },
-    ];
-    const H12 = FEATURE_ROTATE_MS;
-    const picks = [0, 1, 2, 3].map((h) => pickDailyTie(list, h * H12, countKey, FEATURE_ROTATE_MS)!.id);
-    expect(picks).toEqual(["a", "b", "c", "a"]); // whole set cycles every 12 h
-  });
-
-  it("count-only tie-key still pins a uniquely most-used candidate", () => {
-    const list = [
-      { id: "top", n: 4, r: 1 }, // genuinely the most used → stays "du moment"
-      { id: "b", n: 1, r: 5 },
-      { id: "c", n: 0, r: 5 },
-    ];
-    for (let h = 0; h < 8; h++) {
-      expect(pickDailyTie(list, h * FEATURE_ROTATE_MS, countKey, FEATURE_ROTATE_MS)!.id).toBe("top");
-    }
   });
 });
 

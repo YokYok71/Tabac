@@ -460,19 +460,6 @@ export function lotAge(l: Lot): number | null {
   return daysSince(l.dateProduction || l.datePurchased);
 }
 
-export function oldestAge(t: Tobacco): number | null {
-  if (!t.lots || !t.lots.length) return null;
-  var ages = t.lots
-    .filter(function (l) {
-      return l.status !== "finished";
-    })
-    .map(lotAge)
-    .filter(function (a): a is number {
-      return a !== null;
-    });
-  return ages.length ? Math.max.apply(null, ages) : null;
-}
-
 export function countByStatus(t: Tobacco, st: Lot["status"]): number {
   return (t.lots || []).filter(function (l) {
     return l.status === st;

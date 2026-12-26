@@ -44,8 +44,6 @@ function makeDeps(data: any, save = vi.fn(), nav = vi.fn()) {
     data,
     save,
     nav,
-    setView: vi.fn(),
-    setSearch: vi.fn(),
     fromWishRef: { current: null } as React.MutableRefObject<any>,
   };
 }
@@ -830,17 +828,15 @@ describe("useTobaccoStore — updateLotInTobacco", () => {
     expect(saved.tobaccos[0].lots[0].dateFinished).toBe("2025-06-15");
   });
 
-  it("resets lotForm and editLotIdx after update", () => {
+  it("resets lotForm after update", () => {
     const lot = makeLot({ id: "L1" });
     const tob = makeTob(1, [lot]);
     const { result } = renderHook(() => useTobaccoStore(makeDeps(makeData({ tobaccos: [tob] }))));
     act(() => {
-      result.current.setEditLotIdx(0);
       result.current.setLotForm((f: any) => ({ ...f, weightG: "70" }));
     });
     act(() => { result.current.updateLotInTobacco(1, "L1"); });
     expect(result.current.lotForm).toEqual(Object.assign({}, BL));
-    expect(result.current.editLotIdx).toBeNull();
   });
 
   it("does NOT touch rebuy when a lot is marked disposed (manual only)", () => {

@@ -144,23 +144,6 @@ export function fallbackParent(view: string): string | null {
   return null;
 }
 
-// The App-level modals (lightbox, search, trash, Settings) are the
-// TOP-most overlays — a swipe-back / system-back closes the front one first,
-// before any fiche / view routing. Pure + priority-ordered so it's testable.
-export interface OpenModals {
-  lightbox?: boolean;
-  search?: boolean;
-  trash?: boolean;
-  settings?: boolean;
-}
-export function firstOpenModal(m: OpenModals): "lightbox" | "search" | "trash" | "settings" | null {
-  if (m.lightbox) return "lightbox";
-  if (m.search) return "search";
-  if (m.trash) return "trash";
-  if (m.settings) return "settings";
-  return null;
-}
-
 export interface BackState {
   view: string;
   hasDetail: boolean;

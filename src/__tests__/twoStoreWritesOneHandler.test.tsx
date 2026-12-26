@@ -69,7 +69,6 @@ function useCellarHarness() {
     save: save,
     latestData: latestData,
     nav: vi.fn(),
-    setSearch: vi.fn(),
     fromWishRef: { current: null } as any,
   });
   var sess = useSessionStore({
@@ -160,7 +159,6 @@ describe("two store writes in one handler", () => {
         data: initialData(),
         save: save,
         nav: vi.fn(),
-        setSearch: vi.fn(),
         fromWishRef: { current: null } as any,
       }),
     );

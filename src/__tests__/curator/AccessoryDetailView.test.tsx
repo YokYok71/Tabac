@@ -75,11 +75,9 @@ describe("AccessoryDetailView — Edit", () => {
 // strictly read-only on status.
 describe("AccessoryDetailView — no in-detail status toggle", () => {
   it("does NOT render a 'tap to retire' / 'tap to reactivate' PressCard", () => {
-    const changeAccStatus = vi.fn();
     const { container } = renderWithCtx(<CuratorAccessoryDetailView />, {
       view: "acc",
       accDet: lighter,
-      changeAccStatus,
     });
     const presses = Array.from(container.querySelectorAll("[role='button']"));
     const toggle = presses.find(el =>
@@ -87,7 +85,6 @@ describe("AccessoryDetailView — no in-detail status toggle", () => {
         .test(el.textContent || ""),
     );
     expect(toggle, "Status toggle in the detail view was removed — only the edit form exposes it.").toBeFalsy();
-    expect(changeAccStatus).not.toHaveBeenCalled();
   });
 });
 

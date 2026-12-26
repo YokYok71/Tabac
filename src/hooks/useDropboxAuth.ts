@@ -282,6 +282,5 @@ export function useDropboxAuth({
     setPendingDropbox,
     getToken,
     getTokenSilent,
-    dbxAuthClear,
   };
 }

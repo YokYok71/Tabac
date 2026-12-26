@@ -283,57 +283,6 @@ describe("useAccessoryStore — deleteAccessory", () => {
   });
 });
 
-// ── changeAccStatus ───────────────────────────────────────────────────────────
-
-describe("useAccessoryStore — changeAccStatus", () => {
-  it("changes status from active to retired", () => {
-    const save = vi.fn();
-    const acc = makeAcc(1, { status: "active" });
-    const data = makeData({ accessories: [acc] });
-    const { result } = renderHook(() => useAccessoryStore(makeDeps(data, save)));
-    act(() => {
-      result.current.changeAccStatus(1, "retired");
-    });
-    const saved = save.mock.calls[0]![0];
-    expect(saved.accessories[0].status).toBe("retired");
-  });
-
-  it("changes status from retired back to active", () => {
-    const save = vi.fn();
-    const acc = makeAcc(1, { status: "retired" });
-    const data = makeData({ accessories: [acc] });
-    const { result } = renderHook(() => useAccessoryStore(makeDeps(data, save)));
-    act(() => {
-      result.current.changeAccStatus(1, "active");
-    });
-    const saved = save.mock.calls[0]![0];
-    expect(saved.accessories[0].status).toBe("active");
-  });
-
-  it("does not touch other accessories", () => {
-    const save = vi.fn();
-    const acc1 = makeAcc(1, { status: "active" });
-    const acc2 = makeAcc(2, { status: "active" });
-    const data = makeData({ accessories: [acc1, acc2] });
-    const { result } = renderHook(() => useAccessoryStore(makeDeps(data, save)));
-    act(() => {
-      result.current.changeAccStatus(1, "retired");
-    });
-    const saved = save.mock.calls[0]![0];
-    expect(saved.accessories[1].status).toBe("active");
-  });
-
-  it("updates accDet to the updated accessory", () => {
-    const acc = makeAcc(1, { status: "active" });
-    const data = makeData({ accessories: [acc] });
-    const { result } = renderHook(() => useAccessoryStore(makeDeps(data)));
-    act(() => {
-      result.current.changeAccStatus(1, "retired");
-    });
-    expect(result.current.accDet?.status).toBe("retired");
-  });
-});
-
 // ── toggleAccGroup ────────────────────────────────────────────────────────────
 
 describe("useAccessoryStore — toggleAccGroup", () => {

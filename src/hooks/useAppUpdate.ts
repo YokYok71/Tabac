@@ -703,7 +703,6 @@ export function useAppUpdate(opts?: { deferAutoUpdate?: boolean; deferReason?: s
     updatePillDismissed,
     setUpdatePillDismissed,
     justUpdated,
-    setJustUpdated,
     setUpdateStatus,
     checkUpdate,
     doUpdate,

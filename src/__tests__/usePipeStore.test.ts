@@ -309,57 +309,6 @@ describe("usePipeStore — deletePipe", () => {
   });
 });
 
-// ── changePipeStatus ──────────────────────────────────────────────────────────
-
-describe("usePipeStore — changePipeStatus", () => {
-  it("changes status from active to finished", () => {
-    const save = vi.fn();
-    const pipe = makePipe(1, { status: "active" });
-    const data = makeData({ pipes: [pipe] });
-    const { result } = renderHook(() => usePipeStore(makeDeps(data, save)));
-    act(() => {
-      result.current.changePipeStatus(1, "finished");
-    });
-    const saved = save.mock.calls[0]![0];
-    expect(saved.pipes[0].status).toBe("finished");
-  });
-
-  it("changes status from finished back to active", () => {
-    const save = vi.fn();
-    const pipe = makePipe(1, { status: "finished" });
-    const data = makeData({ pipes: [pipe] });
-    const { result } = renderHook(() => usePipeStore(makeDeps(data, save)));
-    act(() => {
-      result.current.changePipeStatus(1, "active");
-    });
-    const saved = save.mock.calls[0]![0];
-    expect(saved.pipes[0].status).toBe("active");
-  });
-
-  it("does not touch other pipes", () => {
-    const save = vi.fn();
-    const pipe1 = makePipe(1, { status: "active" });
-    const pipe2 = makePipe(2, { status: "active" });
-    const data = makeData({ pipes: [pipe1, pipe2] });
-    const { result } = renderHook(() => usePipeStore(makeDeps(data, save)));
-    act(() => {
-      result.current.changePipeStatus(1, "finished");
-    });
-    const saved = save.mock.calls[0]![0];
-    expect(saved.pipes[1].status).toBe("active");
-  });
-
-  it("updates pipeDet to the updated pipe", () => {
-    const pipe = makePipe(1, { status: "active" });
-    const data = makeData({ pipes: [pipe] });
-    const { result } = renderHook(() => usePipeStore(makeDeps(data)));
-    act(() => {
-      result.current.changePipeStatus(1, "finished");
-    });
-    expect(result.current.pipeDet?.status).toBe("finished");
-  });
-});
-
 // ── togglePipeGroup ───────────────────────────────────────────────────────────
 
 describe("usePipeStore — togglePipeGroup", () => {

@@ -66,7 +66,6 @@ describe("nav-helper filter-reset symmetry", () => {
         "setTagFilter",
         "setAromaFilter",
         "setRatingFilter",
-        "setSearch",
         "setStatusFilter",
       ],
     );
@@ -92,7 +91,6 @@ describe("nav-helper filter-reset symmetry", () => {
       [
         "setPShapeFilter",
         "setPBrandFilter",
-        "setPFilterFilter",
         "setPRatingFilter",
         "setPTagFilter",
         "setPBowlMaterialFilter",

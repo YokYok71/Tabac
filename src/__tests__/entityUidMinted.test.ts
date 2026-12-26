@@ -55,7 +55,7 @@ describe("the merge identity is minted at creation", () => {
     const { result } = renderHook(() =>
       useTobaccoStore({
         data: { tobaccos: [], nxT: 1 }, save, nav: vi.fn(),
-        setView: vi.fn(), setSearch: vi.fn(), fromWishRef: { current: null },
+        fromWishRef: { current: null },
       } as any),
     );
     act(() => { result.current.setForm((f: any) => ({ ...f, name: "Duskfall", brand: "Brackwater" })); });

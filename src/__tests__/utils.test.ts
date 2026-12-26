@@ -9,7 +9,6 @@ import {
   initDateFormat,
   lotAge,
   fmtLotAge,
-  oldestAge,
   countByStatus,
   countActive,
   hasActive,
@@ -558,32 +557,6 @@ describe("lotAge", () => {
 
   it("returns null when both dates are empty", () => {
     expect(lotAge(makeLot())).toBeNull();
-  });
-});
-
-// ── oldestAge() ───────────────────────────────────────────────────────────────
-
-describe("oldestAge", () => {
-  beforeEach(() => vi.setSystemTime(FIXED_TS));
-  afterEach(() => vi.useRealTimers());
-
-  it("returns null for tobacco with no lots", () => {
-    expect(oldestAge(makeTobacco([]))).toBeNull();
-  });
-
-  it("ignores finished lots", () => {
-    const tob = makeTobacco([
-      makeLot({ status: "finished", datePurchased: "2020-01-01" }),
-    ]);
-    expect(oldestAge(tob)).toBeNull();
-  });
-
-  it("returns max age across active lots", () => {
-    const tob = makeTobacco([
-      makeLot({ datePurchased: "2025-06-05" }), // 10 days
-      makeLot({ datePurchased: "2025-06-10" }), // 5 days
-    ]);
-    expect(oldestAge(tob)).toBe(10);
   });
 });
 

@@ -255,7 +255,6 @@ describe("UpdatePill", () => {
     // updateAvailable null, and the pill vanished with it.
     const { container } = renderWithCtx(<CuratorUpdatePill />, {
       newerBuild: { version: "2.9", build: "200" },
-      updateAvailable: null,
       updatePillDismissed: false,
     });
     expect(container.firstChild).not.toBeNull();

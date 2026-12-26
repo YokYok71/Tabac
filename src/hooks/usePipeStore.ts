@@ -99,24 +99,6 @@ export function usePipeStore({
     if (pipeDet && pipeDet.id === id) setPipeDet(null);
   }
 
-  function changePipeStatus(id: any, ns: any) {
-    var pipes = (data.pipes || []).map(function (p: any) {
-      if (p.id !== id) return p;
-      // Stamp updatedAt like every other mutating action so
-      // a multi-device status flip propagates through the entity LWW
-      // (status is a descriptive, non-protected field). Future-proofing — no
-      // view currently routes status through here (it moved to the
-      // edit form), but a stale stamp would silently drop the change on merge.
-      return Object.assign({}, p, { status: ns, updatedAt: new Date().toISOString() });
-    });
-    save(Object.assign({}, data, { pipes: pipes }));
-    setPipeDet(
-      pipes.find(function (p: any) {
-        return p.id === id;
-      }),
-    );
-  }
-
   function togglePipeGroup(key: any) {
     setCollapsedPipeGroups(function (prev: any) {
       return toggleCollapseKey(prev, key);
@@ -181,7 +163,6 @@ export function usePipeStore({
     addPipe,
     updatePipe,
     deletePipe,
-    changePipeStatus,
     togglePipeGroup,
     addMaintenance,
     updateMaintenance,

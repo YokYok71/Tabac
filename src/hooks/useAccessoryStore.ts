@@ -83,21 +83,6 @@ export function useAccessoryStore({
     if (accDet && accDet.id === id) setAccDet(null);
   }
 
-  function changeAccStatus(id: any, ns: any) {
-    var accs = (data.accessories || []).map(function (a: any) {
-      if (a.id !== id) return a;
-      // Stamp updatedAt so a status flip propagates through
-      // the entity LWW (parity with changePipeStatus + the CRUD).
-      return Object.assign({}, a, { status: ns, updatedAt: new Date().toISOString() });
-    });
-    save(Object.assign({}, data, { accessories: accs }));
-    setAccDet(
-      accs.find(function (a: any) {
-        return a.id === id;
-      }),
-    );
-  }
-
   function toggleAccGroup(key: any) {
     setCollapsedAccGroups(function (prev: any) {
       return toggleCollapseKey(prev, key);
@@ -116,11 +101,9 @@ export function useAccessoryStore({
     accsGrouped,
     setAccsGrouped,
     collapsedAccGroups,
-    setCollapsedAccGroups,
     addAccessory,
     updateAccessory,
     deleteAccessory,
-    changeAccStatus,
     toggleAccGroup,
   };
 }
