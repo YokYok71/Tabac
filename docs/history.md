@@ -269,7 +269,7 @@ The other eleven, by decreasing cost: **« Importer la sélection » (Import the
 
 ## The backup picker, checkable only from TWO rows onwards
 
-Cloud restore is the most destructive surface of the application: its « Importer » (Import) button replaces the whole cellar, and its own row says so — « Remplace tout. » (Replaces everything.) Three of its rules were probed; **one was guarded, two were not, and the two survivors come down to the same blind spot.**
+Cloud restore is the most destructive surface of the application: its « Importer » (Import) button replaces the whole cellar, and its own row says so — « Remplace tout. » (Replaces everything.) (**DATED, 26 Dec 2026: « Importer » now opens the Merge / Select / Replace picker and the row says the choice comes next (`confirm_restore_next`); it is that picker's « Remplacer » that replaces the cellar. The three rules below are unchanged.**) Three of its rules were probed; **one was guarded, two were not, and the two survivors come down to the same blind spot.**
 
 **Guarded**: `SyncDiagView`'s per-row trash. Redirecting `onDeleteEntry(r.id)` to `rows[0].id` reddens immediately — the existing case deliberately deletes the SECOND row « so the id asserted below is not the first one by accident ». That is exactly the precaution that was missing elsewhere.
 

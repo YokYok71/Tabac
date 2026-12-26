@@ -1,4 +1,5 @@
-// THREE CHECKERS MEASURE `dist/`, AND ONLY ONE CHECKED THAT IT IS UP TO DATE.
+// THREE CHECKERS MEASURED `dist/`, AND ONLY ONE CHECKED THAT IT IS UP TO DATE.
+// (A fourth, `scripts/offline-launch.cjs`, came later and is pinned below too.)
 //
 // `size:check`, `i18n:layout` and `theme:contrast` all judge the BUILT
 // application. Only the first had learned — the hard way — that the existence
@@ -83,14 +84,15 @@ describe("a dist older than the sources is refused", () => {
   });
 });
 
-describe("the THREE checkers apply the rule", () => {
+describe("every checker that measures dist/ applies the rule", () => {
   // What rots here is not the rule but the number of consumers: it lived for a
-  // year in only one of the three. A fourth checker that measures `dist/` must
-  // go through the same module.
+  // year in only one of the first three. Every checker that measures `dist/`
+  // must go through the same module; `offline-launch.cjs` is the fourth.
   const FILES = [
     "scripts/check-bundle-size.cjs",
     "scripts/i18n-layout.cjs",
     "scripts/theme-contrast.cjs",
+    "scripts/offline-launch.cjs",
   ];
 
   it("each consults staleSources and stops", () => {

@@ -1257,7 +1257,7 @@ describe("the extracted doc gates", () => {
       // `*/` — here the JSX comment two lines below — and swallowed ~29 lines
       // of live JSX with it.
       //
-      // WHAT IT COSTS is not gate 11's warning: gate 9 (a called key must exist
+      // WHAT IT COSTS is not gate 7b's warning: gate 7a (a called key must exist
       // in the dictionary) is an ERROR gate plugged into the SAME extraction,
       // so a swallowed region is a region where a mistyped key passes
       // unchecked.
@@ -1330,7 +1330,7 @@ describe("the extracted doc gates", () => {
     });
 
     it("checks every occurrence, not just the first", () => {
-      // The figure appears twice in CLAUDE.md (Tech Stack + convention #5).
+      // The figure appears twice in CLAUDE.md (Tech Stack + convention #6).
       const doc = line(3678, 169) + "\n\n" + line(3678, 20);
       expect(D.checkTestCountFreshness(doc, 169, 3678).warnings).toHaveLength(1);
     });

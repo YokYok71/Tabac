@@ -68,7 +68,7 @@ export function AICard({
     // opposite — that the breadcrumb was dropped — while the string plainly
     // contained it; the lint rule was narrowed to stop flagging this
     // shape instead of pretending it had been handled.)
-    : (t ? t("ai_no_key_hint") : "Ajoutez une clé API dans Paramètres → IA");
+    : (t ? t("ai_no_key_hint") : "Ajoutez une clé API dans Paramètres → Données → IA");
   const search = t ? t("ai_search") : "🔍 Chercher";
   const title = t ? t("ai_title") : "Auto-compléter";
   // Human label for the source tag. The hook stores
@@ -91,8 +91,8 @@ export function AICard({
       position: "relative", overflow: "hidden",
       // NO global `opacity` here, and it is not a trimming: it carried
       // `hasKey ? 1 : 0.7` and dimmed ALL of the card's content, including
-      // `ai_no_key_hint` — « Ajoute une clé API dans Paramètres → IA » (add an
-      // API key in Settings → AI), i.e. the only sentence that says how to
+      // `ai_no_key_hint` — « Ajoutez une clé API dans Paramètres → Données →
+      // IA » (add an API key in Settings → Data → AI), i.e. the only sentence that says how to
       // turn the feature back on. MEASURED by `theme:contrast` once gradients
       // were bracketed (see that script): the help text fell to **3.15:1 for
       // the 4.5 required** in dark mode across all six palettes and five form

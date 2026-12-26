@@ -45,8 +45,9 @@ export function canonBackupName(name: string): string {
 // THIS device's id (plus legacy unstamped ones) except the one it just
 // wrote, while NEVER touching another device's stamped auto file. This
 // is what fixes the "14 auto saves instead of 1" bug — see
-// useGdriveSync.gdriveSaveQuiet. Manual names are unchanged (manual
-// backups intentionally rotate over GDRIVE_MAX_MANUAL).
+// useGdriveSync.gdriveSaveQuiet. A MANUAL name carries the id too, as
+// `-d<id>` before the counts (see the end of makeBackupName); manual backups
+// still rotate over GDRIVE_MAX_MANUAL.
 // LABEL-CONTRACT:start backup-filename-device-name — see scripts/label-contracts.json
 /** The device NAME as it appears at the tail of a file name: accents folded,
  *  [a-z0-9] only, at most 16 characters ("" when nothing is left). Shared by
@@ -704,11 +705,11 @@ export interface CloudBackupDiag {
 // file-by-file list, group the cloud backups by the device that wrote them
 // (`autoFileDeviceId`) and report each device's newest save + file count — so
 // "appareil A a sauvegardé le …" reads at a glance. Unstamped files (manual
-// backups + legacy pre-device-id auto files) are grouped by KIND under the
+// backups written before they carried `-d<id>` + legacy pre-device-id auto files) are grouped by KIND under the
 // null bucket so a manual pile doesn't merge with legacy auto files. Sorted
 // newest-first. Pure — derived from the same rows the panel already has.
 export interface CloudDeviceSummary {
-  deviceId: string | null;   // null = unstamped (manual / legacy auto)
+  deviceId: string | null;   // null = unstamped (older manual / legacy auto)
   // The name that device wrote into its filenames, "" when it has
   // never named itself. This is the ONLY channel by which a foreign device's
   // name reaches this one — the name is device-local and never in the payload.
@@ -727,8 +728,9 @@ export function summariseCloudDevices(
     if (!r) return;
     var dev = r.deviceId != null ? r.deviceId : null;
     var nm = r.deviceName || "";
-    // An UNSTAMPED file (every manual backup — only auto names
-    // carry a device id) still says which device wrote it, in the name slug.
+    // An UNSTAMPED file (a manual backup from before manual names carried
+    // `-d<id>`, or a legacy auto file) still says which device wrote it, in
+    // the name slug.
     // Bucket those by name so "3 sauvegardes manuelles" stops hiding that two
     // of them are the iPhone's and one is the iPad's — precisely the question
     // this panel exists to answer. Nameless unstamped files keep the old

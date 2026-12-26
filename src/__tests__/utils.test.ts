@@ -1234,7 +1234,7 @@ describe("fmtLotAge", () => {
  * is worse than an ordinary coverage gap, because this helper exists FOR a
  * contract — its own comment says it lives in utils "so the iOS↔Android parity
  * contract is enforced at the helper level — adding a third platform means
- * touching one place, never four" (CLAUDE.md invariant #20). A contract with
+ * touching one place, never four" (CLAUDE.md invariant #21). A contract with
  * no test is a comment.
  *
  * It also carries one of the four English-fallback sites that had to be fixed
@@ -1276,7 +1276,7 @@ describe("getStorageBlockedHint", () => {
   });
 
   it("carries both platform breadcrumbs in EVERY shipped language", () => {
-    // Invariant #20 is per-language: a platform path that exists only in
+    // Invariant #21 is per-language: a platform path that exists only in
     // French leaves the other five readers with the English one, which is the
     // silent-fallback shape this repo keeps finding.
     for (const { code } of LANGUAGES) {

@@ -330,7 +330,7 @@ const SEED_KEYS = {
 // The flat lists render a bounded prefix (`useProgressiveList`, 60 rows) with a
 // « Afficher la suite (N) » footer below it. That footer is a CONTROL — a mono
 // uppercase label with letter-spacing, in six languages — and the shared seed
-// holds 18 tobaccos, so it never rendered and neither check had ever measured
+// holds 4 tobaccos, so it never rendered and neither check had ever measured
 // it. Verbatim the rule this harness keeps re-learning: **the seed is a screen
 // GATE**, and a green run over a state the seed cannot reach is the most
 // reassuring way to miss a control.

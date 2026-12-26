@@ -1504,7 +1504,7 @@ function findUndocumentedStorageKeys(keys, claudeMd) {
  * legitimately (the key really was only in prose) and one, `ai_scan_btn`, a
  * real call.
  *
- * THE COST IS NOT THE WARN-ONLY GATE 11. Gate 9 — every key a source calls must
+ * THE COST IS NOT THE WARN-ONLY GATE 7b. Gate 7a — every key a source calls must
  * exist in the reference dictionary — is an ERROR gate riding on the same
  * extraction, so a swallowed region is a region where a mistyped key ships
  * unchecked. A guard that silently stops looking is worse than no guard.
@@ -1550,7 +1550,7 @@ function blankComments(source) {
     throw new Error(
       "blankComments needs the `typescript` package (a devDependency). Run `npm ci`. " +
         "It is NOT allowed to fall back to a regex: the naive stripper reads `/*` " +
-        "inside a string as a comment opener and silently blinds gate 9.",
+        "inside a string as a comment opener and silently blinds gate 7a.",
     );
   }
 
@@ -1594,7 +1594,7 @@ function extractTKeys(sources) {
 }
 
 /**
- * Gate 9 — a key the code CALLS must exist in every dictionary. This is the
+ * Gate 7a (i18n parity) — a key the code CALLS must exist in every dictionary. This is the
  * one that fails loudly at runtime (the raw key renders on screen), so it is
  * an error and not a warning.
  */
@@ -1605,7 +1605,7 @@ function findMissingTKeys(usedKeys, dictKeys, code) {
 }
 
 /**
- * Gate 11 — a key DEFINED but never called. Warning only, because a key can
+ * Gate 7b (i18n parity) — a key DEFINED but never called. Warning only, because a key can
  * legitimately be reached through a dynamic prefix; `isDynamic` is the
  * allowlist predicate that keeps the signal usable (~150 false hits without).
  */
@@ -1800,7 +1800,7 @@ function extractGroupLabelKeys(constantsSource) {
 }
 
 /**
- * GATE 27 — a language section of a doc must quote ITS OWN labels.
+ * GATE 28 — a language section of a doc must quote ITS OWN labels.
  *
  * WHY THIS EXISTS, AND WHAT IT REPLACES: NOTHING. I asserted twice — once to
  * the user, once in a commit message on a public repo — that doc:check already

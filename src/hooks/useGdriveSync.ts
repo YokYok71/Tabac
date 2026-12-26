@@ -3621,7 +3621,8 @@ export function useGdriveSync({
   //
   // On iOS standalone with no cached Drive token that is a full redirect, and
   // the OAuth-return dispatcher routes on the action: `ac === "restore"` opens
-  // the RESTORE PICKER — a destructive "Remplace tout." screen. So tapping 🗑
+  // the RESTORE PICKER — the screen that leads to replacing the cellar (it
+  // read « Remplace tout. » at the time). So tapping 🗑
   // on a backup, confirming, and coming back from Google landed the user in
   // front of the most dangerous screen in the app, with the file still there
   // and nothing saying the delete had not happened.

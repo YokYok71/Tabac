@@ -2989,7 +2989,7 @@ describe("OAuth return routing — the button you tapped is the one that resumes
 
   it("deleting a backup no longer asks for a token under the RESTORE action", () => {
     // Earlier this was getCloudToken("restore"), and `ac === "restore"` opens
-    // the destructive "Remplace tout." picker on return — with the file still
+    // the restore picker on return (it read « Remplace tout. » then) — with the file still
     // there and nothing saying the delete had not happened.
     const src = readFileSync("src/hooks/useGdriveSync.ts", "utf8");
     const i = src.indexOf("function gdriveDeleteBackupById");

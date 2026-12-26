@@ -407,18 +407,18 @@
   <tr><td>Courbure</td><td>Droite · Semi-courbée · Courbée</td></tr>
   <tr><td>Longueur</td><td>Valeur numérique — l'unité (mm ou in) est définie globalement dans <em>Paramètres</em> (icône engrenage, haut à droite) → <em>Préférences</em></td></tr>
   <tr><td>Poids</td><td>Valeur numérique — l'unité (g ou oz) est définie globalement dans <em>Paramètres</em> (icône engrenage, haut à droite) → <em>Préférences</em></td></tr>
-  <tr><td>Filtre</td><td>9mm · 6mm · Balsa · Métal · Hybride 6mm · Hybride 9mm · Autre · Aucun</td></tr>
+  <tr><td>Filtre</td><td>9mm · 6mm · Balsa · Métal · Hybride 6mm · Hybride 9mm · Autre — ou « — » si la pipe n'a pas de filtre</td></tr>
   <tr><td>Diamètre foyer (mm)</td><td>Diamètre intérieur du foyer en millimètres — récupérable via l'IA</td></tr>
   <tr><td>Profondeur foyer (mm)</td><td>Profondeur du foyer en millimètres — récupérable via l'IA</td></tr>
   <tr><td>Matière du foyer</td><td>Argile · Bambou · Bruyère · Cerisier · Chêne · Érable · Maïs · Meerschaum · Métal · Morta · Noyer · Olivier · Os · Pierre (stéatite) · Poirier · Porcelaine · Autre</td></tr>
   <tr><td>Matière du tuyau</td><td>Acrylique · Ambre · Bois · Canne · Corne · Cumberland · Delrin · Ivoirite · Lucite · Os · Ébonite · Autre</td></tr>
   <tr><td>Finition</td><td>Lisse · Rustiquée · Sablée · Teintée · Autre — l'état de surface de la bruyère</td></tr>
-  <tr><td>Date d'achat</td><td>Pour le calcul d'ancienneté</td></tr>
-  <tr><td>Date de production</td><td>Millésime ou date de fabrication de la pipe</td></tr>
+  <tr><td>Achat</td><td>Pour le calcul d'ancienneté</td></tr>
+  <tr><td>Année de production</td><td>Millésime ou date de fabrication de la pipe</td></tr>
   <tr><td>Prix / Vendeur</td><td>Valeur et provenance</td></tr>
   <tr><td>Note (★)</td><td>0 à 5 étoiles</td></tr>
   <tr><td>Description</td><td>Notes générales sur la pipe</td></tr>
-  <tr><td>Notes personnelles</td><td>Vos remarques privées (entretien, anecdotes…)</td></tr>
+  <tr><td>Notes</td><td>Vos remarques privées (entretien, anecdotes…)</td></tr>
   <tr><td>Collections</td><td>Vos étiquettes libres, comme sur les tabacs — voir <a href="#fr-tabac">section 5</a></td></tr>
   <tr><td>Statut</td><td>Active / Retirée (les retirées sont masquées par défaut)</td></tr>
 </table>
@@ -450,8 +450,8 @@ Le même avertissement revient <em>au moment où il sert</em> : si vous choisiss
   <tr><td>Âge max cave (ans)</td><td>Durée maximale recommandée de vieillissement, ex : 5 ou 3-5</td></tr>
   <tr><td>Notes du tabac</td><td>Vos impressions personnelles sur ce tabac</td></tr>
   <tr><td>Image</td><td>Photo de référence</td></tr>
-  <tr><td>Priorité</td><td>Haute / Moyenne / Basse — pour trier vos envies par importance</td></tr>
-  <tr><td>Commentaires</td><td>Remarque privée (où acheter, prix observé…)</td></tr>
+  <tr><td>Priorité</td><td>Haute / Moyenne / Basse — affichée sur chaque envie ; le haut de la liste compte celles en haute priorité</td></tr>
+  <tr><td>Note personnelle</td><td>Remarque privée (où acheter, prix observé…)</td></tr>
 </table>
 <h3>Actions sur un élément</h3>
 <ul>
@@ -468,10 +468,10 @@ Le même avertissement revient <em>au moment où il sert</em> : si vous choisiss
   <tr><th>Champ</th><th>Description</th></tr>
   <tr><td>Nom / Marque</td><td>Identification de l'accessoire</td></tr>
   <tr><td>Type</td><td>Briquet · Blague à tabac · Bourre-pipe · Porte-pipe · Autre</td></tr>
-  <tr><td>Carburant</td><td>Gaz · Essence · Électrique · Allumettes · Autre (affiché uniquement pour les briquets)</td></tr>
-  <tr><td>Date d'achat / Prix / Vendeur</td><td>Historique d'achat</td></tr>
+  <tr><td>Combustible</td><td>Gaz · Essence · Électrique · Allumettes · Autre (affiché uniquement pour les briquets)</td></tr>
+  <tr><td>Achat / Prix / Vendeur</td><td>Historique d'achat</td></tr>
   <tr><td>Note (★)</td><td>0 à 5 étoiles</td></tr>
-  <tr><td>Remarques</td><td>Notes personnelles</td></tr>
+  <tr><td>Notes</td><td>Notes personnelles</td></tr>
   <tr><td>Image</td><td>Photo</td></tr>
   <tr><td>Collections</td><td>Vos étiquettes libres, comme sur les tabacs — voir <a href="#fr-tabac">section 5</a></td></tr>
   <tr><td>Statut</td><td>Actif / Retiré — les accessoires retirés sont masqués par défaut</td></tr>
@@ -489,9 +489,9 @@ Le même avertissement revient <em>au moment où il sert</em> : si vous choisiss
   <tr><td>Pipe</td><td>Sélectionner une pipe de votre collection</td></tr>
   <tr><td>Durée (min)</td><td>Durée de la séance en minutes</td></tr>
   <tr><td>Poids (g)</td><td>Poids de tabac utilisé pour la séance — déduit automatiquement du lot en pot sélectionné à l'enregistrement. La valeur par défaut est configurable dans <em>Paramètres</em> (icône engrenage, haut à droite) → <em>Préférences</em></td></tr>
-  <tr><td>Lot utilisé</td><td>Le lot d'où sortira le grammage. Affiché dès que le tabac choisi a <strong>au moins un</strong> lot utilisable, et il liste les lots <span class="badge badge-pot">Pot</span> <em>et</em> <span class="badge badge-cave">Cave</span> — chacun préfixé de son statut. Choisir un lot en cave déclenche la confirmation d'ouverture décrite plus bas</td></tr>
+  <tr><td>Pot utilisé</td><td>Le lot d'où sortira le grammage. Affiché dès que le tabac choisi a <strong>au moins un</strong> lot utilisable, et il liste les lots <span class="badge badge-pot">Pot</span> <em>et</em> <span class="badge badge-cave">Cave</span> — chacun préfixé de son statut. Choisir un lot en cave déclenche la confirmation d'ouverture décrite plus bas</td></tr>
   <tr><td>Note (★)</td><td>0 à 5 étoiles pour cette séance</td></tr>
-  <tr><td>Remarques</td><td>Impressions, conditions, notes libres</td></tr>
+  <tr><td>Notes de séance</td><td>Impressions, conditions, notes libres</td></tr>
   <tr><td>Arômes</td><td>Roue des arômes (chips multi-sélection, 6 familles × 5 descripteurs) — les arômes perçus pendant la séance, agrégés dans le « Profil aromatique » des <a href="#fr-stats">Statistiques</a> et dans la fiche du tabac</td></tr>
   <tr><td>Lieu</td><td>Position géographique optionnelle (bouton <em>Ajouter ma position</em>) — voir « Localisation des séances » plus bas</td></tr>
 </table>
@@ -539,7 +539,7 @@ Le même avertissement revient <em>au moment où il sert</em> : si vous choisiss
 <p>Configuration : <em>Paramètres → Données → Assistant IA</em> → choisir le fournisseur → coller la clé → <strong>Sauvegarder</strong>.</p>
 <div class="note"><strong>Choix du modèle.</strong> Sous le fournisseur, un menu <em>Modèle</em> vous laisse choisir le modèle utilisé. Il est sur <strong>Auto</strong> par défaut : l'app prend le modèle le moins cher du fournisseur et en change d'elle-même si celui-ci est retiré — vous n'avez rien à surveiller, et le menu indique lequel tourne réellement. Vous pouvez aussi épingler un modèle précis, côté Claude par exemple : <strong>Haiku</strong> (rapide et économique), <strong>Sonnet</strong> ou <strong>Opus</strong> (plus fins mais plus lents et coûteux). Chaque fournisseur garde son propre choix, mémorisé pour la prochaine fois. Un bouton <em>Vérifier le modèle</em> sous le menu (et une vérification automatique quand vous changez de modèle) vous dit tout de suite si le modèle répond avec votre clé, au lieu de le découvrir à la première recherche ; cette vérification ne consomme rien. Si un modèle épinglé a été retiré, la recherche vous l'indique clairement et il suffit d'en choisir un autre — sur <em>Auto</em>, l'app s'en charge seule.</div>
 <div class="note"><strong>Recherche web</strong> — avec <strong>Anthropic</strong>, l'agent cherche sur internet avant de répondre : il lui est demandé de s'appuyer sur des sources spécialisées du tabac à pipe (boutiques, bases d'avis) et de laisser un champ vide plutôt que d'inventer. <strong>OpenAI</strong> et <strong>Gemini</strong> ne cherchent pas : ils répondent depuis leur connaissance interne, ce qui peut donner un autre résultat sur un mélange récent ou confidentiel.</div>
-<div class="note">La clé est stockée localement. Par défaut elle est <strong>exclue</strong> des exports et sauvegardes ; pour l'inclure, désactivez <em>Exclure les clés API des exports</em> dans la même section.</div>
+<div class="note">La clé est stockée localement. Par défaut elle est <strong>exclue</strong> des exports et sauvegardes ; pour l'inclure, désactivez <em>Exclure les clés API des exports et sauvegardes</em> dans la même section.</div>
 <h3>Scanner la boîte</h3>
 <p>Dans le formulaire tabac (et envie), le bouton <strong>Scanner la boîte</strong> permet de photographier la boîte (ou de choisir une photo de la galerie) : l'IA lit l'étiquette pour remplir la <strong>marque</strong>, le <strong>nom</strong> et la <strong>composition</strong> si lisible, puis enchaîne automatiquement la recherche habituelle pour compléter le reste. Une seule photo, une fiche complète. La photo est réduite avant envoi et <strong>jamais stockée</strong>. Si elle est illisible, un message vous invite à recommencer ; rien n'est écrasé.</p>
 <div class="note">La base de référence — s'en procurer une, la charger, la parcourir, en reprendre les données — a sa propre <a href="#fr-catalogue">section 4</a>. Pour les trois façons de créer un tabac, voir la <a href="#fr-tabac">section 5</a>.</div>
@@ -568,7 +568,7 @@ Le même avertissement revient <em>au moment où il sert</em> : si vous choisiss
   <tr><td>Coût par séance</td><td>Coût réel d'une bourrée par tabac : grammes fumés × (prix du lot ÷ poids du lot), moyenné sur les séances du tabac, plus une moyenne globale. Ne compte que les séances entièrement mesurables (grammage &gt; 0, lot identifié avec prix et poids). Toucher une ligne ouvre la fiche du tabac</td></tr>
   <tr><td>Calendrier de fumage</td><td>Carte de chaleur des 12 derniers mois : chaque case correspond à un jour, la couleur va de sage (faible) à ambre puis oxblood (élevé) selon le nombre de séances. Toucher une case affiche le détail sous le calendrier ; pour un jour avec au moins une séance, la ligne d'info devient un bouton « DD.MM.YYYY · N séances → » qui ouvre le journal filtré sur cette date exacte</td></tr>
 </table>
-<div class="note">Les graphiques sont vides tant qu'aucune donnée correspondante n'existe ; ils s'enrichissent au fil de votre collection.</div>
+<div class="note">Les graphiques sont masqués tant qu'aucune donnée correspondante n'existe ; ils s'enrichissent au fil de votre collection.</div>
 <div class="note"><strong>Statistiques cliquables :</strong> presque tous les blocs sont des points d'entrée vers la liste correspondante. Catégorie / marque / forme / matière → liste filtrée. Mois ou année → journal pré-filtré. Jour du calendrier → journal filtré sur ce jour. Commune ou pays → journal filtré sur ce lieu. Top tabac ou top pipe → sa fiche.</div>
 
 <h2 id="fr-sauvegarde">14. Sauvegarde, export et réglages</h2>
@@ -620,7 +620,7 @@ Les deux formats n'ont ni les mêmes colonnes ni le même effet : charger l'un �
   <li><strong>Sauvegarde auto cloud</strong> (toggle) — dès qu'une donnée change, une sauvegarde silencieuse (🔄) part en arrière-plan après un court délai, et aussi quand vous quittez l'app ; une nouvelle séance (saisie ou fin de dégustation) part, elle, immédiatement. <strong>Chaque appareil garde son propre fichier auto</strong> et écrase le sien à chaque fois ; les fichiers des autres appareils ne sont jamais touchés. La date de la dernière sauvegarde — propre à la destination active — s'affiche sous le toggle. <strong>Les photos partent à part</strong>, dans un paquet propre à chaque appareil (fichier « t-cellar-photos-… »), envoyé seulement quand vous ajoutez, changez ou supprimez une photo : une séance ou une note ne renvoie que quelques dizaines de Ko. Mettez à jour tous vos appareils : une version plus ancienne de l'app ne sait pas lire ce paquet. Les sauvegardes manuelles et les exports restent complets, photos comprises.</li>
 </ul>
 <div class="note"><strong>Combien de fichiers sur le cloud ?</strong> 3 sauvegardes manuelles en rotation + 1 fichier auto par appareil. Un seul appareil ⇒ 4 sauvegardes max ; téléphone + tablette ⇒ jusqu'à 5 (3 manuelles + 2 auto), sans compter la base de référence ni les paquets de photos décrits ci-dessous. Si vous avez envoyé votre <a href="#fr-catalogue">base de référence</a> dans le cloud, un fichier de plus s'y ajoute — <strong>un seul</strong>, marqué 📖. Il n'entre pas dans la rotation des sauvegardes : il ne part que lorsque vous le demandez, une nouvelle version remplace la précédente, et une restauration de cave ne le touche pas. Avec la sauvegarde auto, chaque appareil qui a des photos ajoute aussi <strong>son paquet de photos</strong> 🖼 — un par appareil, remplacé quand ses photos changent, hors rotation lui aussi.</div>
-<div class="note"><strong>Diagnostic de la sauvegarde auto :</strong> la sauvegarde automatique est silencieuse, donc une petite ligne <strong>apparaît sous l'interrupteur uniquement quand une sauvegarde a échoué</strong> et dit pourquoi (par exemple <code>✗ jeton indisponible — touchez Sauvegarder pour le renouveler</code> sur iPhone + Drive). Quand tout va bien, aucune ligne ne s'affiche. Si le jeton est indisponible, une sauvegarde manuelle (ou un appui sur Reconnecter) relance la machine. Et si plusieurs sauvegardes échouent <strong>d'affilée</strong>, un bandeau ambre vous le dit : votre cave reste sur l'appareil, seule la copie cloud manque.</div>
+<div class="note"><strong>Diagnostic de la sauvegarde auto :</strong> la sauvegarde automatique est silencieuse, donc une petite ligne <strong>apparaît sous l'interrupteur uniquement quand une sauvegarde a échoué</strong> et dit pourquoi (par exemple <code>✗ jeton indisponible — touchez Sauvegarder pour renouveler</code> sur iPhone + Drive). Quand tout va bien, aucune ligne ne s'affiche. Si le jeton est indisponible, une sauvegarde manuelle (ou un appui sur Reconnecter) relance la machine. Et si plusieurs sauvegardes échouent <strong>d'affilée</strong>, un bandeau ambre vous le dit : votre cave reste sur l'appareil, seule la copie cloud manque.</div>
 <div class="warn"><strong>Le mode Remplacer efface toutes vos données locales</strong> avant d'installer le fichier — c'est la dernière carte du sélecteur, en rouge, et elle est irréversible. <em>Fusionner</em> conserve votre cave (voir plus haut ce qu'il fait exactement). En cas de doute, faites un export JSON avant. <strong>Une confirmation du navigateur s'interpose désormais</strong> avant tout remplacement : c'est la seule des trois cartes qui efface, et la corbeille ne la rattrape pas.</div>
 <div class="note"><strong>L'application redémarre à la fin d'un « Remplacer ».</strong> C'est normal, et c'est ce qui applique les préférences du fichier — langue, thème, unités — qui ne sont lues qu'au démarrage. N'interrompez pas l'opération. Une sauvegarde ancienne, sans préférences, se restaure sans redémarrage.</div>
 <div class="note">Un avertissement orange s'affiche si la sauvegarde sélectionnée contient <strong>moins d'entrées</strong> que vos données locales — un signe qu'elle a pu être prise avant que vous n'ajoutiez ces données.</div>
@@ -766,7 +766,7 @@ Les deux formats n'ont ni les mêmes colonnes ni le même effet : charger l'un �
   <li><strong>Listes groupées</strong> — L'affichage initial des listes, groupé par marque ou à plat. Vous pouvez toujours basculer ponctuellement. <em>Défaut : Groupé.</em></li>
   <li><strong>Comptabilité</strong> — Si l'app suit les quantités. Désactivée, le champ <em>Grammage</em> disparaît des séances, plus aucune déduction ni passage auto en Terminé — mais l'ouverture d'un lot en cave reste, c'est un événement physique. <em>Défaut : Activée.</em></li>
   <li><strong>Rappels d'entretien</strong> — La pastille « à entretenir » sur les pipes et la section de l'accueil. Le carnet reste utilisable même désactivés. <em>Défaut : Activés.</em></li>
-  <li><strong>Seuil d'entretien</strong> — Le nombre de séances sans nettoyage avant le rappel. Seuls les nettoyages léger et complet remettent le compteur à zéro. <em>Défaut : 5 séances.</em></li>
+  <li><strong>Rappel d'entretien (séances)</strong> — Le nombre de séances sans nettoyage avant le rappel. Seuls les nettoyages léger et complet remettent le compteur à zéro. <em>Défaut : 5 séances.</em></li>
   <li><strong>Seuil stock bas</strong> — Sous ce poids restant, un tabac passe dans « À surveiller » et dans la liste de courses — sauf s'il est marqué « à ne pas reprendre » ou « plus disponible ». Dans votre unité de poids. <em>Défaut : 25 g.</em></li>
   <li><strong>Sections</strong> — Masque Accessoires, Journal ou Statistiques : la section quitte la barre du bas et le tableau de bord. Les données restent. <em>Défaut : toutes visibles.</em></li>
 </ul>
@@ -780,7 +780,7 @@ Les deux formats n'ont ni les mêmes colonnes ni le même effet : charger l'un �
   <li><strong>Nom de cet appareil</strong> — Rend cet appareil identifiable dans le panneau des sauvegardes et dans le <em>nom</em> des fichiers cloud. Pas dans leur contenu. <em>Défaut : vide.</em></li>
   <li><strong>Base de référence</strong> — Charge, exporte ou retire votre fichier de référence, et le sauvegarde dans le cloud à part. N'ajoute jamais rien à votre cave — voir <a href="#fr-catalogue">section 4</a>. <em>Défaut : aucun.</em></li>
   <li><strong>Assistant IA</strong> — Fournisseur, modèle, clé API, et la <em>source prioritaire</em> : votre base de référence d'abord, ou l'IA d'abord. « Auto » laisse l'app prendre le modèle le moins cher et en changer s'il est retiré. <em>Défaut : Base de référence d'abord ; aucune clé.</em></li>
-  <li><strong>Exclure les clés API</strong> — Empêche votre clé de partir dans les exports et les sauvegardes. À laisser activé si vous partagez un fichier. <em>Défaut : Activé.</em></li>
+  <li><strong>Exclure les clés API des exports et sauvegardes</strong> — Empêche votre clé de partir dans les exports et les sauvegardes. À laisser activé si vous partagez un fichier. <em>Défaut : Activé.</em></li>
   <li><strong>Doublons</strong> — N'apparaît que s'il y a des fiches à fusionner — le nombre est la raison d'aller voir. <em>Défaut : caché.</em></li>
   <li><strong>Effacer toutes les données</strong> — Vide la cave, les photos, les clés API et la connexion cloud de <em>cet appareil</em>. Vos sauvegardes déjà dans le cloud ne sont pas touchées. Irréversible. <em>Défaut : —.</em></li>
 </ul>
@@ -790,7 +790,7 @@ Les deux formats n'ont ni les mêmes colonnes ni le même effet : charger l'un �
 
 <h3>Onglet Application</h3>
 <ul>
-  <li><strong>Installer cette app</strong> — La marche à suivre pour l'ajouter à l'écran d'accueil, propre à votre navigateur. <em>Défaut : —.</em></li>
+  <li><strong>Installer l'app</strong> — La marche à suivre pour l'ajouter à l'écran d'accueil, propre à votre navigateur. <em>Défaut : —.</em></li>
   <li><strong>Vérifier les mises à jour</strong> — Interroge le serveur, puis recharge l'app en vidant son cache. Vos données ne sont pas touchées. <em>Défaut : —.</em></li>
   <li><strong>Diagnostic</strong> — Surveille la cohérence interne. Vert tant que tout va bien ; en cas d'anomalie, il liste les dernières occurrences et propose de les copier. <em>Défaut : —.</em></li>
 </ul>
@@ -1097,18 +1097,18 @@ Les deux formats n'ont ni les mêmes colonnes ni le même effet : charger l'un �
   <tr><td>Bend</td><td>Straight · Semi-bent · Bent</td></tr>
   <tr><td>Length</td><td>Numeric value — the unit (mm or in) is set globally in <em>Settings</em> (gear icon, top right) → <em>Preferences</em></td></tr>
   <tr><td>Weight</td><td>Numeric value — the unit (g or oz) is set globally in <em>Settings</em> (gear icon, top right) → <em>Preferences</em></td></tr>
-  <tr><td>Filter</td><td>9mm · 6mm · Balsa · Metal · Hybrid 6mm · Hybrid 9mm · Other · None</td></tr>
+  <tr><td>Filter</td><td>9mm · 6mm · Balsa · Metal · Hybrid 6mm · Hybrid 9mm · Other — or “—” if the pipe takes no filter</td></tr>
   <tr><td>Chamber diam. (mm)</td><td>Inner diameter of the bowl chamber in millimetres — retrievable via AI</td></tr>
   <tr><td>Chamber depth (mm)</td><td>Depth of the bowl chamber in millimetres — retrievable via AI</td></tr>
   <tr><td>Bowl material</td><td>Clay · Bamboo · Briar · Cherry wood · Oak · Maple · Corn cob · Meerschaum · Metal · Morta · Walnut · Olive wood · Bone · Soapstone · Pear wood · Porcelain · Other</td></tr>
   <tr><td>Stem material</td><td>Acrylic · Amber · Wood · Reed · Horn · Cumberland · Delrin · Ivorite · Lucite · Bone · Ebonite · Other</td></tr>
   <tr><td>Finish</td><td>Smooth · Rusticated · Sandblasted · Stained · Other — the surface treatment of the briar</td></tr>
-  <tr><td>Purchase date</td><td>Used to calculate age</td></tr>
-  <tr><td>Production date</td><td>Vintage or manufacturing date of the pipe</td></tr>
+  <tr><td>Purchased</td><td>Used to calculate age</td></tr>
+  <tr><td>Production year</td><td>Vintage or manufacturing date of the pipe</td></tr>
   <tr><td>Price / Seller</td><td>Value and provenance</td></tr>
   <tr><td>Rating (★)</td><td>0 to 5 stars</td></tr>
   <tr><td>Description</td><td>General notes about the pipe</td></tr>
-  <tr><td>Personal notes</td><td>Your private remarks (maintenance, anecdotes…)</td></tr>
+  <tr><td>Notes</td><td>Your private remarks (maintenance, anecdotes…)</td></tr>
   <tr><td>Collections</td><td>Your own free-text tags, as on tobaccos — see <a href="#en-tobacco">section 5</a></td></tr>
   <tr><td>Status</td><td>Active / Retired (retired ones are hidden by default)</td></tr>
 </table>
@@ -1140,8 +1140,8 @@ The same warning comes back <em>at the moment it is useful</em>: if you pick tha
   <tr><td>Max cellar age (yrs)</td><td>Recommended maximum aging duration, e.g. 5 or 3-5</td></tr>
   <tr><td>Tobacco notes</td><td>Your personal impressions of this tobacco</td></tr>
   <tr><td>Image</td><td>Reference photo</td></tr>
-  <tr><td>Priority</td><td>High / Medium / Low — to sort your wishes by importance</td></tr>
-  <tr><td>Comments</td><td>Private remark (where to buy, observed price…)</td></tr>
+  <tr><td>Priority</td><td>High / Medium / Low — shown on each wish; the top of the list counts the high-priority ones</td></tr>
+  <tr><td>Personal note</td><td>Private remark (where to buy, observed price…)</td></tr>
 </table>
 <h3>Item actions</h3>
 <ul>
@@ -1158,8 +1158,8 @@ The same warning comes back <em>at the moment it is useful</em>: if you pick tha
   <tr><th>Field</th><th>Description</th></tr>
   <tr><td>Name / Brand</td><td>Accessory identification</td></tr>
   <tr><td>Type</td><td>Lighter · Tobacco pouch · Pipe tamper · Pipe stand · Other</td></tr>
-  <tr><td>Fuel</td><td>Gas · Petrol · Electric · Matches · Other</td></tr>
-  <tr><td>Purchase date / Price / Seller</td><td>Purchase history</td></tr>
+  <tr><td>Fuel</td><td>Gas · Petrol · Electric · Matches · Other (shown only for lighters)</td></tr>
+  <tr><td>Purchased / Price / Seller</td><td>Purchase history</td></tr>
   <tr><td>Rating (★)</td><td>0 to 5 stars</td></tr>
   <tr><td>Notes</td><td>Personal remarks</td></tr>
   <tr><td>Image</td><td>Photo</td></tr>
@@ -1179,9 +1179,9 @@ The same warning comes back <em>at the moment it is useful</em>: if you pick tha
   <tr><td>Pipe</td><td>Select a pipe from your collection</td></tr>
   <tr><td>Duration (min)</td><td>Session length in minutes</td></tr>
   <tr><td>Weight (g)</td><td>Weight of tobacco used for the session — automatically deducted from the selected jar lot on save. The default value is configurable in <em>Settings</em> (gear icon, top right) → <em>Preferences</em></td></tr>
-  <tr><td>Lot used</td><td>The lot the weight will come out of. Shown as soon as the selected tobacco has <strong>at least one</strong> usable lot, and it lists <span class="badge badge-pot">Jar</span> <em>and</em> <span class="badge badge-cave">Cellar</span> lots — each prefixed with its status. Picking a cellar lot triggers the opening confirmation described below</td></tr>
+  <tr><td>Jar used</td><td>The lot the weight will come out of. Shown as soon as the selected tobacco has <strong>at least one</strong> usable lot, and it lists <span class="badge badge-pot">Jar</span> <em>and</em> <span class="badge badge-cave">Cellar</span> lots — each prefixed with its status. Picking a cellar lot triggers the opening confirmation described below</td></tr>
   <tr><td>Rating (★)</td><td>0 to 5 stars for this session</td></tr>
-  <tr><td>Notes</td><td>Impressions, conditions, free notes</td></tr>
+  <tr><td>Session notes</td><td>Impressions, conditions, free notes</td></tr>
   <tr><td>Aromas</td><td>Aroma wheel (multi-select chips, 6 families × 5 descriptors) — the aromas perceived during the session, aggregated into the "Aroma profile" in <a href="#en-stats">Statistics</a> and on the tobacco's page</td></tr>
   <tr><td>Location</td><td>Optional geographic location (<em>Add my location</em> button) — see "Session location" below</td></tr>
 </table>
@@ -1229,7 +1229,7 @@ The same warning comes back <em>at the moment it is useful</em>: if you pick tha
 <p>Configure in <em>Settings → Data → AI Assistant</em> → choose provider → paste key → <strong>Save</strong>.</p>
 <div class="note"><strong>Model choice.</strong> Below the provider, a <em>Model</em> dropdown lets you pick which model is used. It sits on <strong>Auto</strong> by default: the app takes the vendor's cheapest model and switches by itself if that one is retired — nothing for you to watch, and the dropdown names the model that actually runs. You can also pin a specific one, on the Claude side for instance: <strong>Haiku</strong> (fast and cheap), <strong>Sonnet</strong> or <strong>Opus</strong> (sharper but slower and pricier). Each provider keeps its own choice, remembered for next time. A <em>Check the model</em> button under the dropdown (and an automatic check when you change model) tells you straight away whether the model responds with your key, instead of finding out at your first search; that check costs nothing. If a pinned model has been retired, the search says so plainly and you just pick another — on <em>Auto</em>, the app handles it itself.</div>
 <div class="note"><strong>Web search</strong> — with <strong>Anthropic</strong>, the agent searches the internet before answering: it is asked to rely on specialist pipe-tobacco sources (shops, review databases) and to leave a field empty rather than invent one. <strong>OpenAI</strong> and <strong>Gemini</strong> do not search: they answer from their internal knowledge, which can give a different result for a recent or obscure blend.</div>
-<div class="note">Your key is stored locally. By default it is <strong>excluded</strong> from exports and backups; to include it, disable <em>Exclude API keys from exports</em> in the same section.</div>
+<div class="note">Your key is stored locally. By default it is <strong>excluded</strong> from exports and backups; to include it, disable <em>Exclude API keys from exports and backups</em> in the same section.</div>
 <h3>Scan the tin</h3>
 <p>In the tobacco (and wish) form, the <strong>Scan the tin</strong> button lets you photograph the tin (or pick a photo from your library): the AI reads the label to fill the <strong>brand</strong>, the <strong>name</strong> and the <strong>composition</strong> when readable, then automatically chains the usual search to complete the rest. One photo, a complete sheet. The photo is downscaled before upload and <strong>never stored</strong>. If it's unreadable, a message invites you to retry; nothing is overwritten.</p>
 <div class="note">The reference base — getting one, loading it, browsing it, applying its data — has a <a href="#en-catalogue">section 4</a> of its own. For the three ways to create a tobacco, see <a href="#en-tobacco">section 5</a>.</div>
@@ -1245,8 +1245,8 @@ The same warning comes back <em>at the moment it is useful</em>: if you pick tha
   <tr><td>Bowl / stem material</td><td>Breakdown of pipes by bowl and stem material (side by side) — tap a bar to filter the pipe list by that material</td></tr>
   <tr><td>Locations (towns / countries)</td><td>Number of sessions per town and per country (side by side), from the geolocated session place — only the town and country are counted (the exact spot name is ignored). The country shows with its flag. Tapping a bar opens the journal filtered on that town or country. Only shows when at least one session carries a town or country</td></tr>
   <tr><td>Duration by month</td><td>Total session time (in hours) over the last 12 months — only shown when sessions with a duration exist — tap to open the journal filtered on the matching year</td></tr>
-  <tr><td>Spending</td><td>All-time total + current-year total, per-kind breakdown (tobacco / pipes / accessories), a monthly and a yearly histogram per kind. Computed from the prices and purchase dates you already entered</td></tr>
   <tr><td>Tobacco smoked by month</td><td>Total tobacco weight consumed (g or oz) over the last 12 months, by month — tap to open the journal filtered on the matching year</td></tr>
+  <tr><td>Spending</td><td>All-time total + current-year total, per-kind breakdown (tobacco / pipes / accessories), a monthly and a yearly histogram per kind. Computed from the prices and purchase dates you already entered</td></tr>
   <tr><td>Duration by year</td><td>Total session time (in hours) per calendar year — tap to open the journal filtered on that year</td></tr>
   <tr><td>Tobacco smoked by year</td><td>Total tobacco weight consumed (g or oz) per calendar year — tap to open the journal filtered on that year</td></tr>
   <tr><td>Top tobaccos smoked</td><td>Top 10 by total weight smoked (g or oz), number of sessions in parentheses — tap to open the tobacco detail directly and expand its brand group in the inventory</td></tr>
@@ -1275,7 +1275,7 @@ The same warning comes back <em>at the moment it is useful</em>: if you pick tha
   <li><strong>📄 Export CSV</strong> — tobaccos, pipes, wishlist, accessories and sessions as a spreadsheet (Excel), for external use.</li>
   <li><strong>Collection report</strong> — a printable HTML document of your whole <em>valued</em> collection: every tobacco, pipe and accessory with its purchase value, the weight split into <strong>cellar</strong> and <strong>jar</strong> for tobaccos, per-section subtotals and a grand total. Ideal for insurance or archiving. Values are an acquisition-cost baseline (not a market appraisal). Retired pipes and accessories are left out.</li>
   <li><strong>📂 Import file</strong> — restore from a JSON file (Replace / Merge / Select, see below).</li>
-  <li><strong>Import a CSV</strong> — adds tobaccos (and their lots) from a spreadsheet, plus the pipes, wishes and accessories of a full export. Columns are matched <strong>by header name</strong> (accents and case ignored, aliases in all six app languages): only <em>Brand</em> and <em>Name</em> are required. The <em>Status</em> column accepts your own language's word (<em>Jar</em>, <em>Tarro</em>, <em>Glas</em>, <em>Barattolo</em>, <em>Frasco</em>…); a word the app cannot place is imported as <em>cellar</em> and reported in the issues panel. Rows sharing the same brand + name collapse into one multi-lot tobacco. The import always runs as a <strong>Merge</strong> (never a replace: your pipes and sessions are never wiped, and duplicates are de-duplicated on brand + name). Use <strong>Download CSV template</strong> to start from a ready-to-fill file. The <em>Category</em> and <em>Cut</em> columns must use the app's own taxonomy (lists in section 5) — common trade labels are recognised (« Navy Cut », « Cigar »), an unknown value is set to « Autre », and the detail appears under the button with the line number. Finally, <strong>a column whose header is not recognised is reported by name</strong>: its contents are not imported, and the panel lists it (“Row 1 · “Tin date””) so you can rename it in your spreadsheet and import again. <strong>A preview appears before anything is applied</strong>: it says how many tobaccos, pipes, wishes and accessories are coming in, which of them share a name with an existing entry, and what the reading cost. CSV import offers <em>Merge</em> only — never replace, since a CSV need not hold your whole cellar. <strong>Pipes, wishes and accessories from a full export are now re-imported too</strong>; sessions stay with the JSON backup, because each one removes a weight from a specific lot the CSV does not name.</li>
+  <li><strong>Import a CSV</strong> — adds tobaccos (and their lots) from a spreadsheet, plus the pipes, wishes and accessories of a full export. Columns are matched <strong>by header name</strong> (accents and case ignored, aliases in all six app languages): only <em>Brand</em> and <em>Name</em> are required. The <em>Status</em> column accepts your own language's word (<em>Jar</em>, <em>Tarro</em>, <em>Glas</em>, <em>Barattolo</em>, <em>Frasco</em>…); a word the app cannot place is imported as <em>cellar</em> and reported in the issues panel. Rows sharing the same brand + name collapse into one multi-lot tobacco. The import always runs as a <strong>Merge</strong> (never a replace: your pipes and sessions are never wiped, and duplicates are de-duplicated on brand + name). Use <strong>Download CSV template</strong> to start from a ready-to-fill file. The <em>Category</em> and <em>Cut</em> columns must use the app's own taxonomy (lists in section 5) — common trade labels are recognised (« Navy Cut », « Cigar »), an unknown value is set to “Other”, and the detail appears under the button with the line number. Finally, <strong>a column whose header is not recognised is reported by name</strong>: its contents are not imported, and the panel lists it (“Row 1 · “Tin date””) so you can rename it in your spreadsheet and import again. <strong>A preview appears before anything is applied</strong>: it says how many tobaccos, pipes, wishes and accessories are coming in, which of them share a name with an existing entry, and what the reading cost. CSV import offers <em>Merge</em> only — never replace, since a CSV need not hold your whole cellar. <strong>Pipes, wishes and accessories from a full export are now re-imported too</strong>; sessions stay with the JSON backup, because each one removes a weight from a specific lot the CSV does not name.</li>
 </ul>
 <div class="warn"><strong>Two different CSV files are loaded from this screen. Do not confuse them.</strong>
 <ul>
@@ -1480,7 +1480,7 @@ The two formats have neither the same columns nor the same effect: loading one i
 
 <h3>App tab</h3>
 <ul>
-  <li><strong>Install</strong> — How to add the app to your home screen, spelled out for your browser. <em>Default: —.</em></li>
+  <li><strong>Install app</strong> — How to add the app to your home screen, spelled out for your browser. <em>Default: —.</em></li>
   <li><strong>Check for updates</strong> — Queries the server, then reloads the app and clears its cache. Your data is untouched. <em>Default: —.</em></li>
   <li><strong>Diagnostic</strong> — Watches internal consistency. Green as long as all is well; on an anomaly it lists the latest occurrences and offers to copy them. <em>Default: —.</em></li>
 </ul>
@@ -1786,18 +1786,18 @@ The two formats have neither the same columns nor the same effect: loading one i
   <tr><td>Curvatura</td><td>Recta · Semicurva · Curva</td></tr>
   <tr><td>Longitud</td><td>Valor numérico — la unidad (mm o in) se define globalmente en <em>Ajustes</em> (icono de engranaje, arriba a la derecha) → <em>Preferencias</em></td></tr>
   <tr><td>Peso</td><td>Valor numérico — la unidad (g u oz) se define globalmente en <em>Ajustes</em> (icono de engranaje, arriba a la derecha) → <em>Preferencias</em></td></tr>
-  <tr><td>Filtro</td><td>9mm · 6mm · Balsa · Metal · Híbrido 6mm · Híbrido 9mm · Otro · Ninguno</td></tr>
+  <tr><td>Filtro</td><td>9mm · 6mm · Balsa · Metal · Híbrido 6mm · Híbrido 9mm · Otro — o «—» si la pipa no lleva filtro</td></tr>
   <tr><td>Ø cámara (mm)</td><td>Diámetro interior de la cámara de la cazoleta en milímetros — recuperable mediante IA</td></tr>
   <tr><td>Profundidad cámara (mm)</td><td>Profundidad de la cámara de la cazoleta en milímetros — recuperable mediante IA</td></tr>
   <tr><td>Material de la cazoleta</td><td>Arcilla · Bambú · Brezo · Cerezo · Roble · Arce · Mazorca · Meerschaum · Metal · Morta · Nogal · Olivo · Hueso · Esteatita · Peral · Porcelana · Otro</td></tr>
   <tr><td>Material de la boquilla</td><td>Acrílico · Ámbar · Madera · Caña · Cuerno · Cumberland · Delrin · Ivorite · Lucite · Hueso · Ebonita · Otro</td></tr>
   <tr><td>Acabado</td><td>Lisa · Rusticada · Arenada · Teñida · Otro — el tratamiento de superficie del brezo</td></tr>
-  <tr><td>Fecha de compra</td><td>Usada para calcular la edad</td></tr>
-  <tr><td>Fecha de producción</td><td>Añada o fecha de fabricación de la pipa</td></tr>
+  <tr><td>Comprada</td><td>Usada para calcular la edad</td></tr>
+  <tr><td>Año de producción</td><td>Añada o fecha de fabricación de la pipa</td></tr>
   <tr><td>Precio / Vendedor</td><td>Valor y procedencia</td></tr>
   <tr><td>Nota (★)</td><td>0 a 5 estrellas</td></tr>
   <tr><td>Descripción</td><td>Notas generales sobre la pipa</td></tr>
-  <tr><td>Notas personales</td><td>Tus comentarios privados (mantenimiento, anécdotas…)</td></tr>
+  <tr><td>Notas</td><td>Tus comentarios privados (mantenimiento, anécdotas…)</td></tr>
   <tr><td>Colecciones</td><td>Tus etiquetas libres, como en los tabacos — consulta la <a href="#es-tobacco">sección 5</a></td></tr>
   <tr><td>Estado</td><td>Activa / Retirada (las retiradas están ocultas por defecto)</td></tr>
 </table>
@@ -1829,8 +1829,8 @@ El mismo aviso reaparece <em>en el momento en que sirve</em>: si eliges esa pipa
   <tr><td>Edad máx. en bodega (años)</td><td>Duración máxima recomendada de envejecimiento, p. ej. 5 o 3-5</td></tr>
   <tr><td>Notas del tabaco</td><td>Tus impresiones personales de este tabaco</td></tr>
   <tr><td>Imagen</td><td>Foto de referencia</td></tr>
-  <tr><td>Prioridad</td><td>Alta / Media / Baja — para ordenar tus deseos por importancia</td></tr>
-  <tr><td>Comentarios</td><td>Comentario privado (dónde comprar, precio observado…)</td></tr>
+  <tr><td>Prioridad</td><td>Alta / Media / Baja — se muestra en cada deseo; la cabecera de la lista cuenta los de prioridad alta</td></tr>
+  <tr><td>Nota personal</td><td>Comentario privado (dónde comprar, precio observado…)</td></tr>
 </table>
 <h3>Acciones sobre un elemento</h3>
 <ul>
@@ -1848,7 +1848,7 @@ El mismo aviso reaparece <em>en el momento en que sirve</em>: si eliges esa pipa
   <tr><td>Nombre / Marca</td><td>Identificación del accesorio</td></tr>
   <tr><td>Tipo</td><td>Encendedor · Petaca · Atacador · Soporte para pipa · Otro</td></tr>
   <tr><td>Combustible</td><td>Gas · Gasolina · Eléctrico · Cerillas · Otro (solo se muestra para los encendedores)</td></tr>
-  <tr><td>Fecha de compra / Precio / Vendedor</td><td>Historial de compra</td></tr>
+  <tr><td>Comprada / Precio / Vendedor</td><td>Historial de compra</td></tr>
   <tr><td>Nota (★)</td><td>0 a 5 estrellas</td></tr>
   <tr><td>Notas</td><td>Comentarios personales</td></tr>
   <tr><td>Imagen</td><td>Foto</td></tr>
@@ -1868,9 +1868,9 @@ El mismo aviso reaparece <em>en el momento en que sirve</em>: si eliges esa pipa
   <tr><td>Pipa</td><td>Selecciona una pipa de tu colección</td></tr>
   <tr><td>Duración (min)</td><td>Duración de la sesión en minutos</td></tr>
   <tr><td>Peso (g)</td><td>Peso de tabaco usado en la sesión — se descuenta automáticamente del lote en tarro seleccionado al guardar. El valor por defecto se configura en <em>Ajustes</em> (icono de engranaje, arriba a la derecha) → <em>Preferencias</em></td></tr>
-  <tr><td>Lote usado</td><td>El lote del que saldrá el gramaje. Se muestra en cuanto el tabaco elegido tiene <strong>al menos un</strong> lote utilizable, y lista los lotes en <span class="badge badge-pot">Tarro</span> <em>y</em> en <span class="badge badge-cave">Bodega</span> — cada uno precedido de su estado. Elegir un lote en bodega activa la confirmación de apertura descrita más abajo</td></tr>
+  <tr><td>Tarro usado</td><td>El lote del que saldrá el gramaje. Se muestra en cuanto el tabaco elegido tiene <strong>al menos un</strong> lote utilizable, y lista los lotes en <span class="badge badge-pot">Tarro</span> <em>y</em> en <span class="badge badge-cave">Bodega</span> — cada uno precedido de su estado. Elegir un lote en bodega activa la confirmación de apertura descrita más abajo</td></tr>
   <tr><td>Nota (★)</td><td>0 a 5 estrellas para esta sesión</td></tr>
-  <tr><td>Notas</td><td>Impresiones, condiciones, notas libres</td></tr>
+  <tr><td>Notas de la sesión</td><td>Impresiones, condiciones, notas libres</td></tr>
   <tr><td>Aromas</td><td>Rueda de aromas (chips de selección múltiple, 6 familias × 5 descriptores) — los aromas percibidos durante la sesión, agregados en el "Perfil aromático" de las <a href="#es-stats">Estadísticas</a> y en la ficha del tabaco</td></tr>
   <tr><td>Ubicación</td><td>Ubicación geográfica opcional (botón <em>Añadir mi ubicación</em>) — consulta "Ubicación de la sesión" más abajo</td></tr>
 </table>
@@ -1918,7 +1918,7 @@ El mismo aviso reaparece <em>en el momento en que sirve</em>: si eliges esa pipa
 <p>Configúralo en <em>Ajustes → Datos → Asistente IA</em> → elige el proveedor → pega la clave → <strong>Guardar</strong>.</p>
 <div class="note"><strong>Elección de modelo.</strong> Debajo del proveedor, un desplegable de <em>Modelo</em> te permite elegir qué modelo se usa. Está en <strong>Auto</strong> por defecto: la app toma el modelo más económico del proveedor y cambia por sí sola si este es retirado — no tienes nada que vigilar, y el desplegable indica cuál se usa realmente. También puedes fijar uno concreto, en Claude por ejemplo: <strong>Haiku</strong> (rápido y barato), <strong>Sonnet</strong> u <strong>Opus</strong> (más agudos pero más lentos y caros). Cada proveedor conserva su propia elección, recordada para la próxima vez. Un botón <em>Comprobar el modelo</em> bajo el desplegable (y una comprobación automática al cambiar de modelo) te dice enseguida si el modelo responde con tu clave, en lugar de descubrirlo en la primera búsqueda; esa comprobación no consume nada. Si un modelo fijado ha sido retirado, la búsqueda te lo indica claramente y solo tienes que elegir otro — en <em>Auto</em>, la app se encarga sola.</div>
 <div class="note"><strong>Búsqueda web</strong> — con <strong>Anthropic</strong>, el agente busca en internet antes de responder: se le pide que se apoye en fuentes especializadas de tabaco de pipa (tiendas, bases de reseñas) y que deje un campo vacío antes que inventarlo. <strong>OpenAI</strong> y <strong>Gemini</strong> no buscan: responden desde su conocimiento interno, lo que puede dar otro resultado en una mezcla reciente o poco común.</div>
-<div class="note">Tu clave se guarda localmente. Por defecto se <strong>excluye</strong> de las exportaciones y las copias de seguridad; para incluirla, desactiva <em>Excluir claves de API de las exportaciones</em> en la misma sección.</div>
+<div class="note">Tu clave se guarda localmente. Por defecto se <strong>excluye</strong> de las exportaciones y las copias de seguridad; para incluirla, desactiva <em>Excluir claves API de exportaciones y copias de seguridad</em> en la misma sección.</div>
 <h3>Escanear la lata</h3>
 <p>En el formulario de tabaco (y de deseo), el botón <strong>Escanear la lata</strong> te permite fotografiar la lata (o elegir una foto de tu galería): la IA lee la etiqueta para rellenar la <strong>marca</strong>, el <strong>nombre</strong> y la <strong>composición</strong> cuando sean legibles, y luego encadena automáticamente la búsqueda habitual para completar el resto. Una foto, una ficha completa. La foto se reduce de tamaño antes de subirla y <strong>nunca se almacena</strong>. Si es ilegible, un mensaje te invita a reintentar; no se sobrescribe nada.</p>
 <div class="note">La base de referencia — conseguir una, cargarla, explorarla, traer sus datos — tiene su propia <a href="#es-catalogue">sección 4</a>. Para las tres maneras de crear un tabaco, consulta la <a href="#es-tobacco">sección 5</a>.</div>
@@ -2159,7 +2159,7 @@ Los dos formatos no tienen ni las mismas columnas ni el mismo efecto: cargar uno
   <li><strong>Nombre de este dispositivo</strong> — Hace este dispositivo reconocible en el panel de copias y en el <em>nombre</em> de los archivos de la nube. No en su contenido. <em>Por defecto: vacío.</em></li>
   <li><strong>Base de referencia</strong> — Carga, exporta o quita tu archivo de referencia, y lo guarda aparte en la nube. Nunca añade nada a tu bodega — consulta la <a href="#es-catalogue">sección 4</a>. <em>Por defecto: ninguna.</em></li>
   <li><strong>Asistente IA</strong> — Proveedor, modelo, clave de API y la <em>fuente preferida</em>: tu base de referencia primero, o la IA primero. «Auto» deja que la app tome el modelo más económico y lo cambie si lo retiran. <em>Por defecto: base de referencia primero; sin clave.</em></li>
-  <li><strong>Excluir claves API</strong> — Impide que tu clave salga en las exportaciones y las copias. Déjalo activado si compartes un archivo. <em>Por defecto: Activado.</em></li>
+  <li><strong>Excluir claves API de exportaciones y copias de seguridad</strong> — Impide que tu clave salga en las exportaciones y las copias. Déjalo activado si compartes un archivo. <em>Por defecto: Activado.</em></li>
   <li><strong>Duplicados</strong> — Solo aparece si hay fichas que fusionar — la cifra es el motivo para ir a mirar. <em>Por defecto: oculto.</em></li>
   <li><strong>Eliminar todos los datos</strong> — Vacía la bodega, las fotos, las claves de API y la conexión a la nube de <em>este dispositivo</em>. Tus copias ya guardadas en la nube no se tocan. Irreversible. <em>Por defecto: —.</em></li>
 </ul>
@@ -2169,7 +2169,7 @@ Los dos formatos no tienen ni las mismas columnas ni el mismo efecto: cargar uno
 
 <h3>Pestaña App</h3>
 <ul>
-  <li><strong>Instala esta app</strong> — Los pasos para añadir la app a la pantalla de inicio, propios de tu navegador. <em>Por defecto: —.</em></li>
+  <li><strong>Instalar la app</strong> — Los pasos para añadir la app a la pantalla de inicio, propios de tu navegador. <em>Por defecto: —.</em></li>
   <li><strong>Buscar actualizaciones</strong> — Consulta el servidor y luego recarga la app vaciando su caché. Tus datos no se tocan. <em>Por defecto: —.</em></li>
   <li><strong>Diagnóstico</strong> — Vigila la coherencia interna. Verde mientras todo va bien; ante una anomalía, enumera las últimas ocurrencias y ofrece copiarlas. <em>Por defecto: —.</em></li>
 </ul>
@@ -2474,18 +2474,18 @@ Los dos formatos no tienen ni las mismas columnas ni el mismo efecto: cargar uno
   <tr><td>Biegung</td><td>Gerade · Halbgebogen · Gebogen — ergänzt die Form (z. B. Gerade Billiard vs. Halbgebogene Billiard)</td></tr>
   <tr><td>Länge</td><td>Numerischer Wert — die Einheit (mm oder in) wird global unter <em>Einstellungen</em> (Zahnrad-Symbol, oben rechts) → <em>Präferenzen</em> festgelegt</td></tr>
   <tr><td>Gewicht</td><td>Numerischer Wert — die Einheit (g oder oz) wird global unter <em>Einstellungen</em> (Zahnrad-Symbol, oben rechts) → <em>Präferenzen</em> festgelegt</td></tr>
-  <tr><td>Filter</td><td>9mm · 6mm · Balsa · Metall · Hybrid 6mm · Hybrid 9mm · Andere · Keiner</td></tr>
+  <tr><td>Filter</td><td>9mm · 6mm · Balsa · Metall · Hybrid 6mm · Hybrid 9mm · Andere — oder „—“, wenn die Pfeife keinen Filter hat</td></tr>
   <tr><td>Kammer ø (mm)</td><td>Innendurchmesser der Pfeifenkammer in Millimetern — per KI abrufbar</td></tr>
   <tr><td>Kammertiefe (mm)</td><td>Tiefe der Pfeifenkammer in Millimetern — per KI abrufbar</td></tr>
   <tr><td>Kopfmaterial</td><td>Ton · Bambus · Bruyère · Kirschholz · Eiche · Ahorn · Maiskolben · Meerschaum · Metall · Morta · Nussbaum · Olivenholz · Knochen · Speckstein · Birnbaum · Porzellan · Andere</td></tr>
   <tr><td>Mundstückmaterial</td><td>Acryl · Bernstein · Holz · Rohr · Horn · Cumberland · Delrin · Ivorite · Lucite · Knochen · Ebonit · Andere</td></tr>
   <tr><td>Finish</td><td>Glatt · Rustiziert · Sandgestrahlt · Gebeizt · Andere — die Oberflächenbehandlung des Bruyère-Holzes</td></tr>
-  <tr><td>Kaufdatum</td><td>Wird zur Altersberechnung verwendet</td></tr>
-  <tr><td>Produktionsdatum</td><td>Jahrgang oder Herstellungsdatum der Pfeife</td></tr>
+  <tr><td>Gekauft</td><td>Wird zur Altersberechnung verwendet</td></tr>
+  <tr><td>Produktionsjahr</td><td>Jahrgang oder Herstellungsdatum der Pfeife</td></tr>
   <tr><td>Preis / Verkäufer</td><td>Wert und Herkunft</td></tr>
   <tr><td>Bewertung (★)</td><td>0 bis 5 Sterne</td></tr>
   <tr><td>Beschreibung</td><td>Allgemeine Notizen zur Pfeife</td></tr>
-  <tr><td>Persönliche Notizen</td><td>Deine privaten Anmerkungen (Pflege, Anekdoten…)</td></tr>
+  <tr><td>Notizen</td><td>Deine privaten Anmerkungen (Pflege, Anekdoten…)</td></tr>
   <tr><td>Sammlungen</td><td>Deine freien Schlagwörter, wie bei den Tabaken — siehe <a href="#de-tobacco">Abschnitt 5</a></td></tr>
   <tr><td>Status</td><td>Aktiv / Ausgemustert (ausgemusterte sind standardmäßig ausgeblendet)</td></tr>
 </table>
@@ -2517,8 +2517,8 @@ Dieselbe Warnung kehrt wieder, <em>wenn sie nützt</em>: wählst du diese Pfeife
   <tr><td>Max. Kellerreife (Jahre)</td><td>Empfohlene maximale Reifedauer, z. B. 5 oder 3-5</td></tr>
   <tr><td>Tabaknotizen</td><td>Deine persönlichen Eindrücke von diesem Tabak</td></tr>
   <tr><td>Bild</td><td>Referenzfoto</td></tr>
-  <tr><td>Priorität</td><td>Hoch / Mittel / Niedrig — um deine Wünsche nach Wichtigkeit zu sortieren</td></tr>
-  <tr><td>Kommentare</td><td>Private Anmerkung (wo kaufen, beobachteter Preis…)</td></tr>
+  <tr><td>Priorität</td><td>Hoch / Mittel / Niedrig — wird bei jedem Wunsch angezeigt; der Listenkopf zählt die mit hoher Priorität</td></tr>
+  <tr><td>Persönliche Notiz</td><td>Private Anmerkung (wo kaufen, beobachteter Preis…)</td></tr>
 </table>
 <h3>Aktionen pro Eintrag</h3>
 <ul>
@@ -2536,7 +2536,7 @@ Dieselbe Warnung kehrt wieder, <em>wenn sie nützt</em>: wählst du diese Pfeife
   <tr><td>Name / Marke</td><td>Identifikation des Zubehörs</td></tr>
   <tr><td>Typ</td><td>Feuerzeug · Tabakbeutel · Pfeifenstopfer · Pfeifenständer · Andere</td></tr>
   <tr><td>Brennstoff</td><td>Gas · Benzin · Elektrisch · Streichhölzer · Andere (wird nur bei Feuerzeugen angezeigt)</td></tr>
-  <tr><td>Kaufdatum / Preis / Verkäufer</td><td>Kaufhistorie</td></tr>
+  <tr><td>Gekauft / Preis / Verkäufer</td><td>Kaufhistorie</td></tr>
   <tr><td>Bewertung (★)</td><td>0 bis 5 Sterne</td></tr>
   <tr><td>Notizen</td><td>Persönliche Anmerkungen</td></tr>
   <tr><td>Bild</td><td>Foto</td></tr>
@@ -2556,9 +2556,9 @@ Dieselbe Warnung kehrt wieder, <em>wenn sie nützt</em>: wählst du diese Pfeife
   <tr><td>Pfeife</td><td>Wähle eine Pfeife aus deiner Sammlung</td></tr>
   <tr><td>Dauer (Min)</td><td>Sitzungslänge in Minuten</td></tr>
   <tr><td>Gewicht (g)</td><td>Gewicht des für die Sitzung verwendeten Tabaks — wird beim Speichern automatisch von dem gewählten Glas-Los abgezogen. Der Standardwert ist unter <em>Einstellungen</em> (Zahnrad-Symbol, oben rechts) → <em>Präferenzen</em> konfigurierbar</td></tr>
-  <tr><td>Verwendetes Los</td><td>Das Los, aus dem die Menge abgezogen wird. Erscheint, sobald der gewählte Tabak <strong>mindestens ein</strong> nutzbares Los hat, und listet <span class="badge badge-pot">Glas</span>- <em>und</em> <span class="badge badge-cave">Keller</span>-Lose — jedes mit seinem Status davor. Ein Keller-Los löst die unten beschriebene Öffnungsbestätigung aus</td></tr>
+  <tr><td>Verwendetes Glas</td><td>Das Los, aus dem die Menge abgezogen wird. Erscheint, sobald der gewählte Tabak <strong>mindestens ein</strong> nutzbares Los hat, und listet <span class="badge badge-pot">Glas</span>- <em>und</em> <span class="badge badge-cave">Keller</span>-Lose — jedes mit seinem Status davor. Ein Keller-Los löst die unten beschriebene Öffnungsbestätigung aus</td></tr>
   <tr><td>Bewertung (★)</td><td>0 bis 5 Sterne für diese Sitzung</td></tr>
-  <tr><td>Notizen</td><td>Eindrücke, Bedingungen, freie Notizen</td></tr>
+  <tr><td>Sitzungsnotizen</td><td>Eindrücke, Bedingungen, freie Notizen</td></tr>
   <tr><td>Aromen</td><td>Aromarad (Mehrfachauswahl-Chips, 6 Familien × 5 Deskriptoren) — die während der Sitzung wahrgenommenen Aromen, aggregiert im „Aromaprofil" der <a href="#de-stats">Statistiken</a> und in der Tabak-Detailseite</td></tr>
   <tr><td>Ort</td><td>Optionaler geografischer Standort (Schaltfläche <em>Meinen Ort hinzufügen</em>) — siehe „Sitzungsort" unten</td></tr>
 </table>
@@ -2606,7 +2606,7 @@ Dieselbe Warnung kehrt wieder, <em>wenn sie nützt</em>: wählst du diese Pfeife
 <p>Konfiguriere unter <em>Einstellungen → Daten → KI-Assistent</em> → Anbieter wählen → Schlüssel einfügen → <strong>Speichern</strong>.</p>
 <div class="note"><strong>Modellwahl.</strong> Unter dem Anbieter lässt dich ein Dropdown <em>Modell</em> auswählen, welches Modell verwendet wird. Es steht standardmäßig auf <strong>Auto</strong>: die App nimmt das günstigste Modell des Anbieters und wechselt von selbst, wenn dieses eingestellt wird — du musst nichts überwachen, und das Dropdown nennt das Modell, das tatsächlich läuft. Du kannst auch ein bestimmtes festlegen, bei Claude etwa: <strong>Haiku</strong> (schnell und günstig), <strong>Sonnet</strong> oder <strong>Opus</strong> (schärfer, aber langsamer und teurer). Jeder Anbieter behält seine eigene Wahl, für das nächste Mal gemerkt. Eine Schaltfläche <em>Modell prüfen</em> unter dem Dropdown (und eine automatische Prüfung beim Modellwechsel) sagt dir sofort, ob das Modell mit deinem Schlüssel antwortet, statt es bei der ersten Suche zu entdecken; diese Prüfung verbraucht nichts. Wurde ein festgelegtes Modell eingestellt, sagt die Suche es klar und du wählst einfach ein anderes — bei <em>Auto</em> übernimmt die App das selbst.</div>
 <div class="note"><strong>Websuche</strong> — mit <strong>Anthropic</strong> sucht der Agent vor der Antwort im Internet: Er soll sich auf spezialisierte Pfeifentabak-Quellen stützen (Shops, Bewertungsdatenbanken) und ein Feld lieber leer lassen, als etwas zu erfinden. <strong>OpenAI</strong> und <strong>Gemini</strong> suchen nicht: Sie antworten aus ihrem internen Wissen, was bei einer neuen oder seltenen Mischung ein anderes Ergebnis liefern kann.</div>
-<div class="note">Dein Schlüssel wird lokal gespeichert. Standardmäßig ist er von Exporten und Sicherungen <strong>ausgeschlossen</strong>; um ihn einzubeziehen, deaktiviere <em>API-Schlüssel von Exporten ausschließen</em> im selben Abschnitt.</div>
+<div class="note">Dein Schlüssel wird lokal gespeichert. Standardmäßig ist er von Exporten und Sicherungen <strong>ausgeschlossen</strong>; um ihn einzubeziehen, deaktiviere <em>API-Schlüssel von Exporten und Sicherungen ausschließen</em> im selben Abschnitt.</div>
 <h3>Die Dose scannen</h3>
 <p>Im Tabak- (und Wunsch-)Formular lässt dich die Schaltfläche <strong>Dose scannen</strong> die Dose fotografieren (oder ein Foto aus deiner Bibliothek wählen): die KI liest das Etikett, um die <strong>Marke</strong>, den <strong>Namen</strong> und die <strong>Zusammensetzung</strong> auszufüllen, wenn lesbar, und verkettet dann automatisch die übliche Suche, um den Rest zu vervollständigen. Ein Foto, ein vollständiges Blatt. Das Foto wird vor dem Hochladen verkleinert und <strong>nie gespeichert</strong>. Wenn es unlesbar ist, lädt eine Nachricht dich ein, es erneut zu versuchen; nichts wird überschrieben.</p>
 <div class="note">Die Referenzdatenbank — sich eine beschaffen, sie laden, durchstöbern und ihre Daten übernehmen — hat ihren eigenen <a href="#de-catalogue">Abschnitt 4</a>. Für die drei Wege, einen Tabak anzulegen, siehe <a href="#de-tobacco">Abschnitt 5</a>.</div>
@@ -2846,7 +2846,7 @@ Die beiden Formate haben weder dieselben Spalten noch dieselbe Wirkung: das eine
   <li><strong>Name dieses Geräts</strong> — Macht dieses Gerät im Panel der Sicherungen und im <em>Namen</em> der Cloud-Dateien erkennbar. Nicht in deren Inhalt. <em>Standard: leer.</em></li>
   <li><strong>Referenzdatenbank</strong> — Lädt, exportiert oder entfernt deine Referenzdatei und sichert sie separat in der Cloud. Fügt deinem Keller nie etwas hinzu — siehe <a href="#de-catalogue">Abschnitt 4</a>. <em>Standard: keine.</em></li>
   <li><strong>KI-Assistent</strong> — Anbieter, Modell, API-Schlüssel und die <em>bevorzugte Quelle</em>: erst deine Referenzdatenbank oder erst die KI. „Auto“ lässt die App das günstigste Modell nehmen und wechseln, sobald es eingestellt wird. <em>Standard: Referenzdatenbank zuerst; kein Schlüssel.</em></li>
-  <li><strong>API-Schlüssel ausschließen</strong> — Verhindert, dass dein Schlüssel in Exporte und Sicherungen wandert. Lass es aktiviert, wenn du eine Datei weitergibst. <em>Standard: Aktiviert.</em></li>
+  <li><strong>API-Schlüssel von Exporten und Sicherungen ausschließen</strong> — Verhindert, dass dein Schlüssel in Exporte und Sicherungen wandert. Lass es aktiviert, wenn du eine Datei weitergibst. <em>Standard: Aktiviert.</em></li>
   <li><strong>Duplikate</strong> — Erscheint nur, wenn es Einträge zusammenzuführen gibt — die Zahl ist der Grund, nachzusehen. <em>Standard: ausgeblendet.</em></li>
   <li><strong>Alle Daten löschen</strong> — Leert den Keller, die Fotos, die API-Schlüssel und die Cloud-Verbindung <em>dieses Geräts</em>. Deine Sicherungen, die schon in der Cloud liegen, bleiben unberührt. Unumkehrbar. <em>Standard: —.</em></li>
 </ul>
@@ -2856,7 +2856,7 @@ Die beiden Formate haben weder dieselben Spalten noch dieselbe Wirkung: das eine
 
 <h3>Reiter App</h3>
 <ul>
-  <li><strong>Diese App installieren</strong> — Die Schritte, um die App auf den Startbildschirm zu legen, passend zu deinem Browser. <em>Standard: —.</em></li>
+  <li><strong>App installieren</strong> — Die Schritte, um die App auf den Startbildschirm zu legen, passend zu deinem Browser. <em>Standard: —.</em></li>
   <li><strong>Nach Updates suchen</strong> — Fragt den Server ab und lädt die App dann neu, wobei ihr Cache geleert wird. Deine Daten bleiben unberührt. <em>Standard: —.</em></li>
   <li><strong>Diagnose</strong> — Überwacht die interne Konsistenz. Grün, solange alles in Ordnung ist; bei einer Anomalie listet sie die letzten Vorkommen auf und bietet an, sie zu kopieren. <em>Standard: —.</em></li>
 </ul>
@@ -3161,18 +3161,18 @@ Die beiden Formate haben weder dieselben Spalten noch dieselbe Wirkung: das eine
   <tr><td>Curvatura</td><td>Dritta · Semicurva · Curva</td></tr>
   <tr><td>Lunghezza</td><td>Valore numerico — l'unità (mm o in) si imposta globalmente in <em>Impostazioni</em> (icona ingranaggio, in alto a destra) → <em>Preferenze</em></td></tr>
   <tr><td>Peso</td><td>Valore numerico — l'unità (g o oz) si imposta globalmente in <em>Impostazioni</em> (icona ingranaggio, in alto a destra) → <em>Preferenze</em></td></tr>
-  <tr><td>Filtro</td><td>9mm · 6mm · Balsa · Metallo · Ibrido 6mm · Ibrido 9mm · Altro · Nessuno</td></tr>
+  <tr><td>Filtro</td><td>9mm · 6mm · Balsa · Metallo · Ibrido 6mm · Ibrido 9mm · Altro — oppure «—» se la pipa non ha filtro</td></tr>
   <tr><td>ø camera (mm)</td><td>Diametro interno del fornello in millimetri — recuperabile tramite IA</td></tr>
   <tr><td>Profondità camera (mm)</td><td>Profondità del fornello in millimetri — recuperabile tramite IA</td></tr>
   <tr><td>Materiale fornello</td><td>Argilla · Bambù · Radica · Ciliegio · Quercia · Acero · Pannocchia · Meerschaum · Metallo · Morta · Noce · Olivo · Osso · Steatite · Pero · Porcellana · Altro</td></tr>
   <tr><td>Materiale bocchino</td><td>Acrilico · Ambra · Legno · Canna · Corno · Cumberland · Delrin · Ivorite · Lucite · Osso · Ebanite · Altro</td></tr>
   <tr><td>Finitura</td><td>Liscia · Rusticata · Sabbiata · Tinta · Altro — il trattamento della superficie della radica</td></tr>
-  <tr><td>Data di acquisto</td><td>Usata per calcolare l'età</td></tr>
-  <tr><td>Data di produzione</td><td>Annata o data di fabbricazione della pipa</td></tr>
+  <tr><td>Acquistata</td><td>Usata per calcolare l'età</td></tr>
+  <tr><td>Anno di produzione</td><td>Annata o data di fabbricazione della pipa</td></tr>
   <tr><td>Prezzo / Venditore</td><td>Valore e provenienza</td></tr>
   <tr><td>Voto (★)</td><td>Da 0 a 5 stelle</td></tr>
   <tr><td>Descrizione</td><td>Note generali sulla pipa</td></tr>
-  <tr><td>Note personali</td><td>Le tue osservazioni private (manutenzione, aneddoti…)</td></tr>
+  <tr><td>Note</td><td>Le tue osservazioni private (manutenzione, aneddoti…)</td></tr>
   <tr><td>Collezioni</td><td>Le tue etichette libere, come sui tabacchi — vedi <a href="#it-tobacco">sezione 5</a></td></tr>
   <tr><td>Stato</td><td>Attiva / Ritirata (le ritirate sono nascoste di default)</td></tr>
 </table>
@@ -3204,8 +3204,8 @@ Lo stesso avviso torna <em>nel momento in cui serve</em>: se scegli quella pipa 
   <tr><td>Età max cantina (anni)</td><td>Durata massima di invecchiamento consigliata, es. 5 o 3-5</td></tr>
   <tr><td>Note tabacco</td><td>Le tue impressioni personali su questo tabacco</td></tr>
   <tr><td>Immagine</td><td>Foto di riferimento</td></tr>
-  <tr><td>Priorità</td><td>Alta / Media / Bassa — per ordinare i tuoi desideri per importanza</td></tr>
-  <tr><td>Commenti</td><td>Osservazione privata (dove comprarlo, prezzo osservato…)</td></tr>
+  <tr><td>Priorità</td><td>Alta / Media / Bassa — mostrata su ogni desiderio; l'intestazione della lista conta quelli ad alta priorità</td></tr>
+  <tr><td>Nota personale</td><td>Osservazione privata (dove comprarlo, prezzo osservato…)</td></tr>
 </table>
 <h3>Azioni sulle voci</h3>
 <ul>
@@ -3223,7 +3223,7 @@ Lo stesso avviso torna <em>nel momento in cui serve</em>: se scegli quella pipa 
   <tr><td>Nome / Marca</td><td>Identificazione dell'accessorio</td></tr>
   <tr><td>Tipo</td><td>Accendino · Borsa da tabacco · Pigino · Portapipe · Altro</td></tr>
   <tr><td>Combustibile</td><td>Gas · Benzina · Elettrico · Fiammiferi · Altro (mostrato solo per gli accendini)</td></tr>
-  <tr><td>Data di acquisto / Prezzo / Venditore</td><td>Storico di acquisto</td></tr>
+  <tr><td>Acquistata / Prezzo / Venditore</td><td>Storico di acquisto</td></tr>
   <tr><td>Voto (★)</td><td>Da 0 a 5 stelle</td></tr>
   <tr><td>Note</td><td>Osservazioni personali</td></tr>
   <tr><td>Immagine</td><td>Foto</td></tr>
@@ -3243,9 +3243,9 @@ Lo stesso avviso torna <em>nel momento in cui serve</em>: se scegli quella pipa 
   <tr><td>Pipa</td><td>Seleziona una pipa dalla tua collezione</td></tr>
   <tr><td>Durata (min)</td><td>Durata della sessione in minuti</td></tr>
   <tr><td>Peso (g)</td><td>Peso del tabacco usato per la sessione — automaticamente scalato dal lotto in barattolo selezionato al salvataggio. Il valore predefinito è configurabile in <em>Impostazioni</em> (icona ingranaggio, in alto a destra) → <em>Preferenze</em></td></tr>
-  <tr><td>Lotto usato</td><td>Il lotto da cui uscirà la grammatura. Mostrato non appena il tabacco scelto ha <strong>almeno un</strong> lotto utilizzabile, ed elenca i lotti <span class="badge badge-pot">Barattolo</span> <em>e</em> <span class="badge badge-cave">Cantina</span> — ciascuno preceduto dal suo stato. Scegliere un lotto in cantina attiva la conferma di apertura descritta più sotto</td></tr>
+  <tr><td>Barattolo usato</td><td>Il lotto da cui uscirà la grammatura. Mostrato non appena il tabacco scelto ha <strong>almeno un</strong> lotto utilizzabile, ed elenca i lotti <span class="badge badge-pot">Barattolo</span> <em>e</em> <span class="badge badge-cave">Cantina</span> — ciascuno preceduto dal suo stato. Scegliere un lotto in cantina attiva la conferma di apertura descritta più sotto</td></tr>
   <tr><td>Voto (★)</td><td>Da 0 a 5 stelle per questa sessione</td></tr>
-  <tr><td>Note</td><td>Impressioni, condizioni, note libere</td></tr>
+  <tr><td>Note sessione</td><td>Impressioni, condizioni, note libere</td></tr>
   <tr><td>Aromi</td><td>Ruota degli aromi (chip a selezione multipla, 6 famiglie × 5 descrittori) — gli aromi percepiti durante la sessione, aggregati nel "Profilo aromatico" delle <a href="#it-stats">Statistiche</a> e nella scheda del tabacco</td></tr>
   <tr><td>Luogo</td><td>Posizione geografica facoltativa (pulsante <em>Aggiungi la mia posizione</em>) — vedi "Posizione della sessione" più sotto</td></tr>
 </table>
@@ -3534,7 +3534,7 @@ I due formati non hanno né le stesse colonne né lo stesso effetto: caricare l'
   <li><strong>Nome di questo dispositivo</strong> — Rende questo dispositivo riconoscibile nel pannello dei backup e nel <em>nome</em> dei file cloud. Non nel loro contenuto. <em>Predefinito: vuoto.</em></li>
   <li><strong>Base di riferimento</strong> — Carica, esporta o rimuove il tuo file di riferimento, e lo salva nel cloud a parte. Non aggiunge mai nulla alla tua cantina — vedi la <a href="#it-catalogue">sezione 4</a>. <em>Predefinito: nessuno.</em></li>
   <li><strong>Assistente IA</strong> — Fornitore, modello, chiave API e la <em>fonte preferita</em>: prima la tua base di riferimento, oppure prima l'IA. «Auto» lascia che sia l'app a prendere il modello meno caro e a cambiarlo se viene ritirato. <em>Predefinito: prima la base di riferimento; nessuna chiave.</em></li>
-  <li><strong>Escludi le chiavi API</strong> — Impedisce alla tua chiave di finire nelle esportazioni e nei backup. Da lasciare attivo se condividi un file. <em>Predefinito: Attivo.</em></li>
+  <li><strong>Escludi le chiavi API da esportazioni e backup</strong> — Impedisce alla tua chiave di finire nelle esportazioni e nei backup. Da lasciare attivo se condividi un file. <em>Predefinito: Attivo.</em></li>
   <li><strong>Duplicati</strong> — Compare soltanto se ci sono schede da unire — il numero è il motivo per andare a guardare. <em>Predefinito: nascosto.</em></li>
   <li><strong>Elimina tutti i dati</strong> — Svuota la cantina, le foto, le chiavi API e la connessione cloud di <em>questo dispositivo</em>. I tuoi backup già nel cloud non vengono toccati. Irreversibile. <em>Predefinito: —.</em></li>
 </ul>
@@ -3544,7 +3544,7 @@ I due formati non hanno né le stesse colonne né lo stesso effetto: caricare l'
 
 <h3>Scheda App</h3>
 <ul>
-  <li><strong>Installa questa app</strong> — La procedura da seguire per aggiungere l'app alla schermata Home, specifica per il tuo browser. <em>Predefinito: —.</em></li>
+  <li><strong>Installa l'app</strong> — La procedura da seguire per aggiungere l'app alla schermata Home, specifica per il tuo browser. <em>Predefinito: —.</em></li>
   <li><strong>Cerca aggiornamenti</strong> — Interroga il server, poi ricarica l'app svuotando la sua cache. I tuoi dati non vengono toccati. <em>Predefinito: —.</em></li>
   <li><strong>Diagnostica</strong> — Sorveglia la coerenza interna. Verde finché va tutto bene; in caso di anomalia elenca le ultime occorrenze e propone di copiarle. <em>Predefinito: —.</em></li>
 </ul>
@@ -3557,7 +3557,7 @@ I due formati non hanno né le stesse colonne né lo stesso effetto: caricare l'
 <div id="sec-pt" class="section">
 <a class="back" href="./">← t-cellar.app</a>
 <button class="lang-btn" id="lang-toggle" onclick="switchLang()">FR</button>
-<h1>📖 Guia do Utilizador</h1>
+<h1>📖 Guia de utilização</h1>
 <p class="subtitle">t-cellar.app &nbsp;·&nbsp; Guia completo</p>
 
 <div class="toc">
@@ -3848,18 +3848,18 @@ I due formati non hanno né le stesse colonne né lo stesso effetto: caricare l'
   <tr><td>Curvatura</td><td>Reto · Semicurvo · Curvo</td></tr>
   <tr><td>Comprimento</td><td>Valor numérico — a unidade (mm ou in) define-se globalmente em <em>Definições</em> (ícone de engrenagem, canto superior direito) → <em>Preferências</em></td></tr>
   <tr><td>Peso</td><td>Valor numérico — a unidade (g ou oz) define-se globalmente em <em>Definições</em> (ícone de engrenagem, canto superior direito) → <em>Preferências</em></td></tr>
-  <tr><td>Filtro</td><td>9mm · 6mm · Balsa · Metal · Híbrido 6mm · Híbrido 9mm · Outro · Nenhum</td></tr>
+  <tr><td>Filtro</td><td>9mm · 6mm · Balsa · Metal · Híbrido 6mm · Híbrido 9mm · Outro — ou «—» se o cachimbo não tiver filtro</td></tr>
   <tr><td>Diâmetro fornilho (mm)</td><td>Diâmetro interior da câmara do fornilho em milímetros — obtenível através da IA</td></tr>
   <tr><td>Profundidade fornilho (mm)</td><td>Profundidade da câmara do fornilho em milímetros — obtenível através da IA</td></tr>
   <tr><td>Material do fornilho</td><td>Argila · Bambu · Briar · Cerejeira · Carvalho · Bordo · Milho · Espuma do mar · Metal · Morta · Nogueira · Oliveira · Osso · Esteatite · Pereira · Porcelana · Outro</td></tr>
   <tr><td>Material da boquilha</td><td>Acrílico · Âmbar · Madeira · Cana · Corno · Cumberland · Delrin · Ivorite · Lucite · Osso · Ebonite · Outro</td></tr>
   <tr><td>Acabamento</td><td>Liso · Rusticado · Areado · Tingido · Outro — o tratamento de superfície do briar</td></tr>
-  <tr><td>Data de compra</td><td>Usada para calcular a idade</td></tr>
-  <tr><td>Data de produção</td><td>Ano de fabrico ou data de fabricação do cachimbo</td></tr>
+  <tr><td>Compra</td><td>Usada para calcular a idade</td></tr>
+  <tr><td>Ano de produção</td><td>Ano de fabrico ou data de fabricação do cachimbo</td></tr>
   <tr><td>Preço / Vendedor</td><td>Valor e proveniência</td></tr>
   <tr><td>Nota (★)</td><td>0 a 5 estrelas</td></tr>
   <tr><td>Descrição</td><td>Notas gerais sobre o cachimbo</td></tr>
-  <tr><td>Notas pessoais</td><td>As suas observações privadas (manutenção, anedotas…)</td></tr>
+  <tr><td>Notas</td><td>As suas observações privadas (manutenção, anedotas…)</td></tr>
   <tr><td>Coleções</td><td>As suas etiquetas de texto livre, tal como nos tabacos — ver <a href="#pt-tobacco">secção 5</a></td></tr>
   <tr><td>Estado</td><td>Ativo / Retirado (os retirados estão ocultos por predefinição)</td></tr>
 </table>
@@ -3890,8 +3890,8 @@ O mesmo aviso reaparece <em>no momento em que serve</em>: se escolher esse cachi
   <tr><td>Idade máx. na adega (anos)</td><td>Duração máxima de envelhecimento recomendada, por exemplo 5 ou 3-5</td></tr>
   <tr><td>Notas do tabaco</td><td>As suas impressões pessoais sobre este tabaco</td></tr>
   <tr><td>Imagem</td><td>Fotografia de referência</td></tr>
-  <tr><td>Prioridade</td><td>Alta / Média / Baixa — para ordenar os seus desejos por importância</td></tr>
-  <tr><td>Comentários</td><td>Observação privada (onde comprar, preço observado…)</td></tr>
+  <tr><td>Prioridade</td><td>Alta / Média / Baixa — apresentada em cada desejo; o cabeçalho da lista conta os de prioridade alta</td></tr>
+  <tr><td>Nota pessoal</td><td>Observação privada (onde comprar, preço observado…)</td></tr>
 </table>
 <h3>Ações do item</h3>
 <ul>
@@ -3909,7 +3909,7 @@ O mesmo aviso reaparece <em>no momento em que serve</em>: se escolher esse cachi
   <tr><td>Nome / Marca</td><td>Identificação do acessório</td></tr>
   <tr><td>Tipo</td><td>Isqueiro · Bolsa de tabaco · Calcador · Suporte para cachimbo · Outro</td></tr>
   <tr><td>Combustível</td><td>Gás · Gasolina · Elétrico · Fósforos · Outro (apresentado apenas para os isqueiros)</td></tr>
-  <tr><td>Data de compra / Preço / Vendedor</td><td>Histórico de compra</td></tr>
+  <tr><td>Compra / Preço / Vendedor</td><td>Histórico de compra</td></tr>
   <tr><td>Nota (★)</td><td>0 a 5 estrelas</td></tr>
   <tr><td>Notas</td><td>Observações pessoais</td></tr>
   <tr><td>Imagem</td><td>Fotografia</td></tr>
@@ -3929,9 +3929,9 @@ O mesmo aviso reaparece <em>no momento em que serve</em>: se escolher esse cachi
   <tr><td>Cachimbo</td><td>Selecione um cachimbo da sua coleção</td></tr>
   <tr><td>Duração (min)</td><td>Duração da sessão em minutos</td></tr>
   <tr><td>Peso (g)</td><td>Peso de tabaco usado na sessão — deduzido automaticamente do lote em frasco selecionado ao guardar. O valor predefinido é configurável em <em>Definições</em> (ícone de engrenagem, canto superior direito) → <em>Preferências</em></td></tr>
-  <tr><td>Lote utilizado</td><td>O lote de onde sairá o peso. Aparece assim que o tabaco escolhido tiver <strong>pelo menos um</strong> lote utilizável, e lista os lotes <span class="badge badge-pot">Frasco</span> <em>e</em> <span class="badge badge-cave">Adega</span> — cada um precedido do seu estado. Escolher um lote em adega desencadeia a confirmação de abertura descrita mais abaixo</td></tr>
+  <tr><td>Frasco usado</td><td>O lote de onde sairá o peso. Aparece assim que o tabaco escolhido tiver <strong>pelo menos um</strong> lote utilizável, e lista os lotes <span class="badge badge-pot">Frasco</span> <em>e</em> <span class="badge badge-cave">Adega</span> — cada um precedido do seu estado. Escolher um lote em adega desencadeia a confirmação de abertura descrita mais abaixo</td></tr>
   <tr><td>Nota (★)</td><td>0 a 5 estrelas para esta sessão</td></tr>
-  <tr><td>Notas</td><td>Impressões, condições, notas livres</td></tr>
+  <tr><td>Notas da sessão</td><td>Impressões, condições, notas livres</td></tr>
   <tr><td>Aromas</td><td>Roda de aromas (chips de seleção múltipla, 6 famílias × 5 descritores) — os aromas percecionados durante a sessão, agregados no "Perfil aromático" nas <a href="#pt-stats">Estatísticas</a> e na página do tabaco</td></tr>
   <tr><td>Local</td><td>Localização geográfica opcional (botão <em>Adicionar a minha posição</em>) — ver "Localização da sessão" abaixo</td></tr>
 </table>
@@ -3978,7 +3978,7 @@ O mesmo aviso reaparece <em>no momento em que serve</em>: se escolher esse cachi
 <p>Configure em <em>Definições → Dados → Assistente IA</em> → escolha o fornecedor → cole a chave → <strong>Guardar</strong>.</p>
 <div class="note"><strong>Escolha do modelo.</strong> Abaixo do fornecedor, uma lista <em>Modelo</em> permite escolher qual o modelo utilizado. Está em <strong>Auto</strong> por predefinição: a aplicação usa o modelo mais económico do fornecedor e muda por si própria se esse for descontinuado — nada para vigiar, e a lista indica o modelo que está efetivamente a ser usado. Também pode fixar um em concreto, do lado do Claude por exemplo: <strong>Haiku</strong> (rápido e barato), <strong>Sonnet</strong> ou <strong>Opus</strong> (mais afinados, mas mais lentos e mais caros). Cada fornecedor guarda a sua própria escolha, memorizada para a próxima vez. Um botão <em>Verificar o modelo</em> sob a lista (e uma verificação automática quando muda de modelo) diz-lhe imediatamente se o modelo responde com a sua chave, em vez de o descobrir na primeira pesquisa; essa verificação não custa nada. Se um modelo fixado tiver sido descontinuado, a pesquisa avisa-o claramente e basta escolher outro — em <em>Auto</em>, a aplicação resolve isso sozinha.</div>
 <div class="note"><strong>Pesquisa na web</strong> — com a <strong>Anthropic</strong>, o agente pesquisa na internet antes de responder: é-lhe pedido que se apoie em fontes especializadas de tabaco de cachimbo (lojas, bases de avaliações) e que deixe um campo vazio em vez de o inventar. A <strong>OpenAI</strong> e o <strong>Gemini</strong> não pesquisam: respondem a partir do seu conhecimento interno, o que pode dar outro resultado numa mistura recente ou pouco divulgada.</div>
-<div class="note">A sua chave é guardada localmente. Por predefinição é <strong>excluída</strong> das exportações e das cópias de segurança; para a incluir, desative <em>Excluir chaves de API das exportações</em> na mesma secção.</div>
+<div class="note">A sua chave é guardada localmente. Por predefinição é <strong>excluída</strong> das exportações e das cópias de segurança; para a incluir, desative <em>Excluir as chaves API das exportações e cópias de segurança</em> na mesma secção.</div>
 <h3>Digitalizar a lata</h3>
 <p>No formulário de tabaco (e de desejo), o botão <strong>Digitalizar a lata</strong> permite fotografar a lata (ou escolher uma fotografia da sua biblioteca): a IA lê o rótulo para preencher a <strong>marca</strong>, o <strong>nome</strong> e a <strong>composição</strong> quando legíveis e depois encadeia automaticamente a pesquisa habitual para completar o resto. Uma fotografia, uma ficha completa. A fotografia é reduzida antes do envio e <strong>nunca é armazenada</strong>. Se estiver ilegível, uma mensagem convida-o a tentar novamente; nada é substituído.</p>
 <div class="note">A base de referência — como obter uma, carregá-la, percorrê-la e aplicar os seus dados — tem a sua própria <a href="#pt-catalogue">secção 4</a>. Para as três formas de criar um tabaco, ver a <a href="#pt-tobacco">secção 5</a>.</div>
@@ -4013,7 +4013,7 @@ O mesmo aviso reaparece <em>no momento em que serve</em>: se escolher esse cachi
 <p>A exportação e as cópias de segurança estão em <strong>Definições → Dados</strong>; as restantes definições têm o seu próprio separador (ver <em>Definições em 4 separadores</em>, mais abaixo). Dois métodos de cópia de segurança, que pode combinar livremente: exportação local (sem conta) e cópia de segurança na nuvem (Dropbox ou Google Drive).</p>
 
 <h3>As suas definições viajam com a cópia de segurança</h3>
-<p>Cada exportação e cada cópia na nuvem levam também <strong>as suas preferências</strong>: idioma, tema, modo claro/escuro, tamanho do texto, formato de data, moeda, unidades, contabilidade, limiares de aviso, peso predefinido de uma sessão, agrupamento das listas, ordenação da lista de desejos, secções visíveis, fornecedor e modelo de IA, destino na nuvem. Restaurar num telefone novo devolve-lhe a cave <em>e</em> as definições, sem ter de reconfigurar nada.</p>
+<p>Cada exportação e cada cópia na nuvem levam também <strong>as suas preferências</strong>: idioma, tema, modo claro/escuro, tamanho do texto, formato de data, moeda, unidades, contabilidade, limiares de aviso, peso predefinido de uma sessão, agrupamento das listas, ordenação da lista de desejos, secções visíveis, fornecedor e modelo de IA, destino na nuvem. Restaurar num telefone novo devolve-lhe a adega <em>e</em> as definições, sem ter de reconfigurar nada.</p>
 <div class="note"><strong>Só são aplicadas se escolher «Substituir»</strong> ao restaurar. Uma <strong>fusão</strong> nunca toca nas suas definições: juntar duas caves não é razão para adotar o idioma e o tema do outro aparelho.</div>
 <div class="warn"><strong>Nenhum segredo é exportado.</strong> Os seus tokens de acesso ao Dropbox e ao Google Drive nunca saem do aparelho, e a sua chave de API fica excluída por predefinição (uma caixa em Definições → Dados → Assistente IA, se quiser incluí-la). O nome e o identificador do aparelho também ficam locais, para que dois aparelhos não disputem o mesmo ficheiro de cópia automática.</div>
 <h3>Exportação JSON / ZIP (sem conta)</h3>
@@ -4057,8 +4057,8 @@ Os dois formatos não têm as mesmas colunas nem o mesmo efeito: carregar um em 
   <li><strong>Mudar de conta / Desligar</strong> — no Drive, autentica-se novamente com outra conta; no Dropbox, revoga o acesso. Os seus dados locais não são afetados.</li>
   <li><strong>Backup auto na nuvem</strong> (interruptor) — sempre que os dados mudam, uma gravação automática silenciosa (🔄) corre em segundo plano após um breve intervalo, e também quando sai da aplicação; uma sessão nova (registada à mão ou no fim de uma prova) é enviada de imediato. <strong>Cada dispositivo mantém o seu próprio ficheiro automático</strong> e sobrepõe-se ao seu de cada vez; os ficheiros dos outros dispositivos nunca são tocados. A data/hora da última gravação — específica do destino ativo — aparece abaixo do interruptor. <strong>As fotos seguem à parte</strong>, num pacote próprio de cada dispositivo (ficheiro «t-cellar-photos-…»), enviado só quando adiciona, altera ou elimina uma foto: uma sessão ou uma nota envia apenas algumas dezenas de KB. Atualize todos os seus dispositivos: uma versão mais antiga da aplicação não sabe ler este pacote. As cópias manuais e as exportações continuam completas, fotos incluídas.</li>
 </ul>
-<div class="note"><strong>Quantos ficheiros na nuvem?</strong> 3 cópias manuais em rotação + 1 ficheiro automático por dispositivo. Um dispositivo ⇒ 4 cópias no máximo; telemóvel + tablet ⇒ até 5 (3 manuais + 2 automáticas), sem contar a base de referência nem os pacotes de fotos descritos abaixo. Se enviou a sua <a href="#pt-catalogue">base de referência</a> para a nuvem, junta-se-lhes mais um ficheiro — <strong>apenas um</strong>, marcado 📖. Não entra na rotação das cópias: só sai quando o pedir, uma nova versão substitui a anterior, e restaurar a sua cave não lhe toca. Com a cópia automática, cada dispositivo que tem fotos junta também <strong>o seu pacote de fotos</strong> 🖼 — um por dispositivo, substituído quando as suas fotos mudam, também fora da rotação.</div>
-<div class="note"><strong>Diagnóstico da cópia automática:</strong> a cópia automática é silenciosa, por isso uma pequena linha <strong>aparece por baixo do interruptor apenas quando uma cópia falhou</strong> e diz porquê (por exemplo <code>✗ token indisponível — toque em Guardar para renovar</code> no iPhone + Drive). Quando está tudo bem, não aparece nenhuma linha. Se o token estiver indisponível, uma cópia manual (ou um toque em Voltar a ligar) põe tudo a andar. E se várias cópias falharem <strong>seguidas</strong>, um aviso âmbar di-lo: a sua cave permanece no dispositivo, só falta a cópia na nuvem.</div>
+<div class="note"><strong>Quantos ficheiros na nuvem?</strong> 3 cópias manuais em rotação + 1 ficheiro automático por dispositivo. Um dispositivo ⇒ 4 cópias no máximo; telemóvel + tablet ⇒ até 5 (3 manuais + 2 automáticas), sem contar a base de referência nem os pacotes de fotos descritos abaixo. Se enviou a sua <a href="#pt-catalogue">base de referência</a> para a nuvem, junta-se-lhes mais um ficheiro — <strong>apenas um</strong>, marcado 📖. Não entra na rotação das cópias: só sai quando o pedir, uma nova versão substitui a anterior, e restaurar a sua adega não lhe toca. Com a cópia automática, cada dispositivo que tem fotos junta também <strong>o seu pacote de fotos</strong> 🖼 — um por dispositivo, substituído quando as suas fotos mudam, também fora da rotação.</div>
+<div class="note"><strong>Diagnóstico da cópia automática:</strong> a cópia automática é silenciosa, por isso uma pequena linha <strong>aparece por baixo do interruptor apenas quando uma cópia falhou</strong> e diz porquê (por exemplo <code>✗ token indisponível — toque em Guardar para renovar</code> no iPhone + Drive). Quando está tudo bem, não aparece nenhuma linha. Se o token estiver indisponível, uma cópia manual (ou um toque em Voltar a ligar) põe tudo a andar. E se várias cópias falharem <strong>seguidas</strong>, um aviso âmbar di-lo: a sua adega permanece no dispositivo, só falta a cópia na nuvem.</div>
 <div class="warn"><strong>O modo Substituir apaga todos os seus dados locais</strong> antes de instalar o ficheiro — é o último cartão do seletor, a vermelho, e é irreversível. <em>Fundir</em> conserva a sua adega (veja acima o que faz exatamente). Em caso de dúvida, exporte primeiro para JSON. <strong>Uma confirmação do navegador passa agora a interpor-se</strong> antes de qualquer substituição: é o único dos três cartões que apaga, e a reciclagem não o recupera.</div>
 <div class="note"><strong>A aplicação reinicia no final de uma «Substituir».</strong> É normal, e é o que aplica as preferências do ficheiro — idioma, tema, unidades — que só são lidas no arranque. Não interrompa a operação. Uma cópia antiga, sem preferências, restaura-se sem reinício.</div>
 <div class="note">É apresentado um aviso âmbar se a cópia selecionada contiver <strong>menos entradas</strong> do que os seus dados locais — sinal de que pode ter sido feita antes de os ter acrescentado.</div>
@@ -4117,15 +4117,15 @@ Os dois formatos não têm as mesmas colunas nem o mesmo efeito: carregar um em 
 <div class="note"><strong>Identificador estável.</strong> Cada tabaco, cachimbo, acessório, desejo e sessão possui um <strong>identificador único oculto</strong>, conservado nas suas cópias de segurança. A fusão entre dispositivos baseia-se nele e não em marca + nome: dois tabacos com o mesmo nome (por exemplo duas safras) já não são confundidos nem fundidos durante uma sincronização, e reimportar uma cópia já não cria duplicados.</div>
 
 <h3>Fundir fichas duplicadas</h3>
-<p>Se duas fichas tiverem a <strong>mesma marca e o mesmo nome</strong> — o caso típico de uma cave sincronizada entre dois dispositivos <em>antes</em> da chegada dos identificadores estáveis — aparece um botão <strong>Duplicados (N)</strong> em <em>Definições → Dados</em>. Só é mostrado se houver de facto algo a resolver: o número é a razão para ir ver.</p>
+<p>Se duas fichas tiverem a <strong>mesma marca e o mesmo nome</strong> — o caso típico de uma adega sincronizada entre dois dispositivos <em>antes</em> da chegada dos identificadores estáveis — aparece um botão <strong>Duplicados (N)</strong> em <em>Definições → Dados</em>. Só é mostrado se houver de facto algo a resolver: o número é a razão para ir ver.</p>
 <p><strong>Porque vale a pena:</strong> enquanto duas fichas tiverem o mesmo nome, voltar a importar o mesmo CSV adiciona-as <em>outra vez</em> todas as vezes — um CSV não transporta identificadores, por isso a app não consegue associar a linha recebida a nenhuma delas. Fundir uma vez trava a acumulação.</p>
-<p>Para cada grupo, o painel mostra o que é preciso para decidir: número de lotes, peso ativo, número de sessões, números de inventário e data da última alteração. Quando duas fichas partilham um número de inventário que não existe em mais nenhum sítio da cave, isso é assinalado («provavelmente a mesma lata»). Indica qual quer guardar: os lotes e as sessões dela recuperam os da outra, que vai para a <a href="#pt-trash">reciclagem</a> — recuperável durante 30 dias.</p>
+<p>Para cada grupo, o painel mostra o que é preciso para decidir: número de lotes, peso ativo, número de sessões, números de inventário e data da última alteração. Quando duas fichas partilham um número de inventário que não existe em mais nenhum sítio da adega, isso é assinalado («provavelmente a mesma lata»). Indica qual quer guardar: os lotes e as sessões dela recuperam os da outra, que vai para a <a href="#pt-trash">reciclagem</a> — recuperável durante 30 dias.</p>
 <div class="note"><strong>Os números de inventário nunca são reescritos</strong> — estão escritos na lata física. Dois lotes deslocados podem assim ficar com o mesmo número: é precisamente o sinal de que se trata da mesma lata.</div>
 
 <h2 id="pt-updates">15. Atualizações</h2>
 <p>Na maior parte do tempo não terá nada a fazer: assim que a aplicação deteta uma nova versão, aparece um aviso <strong>«Nova versão disponível»</strong> e arranca uma <strong>contagem decrescente de 10 segundos</strong>, ao fim da qual a aplicação se recarrega sozinha. Toque em <strong>Mais tarde</strong> para a parar, ou em <strong>Atualizar agora</strong> para não esperar. A contagem fica suspensa enquanto houver um formulário ou uma prova abertos. Algumas atualizações ligeiras instalam-se sem qualquer aviso, da próxima vez que sair da aplicação. A sua adega nunca é afetada por uma atualização.</p>
 <p><em>Definições</em> → separador <em>Aplicação</em> → botão <strong>Procurar atualizações</strong> (abaixo do nome e da versão da app). Se estiver disponível uma nova versão, aparece um cartão <strong>Atualizar</strong>: confirme e a aplicação volta a descarregar-se.</p>
-<div class="note">A atualização só toca na cache da aplicação: a sua cave, as suas fotografias e as suas notas não são afetadas.</div>
+<div class="note">A atualização só toca na cache da aplicação: a sua adega, as suas fotografias e as suas notas não são afetadas.</div>
 <div class="note"><strong>Sem rede.</strong> A aplicação arranca sem ligação, incluindo logo após uma atualização: guarda os seus ficheiros a partir da primeira abertura que se segue à atualização. Numa rede que nunca responde (sinal fraco, Wi-Fi sem Internet), arranca a partir da sua cópia local ao fim de cerca de 4 segundos. Por precaução, após cada atualização deixe a aplicação aberta alguns segundos com ligação para que possa guardar os seus ficheiros.</div>
 <h3>Se a atualização falhar</h3>
 <p>Se a app ficar bloqueada no ecrã de carregamento após uma atualização, aguarde a publicação de uma correção e depois prema o link <strong>Nada acontece? Reparar a aplicação →</strong> que aparece automaticamente após alguns segundos. Isto reinicia a cache e recarrega a app a partir da rede.</p>
@@ -4218,7 +4218,7 @@ Os dois formatos não têm as mesmas colunas nem o mesmo efeito: carregar um em 
   <li><strong>Nome deste dispositivo</strong> — Torna este dispositivo identificável no painel das cópias de segurança e no <em>nome</em> dos ficheiros na nuvem. Não no seu conteúdo. <em>Predefinição: vazio.</em></li>
   <li><strong>Base de referência</strong> — Carrega, exporta ou remove o seu ficheiro de referência, e guarda-o na nuvem à parte. Nunca acrescenta nada à sua adega — ver <a href="#pt-catalogue">secção 4</a>. <em>Predefinição: nenhum.</em></li>
   <li><strong>Assistente IA</strong> — Fornecedor, modelo, chave de API e a <em>fonte prioritária</em>: primeiro a sua base de referência, ou primeiro a IA. «Auto» deixa a aplicação escolher o modelo mais económico e mudá-lo se for descontinuado. <em>Predefinição: Base de referência primeiro; nenhuma chave.</em></li>
-  <li><strong>Excluir as chaves API</strong> — Impede que a sua chave saia nas exportações e nas cópias de segurança. Deixe ativado se partilhar um ficheiro. <em>Predefinição: Ativado.</em></li>
+  <li><strong>Excluir as chaves API das exportações e cópias de segurança</strong> — Impede que a sua chave saia nas exportações e nas cópias de segurança. Deixe ativado se partilhar um ficheiro. <em>Predefinição: Ativado.</em></li>
   <li><strong>Duplicados</strong> — Só aparece se houver fichas para fundir — o número é a razão para ir ver. <em>Predefinição: oculto.</em></li>
   <li><strong>Eliminar todos os dados</strong> — Esvazia a adega, as fotografias, as chaves de API e a ligação à nuvem <em>deste dispositivo</em>. As suas cópias já na nuvem não são tocadas. Irreversível. <em>Predefinição: —.</em></li>
 </ul>
@@ -4228,7 +4228,7 @@ Os dois formatos não têm as mesmas colunas nem o mesmo efeito: carregar um em 
 
 <h3>Separador Aplicação</h3>
 <ul>
-  <li><strong>Instalar esta app</strong> — O procedimento para a acrescentar ao ecrã inicial, próprio do seu navegador. <em>Predefinição: —.</em></li>
+  <li><strong>Instalar a app</strong> — O procedimento para a acrescentar ao ecrã inicial, próprio do seu navegador. <em>Predefinição: —.</em></li>
   <li><strong>Procurar atualizações</strong> — Interroga o servidor e depois recarrega a aplicação esvaziando a sua cache. Os seus dados não são tocados. <em>Predefinição: —.</em></li>
   <li><strong>Diagnóstico</strong> — Vigia a coerência interna. Verde enquanto estiver tudo bem; numa anomalia, lista as últimas ocorrências e propõe copiá-las. <em>Predefinição: —.</em></li>
 </ul>

@@ -9,7 +9,7 @@
  * clean codebase. Every other guard in this repo is probed to failure; this one
  * was taken on faith.
  *
- * The rule automates CLAUDE.md invariant #20 (iOS/Android parity): a
+ * The rule automates CLAUDE.md invariant #21 (iOS/Android parity): a
  * "Settings → X" / "Réglages → X" / "Paramètres → X" breadcrumb must live in
  * the i18n dictionaries (translated, and symmetric across platforms), never
  * inline in a view or an error handler where it drifts on the next refactor.
@@ -178,7 +178,7 @@ describe("no-platform-breadcrumb-out-of-i18n wiring", () => {
  * The rule knew two of the five UI languages.
  *
  * It exists to stop platform breadcrumbs ("Settings → AI") being written inline
- * instead of in the dictionaries, which is invariant #20. Its pattern listed
+ * instead of in the dictionaries, which is invariant #21. Its pattern listed
  * French and English only, so the Spanish, German and Italian spellings passed
  * straight through — and those are precisely the languages whose copy is most
  * likely to be written by someone reaching for an inline literal.

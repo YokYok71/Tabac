@@ -16,7 +16,7 @@
 // WHAT IS NOT REQUIRED: a `<header>` per view. Each `TopBar` is a candidate,
 // but there is one per screen and the value of a second landmark is much
 // lower than that of the first; imposing it would be the over-strict guard
-// that gets twenty-nine views rewritten to satisfy a rule.
+// that gets every view rewritten to satisfy a rule.
 
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";

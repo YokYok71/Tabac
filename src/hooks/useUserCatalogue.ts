@@ -8,7 +8,7 @@
 //
 //   • INVALIDATE the tobaccoDb module cache after any change. That module
 //     caches for the whole session, so without it the app keeps answering from
-//     the previous catalogue (or the bundled fallback) until a reload — and
+//     the previous catalogue until a reload — and
 //     the user, seeing the old data, concludes the import did not work.
 //
 //   • REPORT what the import could not read. A catalogue that silently drops a

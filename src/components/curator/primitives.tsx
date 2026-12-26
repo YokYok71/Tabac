@@ -1,4 +1,5 @@
-// Curator primitives — all motion is state-driven CSS transitions (no @keyframes),
+// Curator primitives — all motion is state-driven CSS transitions (no @keyframes
+// here; the one `@keyframes` of the app is the boot shell's `fadeInSlow` in index.html),
 // 100% inline styles. Looping animations use the Web Animations API.
 
 import React, { useState, useEffect, useRef } from "react";

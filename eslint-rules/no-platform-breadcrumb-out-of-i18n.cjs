@@ -1,5 +1,5 @@
 // Custom lint rule — automates the iOS/Android parity
-// invariant (CLAUDE.md #20) at the AST level.
+// invariant (CLAUDE.md #21) at the AST level.
 //
 // Flags any string literal (or template element) that reads like a
 // settings breadcrumb meant for the user: "Réglages → …",

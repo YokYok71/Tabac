@@ -375,7 +375,8 @@ export function CuratorExportReminderBanner() {
         onClick={(e) => {
           e.stopPropagation();
           setExportReminder && setExportReminder(false);
-          // 7-day snooze; cleared automatically by a fresh save event.
+          // 7-day snooze: App compares this stamp with the clock. Nothing clears
+          // it; a fresh save hides the banner by its own date instead.
           lsSet("cave-export-reminder-dismissed", String(Date.now()));
         }}
         aria-label={t ? t("btn_close") : "Fermer"}

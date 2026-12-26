@@ -48,6 +48,10 @@ export interface Lot {
    * used to do.
    */
   deletedAt?: string;
+  /** ISO stamp of the last user edit of THIS lot, written by the two lot
+   *  setters in useTobaccoStore. Read by the merge's per-lot last-write-wins
+   *  (`_lotLww`, useImportConfirm). Absent on lots never edited since. */
+  updatedAt?: string;
 }
 
 export interface Tobacco {
@@ -184,8 +188,8 @@ export interface Pipe {
  *  Only the "light" / "full" kinds feed the maintenance reminder counter
  *  (see pipeMaint.ts); "none" logs an intervention (repair, waxing…) without
  *  resetting the reminder. `kind` / `tasks` keys resolve via t("maint_kind_<k>")
- *  / t("maint_task_<k>"). Keyed by an app-assigned numeric id (Date.now() at
- *  creation), never by a user field. Legacy `type`-based entries are migrated
+ *  / t("maint_task_<k>"). Keyed by an app-assigned numeric id (`monotonicId()`
+ *  at creation), never by a user field. Legacy `type`-based entries are migrated
  *  by migrateData (MAINT_LEGACY_MAP). */
 export interface MaintEntry {
   id: number;

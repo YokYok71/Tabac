@@ -212,7 +212,7 @@ describe("manifest.json", () => {
   });
 
   it("index.html declares a tab icon for NON-Apple browsers too", () => {
-    // iOS/Android parity, invariant #20.
+    // iOS/Android parity, invariant #21.
     //
     // The page carried `apple-touch-icon` and nothing else, so every non-iOS
     // browser (Android Chrome, and every desktop one) had NO declared icon:

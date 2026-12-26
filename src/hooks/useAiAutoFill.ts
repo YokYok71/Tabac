@@ -1452,7 +1452,7 @@ export function useAiAutoFill({
         body: JSON.stringify({
           // Haiku 4.5 is the default (fast enough on cellular).
           // The model is user-selectable per provider
-          // (Settings → AI). `allowed_callers: ["direct"]` below is kept for
+          // (Settings → Data → AI). `allowed_callers: ["direct"]` below is kept for
           // ALL Anthropic models — it's mandatory on Haiku (no PTC) and a
           // harmless restriction on Sonnet/Opus (they simply don't use PTC).
           model: effModel,

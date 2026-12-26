@@ -96,13 +96,15 @@ on demand when the user signs in to enable the optional Google Drive backup
 feature. No Google source code is bundled with this app.
 
 -------------------------------------------------------------------------------
-OpenStreetMap (map tiles for the session-location feature)
+OpenStreetMap (map tiles and place names for the session-location feature)
 -------------------------------------------------------------------------------
 https://www.openstreetmap.org/copyright
 
 The session-location feature embeds an OpenStreetMap iframe that displays
-map tiles loaded from www.openstreetmap.org. Map data is © OpenStreetMap
-contributors and is available under the Open Database License (ODbL):
+map tiles loaded from www.openstreetmap.org, and asks the Nominatim service
+(nominatim.openstreetmap.org) for the name of the place a session was
+recorded at. Map data and place names are © OpenStreetMap contributors and
+are available under the Open Database License (ODbL):
 https://opendatacommons.org/licenses/odbl/. No OpenStreetMap source is
 bundled with this app.
 

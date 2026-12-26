@@ -307,9 +307,11 @@ var LWW_FILL_WISH = ["tastingNotes", "notes", "imageUrl"];
 //   • live here, PURGED there (`purgedUids`) and not edited since → trash it.
 // A session follows its own accounting: trashing it credits its grams back to
 // its lot exactly as `deleteSession` does, restoring it re-debits them exactly
-// as the Trash does. Lots carry no `updatedAt`, so "more recent" cannot be
-// decided for them and their deletions do not cross — only a PURGED lot is
-// kept from coming back (see the staged filter in the merge).
+// as the Trash does. A lot's soft-delete does not cross: only the five
+// top-level collections below are reconciled (lots do carry an `updatedAt`
+// since the two lot setters stamp it, but it feeds the per-lot last-write-wins
+// of the merge, not this pass) — only a PURGED lot is kept from coming back
+// (see the staged filter in the merge).
 var _RECONCILE_KEYS = ["tobaccos", "pipes", "wishlist", "accessories", "sessions"];
 function _stagedByUid(staged: any, key: string): Record<string, any> {
   var byUid: Record<string, any> = Object.create(null);
@@ -736,15 +738,12 @@ export function useImportConfirm({
   // applied immediately (it's not surfaced in the picker — the user
   // already committed to that piece by picking the file/backup).
   //
-  // Optional `autoApply` short-circuits the picker
-  // entirely — used by the Home cloud-newer banner where the user has
-  // already committed by tapping "Restaurer" and the destination of
-  // the action is unambiguous (replace local with the cloud copy).
-  // The Replace / Merge picker would just add an extra confirm step
-  // with no useful choice — there's no other reasonable interpretation
-  // of "my other device is more recent, sync me up". Merge is also
-  // available as `autoApply: "merge"` for the rare caller that wants
-  // a silent additive sync.
+  // Optional `autoApply` short-circuits the picker entirely. NO PRODUCTION
+  // CALLER PASSES IT ANY MORE: it was written for the Home cloud-newer
+  // banner, whose « Restaurer » applied a replace at once, and that button
+  // now opens the Replace / Merge picker like every other restore (the
+  // user's decision). The CSV import uses `mergeOnly`, not this. Only tests
+  // exercise the option today.
   function stageImport(
     parsed: any,
     source: "file" | "drive",

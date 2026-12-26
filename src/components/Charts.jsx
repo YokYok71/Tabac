@@ -294,7 +294,7 @@ export function donutChart(items, size, weightUnit, totalLabel, fmt) {
 
 // GitHub-style activity heatmap: 53 weeks (cols) × 7 days (rows). `byDay` is
 // a record { "YYYY-MM-DD": number } of session counts. `today` is the latest
-// day rendered (defaults to today). Color scaled in 5 amber steps.
+// day rendered (defaults to today). Color scaled in 4 levels (0 / 1 / 2-3 / 4+).
 export function calendarHeatmap(byDay, today, monthLabels, onCellClick, palette) {
   // Render a full 12 months at a comfortable cell size. The host
   // wraps the SVG in overflowX:auto and pins scrollLeft to the right

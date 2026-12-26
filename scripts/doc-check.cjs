@@ -876,15 +876,15 @@ for (const host of docChecks.findUndisclosedDomains(foundDomains, PRIVACY_HTML, 
   }
 })();
 
-// ── 12. (removed) ──────────────────────────────────────────────────────
+// ── 10. (removed — this banner read « 12 », the number gate 12 carries) ──────────────────────────────────────────────────────
 // This step ran `validate-tobacco-db.cjs` so a malformed
 // src/data/tobacco-db.json could not ship to main. Both the data and the
 // validator are gone: the catalogue is now each user's own file, validated by
 // `parseCatalogueCsv` at load time and reported to them in Réglages → Données.
 
-// ── 13. Test-count freshness ───────────────────────────────────────────
+// ── 26. Test-count freshness ───────────────────────────────────────────
 // The "~N tests across ~M source files" figures in CLAUDE.md (Tech Stack
-// table + Key Conventions #5) go stale every few builds — nobody updates a
+// table + Key Conventions #6) go stale every few builds — nobody updates a
 // hand-maintained approximation. Derive the real counts and WARN (never
 // fail — it's an approximate "~" figure) when the documented number has
 // drifted past a generous tolerance, so it's a nudge to refresh the line.
@@ -908,7 +908,7 @@ for (const host of docChecks.findUndisclosedDomains(foundDomains, PRIVACY_HTML, 
   docChecks.checkTestCountFreshness(CLAUDE, testFiles.length, cases).warnings.forEach(warn);
 })();
 
-// ── 14. A language section must quote ITS OWN labels ───────────────────
+// ── 28. A language section must quote ITS OWN labels ───────────────────
 // Three real mis-quotations found the day this was written, all the same
 // shape: a section naming a control by a word that language does not use
 // (pt « Selecionar itens » / « Reconectar », de « Stats »). The reader then

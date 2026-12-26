@@ -44,7 +44,7 @@ for (const c of LANGS) {
 }
 
 describe("the harness's navigation keys resolve in every language", () => {
-  it("every screen's `expect` marker key exists in all five dictionaries", () => {
+  it("every screen's `expect` marker key exists in every dictionary", () => {
     const expected = H.SCREENS.filter((s: any) => s.expect);
     // A guard that checks nothing is worse than none: if the dense screens ever
     // lose their markers, this must fail rather than pass vacuously.
@@ -57,7 +57,7 @@ describe("the harness's navigation keys resolve in every language", () => {
     }
   });
 
-  it("the keys it navigates BY exist in all five dictionaries", () => {
+  it("the keys it navigates BY exist in every dictionary", () => {
     // The script clicks a control by its TRANSLATED label; a renamed key makes
     // the screen unreachable, so every key any `go()` resolves must exist.
     //

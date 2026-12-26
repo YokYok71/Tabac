@@ -36,7 +36,9 @@
     "lbl_marked_disposed",
     "tasting_autoend_notice",
     "err_drive_expired",
-    "err_dropbox_expired"
+    "err_dropbox_expired",
+    "warn_cellar_unreadable_kept",
+    "warn_cellar_unreadable_lost"
   ],
   "identical": {
     "contact_lbl_message": ["en"],

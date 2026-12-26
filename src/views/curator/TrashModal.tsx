@@ -252,7 +252,7 @@ export function CuratorTrashModal() {
                 </li>
               </ul>
               <p style={{ margin: 0, fontSize: fs(13.5), color: C.tx3 }}>
-                {tr("trash_help_p2", "Les sauvegardes Google Drive et JSON conservent la corbeille : restaurer une sauvegarde ramène ces éléments dans l'état où ils étaient. Les exports CSV excluent la corbeille — ils représentent l'inventaire vivant.")}
+                {tr("trash_help_p2", "Les sauvegardes cloud (Dropbox ou Google Drive) et JSON conservent la corbeille : restaurer une sauvegarde ramène ces éléments dans l'état où ils étaient. Les exports CSV excluent la corbeille — ils représentent l'inventaire vivant.")}
               </p>
             </>
           </div>

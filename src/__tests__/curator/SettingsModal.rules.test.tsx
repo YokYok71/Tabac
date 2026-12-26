@@ -386,10 +386,11 @@ describe("SettingsModal — the import panel", () => {
 // 5 + 6. THE DRIVE BACKUP PICKER — the radio must choose THE ONE it names,
 // and the panel must describe THE ONE that is chosen.
 //
-// It is the most destructive surface of the application: « Importer » there
-// replaces the whole cellar (`confirm_replace`: « Remplace tout. »), with no
-// trash behind it — the trash keeps individual deletions, not a database
-// replacement.
+// It leads to the most destructive action of the application: « Importer »
+// there opens the picker whose « Remplacer » replaces the whole cellar, with
+// no trash behind it — the trash keeps individual deletions, not a database
+// replacement. (The panel once replaced at once and said « Remplace tout. »;
+// it now says the choice comes next, `confirm_restore_next`.)
 //
 // Probed, WHOLE suite every time (5881 cases / 305 files):
 //

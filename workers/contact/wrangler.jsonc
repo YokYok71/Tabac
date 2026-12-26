@@ -9,7 +9,8 @@
 //                destination address VERIFIED in Email Routing.
 // Optional, also from the dashboard: CONTACT_FROM (default
 // formulaire@t-cellar.app), ALLOWED_ORIGIN (default https://t-cellar.app),
-// CONTACT_DAILY_MAX (default 100, see the KV block below).
+// CONTACT_DAILY_MAX (default 100) and CONTACT_VISITOR_DAILY_MAX (see the KV
+// block below).
 {
   "name": "t-cellar-contact",
   "main": "src/index.js",

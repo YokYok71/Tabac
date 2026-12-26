@@ -6,8 +6,8 @@
 // Identité section. On a phone with the keyboard up, the brand field is
 // mid-screen and the card is scrolled off the top — so the app recognised
 // the blend and said so somewhere the user could not see. The offer now
-// renders directly UNDER the brand field, i.e. under the input that
-// triggered it: same action → feedback adjacency rule as the cloud-save
+// renders directly UNDER the name field (brand, then name, then the offer),
+// i.e. under the inputs that triggered it: same action → feedback adjacency rule as the cloud-save
 // status in Settings.
 //
 // Deliberately NOT a modal: the match is detected as the brand + name are

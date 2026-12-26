@@ -536,13 +536,10 @@ export function CuratorSettingsModal() {
             // Surface the last OAuth touchpoint so the user
             // can see what's happening when Reconnect doesn't take effect.
             // Polled re-render via the modal-level tick (_settingsTick).
-            // Hide on Dropbox — the diagnostic is fed by
-            // `recordOAuthEvent` which only fires on the Google OAuth
-            // round-trip (redirect-start / return-success / token-stored…).
-            // Dropbox uses the refresh-grant silent flow + a different
-            // dispatcher; showing a stale Google event while the user is
-            // on Dropbox just confuses (the value doesn't change when
-            // they switch destinations).
+            // Hidden on Dropbox. The Dropbox sign-in records into the same
+            // slot (`recordOAuthEvent` in useDropboxAuth), but its silent
+            // refresh-grant renewals do not, so the line would show an old
+            // event while the user is on Dropbox.
             if (cloudProviderId === "dropbox") return null;
             var ev = readOAuthEvent();
             if (!ev) return null;
@@ -3266,8 +3263,12 @@ function GDriveConfirmPanel({
         );
       })()}
 
-      <div style={{ fontSize: fs(15), color: C.oxbloodHi, marginBottom: 8 }}>
-        {t ? t("confirm_replace") : "Remplace tout."}
+      {/* What « Importer » does NEXT. This line read « Remplace tout. » in
+          oxblood, from the time the button replaced the cellar at once; it
+          now only opens the Merge / Select / Replace picker, so the old
+          warning announced an erasure that does not happen here. */}
+      <div style={{ fontSize: fs(15), color: C.tx2, marginBottom: 8 }}>
+        {t ? t("confirm_restore_next") : "Rien n'est modifié tout de suite : vous choisirez ensuite entre Fusionner, Sélectionner les éléments et Remplacer."}
       </div>
 
       {(() => {

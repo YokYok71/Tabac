@@ -316,31 +316,26 @@ describe("the template", () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// THE CROSS-CHECK — the browser parser against the Node importer's own output.
-// This is what turns "normalises exactly like the importer" from an intention
-// into a measurement, and it is how the camelCase defect above was found.
+// THE CROSS-CHECK — the browser parser against a committed, frozen expectation.
+// It began as "normalises exactly like the Node importer", measured against
+// the importer's own output, and that is how the camelCase defect above was
+// found.
 //
-// CONVERTED, as the stage note required. Until then it
-// ran against the 1594-row bundled master and the JSON the importer produced
-// from it; the bundled catalogue AND the importer were removed, so both
-// sides of that comparison are gone. Deleting the block was not an option —
-// "a cross-check that quietly stops running is the passes-vacuously failure
-// this file's siblings keep catching" — so it now runs against a COMMITTED
-// EXCERPT: 20 rows lifted verbatim out of the last shipped master (20 distinct
-// brands, chosen to exercise brand aliases, blend aliases, compound
-// categories, accented French and quote-bearing prose), paired with the exact
-// specs / aliases / brands / six-language prose the importer emitted for those
-// rows. The expected side is therefore still the Node importer's own output,
-// frozen — it is not a re-derivation of what this parser happens to do.
+// WHAT IT IS TODAY, since both the bundled master and the importer were
+// removed: it runs against a COMMITTED EXCERPT of 30 ENTIRELY SYNTHETIC rows
+// (`fixtures/catalogue-excerpt.csv` — invented brands, blends and prose, see
+// the header of `catalogueFixture.ts`), paired with an expected JSON that is
+// a RE-DERIVATION of what this parser produces. The non-circularity the
+// importer gave is gone with the importer; what remains is a regression lock:
+// the parser must keep producing, field by field, what it produced when the
+// expectation was frozen. Deleting the block was not an option — "a
+// cross-check that quietly stops running is the passes-vacuously failure this
+// file's siblings keep catching".
 //
-// What the conversion LOSES, stated so nobody mistakes the excerpt for the
-// whole: coverage of 1574 other rows, and the sheer breadth that made the
-// original run persuasive. What it KEEPS is the property that matters — the
-// two implementations agree, field by field, on real catalogue data. It also
-// keeps the shape that found the camelCase bug: `roomNote` and `agingMax` are
-// compared, and those are the two columns whose lookup was silently empty.
-// ─────────────────────────────────────────────────────────────────────────────
-describe("cross-check against the Node importer's frozen output", () => {
+// It keeps the shape that found the camelCase bug: `roomNote` and `agingMax`
+// are compared, and those are the two columns whose lookup was silently empty.
+// ─────────────────────────────────────────────────────────────────────
+describe("cross-check against the frozen expectation of the excerpt", () => {
   const CSV = "src/__tests__/fixtures/catalogue-excerpt.csv";
   const EXP = "src/__tests__/fixtures/catalogue-excerpt.expected.json";
 

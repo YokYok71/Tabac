@@ -729,8 +729,10 @@ export function latestSessionMonthSeed(sessions: any): Record<string, false> {
 }
 
 // Default list-grouping preference (`cave-default-grouped`): absent or
-// anything ≠ "0" → grouped. Read at init by all 5 list stores (was 5
-// inline try/catch copies of the raw literal key + `!== "0"` sense).
+// anything ≠ "0" → grouped. Read at init by the four list stores that
+// honour it (tobacco, pipe, accessory, wishlist) and by App — the journal
+// always starts grouped. (It was 5 inline try/catch copies of the raw literal
+// key + `!== "0"` sense.)
 export function readDefaultGrouped(): boolean {
   try {
     return lsGet("cave-default-grouped") !== "0";
