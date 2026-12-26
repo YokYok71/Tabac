@@ -75,10 +75,12 @@ Three checks need a browser (`npm i --no-save playwright-core`):
 overflow, `npm run theme:contrast` measures the contrast of the six palettes,
 and `npm run offline:check` verifies that the app starts offline. They also
 run in the deployment's browser jobs (`.github/workflows/deploy.yml`) and
-block it if they fail.
+block it if they fail; those jobs are skipped when nothing that can change
+what a browser renders has changed since the last successful deploy
+(`scripts/browserScope.cjs`).
 
-`CLAUDE.md` documents the architecture, the invariants and the design
-decisions.
+`CLAUDE.md` and the six files of `docs/` it points to document the
+architecture, the invariants and the design decisions.
 
 ## Forking — running your own copy
 
