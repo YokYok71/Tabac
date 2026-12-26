@@ -113,6 +113,8 @@ export function processDropboxReturn(
   try {
     w.localStorage.removeItem("dropbox-state");
     w.localStorage.removeItem("dropbox-pending");
+    // No longer written (build 17): nothing ever read it. Still erased here so
+    // a copy left by an older build does not stay in storage for ever.
     w.localStorage.removeItem("dropbox-pending-ts");
     w.localStorage.removeItem("dropbox-verifier");
   } catch (_e) {}

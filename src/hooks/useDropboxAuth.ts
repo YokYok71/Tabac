@@ -202,7 +202,6 @@ export function useDropboxAuth({
       return pkceChallengeS256(verifier).then(function (challenge) {
         try {
           localStorage.setItem("dropbox-pending", action || "save");
-          localStorage.setItem("dropbox-pending-ts", String(Date.now()));
           localStorage.setItem("dropbox-state", st);
           localStorage.setItem("dropbox-verifier", verifier);
         } catch (_e) {}

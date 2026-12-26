@@ -75,6 +75,8 @@ function seedReturn(over: Record<string, string | null> = {}) {
     "dropbox-state": "st1",
     "dropbox-pending": "save",
     "dropbox-verifier": "ver1",
+    // Not written any more; seeded as the LEFTOVER of an older build, which
+    // a processed return must still erase.
     "dropbox-pending-ts": String(Date.now()),
   };
   for (const [k, v] of Object.entries({ ...defaults, ...over })) {
