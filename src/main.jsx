@@ -119,11 +119,11 @@ try {
     en: ['Loading…', 'Nothing happening? Repair the app →',
       't-cellar.app does not run inside another site, for your safety.', 'Open the app →'],
     es: ['Cargando…', '¿No pasa nada? Reparar la aplicación →',
-      't-cellar.app no se muestra dentro de otro sitio, por su seguridad.', 'Abrir la aplicación →'],
+      't-cellar.app no se muestra dentro de otro sitio, por tu seguridad.', 'Abrir la aplicación →'],
     de: ['Wird geladen…', 'Nichts passiert? App reparieren →',
       't-cellar.app läuft zu deiner Sicherheit nicht innerhalb einer anderen Website.', 'App öffnen →'],
     it: ['Caricamento…', 'Non succede nulla? Ripara l\'app →',
-      't-cellar.app non viene mostrata all\'interno di un altro sito, per la tua sicurezza.', 'Apri l\'applicazione →'],
+      't-cellar.app non viene mostrata all\'interno di un altro sito, per la tua sicurezza.', 'Apri l\'app →'],
     pt: ['A carregar…', 'Nada acontece? Reparar a aplicação →',
       'A aplicação t-cellar.app não é apresentada dentro de outro site, para sua segurança.', 'Abrir a aplicação →'],
   }
