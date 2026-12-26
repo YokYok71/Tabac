@@ -2,7 +2,7 @@
 //
 // WHY THIS EXISTS. The entry form imposes a closed list: the user picks a
 // category or a cut from a dropdown rendered through `xl()`, so a Spanish user
-// sees « Cigarro » and an Italian « Sigaro ». Canonicalisation, meanwhile,
+// sees « Puro » and an Italian « Sigaro ». Canonicalisation, meanwhile,
 // folded against `CATS` / `CUTS` — the FRENCH canonical values — plus a handful
 // of English trade aliases. The two never agreed, and the gap was invisible in
 // French, where the canonical value IS the label on screen.

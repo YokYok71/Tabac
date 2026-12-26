@@ -43,6 +43,9 @@
   "identical": {
     "contact_lbl_message": ["en"],
     "app_name": ["en", "es", "de", "it", "pt"],
+    "notice_default_title": [
+      "de"
+    ],
     "terms_pill_cloud": [
       "pt"
     ],
@@ -226,6 +229,7 @@
     ],
     "lbl_room_note": [
       "en",
+      "es",
       "it",
       "pt"
     ],

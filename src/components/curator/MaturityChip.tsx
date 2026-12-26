@@ -11,7 +11,7 @@
 // every language: the "Trop âgé" filter chip listed cards reading "TROP VIEUX",
 // and in EN "Overaged / Nearing peak" filtered to "Too old / Near peak". The
 // resolution keeps the better half of each pair rather than one whole family —
-// `mat_old` took the domain term (Overaged / Überreif / añejo / invecchiato),
+// `mat_old` took the domain term (Overaged / Überlagert / añejo / invecchiato),
 // `mat_peak` kept its shorter phrasing (a chip is the app's tightest row, and
 // "NÄHERT SICH DEM HÖHEPUNKT" does not fit one) — then `aging_warn`/`aging_soon`
 // were deleted so there is one key per band and nothing left to re-diverge.

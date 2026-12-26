@@ -53,11 +53,11 @@ export var APP_VERSION = "1.2";
  * about to move backwards or restart.
  */
 export var APP_GENERATION = 2;
-export var APP_BUILD = "18";
+export var APP_BUILD = "19";
 
 export var CATS = ["Américain","Anglais","Anglais aromatique","Aromatique","Balkan","Burley","Cavendish","Cigare","Dark Fired","Écossais","Lakeland","Latakia","Oriental","Perique","Turkish","VaPer","Virginia","Virginia/Burley","Virginia/Latakia","Autre"] as const;
 export var CATS_EN: Record<string, string> = {"Américain":"American",Anglais:"English","Anglais aromatique":"English aromatic",Aromatique:"Aromatic",Balkan:"Balkan",Burley:"Burley",Cavendish:"Cavendish",Cigare:"Cigar","Dark Fired":"Dark Fired","Écossais":"Scottish",Lakeland:"Lakeland",Latakia:"Latakia",Oriental:"Oriental",Perique:"Perique",Turkish:"Turkish",VaPer:"VaPer",Virginia:"Virginia","Virginia/Burley":"Virginia/Burley","Virginia/Latakia":"Virginia/Latakia",Autre:"Other"};
-export var CATS_ES: Record<string, string> = {Cigare:"Cigarro","Américain":"Americano",Anglais:"Inglés","Anglais aromatique":"Inglés aromático",Aromatique:"Aromático","Écossais":"Escocés",Turkish:"Turco",Autre:"Otro"};
+export var CATS_ES: Record<string, string> = {Cigare:"Puro","Américain":"Americano",Anglais:"Inglés","Anglais aromatique":"Inglés aromático",Aromatique:"Aromático","Écossais":"Escocés",Turkish:"Turco",Autre:"Otro"};
 export var CATS_DE: Record<string, string> = {Cigare:"Zigarre","Américain":"Amerikanisch",Anglais:"Englisch","Anglais aromatique":"Englisch-Aromatisch",Aromatique:"Aromatisch","Écossais":"Schottisch",Turkish:"Türkisch",Autre:"Andere"};
 export var CATS_IT: Record<string, string> = {Cigare:"Sigaro","Américain":"Americano",Anglais:"Inglese","Anglais aromatique":"Inglese aromatico",Aromatique:"Aromatico","Écossais":"Scozzese",Oriental:"Orientale",Turkish:"Turco",Autre:"Altro"};
 export var CATS_PT: Record<string, string> = {Cigare:"Charuto","Américain":"Americano",Anglais:"Inglês","Anglais aromatique":"Inglês aromático",Aromatique:"Aromático","Écossais":"Escocês",Turkish:"Turco",Autre:"Outro"};
@@ -99,6 +99,9 @@ export var CAT_MAP: Record<string, string> = Object.assign(Object.create(null), 
   "American": "Américain",
   "Americain": "Américain",
   "Virginia/Cigar": "Cigare",
+  // The label the Spanish and Portuguese dropdowns showed until 1.2 build 18
+  // (now « Puro » and « Charuto »): a file written from that screen still reads.
+  "Cigarro": "Cigare",
   // `Anglais aromatique`. Smokingpipes runs a whole
   // "English Aromatics" category and The Country Squire labels products
   // "(English Aromatic)", so the reviewer will write one of these spellings.
@@ -150,7 +153,7 @@ export var CUT_MAP: Record<string, string> = Object.assign(Object.create(null), 
 // maps above hold the trade labels a source writes; this fold adds the labels
 // the APP ITSELF shows. Without it the entry form and the import contract
 // disagreed: the form imposes a closed list rendered through `xl()`, so a
-// Spanish user picks « Cigarro » on screen — and writing that same word into a
+// Spanish user picks « Puro » on screen — and writing that same word into a
 // catalogue CSV was refused, because canonicalisation folded against `CATS`
 // (French) and the English aliases alone. MEASURED at the time: 26 of the
 // values the guide listed, across the five non-French languages, were ones the
@@ -345,10 +348,10 @@ export var FILTERS_IT: Record<string, string> = {"Métal":"Metallo","Hybride 6mm
 export var FILTERS_PT: Record<string, string> = {"Métal":"Metal","Hybride 6mm":"Híbrido 6mm","Hybride 9mm":"Híbrido 9mm","Autre":"Outro"};
 export var BOWL_MATS = ["Argile","Bambou","Bruyère","Cerisier","Chêne","Érable","Maïs","Meerschaum","Métal","Morta","Noyer","Olivier","Os","Pierre (stéatite)","Poirier","Porcelaine","Autre"] as const;
 export var BOWL_MATS_EN: Record<string, string> = {Argile:"Clay",Bambou:"Bamboo","Bruyère":"Briar",Cerisier:"Cherry wood","Chêne":"Oak","Érable":"Maple","Maïs":"Corn cob",Meerschaum:"Meerschaum","Métal":"Metal",Morta:"Morta",Noyer:"Walnut",Olivier:"Olive wood",Os:"Bone","Pierre (stéatite)":"Soapstone",Poirier:"Pear wood",Porcelaine:"Porcelain",Autre:"Other"};
-export var BOWL_MATS_ES: Record<string, string> = {Meerschaum:"Espuma de mar",Argile:"Arcilla",Bambou:"Bambú","Bruyère":"Brezo",Cerisier:"Cerezo","Chêne":"Roble","Érable":"Arce","Maïs":"Mazorca","Métal":"Metal",Noyer:"Nogal",Olivier:"Olivo",Os:"Hueso","Pierre (stéatite)":"Esteatita",Poirier:"Peral",Porcelaine:"Porcelana",Autre:"Otro"};
+export var BOWL_MATS_ES: Record<string, string> = {Meerschaum:"Espuma de mar",Argile:"Arcilla",Bambou:"Bambú","Bruyère":"Brezo",Cerisier:"Cerezo","Chêne":"Roble","Érable":"Arce","Maïs":"Maíz","Métal":"Metal",Noyer:"Nogal",Olivier:"Olivo",Os:"Hueso","Pierre (stéatite)":"Esteatita",Poirier:"Peral",Porcelaine:"Porcelana",Autre:"Otro"};
 export var BOWL_MATS_DE: Record<string, string> = {Argile:"Ton",Bambou:"Bambus","Bruyère":"Bruyère",Cerisier:"Kirschholz","Chêne":"Eiche","Érable":"Ahorn","Maïs":"Maiskolben","Métal":"Metall",Noyer:"Nussbaum",Olivier:"Olivenholz",Os:"Knochen","Pierre (stéatite)":"Speckstein",Poirier:"Birnbaum",Porcelaine:"Porzellan",Autre:"Andere"};
 export var BOWL_MATS_IT: Record<string, string> = {Meerschaum:"Schiuma di mare",Argile:"Argilla",Bambou:"Bambù","Bruyère":"Radica",Cerisier:"Ciliegio","Chêne":"Quercia","Érable":"Acero","Maïs":"Pannocchia","Métal":"Metallo",Noyer:"Noce",Olivier:"Olivo",Os:"Osso","Pierre (stéatite)":"Steatite",Poirier:"Pero",Porcelaine:"Porcellana",Autre:"Altro"};
-export var BOWL_MATS_PT: Record<string, string> = {Argile:"Argila",Bambou:"Bambu","Bruyère":"Briar",Cerisier:"Cerejeira",Meerschaum:"Espuma do mar","Chêne":"Carvalho","Érable":"Bordo","Maïs":"Milho","Métal":"Metal",Noyer:"Nogueira",Olivier:"Oliveira",Os:"Osso","Pierre (stéatite)":"Esteatite",Poirier:"Pereira",Porcelaine:"Porcelana",Autre:"Outro"};
+export var BOWL_MATS_PT: Record<string, string> = {Argile:"Argila",Bambou:"Bambu","Bruyère":"Briar",Cerisier:"Cerejeira",Meerschaum:"Espuma do mar","Chêne":"Carvalho","Érable":"Bordo","Maïs":"Espiga de milho","Métal":"Metal",Noyer:"Nogueira",Olivier:"Oliveira",Os:"Osso","Pierre (stéatite)":"Esteatite",Poirier:"Pereira",Porcelaine:"Porcelana",Autre:"Outro"};
 export var STEM_MATS = ["Acrylique","Ambre","Bois","Canne","Corne","Cumberland","Delrin","Ivoirite","Lucite","Os","Ébonite","Autre"] as const;
 export var STEM_MATS_EN: Record<string, string> = {Acrylique:"Acrylic",Ambre:"Amber",Bois:"Wood",Canne:"Reed",Corne:"Horn",Cumberland:"Cumberland",Delrin:"Delrin",Ivoirite:"Ivorite",Lucite:"Lucite",Os:"Bone","Ébonite":"Ebonite",Autre:"Other"};
 export var STEM_MATS_ES: Record<string, string> = {Acrylique:"Acrílico",Ambre:"Ámbar",Bois:"Madera",Canne:"Caña",Corne:"Cuerno",Ivoirite:"Ivorite",Os:"Hueso","Ébonite":"Ebonita",Autre:"Otro"};
