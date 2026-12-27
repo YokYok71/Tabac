@@ -328,19 +328,21 @@ After every significant task (bug fix, feature, security change, release), alway
   For an app, test or documentation change the local gates already ran
   everything CI will run: push to `main` directly. **Set by the user,
   standing**: *« ne pas faire de répétition à blanc si pas nécessaire »* (no dry run if not necessary).
-- **EVERY NEW BUILD GETS A GITHUB RELEASE.** Tag and title `X.Y.N` — the
-  version, then `APP_BUILD` (`1.2.20`) — on `main`. The body is the
-  cumulative text of the current minor version, French then English; it
-  replaces the previous release of that version, which the user deletes with
-  its tag. A build with nothing visible still gets one, with one line saying
-  so. **A cloud session cannot create it**: the API answers « Creating,
-  editing, or deleting releases is not permitted for this session type »
-  (read on 27 Dec 2026), and a tag push is refused the same way. So once the
-  deploy has succeeded, hand the user the complete text to paste, and when
-  they say it is published, check the tag's commit and the body
-  (`gh api repos/YokYok71/Tabac/releases/tags/<tag>`). **Set by the user,
-  standing** (27 Dec 2026): *« Si nouveau build tu dois publier »* (if there
-  is a new build, you must publish).
+- **RELEASES ARE THE USER'S, AND THEY ARE NOT PER BUILD.** The user publishes
+  a GitHub release when they choose to, not at every build or change. Do not
+  prepare a release text, and do not ask for one to be published, unless they
+  ask. When they do: tag and title `X.Y.N` (the version, then `APP_BUILD`),
+  on `main`; the body is the cumulative text of the current minor version,
+  French then English, and it replaces the previous release of that version,
+  which the user deletes with its tag. A cloud session cannot create it (the
+  API answers « Creating, editing, or deleting releases is not permitted for
+  this session type », read on 27 Dec 2026), so hand over the text and check
+  the published release afterwards. **Set by the user, standing**
+  (27 Dec 2026): *« Pour les Release effectivement je les fais quand j'ai
+  envie. Pas à chaque changement. »* (I do releases when I feel like it, not
+  at every change). A line here said the opposite for a few minutes, from a
+  message misread: *« Si nouveau build tu dois publier »* meant PUSH the
+  build to `main`.
 
 ## Key Conventions for AI Assistants
 
