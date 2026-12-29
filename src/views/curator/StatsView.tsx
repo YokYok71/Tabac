@@ -914,7 +914,17 @@ export function CuratorStatsView() {
                 {vBarsPaired(ci.yearly, [
                   {
                     name: (t ? t("stat_legend_smoked") : "Tabac fumé") + ` (${weightUnit})`,
-                    fmt: (v: number) => chartNum(v),
+                    // The figure carries its unit, like the hours under it
+                    // (the user's request, 29 Dec 2026). In a narrow slot the
+                    // unit is dropped once the label would pass four
+                    // characters — « 1234g » is wider than the 28 px a slot
+                    // has, and two such years side by side would touch; the
+                    // legend still names the unit.
+                    fmt: (v: number, narrow: boolean) => {
+                      if (!narrow) return chartNum(v) + weightUnit;
+                      const n = chartNum(v >= 10 ? Math.round(v) : v);
+                      return (n + weightUnit).length <= 4 ? n + weightUnit : n;
+                    },
                   },
                   {
                     // In a narrow slot (ten years on a phone) a figure of two

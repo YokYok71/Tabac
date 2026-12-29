@@ -291,10 +291,10 @@ describe("StatsView — tiles are clickable", () => {
     });
     // jsdom's window is 1024 px wide, so the chart is 560 px and the slots
     // carry the full year. The grams are rounded like the hero (whole grams);
-    // the hours keep their tenth and carry their unit.
+    // the hours keep their tenth, and both figures carry their unit.
     const texts = (g: Element) => Array.from(g.querySelectorAll("text")).map((x) => x.textContent);
-    expect(texts(groups[9]!)).toEqual([String(thisYear), "87", "12,5h"]);
-    expect(texts(groups[6]!)).toEqual([String(thisYear - 3), "120", "31h"]);
+    expect(texts(groups[9]!)).toEqual([String(thisYear), "87g", "12,5h"]);
+    expect(texts(groups[6]!)).toEqual([String(thisYear - 3), "120g", "31h"]);
     // An empty year prints no figure and is not a button; a year with data
     // opens the journal on it.
     expect(texts(groups[8]!)).toEqual([String(thisYear - 1)]);
@@ -307,6 +307,30 @@ describe("StatsView — tiles are clickable", () => {
     expect(card!.textContent).toContain("lbl_duration (h)");
     // The separate duration-by-year card is gone: one chart carries both.
     expect(container.textContent).not.toMatch(/stat_chart_session_year/);
+  });
+
+  it("on a phone the yearly figures keep their unit while it fits in the slot", () => {
+    const realWidth = window.innerWidth;
+    // 360 px: the chart is 280 px, ten slots of 28 px.
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 360 });
+    try {
+      const { container } = renderWithCtx(<CuratorStatsView />, {
+        ...baseCtx,
+        chartData: {
+          ...baseCtx.chartData,
+          yearlyWeight: [[String(thisYear - 1), 1234], [String(thisYear), 201]],
+          yearlyDur: [[String(thisYear - 1), 306.7], [String(thisYear), 27.9]],
+        },
+      });
+      const groups = Array.from(yearlyCard(container)!.querySelectorAll("svg g[data-vbar-slot]"));
+      const texts = (g: Element) => Array.from(g.querySelectorAll("text")).map((x) => x.textContent);
+      const yy = (y: number) => "\u2019" + String(y).slice(2);
+      // « 201g » fits; « 1234g » would not, so that year drops the unit.
+      expect(texts(groups[9]!)).toEqual([yy(thisYear), "201g", "28h"]);
+      expect(texts(groups[8]!)).toEqual([yy(thisYear - 1), "1234", "307h"]);
+    } finally {
+      Object.defineProperty(window, "innerWidth", { configurable: true, value: realWidth });
+    }
   });
 
   it("every year of the yearly chart has its own colour", () => {
