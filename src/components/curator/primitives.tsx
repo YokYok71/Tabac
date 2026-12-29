@@ -810,7 +810,7 @@ export function TopBar({
       // measurement that reads it depends on (`data-topbar`, a wish's reveal).
       transform: "var(--chrome-shift, none)",
       // NO `will-change`: it is a PERMANENT layer promotion, and this bar is
-      // already blurred and sticky — exactly the kind of chrome on which this
+      // sticky (it was blurred too, once) — exactly the kind of chrome on which this
       // repository has documented an iOS rendering drift. A 220 ms
       // translation on a simple element needs no hint. (`will-change` is also
       // on the list of properties that create a containing block: adding one

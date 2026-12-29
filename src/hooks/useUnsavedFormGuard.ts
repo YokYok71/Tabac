@@ -4,16 +4,15 @@ import { useAppCtx } from "../AppContext.tsx";
 var useRef = React.useRef,
   useEffect = React.useEffect;
 
-// "unsaved changes" guard for the edit forms. While an edit
+// "unsaved changes" guard for the add and edit forms. While such a
 // form is active, it registers { isDirty, onSave, onDiscard } into the App-level
 // `formGuardRef` (via ctx.setFormGuard). System-back / edge-swipe (goBack) then
 // checks the guard: if the form was modified, it opens a confirm modal
 // (Enregistrer / Quitter sans enregistrer / Annuler) instead of leaving.
 //
 // Dirty detection = compare a JSON snapshot of the working-copy `form`, taken
-// when the form becomes active, to the current `form`. Scoped to EDIT forms
-// (not add) so a mount-time prefill on a NEW entity can't read as "dirty", and
-// because the request was specifically about editing an existing object.
+// when the form becomes active, to the current `form`. It was scoped to EDIT
+// forms at first; every caller passes add AND edit now (`addT`/`editT`, …).
 //
 // The guard object reads the LATEST form / handlers through refs, so it stays
 // correct without re-registering on every keystroke; the effect keys only on

@@ -87,8 +87,9 @@ export function isRemoteNewer(
 var UPDATE_ATTEMPT_KEY = "cave-update-attempt";
 var UPDATE_MAX_ATTEMPTS = 3;
 var UPDATE_SUPPRESS_MS = 30 * 60 * 1000;
-// How long the data_only silent path may stay invisible before it is
-// promoted to the ordinary visible banner.
+// How long the data_only silent path waits before `fireSilent` is tried once
+// more. It is NOT promoted to the visible banner any more — see the note at
+// the `setTimeout(fireSilent, SILENT_FALLBACK_MS)` call.
 var SILENT_FALLBACK_MS = 30 * 60 * 1000;
 // Last SUCCESSFUL version check, and how long a device may go
 // without one before Settings says so. The poll runs every 120 s while the app

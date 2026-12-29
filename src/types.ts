@@ -1,5 +1,8 @@
 export interface Lot {
-  id?: string;
+  // Numeric at runtime (`monotonicId()`); `string` stays in the union because
+  // an imported or legacy lot can carry one, and readers compare through
+  // `String(l.id)`.
+  id?: number | string;
   /** Stable cross-device identity (crypto.randomUUID), minted at
    *  creation, immutable, carried in backups — the lot analogue of the
    *  entity uid. Distinct from the per-device numeric `id`. Powers uid-first
@@ -11,11 +14,13 @@ export interface Lot {
   // `originalStatus` records how the lot first entered the inventory —
   // either as a sealed tin (cellar) or as an already-opened jar.
   // It never includes "finished" since a lot cannot start finished.
-  // Used by applyLotWeightDelta to decide whether a session-restore
-  // that lands at `weightInitial` should revert the lot to cellar
-  // (originalStatus === "cellar") or keep it in jar
-  // (originalStatus === "jar"). A jar-from-start lot will never
-  // spuriously slide into cellar.
+  // It drives NO automatic transition any more: applyLotWeightDelta once
+  // read it to send a jar back to the cellar when a session-restore landed
+  // at `weightInitial`, and that auto-revert was removed (an opened jar
+  // never reverts by itself). The one DECISION it still feeds is the
+  // manual « Réactiver » button of the tobacco fiche, which picks its
+  // target from it (with `wasSmoked`); otherwise it is shown and edited
+  // in the lot modals, exported to CSV and checked by lotInvariants.
   originalStatus: "cellar" | "jar";
   weightG: string;
   weightInitial: string;
@@ -27,8 +32,8 @@ export interface Lot {
   /**
    * Free-text storage location ("Armoire A · étagère 2",
    * "Cave du garage"…). Optional on legacy lots (older data has
-   * no key); BL seeds "" for new lots. Searchable from the inventory
-   * list + global search; shown on LotRow, the lot detail modal and
+   * no key); BL seeds "" for new lots. Matched by the global search
+   * (`SearchModal` — there is no other); shown on LotRow, the lot detail modal and
    * the CSV export.
    */
   storageLocation?: string;
@@ -150,7 +155,7 @@ export interface Pipe {
   bowlMaterial: string;
   stemMaterial: string;
   /** Surface finish — one of FINISHES (Lisse / Rustiquée
-   *  / Sablée / Autre). Empty string when unset. */
+   *  / Sablée / Teintée / Autre). Empty string when unset. */
   finish: string;
   datePurchased: string;
   dateProduction: string;

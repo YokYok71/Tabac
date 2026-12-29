@@ -8,8 +8,8 @@ import { Ico } from "./icons.tsx";
 import { safeImgSrc } from "../../utils/imgCache.ts";
 
 // ─────────────────────────────────────────────────────────────
-// FormScreen — full-screen form layout: brass-edged top bar +
-// scrollable body + sticky save bar at the bottom.
+// FormScreen — full-screen form layout: brass-edged sticky top bar (close X,
+// overline, Save) + scrollable body. There is no bottom bar.
 // ─────────────────────────────────────────────────────────────
 export interface FormScreenProps {
   overline?: string;

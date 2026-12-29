@@ -59,6 +59,8 @@ export function CuratorJournalView() {
     // Cross-open the tabac / pipe fiche from the session modal.
     crossOpenDetail,
   } = ctx;
+  // Running OR still at `setup`: both are a tasting the user can go back to.
+  const tastingPending = !!tasting && (tasting.stage === "running" || tasting.stage === "setup");
   const [sortBy, setSortBy] = useState<"date" | "tobacco" | "pipe" | "duration" | "rating">("date");
   const sortRing = useFocusRing();
   // Aliases so the rest of the view doesn't need a sweeping rename
@@ -403,14 +405,21 @@ export function CuratorJournalView() {
             <IconBtn icon="search" onClick={() => setSearchOpen && setSearchOpen(true)} ariaLabel={t ? t("btn_search") : "Rechercher"} />
             <IconBtn icon="flame"
               onClick={() => {
-                const running = tasting && tasting.stage === "running";
-                if (running) tastingResume && tastingResume();
+                // A PENDING tasting is resumed, whatever its stage — the same
+                // rule as the Home's CTA (`tastingRunning` there). This read
+                // `stage === "running"` alone, so a tasting still at `setup`
+                // fell to `tastingStart`, which writes a BLANK setup over it:
+                // the tobacco, pipe, lot and weight the user had picked were
+                // gone, from the one button whose label said « start ». The
+                // setup is kept everywhere else (the back chevron, the system
+                // back, the Home) — see CLAUDE.md #19.
+                if (tastingPending) tastingResume && tastingResume();
                 else if (tastingStart) {
                   tastingStart({ tobaccoId: "", pipeId: "", lotId: "", weightG: sessDefaultWeight || (weightUnit === "oz" ? "0.1" : "3") });
                 }
               }}
               bg={C.ember} color={C.bg} border={false} glow={C.ember}
-              ariaLabel={tasting && tasting.stage === "running"
+              ariaLabel={tastingPending
                 ? t("aria_resume_tasting")
                 : t("tasting_title")}
               style={{ borderRadius: 10 }} />

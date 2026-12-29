@@ -53,7 +53,7 @@ export var APP_VERSION = "1.2";
  * about to move backwards or restart.
  */
 export var APP_GENERATION = 2;
-export var APP_BUILD = "24";
+export var APP_BUILD = "25";
 
 export var CATS = ["Américain","Anglais","Anglais aromatique","Aromatique","Balkan","Burley","Cavendish","Cigare","Dark Fired","Écossais","Lakeland","Latakia","Oriental","Perique","Turkish","VaPer","Virginia","Virginia/Burley","Virginia/Latakia","Autre"] as const;
 export var CATS_EN: Record<string, string> = {"Américain":"American",Anglais:"English","Anglais aromatique":"English aromatic",Aromatique:"Aromatic",Balkan:"Balkan",Burley:"Burley",Cavendish:"Cavendish",Cigare:"Cigar","Dark Fired":"Dark Fired","Écossais":"Scottish",Lakeland:"Lakeland",Latakia:"Latakia",Oriental:"Oriental",Perique:"Perique",Turkish:"Turkish",VaPer:"VaPer",Virginia:"Virginia","Virginia/Burley":"Virginia/Burley","Virginia/Latakia":"Virginia/Latakia",Autre:"Other"};
@@ -358,8 +358,8 @@ export var STEM_MATS_ES: Record<string, string> = {Acrylique:"Acrílico",Ambre:"
 export var STEM_MATS_DE: Record<string, string> = {Acrylique:"Acryl",Ambre:"Bernstein",Bois:"Holz",Canne:"Rohr",Corne:"Horn",Ivoirite:"Ivorite",Os:"Knochen","Ébonite":"Ebonit",Autre:"Andere"};
 export var STEM_MATS_IT: Record<string, string> = {Acrylique:"Acrilico",Ambre:"Ambra",Bois:"Legno",Canne:"Canna",Corne:"Corno",Ivoirite:"Ivorite",Os:"Osso","Ébonite":"Ebanite",Autre:"Altro"};
 export var STEM_MATS_PT: Record<string, string> = {Acrylique:"Acrílico",Ambre:"Âmbar",Bois:"Madeira",Canne:"Cana",Corne:"Corno",Ivoirite:"Ivorite",Os:"Osso","Ébonite":"Ebonite",Autre:"Outro"};
-// Pipe surface finish. Tight set — the three canonical
-// finishes (smooth / sandblasted / rusticated) plus Autre. Same enum
+// Pipe surface finish. Tight set — smooth / rusticated / sandblasted /
+// stained, plus Autre. Same enum
 // convention as BOWL_MATS / STEM_MATS: FR canonical value, EN map for
 // xl(), "Autre" last.
 export var FINISHES = ["Lisse","Rustiquée","Sablée","Teintée","Autre"] as const;
@@ -387,8 +387,8 @@ export var ACC_TYPES_PT: Record<string, string> = {Briquet:"Isqueiro","Blague à
 export var MAINT_KINDS = ["light", "full", "none"] as const;
 export var MAINT_TASKS = ["swab", "bowl", "ream", "saltalcohol", "stem", "wax", "repair", "rest", "other"] as const;
 // The legacy MAINT_TYPES → { kind, tasks } migration table is
-// inlined in migrateData (utils.ts) — utils.ts doesn't import constants, and
-// the map has a single consumer, so it lives at the migration site.
+// `MAINT_LEGACY_MAP` in utils.ts, exported at module level: migrateData reads
+// it, and so does the merge (useImportConfirm, for a legacy backup's entries).
 export var LIGHTER_FUELS = ["Gaz","Essence","Électrique","Allumettes","Autre"] as const;
 export var LIGHTER_FUELS_EN: Record<string, string> = {Gaz:"Gas",Essence:"Petrol","Électrique":"Electric",Allumettes:"Matches",Autre:"Other"};
 export var LIGHTER_FUELS_ES: Record<string, string> = {Gaz:"Gas",Essence:"Gasolina","Électrique":"Eléctrico",Allumettes:"Cerillas",Autre:"Otro"};

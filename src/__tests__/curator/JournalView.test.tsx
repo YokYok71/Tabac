@@ -113,6 +113,29 @@ describe("JournalView — flame button switches Start ↔ Resume", () => {
     expect(tastingResume).toHaveBeenCalled();
     expect(tastingStart).not.toHaveBeenCalled();
   });
+
+  // The flame read `stage === "running"` alone, so a tasting still at `setup`
+  // fell to `tastingStart`, which writes a blank setup over the picks. The
+  // Home's CTA resumed the same state; the two doors now agree.
+  it("when a tasting is still being set up, resumes it instead of blanking the picks", () => {
+    const tastingStart = vi.fn();
+    const tastingResume = vi.fn();
+    const { getAllByRole } = renderWithCtx(<CuratorJournalView />, {
+      view: "journal",
+      data: { sessions: [], tobaccos: [], pipes: [], accessories: [], wishlist: [] },
+      tasting: { stage: "setup", tobaccoId: "4", pipeId: "2", lotId: "1", weightG: "2.5" },
+      tastingStart,
+      tastingResume,
+      sessDefaultWeight: "3",
+    });
+    const flame = getAllByRole("button").find(b =>
+      /aria_resume_tasting/i.test(b.getAttribute("aria-label") || ""),
+    );
+    expect(flame, "the flame must announce a resume while a setup is pending").toBeTruthy();
+    fireEvent.click(flame!);
+    expect(tastingResume).toHaveBeenCalledTimes(1);
+    expect(tastingStart).not.toHaveBeenCalled();
+  });
 });
 
 // ── THE DELETE CASE WAS VACUOUS, AND THE FILE SAID SO TWO CASES LATER ──────

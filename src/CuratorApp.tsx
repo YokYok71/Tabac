@@ -125,7 +125,7 @@ export function CuratorApp() {
 
   // Hide-on-scroll — composed WITH `showDock`, never alongside it: the dock's
   // visibility keeps ONE definition, to which this one is added. The scope
-  // (four list roots) and the rule live in `utils/chromeAutoHide.ts`; here we
+  // (wherever the dock shows — `shouldShowDock`) and the rule live in `utils/chromeAutoHide.ts`; here we
   // only wire them in.
   const chromeHidden = useChromeAutoHide(canAutoHideChrome(view, { showWishForm, editWishId }));
   const chromeMs = usePrefersReducedMotion() ? "0ms" : "220ms";

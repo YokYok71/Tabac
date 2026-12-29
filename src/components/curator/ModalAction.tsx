@@ -5,7 +5,7 @@
 // transparent-border patterns with subtly different radii and
 // fontWeights. Three visual variants are exposed:
 //   - "primary"   → brass gradient, white text, shadow (Save / Confirm)
-//   - "secondary" → transparent, rule border, tx color  (Cancel)
+//   - "secondary" → bg2 ground, rule border, tx color   (Cancel)
 //   - "danger"    → oxbloodHi background, ivory text   (destructive)
 //
 // FormScreen's bottom bar handles its own save/cancel layout (it

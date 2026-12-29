@@ -912,8 +912,8 @@ export function CuratorPhotoErrorBanner() {
 // The "newer cloud backup" banner used to render only on Home. A
 // user landing on the journal / inventory missed the signal until
 // they navigated back. Promoting to a global overlay means it's
-// visible from any view. The button still triggers
-// restoreCloudNewerBackup directly (one-tap auto-replace).
+// visible from any view. The button triggers restoreCloudNewerBackup, which
+// opens the Replace / Merge picker (it was a one-tap auto-replace once).
 export function CuratorCloudNewerBanner() {
   const ctx = useAppCtx();
   const {

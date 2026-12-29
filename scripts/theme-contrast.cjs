@@ -47,10 +47,10 @@
  * to 3:1, everything else to 4.5:1 — the AA thresholds.
  *
  * WHAT IT SKIPS, and why that is honest rather than convenient:
- *   - Elements over a gradient or image background. The effective backdrop is
- *     not a single colour, so any ratio computed against the fallback would be
- *     fiction. The app uses gradients on a handful of focal surfaces (the "Ce
- *     soir ?" hero, the CTA); those stay a manual judgement.
+ *   - Elements over an image or a gradient it cannot read. A single-layer
+ *     gradient is BRACKETED by its stops instead: passing on every stop
+ *     passes, failing on every stop fails, and only the in-between case is
+ *     reported without failing (see `bounded` below).
  *   - Text with no background colour anywhere up the tree (nothing to compare).
  *
  * NO ACCEPTED CLASS. This check once shipped one: `catColor()` read an unthemed

@@ -1742,6 +1742,16 @@ describe("the bump gate covers the i18n DICTIONARIES, not just the registry", ()
     expect(visible("src/i18n.ts")).toBe(true);
   });
 
+  // The same anchoring gap, one directory over: `^src/utils/` needs its slash,
+  // so the FILE `src/utils.ts` (migrateData, fmtDate, the aging rules…) was
+  // watched by nothing.
+  it("treats src/utils.ts as user-visible, like the modules under src/utils/", () => {
+    expect(visible("src/utils.ts")).toBe(true);
+    expect(visible("src/utils/lotUtils.ts")).toBe(true);
+    // The pattern is the file, not a prefix.
+    expect(visible("src/utils.test.ts")).toBe(false);
+  });
+
   it("still lets help.html through — served network-first, so no bump is needed", () => {
     // This exclusion is DELIBERATE and documented; the dictionaries differ
     // because they are bundled into content-hashed chunks, and a bump is the

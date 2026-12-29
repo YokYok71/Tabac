@@ -34,8 +34,8 @@ const BUDGETS = {
   // Everything index.html loads eagerly on first paint (entry + static deps:
   // index, vendor-react, rolldown-runtime). This is the number Lighthouse
   // scores against on the home screen. Only ENGLISH is compiled in; every
-  // other UI language is a lazy chunk of ~16 KB, so adding one costs nothing
-  // here. The script PRINTS the current figure and its percentage — read that
+  // other UI language is a lazy chunk of ~23 KB gzip, so adding one costs nothing
+  // here. The script PRINTS the current figure beside its budget — read that
   // rather than trusting a number written down in a comment.
   eagerGzip: 340_000,
   // There is deliberately NO catalogue budget: a user's catalogue is a CSV

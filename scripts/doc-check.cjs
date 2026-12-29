@@ -4,30 +4,32 @@
  *
  * Usage: `npm run doc:check` (added in package.json scripts).
  *
- * Verifies:
- *   1. APP_VERSION (constants.ts) === version.json.version === package.json.version
- *   2. APP_BUILD (constants.ts) === version.json.build
- *   3. The most-recent <h2><span class="tag">Build N</span> entry in
- *      changelog.html (FR section) matches APP_BUILD.
- *   4. Every file under src/utils/ is mentioned in CLAUDE.md.
- *   5. Every hook in src/hooks/ is mentioned in CLAUDE.md.
- *   6. Every localStorage key used in src/ outside tests is listed in
- *      the CLAUDE.md "localStorage Keys Reference" table.
- *   7. help.html section integrity — every section h2 id present + nested
+ * Verifies — numbered as in the gate table of docs/checks.md (« The doc:check
+ * gates »), which is the index of all 28; this list names the first nine:
+ *   1. APP_VERSION (constants.ts) === version.json.version === package.json.version,
+ *      APP_BUILD (constants.ts) === version.json.build, and the most-recent
+ *      <h2><span class="tag">Build N</span> entry in changelog.html (FR
+ *      section) is NOT AHEAD of APP_BUILD (it may lag: most builds add no entry).
+ *   2. Every file under src/utils/ is mentioned in the developer documentation
+ *      (CLAUDE.md + docs/*.md, docChecks.DOC_FILES).
+ *   3. Every hook in src/hooks/ is mentioned there.
+ *   4. Every localStorage key used in src/ outside tests is backticked there
+ *      (the table is docs/storage-keys.md).
+ *   5. help.html section integrity — every section h2 id present + nested
  *      inside its language wrapper, for EVERY language present (fr/en
  *      mandatory; es/de/it… validated when their sec-<code> wrapper
  *      exists, so a malformed translated section is caught).
- *   8. APP_BUILD must be bumped if user-visible files have
- *      changed since the previous bump commit. `DOC_CHECK_SKIP_BUMP=1`
- *      is accepted only in CI; a human must NAME the files instead
- *      (`DOC_CHECK_SKIP_BUMP='a.ts,b.ts'`), and the names must match
- *      the flagged set exactly — see docChecks.resolveBumpSkip.
- *   9. i18n integrity: auto-discovers every src/i18n/<code>.ts dictionary
+ *   6. APP_BUILD must be bumped if user-visible files have
+ *      changed since the previous bump commit (the working tree counts).
+ *      `DOC_CHECK_SKIP_BUMP=1` is accepted only in CI; a human must NAME
+ *      the files instead (`DOC_CHECK_SKIP_BUMP='a.ts,b.ts'`), and the names
+ *      must match the flagged set exactly — see docChecks.resolveBumpSkip.
+ *   7. i18n integrity: auto-discovers every src/i18n/<code>.ts dictionary
  *      and verifies each has the same key set as the `fr` reference
  *      (parity), and that every key passed to t("…") in src/ outside
  *      tests exists in ALL of them. Adding a language extends the check
  *      automatically. Unused keys are reported as warnings only.
- *  10. i18n quality (warnings only):
+ *      i18n quality (warnings only):
  *      (a) Identical reference/translation values not allowlisted for that language →
  *          likely forgotten translation. Allowlist covers emojis,
  *          single-char codes, and English/French cognates that are
@@ -36,18 +38,19 @@
  *          overflow card / button layouts. Advisory: whether anything
  *          actually breaks is answered by `npm run i18n:layout`, which
  *          renders it. See the block comment at the gate itself.
- *  11. Privacy disclosure — every third-party domain the app
+ *   8. Privacy disclosure — every third-party domain the app
  *      sends requests to (extracted from https:// literals in src/,
  *      minus placeholder + user-initiated-link domains) must be
  *      disclosed in public/privacy.html, either verbatim or via a
  *      mapped evidence string ("Anthropic" for api.anthropic.com…).
  *      Catches the class of gap where corsproxy.io /
  *      allorigins.win were live in code but absent from the policy.
- *  12. CLAUDE.md repository-structure tree — every concrete
+ *   9. The repository-structure tree (docs/architecture.md) — every concrete
  *      path listed in the ``` tree under "## Repository Structure"
  *      must exist on disk. Glob entries (*, {…}) are skipped. Catches
  *      ghost files (the historical LotDetailModal) and renames that
  *      forgot the doc.
+ *  10–28. See the table in docs/checks.md.
  *
  * Exit 0 on success, 1 on any drift detected (CI-friendly).
  */
@@ -265,7 +268,7 @@ try {
 // docChecks.resolveBumpSkip, which owns the decision.
 //
 // User-visible patterns (touched ⇒ ship-worthy):
-//   - src/views/, src/hooks/, src/utils/, src/components/
+//   - src/views/, src/hooks/, src/utils/, src/utils.ts, src/components/
 //   - src/App.tsx, src/CuratorApp.tsx, src/AppContext.tsx
 //   - src/i18n.ts (strings), src/theme-curator.ts (colors/fonts)
 //   - src/constants.ts (enums + templates — APP_BUILD bumps land here
@@ -286,6 +289,13 @@ const USER_VISIBLE_RE = [
   /^src\/views\//,
   /^src\/hooks\//,
   /^src\/utils\//,
+  // The FILE `src/utils.ts`, beside the directory above. `^src/utils/` needs
+  // the trailing slash, so it matched every helper module and NOT this one —
+  // which holds `migrateData`, `fmtDate`, the aging rules, `convertWeightUnit`
+  // and the trash sweep, all bundled into the app. A change there could ship
+  // with no APP_BUILD bump and reach nobody: the same gap as the dictionaries
+  // below, found by an audit of the code against the docs (29 Dec 2026).
+  /^src\/utils\.ts$/,
   /^src\/components\//,
   /^src\/App\.tsx$/,
   /^src\/CuratorApp\.tsx$/,
@@ -412,9 +422,9 @@ if (gitCmd("rev-parse --is-inside-work-tree") === "true") {
 // ── 7. i18n parity ─────────────────────────────────────────────────────
 // Goal: future-proof the codebase for adding a new language. Two checks:
 //   (a) Every key passed to t("…") in src/ outside tests must exist in
-//       BOTH the fr and en blocks of src/i18n.ts.
-//   (b) The fr and en blocks must have the same key set — adding a key
-//       to one and forgetting the other is the most common i18n bug.
+//       EVERY dictionary discovered under src/i18n/.
+//   (b) Every dictionary must have the key set of `fr` — adding a key
+//       to one and forgetting another is the most common i18n bug.
 // Unused keys (defined but never called as t("…")) are surfaced as
 // warnings only — they may be referenced indirectly (xl, dynamic
 // lookups) or be legitimately dormant. Don't fail CI on them.
@@ -764,8 +774,9 @@ try {
     // cold, which is exactly what a stale pointer buys.
     //
     // IT IS NOT SILENCED, AND THAT IS DELIBERATE. It stays the only thing that
-    // spots a NEWLY over-long key without a browser — `i18n:layout` is opt-in,
-    // needs `playwright-core` and ~10 min, so months pass between runs. Its
+    // spots a NEWLY over-long key without a browser — `i18n:layout` is opt-in
+    // LOCALLY (it needs `playwright-core` and ~10 min); it runs at every
+    // deploy, but that is after the push. Its
     // job is to say "a browser run is worth it", which is why the message now
     // names the command instead of prescribing hand-work.
     //

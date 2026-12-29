@@ -76,8 +76,8 @@ export const C = {
   sageHi:    "var(--c-sage-hi, #b5deba)",
 
   // The one cool accent in the otherwise warm vault palette.
-  // A muted steel blue that reads as "chosen", not neon. `steel` (5.57:1 on
-  // `card`) is the fill/chart shade; `steelHi` (~8.4:1 on `card`)
+  // A muted steel blue that reads as "chosen", not neon. `steel` (5.70:1 on
+  // `card`) is the fill/chart shade; `steelHi` (9.38:1 on `card`)
   // is the AA-comfortable shade for small text — it drives the blue slot in
   // the list-card accent rotation (CARD_ACCENTS), where the accent doubles
   // as the brand label. `steel` feeds CURATOR_CHART_COLORS (fills, no text).
