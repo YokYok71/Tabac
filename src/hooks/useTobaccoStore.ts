@@ -2,6 +2,7 @@ import React from "react";
 import { BT, BL } from "../constants.ts";
 import { today, refreshSnapshotsForRemoval, readDefaultGrouped, toggleCollapseKey, monotonicId, newUid, nextBoxNumber } from "../utils.ts";
 import { applyLifecycleDates } from "../utils/lotUtils.ts";
+import { findDuplicateEntries } from "./useImportConfirm.ts";
 
 var useState = React.useState;
 
@@ -155,6 +156,25 @@ export function useTobaccoStore({
         }),
       });
       fromWishRef.current = null;
+    }
+    // A TABAC ADDED ANY OTHER WAY RETIRES ITS WISH TOO — the user's ruling,
+    // 29 Dec 2026: « Je ne suis pas passé par la liste d'envie pour le
+    // rajouter mais il devrait tout de même disparaître ». The form only TOLD
+    // the user the tabac was on the wishlist and sent them to « Acquérir »;
+    // saving anyway left a wish for something now owned. Matched by the same
+    // rule as the form's banner (`findDuplicateEntries`: literal brand + name,
+    // or the catalogue's canonical key), so what the banner announces is what
+    // is removed. SOFT-deleted into the 30-day trash, like the wish retired by
+    // `addLotToTobacco`: nothing of it travels into the new tabac here, so
+    // its notes, priority and photo must stay recoverable.
+    var grantedWishes = findDuplicateEntries(nd.wishlist, it.brand, it.name);
+    if (grantedWishes.length) {
+      var grantedIso = new Date().toISOString();
+      nd = Object.assign({}, nd, {
+        wishlist: (nd.wishlist || []).map(function (w: any) {
+          return grantedWishes.indexOf(w) !== -1 ? Object.assign({}, w, { deletedAt: grantedIso }) : w;
+        }),
+      });
     }
     save(nd);
     if (autoStarter) setStarterLotAsk({ tobacco: it, lot: lots[0] });

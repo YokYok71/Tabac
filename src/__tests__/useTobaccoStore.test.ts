@@ -323,6 +323,37 @@ describe("useTobaccoStore — addTobacco", () => {
     expect(deps.fromWishRef.current).toBeNull();
   });
 
+  it("a tabac added WITHOUT « Acquérir » retires the matching wish, into the trash", () => {
+    const save = vi.fn();
+    const same = { id: 7, brand: " brackwater ", name: "DUSKFALL", notes: "to try", priority: 2 };
+    const other = { id: 8, brand: "Brackwater", name: "Nightfall" };
+    const trashed = { id: 9, brand: "Brackwater", name: "Duskfall", deletedAt: "2026-01-01T00:00:00.000Z" };
+    const data = makeData({ wishlist: [same, other, trashed] });
+    const { result } = renderHook(() => useTobaccoStore(makeDeps(data, save)));
+    act(() => { result.current.setForm((f: any) => ({ ...f, name: "Duskfall", brand: "Brackwater" })); });
+    act(() => { result.current.addTobacco(); });
+    const saved = save.mock.calls[0]![0];
+    // Kept as a ROW (soft-delete): its notes and priority stay recoverable.
+    expect(saved.wishlist).toHaveLength(3);
+    const w = saved.wishlist.find((x: any) => x.id === 7);
+    expect(typeof w.deletedAt).toBe("string");
+    expect(w.notes).toBe("to try");
+    // Another blend of the same brand is not a match…
+    expect(saved.wishlist.find((x: any) => x.id === 8).deletedAt).toBeUndefined();
+    // …and a wish already in the trash keeps its own date.
+    expect(saved.wishlist.find((x: any) => x.id === 9).deletedAt).toBe("2026-01-01T00:00:00.000Z");
+  });
+
+  it("a tabac that matches no wish leaves the wishlist untouched", () => {
+    const save = vi.fn();
+    const wish = { id: 7, brand: "Pellworm", name: "North Light" };
+    const data = makeData({ wishlist: [wish] });
+    const { result } = renderHook(() => useTobaccoStore(makeDeps(data, save)));
+    act(() => { result.current.setForm((f: any) => ({ ...f, name: "Duskfall", brand: "Brackwater" })); });
+    act(() => { result.current.addTobacco(); });
+    expect(save.mock.calls[0]![0].wishlist).toEqual([wish]);
+  });
+
   it("resets form after save", () => {
     const { result } = renderHook(() => useTobaccoStore(makeDeps(makeData())));
     act(() => { result.current.setForm((f: any) => ({ ...f, name: "Duskfall", brand: "Brackwater" })); });

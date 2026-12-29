@@ -505,7 +505,8 @@ try {
   // immediately found two more drifted citations in `privacy.html` — es and
   // it, again, and again on the same section — on the page a Google OAuth
   // reviewer reads. `requirePaths: false` for the changelog: it is a history,
-  // it has no itinerary today and demanding one would be red with no defect.
+  // an itinerary is not owed there and demanding one would be red with no
+  // defect. The ones it does hold ARE checked — the flag only waives absence.
   // The other two remain held to non-vacuity, so a recogniser that broke
   // would not pass for a clean page.
   for (const [page, requirePaths] of [

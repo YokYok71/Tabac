@@ -306,20 +306,35 @@ export function computeTrailingYearConsumption(
   nowMs: number = Date.now(),
 ): number {
   if (!Array.isArray(sessions)) return 0;
-  var todayKey = localDayKey(nowMs);
-  var from = new Date(nowMs);
-  from.setFullYear(from.getFullYear() - 1);
-  var fromKey = localDayKey(from.getTime());
+  var bounds = trailingYearBounds(nowMs);
   var sum = 0;
   sessions.forEach(function (s: any) {
-    if (!s || !s.date || s.deletedAt) return;
-    var day = String(s.date).slice(0, 10);
-    if (day <= fromKey || day > todayKey) return;
+    if (!s || s.deletedAt || !isInTrailingYear(s.date, bounds)) return;
     var w = safeNonNeg(s.weightG);
     if (w > 0) sum += w;
   });
   return sum;
 }
+
+// THE WINDOW HAS ONE DEFINITION, shared by the figure above and by the
+// Journal's « 12 mois » filter the figure opens: two copies of « after the
+// same day one year ago, up to today » would be a tile that says 200 g over
+// a list that does not add up to it.
+export type TrailingYearBounds = { fromKey: string; todayKey: string };
+export function trailingYearBounds(nowMs: number = Date.now()): TrailingYearBounds {
+  var from = new Date(nowMs);
+  from.setFullYear(from.getFullYear() - 1);
+  return { fromKey: localDayKey(from.getTime()), todayKey: localDayKey(nowMs) };
+}
+export function isInTrailingYear(date: unknown, bounds: TrailingYearBounds): boolean {
+  if (!date) return false;
+  var day = String(date).slice(0, 10);
+  return day > bounds.fromKey && day <= bounds.todayKey;
+}
+// The value the Journal's year filter takes for that window. It sits in the
+// year filter rather than in a seventh filter state because the two are
+// alternatives — a journal is on a year OR on the last twelve months.
+export const JOURNAL_LAST_12_MONTHS = "last12";
 
 // ── Autonomie de la cave — how long the stock lasts at the recent pace ───────
 // THE WINDOW IS THE USER'S CHOICE (Settings → Préférences, `cave-autonomy-window`).

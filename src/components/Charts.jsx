@@ -132,12 +132,22 @@ export function hBars(items, _w, filterHint, fmt) {
   );
 }
 
-export function vBars(items, w, hh) {
+// `fmt` is the caller's number formatter, as for `hBars` and the donut: the
+// value above a bar was `String(item.value)`, a dot decimal in a
+// comma-decimal UI. Optional, so the ratings chart (whole counts) is unchanged.
+//
+// `item.short` is a label to use when the SLOT is too narrow for `item.label`
+// — ten years side by side on a 360 px phone leave 28 px a bar, and « 2026 »
+// in the mono face is 26 px before the user enlarges the text. The accessible
+// name keeps the full label.
+var V_BARS_NARROW_SLOT_PX = 36;
+export function vBars(items, w, hh, fmt) {
   if (!items || !items.length) return null;
   var max = Math.max.apply(null, items.map(function (i) { return i.value; }));
   if (!max) return null;
   var n = items.length;
   var bW = Math.max(20, Math.floor((w - (n - 1) * 6) / n));
+  var narrow = (bW + 6) < V_BARS_NARROW_SLOT_PX;
   var ch = hh || 90;
   var pad = 14;
   return (
@@ -167,7 +177,10 @@ export function vBars(items, w, hh) {
               width={bW}
               height={bh}
               rx={3}
-              opacity="0.88"
+              // An EMPTY slot keeps a faint 2 px foot: the axis stays readable
+              // (ten years, nine of them without a session) without a stub
+              // that reads as a small value.
+              opacity={item.value > 0 ? "0.88" : "0.3"}
               // Fill via style (not the presentation attribute)
               // so a themeable `var(--c-brass, …)` colour resolves — SVG
               // presentation attributes don't evaluate var() on WebKit.
@@ -179,7 +192,7 @@ export function vBars(items, w, hh) {
               textAnchor="middle"
               fontFamily={F.mono}
               style={{ fontSize: fs(11), fill: tx2 }}>
-              {item.label}
+              {narrow && item.short ? item.short : item.label}
             </text>
             {item.value > 0 ? (
               <text
@@ -188,7 +201,7 @@ export function vBars(items, w, hh) {
                 textAnchor="middle"
                 fontFamily={F.mono}
                 style={{ fontSize: fs(10), fill: txt }}>
-                {item.value}
+                {fmt ? fmt(item.value) : item.value}
               </text>
             ) : null}
           </g>

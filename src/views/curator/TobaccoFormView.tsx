@@ -79,9 +79,10 @@ export function CuratorTobaccoFormView() {
     // the module boundary, so the warning is a false positive.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [form, data, dbReady]);
-  // Also flag if the same brand+name sits in the wishlist
-  // — the user is creating something they've been chasing. Signal +
-  // suggest they remove the wish (still non-blocking; user decides).
+  // Also flag if the same brand+name sits in the wishlist — the user is
+  // creating something they've been chasing. The banner ANNOUNCES what the
+  // save does: `addTobacco` retires that wish (into the trash). It used to
+  // send the user to « Acquérir » and leave the wish in place otherwise.
   const wishDup = useMemo(() => {
     if (!form) return null;
     if (view !== "addT") return null; // editing → no point
@@ -278,7 +279,7 @@ export function CuratorTobaccoFormView() {
           <Notice tone="info">
             {t ? t("dup_tob_wish_pre") : "Ce tabac est dans votre wishlist"}
             {" "}(<span style={{ fontStyle: "italic" }}>{[wishDup.brand, wishDup.name].filter(Boolean).join(" — ")}</span>).
-            {" "}{t ? t("dup_tob_wish_post") : "Vous pouvez l'acquérir depuis la wishlist (bouton « Acquérir ») pour retirer automatiquement l'envie correspondante."}
+            {" "}{t ? t("dup_tob_wish_post") : "L'envie correspondante sera retirée à l'enregistrement — elle reste 30 jours dans la corbeille."}
           </Notice>
         </div>
       )}

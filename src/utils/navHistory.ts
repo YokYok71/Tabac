@@ -99,8 +99,8 @@ export function pushLoc(stack: NavLoc[], leaving: NavLoc, cap: number = 40): Nav
 // Like pushLoc, but ALSO records a bare-root origin (Home, or a
 // bare dock page). Used by crossOpenDetail when DRILLING from a tile into a
 // fiche / the wishlist, so system-back can return to that origin (e.g. Home)
-// instead of closing the overlay to its underlying list. Still skips forms +
-// the live tasting view (never a back TARGET) and de-dups the current top.
+// instead of closing the overlay to its underlying list. Still skips forms
+// (never a back TARGET) and de-dups the current top.
 // A running TASTING is a valid drill ORIGIN — its
 // tobacco/pipe rows open their fiche, and back must return to the session
 // (reported: « le swipe back ne me ramène pas dans la session »). It stays

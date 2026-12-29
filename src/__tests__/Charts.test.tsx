@@ -138,6 +138,38 @@ describe("vBars(items, w, hh)", () => {
     expect(svg.getAttribute("height")).toBe("192");
   });
 
+  it("writes the value through the caller's formatter", () => {
+    const fmt = (n: number) => String(n).replace(".", ",");
+    const { container } = render(<>{vBars([{ label: "x", value: 1.5 }], 200, 90, fmt)}</>);
+    expect(container).toHaveTextContent("1,5");
+    expect(container).not.toHaveTextContent("1.5");
+  });
+
+  it("uses the short label only when the slot is too narrow for the full one", () => {
+    const ten = Array.from({ length: 10 }, (_, i) => ({
+      label: String(2017 + i), short: "\u2019" + String(17 + i), value: i === 9 ? 200 : 0,
+    }));
+    // 280 px for ten bars: 28 px a slot.
+    const narrow = render(<>{vBars(ten, 280)}</>);
+    expect(narrow.container).toHaveTextContent("\u201926");
+    expect(narrow.container).not.toHaveTextContent("2026");
+    narrow.unmount();
+    // 560 px: 56 px a slot, the full year fits.
+    const wide = render(<>{vBars(ten, 560)}</>);
+    expect(wide.container).toHaveTextContent("2026");
+    expect(wide.container).not.toHaveTextContent("\u201926");
+  });
+
+  it("keeps an empty slot on the axis, without a value above it", () => {
+    const items = [{ label: "2025", value: 0 }, { label: "2026", value: 7 }];
+    const { container } = render(<>{vBars(items, 300)}</>);
+    expect(container.querySelectorAll("g")).toHaveLength(2);
+    expect(container).toHaveTextContent("2025");
+    // One value label only: the « 0 » is not written.
+    const texts = Array.from(container.querySelectorAll("text")).map((x) => x.textContent);
+    expect(texts).toEqual(["2025", "2026", "7"]);
+  });
+
   it("calls onClick when bar is clicked", () => {
     const handler = vi.fn();
     const items = [{ label: "click", value: 5, onClick: handler }];

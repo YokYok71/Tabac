@@ -27,6 +27,19 @@ function src(rel: string): string {
 // resolution and noisier on screen.
 
 describe("roundAggregateWeight — the unit decides the precision", () => {
+  it("rounds a total that is exactly on a half the way its decimals say", () => {
+    // The raw float sum is 3.4999999999999996: `Math.round` alone gave 3 for
+    // three bowls that add up to exactly 3.5 g.
+    const sum = 0.7 + 1.4 + 1.4;
+    expect(sum).toBeLessThan(3.5);
+    expect(roundAggregateWeight(sum, "g")).toBe(4);
+    // …and the snap moves nothing that is genuinely under the half.
+    expect(roundAggregateWeight(3.4999, "g")).toBe(3);
+    expect(roundAggregateWeight(3.49, "g")).toBe(3);
+    // Ounces: the same noise one decimal lower (0.07 + 0.14 + 0.14 = 0.35).
+    expect(roundAggregateWeight(0.07 + 0.14 + 0.14, "oz")).toBe(0.4);
+  });
+
   it("keeps grams at whole units, exactly as before", () => {
     expect(roundAggregateWeight(1234.7, "g")).toBe(1235);
     expect(roundAggregateWeight(0.4, "g")).toBe(0);

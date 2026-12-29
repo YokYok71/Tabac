@@ -164,10 +164,13 @@ describe("StatsView — tiles are clickable", () => {
     data: {
       tobaccos: [{ id: "1", brand: "D", name: "N", category: "Anglais", lots: [] }],
       pipes: [], accessories: [], wishlist: [],
+      // Dated 1 January of this year and weighed: the hero sums the SESSIONS
+      // (not `monthlyWeight` any more), and that date is inside both the
+      // year and the last twelve months whatever day the suite runs.
       sessions: [
-        { id: 1, tobaccoId: "1", aromas: ["leather"] },
-        { id: 2, tobaccoId: "1", aromas: ["leather"] },
-        { id: 3, tobaccoId: "1", aromas: ["leather"] },
+        { id: 1, tobaccoId: "1", aromas: ["leather"], date: `${thisYear}-01-01`, weightG: "40" },
+        { id: 2, tobaccoId: "1", aromas: ["leather"], date: `${thisYear}-01-01`, weightG: "40" },
+        { id: 3, tobaccoId: "1", aromas: ["leather"], date: `${thisYear}-01-01`, weightG: "6" },
       ],
     },
   };
@@ -185,41 +188,111 @@ describe("StatsView — tiles are clickable", () => {
   });
 
   it("the hero shows the last twelve months BESIDE the year", () => {
-    // The year comes from the monthly buckets (86); the rolling figure is
-    // summed from the sessions themselves, to the day.
-    const day = (n: number) => {
-      const d = new Date(); d.setDate(d.getDate() - n);
-      return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-    };
+    // 3 g and 4 g this year; 50 g two years ago, in neither box.
     const { container } = renderWithCtx(<CuratorStatsView />, {
       ...baseCtx,
       data: { ...baseCtx.data, sessions: [
-        { id: 1, tobaccoId: "1", date: day(10), weightG: "3" },
-        { id: 2, tobaccoId: "1", date: day(200), weightG: "4" },
-        { id: 3, tobaccoId: "1", date: day(400), weightG: "50" },
+        { id: 1, tobaccoId: "1", date: `${thisYear}-01-01`, weightG: "3" },
+        { id: 2, tobaccoId: "1", date: `${thisYear}-01-01`, weightG: "4" },
+        { id: 3, tobaccoId: "1", date: `${thisYear - 2}-06-01`, weightG: "50" },
       ] },
     });
     const half = container.querySelector('[data-testid="stats-trailing-year"]');
     expect(half, "expected the rolling half of the hero").toBeTruthy();
     expect(half!.textContent).toContain("lbl_last_12_months");
-    expect(half!.textContent, "10 and 200 days ago count, 400 days ago does not").toContain("7g");
-    // …and the year half is still its own button, with the year's figure.
+    expect(half!.textContent).toContain("7g");
+    // …and the year half is its own button, with the year's figure.
     const hero = btnByText(container, /lbl_consumption/);
-    expect(hero!.textContent).toContain("86g");
+    expect(hero!.textContent).toContain("7g");
     expect(hero!.contains(half), "the rolling half is not inside the year's button").toBe(false);
   });
 
-  it("the hero still shows in January, when the year holds nothing yet", () => {
-    const d = new Date(); d.setDate(d.getDate() - 40);
-    const date = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  it("both boxes read the same figure when every session is in this year", () => {
+    // The user's report: 201 g beside 200 g over the same sessions. The year
+    // was summed from pre-rounded month buckets, the rolling box from raw
+    // weights; 0.7 + 1.4 + 1.4 is 3.4999999999999996 in binary.
     const { container } = renderWithCtx(<CuratorStatsView />, {
       ...baseCtx,
-      chartData: { ...baseCtx.chartData, monthlyWeight: [] },
-      data: { ...baseCtx.data, sessions: [{ id: 1, tobaccoId: "1", date, weightG: "5" }] },
+      // The stale path, left in the fixture on purpose: it must be ignored.
+      chartData: { ...baseCtx.chartData, monthlyWeight: [[`${thisYear}-01`, 86]] },
+      data: { ...baseCtx.data, sessions: [
+        { id: 1, tobaccoId: "1", date: `${thisYear}-01-01`, weightG: "0.7" },
+        { id: 2, tobaccoId: "1", date: `${thisYear}-01-01`, weightG: "1.4" },
+        { id: 3, tobaccoId: "1", date: `${thisYear}-01-01`, weightG: "1.4" },
+      ] },
     });
-    const half = container.querySelector('[data-testid="stats-trailing-year"]');
-    expect(half, "a year at zero must not hide the last twelve months").toBeTruthy();
-    expect(half!.textContent).toContain("5g");
+    const half = container.querySelector('[data-testid="stats-trailing-year"]')!;
+    const hero = btnByText(container, /lbl_consumption/)!;
+    expect(hero.textContent).toContain("4g");
+    expect(half.textContent).toContain("4g");
+  });
+
+  it("the last-12-months half opens the journal on that same window", () => {
+    const navToJournalFiltered = vi.fn();
+    const { container } = renderWithCtx(<CuratorStatsView />, { ...baseCtx, navToJournalFiltered });
+    const half = container.querySelector('[data-testid="stats-trailing-year"]') as HTMLElement;
+    expect(half.tagName).toBe("BUTTON");
+    fireEvent.click(half);
+    expect(navToJournalFiltered).toHaveBeenCalledWith("last12");
+  });
+
+  it("the hero still shows in January, when the year holds nothing yet", () => {
+    // Only the DATE is faked (10 January of this year), so the one session,
+    // dated last November, is outside the year and inside the twelve months.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(thisYear, 0, 10, 12, 0, 0));
+    try {
+      const { container } = renderWithCtx(<CuratorStatsView />, {
+        ...baseCtx,
+        data: { ...baseCtx.data, sessions: [{ id: 1, tobaccoId: "1", date: `${thisYear - 1}-11-20`, weightG: "5" }] },
+      });
+      const half = container.querySelector('[data-testid="stats-trailing-year"]');
+      expect(half, "a year at zero must not hide the last twelve months").toBeTruthy();
+      expect(half!.textContent).toContain("5g");
+      expect(btnByText(container, /lbl_consumption/)!.textContent).toBe("lbl_consumption " + thisYear + "0g");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("the yearly consumption is ten vertical bars, the current year last", () => {
+    const navToJournalFiltered = vi.fn();
+    const { container } = renderWithCtx(<CuratorStatsView />, {
+      ...baseCtx, navToJournalFiltered,
+      // A year older than the axis (dropped) and one in the future (dropped
+      // too: the axis ends on the current year).
+      chartData: { ...baseCtx.chartData, yearlyWeight: [
+        [String(thisYear - 12), 300], [String(thisYear - 3), 120.4], [String(thisYear), 86.6], [String(thisYear + 1), 9],
+      ] },
+    });
+    // The card is found by its title; its chart is the SVG inside it.
+    const title = Array.from(container.querySelectorAll<HTMLElement>("*"))
+      .find((el) => el.children.length === 0 && /stat_chart_year_weight/.test(el.textContent || ""));
+    expect(title, "expected the yearly consumption card").toBeTruthy();
+    let card: HTMLElement | null = title!;
+    while (card && !card.querySelector("svg")) card = card.parentElement;
+    const groups = Array.from(card!.querySelectorAll("svg g"));
+    expect(groups, "ten slots, whatever the data").toHaveLength(10);
+    // jsdom's window is 1024 px wide, so the chart is 560 px and the slots
+    // carry the full year.
+    const labels = groups.map((g) => g.querySelector("text")!.textContent);
+    expect(labels[0]).toBe(String(thisYear - 9));
+    expect(labels[9]).toBe(String(thisYear));
+    // Values rounded like the hero: whole grams.
+    expect(groups[9]!.textContent).toBe(String(thisYear) + "87");
+    expect(groups[6]!.textContent).toBe(String(thisYear - 3) + "120");
+    // An empty year is not a button; a year with data opens the journal on it.
+    expect(groups[8]!.getAttribute("role")).toBeNull();
+    expect(groups[9]!.getAttribute("role")).toBe("button");
+    fireEvent.click(groups[9]!);
+    expect(navToJournalFiltered).toHaveBeenCalledWith(String(thisYear));
+  });
+
+  it("the yearly consumption card is absent while no year holds anything", () => {
+    const { container } = renderWithCtx(<CuratorStatsView />, {
+      ...baseCtx, chartData: { ...baseCtx.chartData, yearlyWeight: [] },
+    });
+    expect(container.textContent).not.toMatch(/stat_chart_year_weight/);
   });
 
   it("the avg-duration tile opens the journal (all sessions)", () => {

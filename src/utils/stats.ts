@@ -200,6 +200,11 @@ export interface ChartStats {
 }
 
 /** Generate the rolling 12-month window keys ending at `now`. */
+/** How many calendar years the Stats page's « tobacco smoked by year » chart
+ *  shows, the current one included (the user's ruling, 29 Dec 2026). The view
+ *  lays the series on that fixed axis; `yearlyWeight` itself stays unbounded. */
+export const YEARLY_CHART_YEARS = 10;
+
 export function monthKeysLast12(now: Date): string[] {
   var keys: string[] = [];
   for (var i = 11; i >= 0; i--) {

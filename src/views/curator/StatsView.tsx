@@ -14,7 +14,8 @@ import {
 import { FilterChipSimple, ScrollableChipRow } from "../../components/curator/FilterControls.tsx";
 import { fmtNum, fmtDate, plural, softBreakSlashes } from "../../utils.ts";
 import { roundAggregateWeight } from "../../utils/lotUtils.ts";
-import { computeTrailingYearConsumption } from "../../utils/cellarInsights.ts";
+import { YEARLY_CHART_YEARS } from "../../utils/stats.ts";
+import { computeTrailingYearConsumption, computeYearConsumption, JOURNAL_LAST_12_MONTHS } from "../../utils/cellarInsights.ts";
 // The categories come from THE palette (constants.ts, via catColor)
 // — this view used to import a SECOND, divergent one aliased to the same name,
 // which is exactly why the split went unnoticed for so long.
@@ -154,12 +155,24 @@ export function CuratorStatsView() {
       label: x[0] as string, value: x[1] as number, color: C.brassHi, unit: "h",
       onClick: () => navToJournalFiltered && navToJournalFiltered(x[0]),
     }));
-    const yearlyWeight = (chartData.yearlyWeight || [])
-      .filter((x: any) => (x[1] as number) > 0)
-      .map((x: any) => ({
-        label: x[0] as string, value: x[1] as number, color: C.sage, unit: weightUnit,
-        onClick: () => navToJournalFiltered && navToJournalFiltered(x[0]),
-      }));
+    // THE LAST TEN CALENDAR YEARS, THE CURRENT ONE INCLUDED, AS VERTICAL BARS
+    // (the user's ruling, 29 Dec 2026). A FIXED axis: a year without a session
+    // keeps its slot, empty, so the chart reads as time and a single year of
+    // data is one bar at the right rather than one bar as wide as the card.
+    // The value is rounded like the hero above it (whole grams, tenths of an
+    // ounce) — ten labels have 28 px each on a phone. Only a year that holds
+    // something is clickable: the journal has no such year to filter on.
+    const thisYearNum = new Date().getFullYear();
+    const weightByYear: Record<string, number> = {};
+    (chartData.yearlyWeight || []).forEach((x: any) => { weightByYear[String(x[0])] = x[1] as number; });
+    const yearlyWeight = Array.from({ length: YEARLY_CHART_YEARS }, (_, i) => {
+      const y = String(thisYearNum - (YEARLY_CHART_YEARS - 1) + i);
+      const v = roundAggregateWeight(weightByYear[y] || 0, weightUnit);
+      return {
+        label: y, short: "\u2019" + y.slice(2), value: v, color: C.sage, unit: weightUnit,
+        ...(v > 0 ? { onClick: () => navToJournalFiltered && navToJournalFiltered(y) } : {}),
+      };
+    });
     const topTobaccos = (chartData.topTobaccos || []).map((x: any, i: number) => ({
       // The session count travels as `note`, not concatenated into
       // the label — see the hBars label row. The right-hand value here is the
@@ -379,13 +392,18 @@ export function CuratorStatsView() {
     (chartData.pShapes || []).length === 0;
 
   const heroYear = new Date().getFullYear();
-  const yearTotal = (chartData.monthlyWeight || [])
-    .filter((x: any) => String(x[0]).startsWith(String(heroYear)))
-    .reduce((sum: number, x: any) => sum + (x[1] || 0), 0);
-
-  // The rolling counterpart of `yearTotal`: sessions of the last twelve
-  // months, to the day (the monthly buckets above cannot cut a month in two).
-  const trailingYearTotal = computeTrailingYearConsumption((data?.sessions || []) as any[]);
+  // BOTH HALVES OF THE HERO ARE SUMMED FROM THE SESSIONS, the same way. The
+  // year used to be the sum of `chartData.monthlyWeight`, buckets already
+  // rounded by `computeStats`, while the rolling figure summed raw weights:
+  // on a journal whose data all sits in the current year — the SAME sessions
+  // — the two boxes read 201 g and 200 g, and the Home tile sided with the
+  // second (the user's report; the arithmetic is at `roundAggregateWeight`).
+  // `computeYearConsumption` is what the Home tile calls, so the three
+  // figures now have one source and cannot disagree.
+  const heroSessions = (data?.sessions || []) as any[];
+  const yearTotal = computeYearConsumption(heroSessions, heroYear, weightUnit).thisYear;
+  // The rolling counterpart: the last twelve months, to the day.
+  const trailingYearTotal = computeTrailingYearConsumption(heroSessions);
 
   const chartWidth = () =>
     Math.min(560, (typeof window !== "undefined" ? window.innerWidth : 480) - 80);
@@ -439,10 +457,10 @@ export function CuratorStatsView() {
             {/* Hero — the calendar year BESIDE the last twelve months. The
                 year restarts at zero every January, so alone it says nothing
                 about the pace for weeks; the rolling figure always covers a
-                full year. The year half is clickable → opens the journal
-                filtered on that year (records the Stats origin so system-back
-                returns to Stats). The rolling half is not: the journal has no
-                filter that matches a rolling window. */}
+                full year. Each half opens the journal filtered on what it
+                counts — the year, or the same rolling window (the journal's
+                « 12 mois » filter) — and records the Stats origin so
+                system-back returns here. */}
             {(yearTotal > 0 || trailingYearTotal > 0) && (
               <div style={{
                 display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)",
@@ -472,10 +490,15 @@ export function CuratorStatsView() {
                     <span style={{ fontSize: fs(20), color: C.tx2, fontStyle: "normal" }}>{weightUnit}</span>
                   </div>
                 </button>
-                <div data-testid="stats-trailing-year" style={{
-                  display: "flex", flexDirection: "column", justifyContent: "space-between",
-                  minWidth: 0, padding: "20px 8px", textAlign: "center",
-                }}>
+                <button type="button" data-testid="stats-trailing-year"
+                  onClick={() => navToJournalFiltered && navToJournalFiltered(JOURNAL_LAST_12_MONTHS)}
+                  aria-label={t ? t("aria_stats_last12_sessions") : "Voir les séances des 12 derniers mois"}
+                  style={{
+                    display: "flex", flexDirection: "column", justifyContent: "space-between",
+                    minWidth: 0, padding: "20px 8px",
+                    background: "transparent", border: "none", borderRadius: "0 8px 8px 0",
+                    textAlign: "center", cursor: "pointer", color: "inherit", font: "inherit",
+                  }}>
                   <Lbl color={C.tx2}>{t ? t("lbl_last_12_months") : "12 derniers mois"}</Lbl>
                   <div style={{
                     fontFamily: F.display, fontSize: fs(40), color: C.brassHi,
@@ -484,7 +507,7 @@ export function CuratorStatsView() {
                     {fmtNum(roundAggregateWeight(trailingYearTotal, weightUnit), lang)}
                     <span style={{ fontSize: fs(20), color: C.tx2, fontStyle: "normal" }}>{weightUnit}</span>
                   </div>
-                </div>
+                </button>
               </div>
             )}
 
@@ -888,9 +911,9 @@ export function CuratorStatsView() {
             )}
 
             {/* Yearly weight */}
-            {ci.yearlyWeight.length > 0 && (
+            {ci.yearlyWeight.some((x: any) => x.value > 0) && (
               <Card title={(t ? t("stat_chart_year_weight") : "Tabac fumé par année") + ` (${weightUnit})`} accent={C.sage}>
-                {bars(ci.yearlyWeight, chartWidth())}
+                {vBars(ci.yearlyWeight, chartWidth(), 110, chartNum)}
               </Card>
             )}
 

@@ -72,7 +72,7 @@ const INERT: Array<{ re: RegExp; why: string }> = [
   { re: /^CNAME$/, why: "GitHub Pages domain, outside the built artifact" },
   { re: /^\.github\/workflows\/(?!browser\.yml|deploy\.yml)/, why: "the other workflows do not build the measured artifact" },
   { re: /^\.github\/(?!workflows\/)/, why: "repository configuration (dependabot, templates)" },
-  { re: /^scripts\//, why: "tooling — the FIVE scripts that carry the campaigns are themselves in the filter" },
+  { re: /^scripts\//, why: "tooling — the SIX scripts that carry the campaigns are themselves in the filter" },
   { re: /^eslint-rules\//, why: "lint rules: they fail at build time, they render nothing" },
   // This test reads `git ls-files`: an UNTRACKED file escapes it, so it passed
   // locally before the commit that added `workers/` and only went red in CI.
@@ -121,8 +121,8 @@ describe("the path filter of the browser campaigns", () => {
     expect(dead.map((e) => String(e.re))).toEqual([]);
   });
 
-  it("the five scripts that CARRY the campaigns trigger the campaign", () => {
-    // The `^scripts/` exemption is broad; these four must be carved out of it,
+  it("the six scripts that CARRY the campaigns trigger the campaign", () => {
+    // The `^scripts/` exemption is broad; these six must be carved out of it,
     // or a widened checker would ship without ever having been exercised —
     // « le câblage est ce qui pourrit » (the wiring is what rots), again.
     for (const s of ["scripts/i18n-layout.cjs", "scripts/theme-contrast.cjs",

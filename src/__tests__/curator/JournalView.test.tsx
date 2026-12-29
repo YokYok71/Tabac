@@ -446,6 +446,32 @@ describe("JournalView — pipe / tobacco / year filters", () => {
     return render(<JournalWithStatefulFilters />);
   };
 
+  it("the year filter offers « 12 mois », and it keeps only the last twelve months", () => {
+    // One session 30 days ago, the four of the fixture are 2024 / 2025 dates
+    // older than a year. Rendered through the stateful wrapper so the select
+    // drives the real filter, and the stale-filter effect gets its chance to
+    // clear a value that is not a year of the list — it must not.
+    const d = new Date(); d.setDate(d.getDate() - 30);
+    const recent = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    sessions.push({ id: "S5", date: recent, tobaccoId: "TB", pipeId: "PA", duration: "20", weightG: "2", lotId: "", rating: 0, notes: "" });
+    try {
+      const { container } = renderJournal();
+      const yearSel = container.querySelector("select[aria-label*='année'], select[aria-label*='year']") as HTMLSelectElement;
+      const opt = Array.from(yearSel.options).find((o) => o.value === "last12");
+      expect(opt, "expected the « 12 mois » option").toBeTruthy();
+      expect(opt!.textContent).toBe("f_last_12_months");
+      // The count beside the « Récentes » heading (`t` is the identity here).
+      const shown = (n: number) => Array.from(container.querySelectorAll("*"))
+        .some((el) => new RegExp("^sec_recent\\s*" + n + "$").test((el.textContent || "").trim()));
+      expect(shown(5), "five sessions before the filter").toBe(true);
+      fireEvent.change(yearSel, { target: { value: "last12" } });
+      expect(yearSel.value, "the stale-filter effect must not clear it").toBe("last12");
+      expect(shown(1), "only the session of the last twelve months remains").toBe(true);
+    } finally {
+      sessions.pop();
+    }
+  });
+
   it("renders the 3 filter selects (pipe, tobacco, year) above the list", () => {
     const { container } = renderJournal();
     expect(container.querySelector("select[aria-label*='pipe']")).toBeTruthy();

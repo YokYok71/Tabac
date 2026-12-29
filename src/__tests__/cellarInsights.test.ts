@@ -4,9 +4,9 @@ import {
   lotMaturityBucket, activityHeatmapMonths, computeCellarDepletion,
   computeCellarPeaks, scopeFromStatusFilter, scopedHeldWeight, scopeLabelKey,
   isRecentPurchase, lotInScope, RECENT_PURCHASE_DAYS, scopedOldestAgeDays,
-  computeTrailingYearConsumption, parseAutonomyWindow, AUTONOMY_WINDOW_CHOICES, AUTONOMY_WINDOW_DEFAULT,
+  computeTrailingYearConsumption, trailingYearBounds, isInTrailingYear, JOURNAL_LAST_12_MONTHS, parseAutonomyWindow, AUTONOMY_WINDOW_CHOICES, AUTONOMY_WINDOW_DEFAULT,
 } from "../utils/cellarInsights";
-import { heldWeight } from "../utils/lotUtils";
+import { heldWeight, roundAggregateWeight } from "../utils/lotUtils";
 
 // A fixed "now" so age-based buckets are deterministic.
 const NOW = Date.parse("2026-07-01T12:00:00Z");
@@ -281,6 +281,35 @@ describe("computeTrailingYearConsumption", () => {
     ];
     expect(computeYearConsumption(sessions, 2027).thisYear).toBe(3);
     expect(computeTrailingYearConsumption(sessions, jan)).toBe(103);
+  });
+
+  it("a journal that only holds this year reads the SAME figure in both boxes", () => {
+    // The user's report: 201 g for the year beside 200 g for the last twelve
+    // months, over the same sessions. Every session is in the current year
+    // and none is in the future, so the two totals are one sum — and they
+    // must also survive the rounding together (the total is exactly 3.5).
+    const sessions = [
+      { date: "2026-02-03", weightG: "0.7" },
+      { date: "2026-04-18", weightG: "1.4" },
+      { date: "2026-06-30", weightG: "1.4" },
+    ];
+    const year = computeYearConsumption(sessions, 2026, "g").thisYear;
+    const rolling = roundAggregateWeight(computeTrailingYearConsumption(sessions, NOW), "g");
+    expect(year).toBe(4);
+    expect(rolling).toBe(year);
+  });
+
+  it("the journal's « 12 mois » filter uses the very window the figure sums", () => {
+    const b = trailingYearBounds(NOW);
+    expect(b).toEqual({ fromKey: "2025-07-01", todayKey: "2026-07-01" });
+    expect(isInTrailingYear("2026-07-01", b)).toBe(true);
+    expect(isInTrailingYear("2025-07-02", b)).toBe(true);
+    expect(isInTrailingYear("2025-07-01", b)).toBe(false);
+    expect(isInTrailingYear("2026-07-02", b)).toBe(false);
+    expect(isInTrailingYear("", b)).toBe(false);
+    expect(isInTrailingYear(undefined, b)).toBe(false);
+    // Not a year: it must never match a session by `startsWith`.
+    expect(/^\d{4}$/.test(JOURNAL_LAST_12_MONTHS)).toBe(false);
   });
 
   it("returns 0 on no data", () => {

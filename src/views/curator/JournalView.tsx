@@ -7,6 +7,7 @@ import { useAppCtx } from "../../AppContext.tsx";
 import { safeBgUrl } from "../../utils/imgCache.ts";
 import { alpha, fs, C, F, catColor, CARD_BG, CARD_ACCENTS, CARD_SHADOW } from "../../theme-curator.ts";
 import { fmtDate, fmtNum, sessionEntityLabel, today, compareSessionsRecent, nowTime, plural } from "../../utils.ts";
+import { JOURNAL_LAST_12_MONTHS, trailingYearBounds, isInTrailingYear } from "../../utils/cellarInsights.ts";
 import { CATS_EN, SHAPES_EN, monthsShort } from "../../constants.ts";
 import { isValidCoords, osmEmbedUrl, osmLinkUrl, formatCoords, joinPlaceParts, countryNameToIso2 } from "../../utils/geo.ts";
 import { sanitizeAromas, aromaLabelKey } from "../../utils/aromas.ts";
@@ -170,7 +171,8 @@ export function CuratorJournalView() {
   useEffect(() => {
     if (filterPipe && !filterOptions.pipes.some(([id]) => id === filterPipe)) setFilterPipe("");
     if (filterTobacco && !filterOptions.tobaccos.some(([id]) => id === filterTobacco)) setFilterTobacco("");
-    if (filterYear && !filterOptions.years.includes(filterYear)) setFilterYear("");
+    // « 12 mois » is not a year of the list: it is always a valid choice.
+    if (filterYear && filterYear !== JOURNAL_LAST_12_MONTHS && !filterOptions.years.includes(filterYear)) setFilterYear("");
     // Same stale-clear for the location filters (last session at a
     // place deleted → drop the now-empty filter). City is exact; country is
     // ISO-canonical so a Stats-set variant still matches its option.
@@ -187,10 +189,14 @@ export function CuratorJournalView() {
       journalFilterCity, journalFilterCountry, setFilterCity, setFilterCountry]);
 
   const sessions = useMemo(() => {
+    // The rolling window is computed ONCE per pass, by the same helper as the
+    // Stats figure that links here.
+    const last12 = filterYear === JOURNAL_LAST_12_MONTHS ? trailingYearBounds() : null;
     const arr = allSessions.filter(s => {
       if (filterPipe && String(s.pipeId) !== filterPipe) return false;
       if (filterTobacco && String(s.tobaccoId) !== filterTobacco) return false;
-      if (filterYear && !String(s.date || "").startsWith(filterYear)) return false;
+      if (last12) { if (!isInTrailingYear(s.date, last12)) return false; }
+      else if (filterYear && !String(s.date || "").startsWith(filterYear)) return false;
       // Exact-day filter from the heatmap click-thru.
       // Compared via String(s.date) so a numeric date field can't
       // sneak through (string-coerce discipline).
@@ -619,6 +625,7 @@ export function CuratorJournalView() {
                   onBlur={yearFilterRing.onBlur}
                   style={selStyle(yearFilterRing)}>
                   <option value="">{t("f_all_years")}</option>
+                  <option value={JOURNAL_LAST_12_MONTHS}>{t("f_last_12_months")}</option>
                   {filterOptions.years.map(y => (
                     <option key={y} value={y}>{y}</option>
                   ))}
