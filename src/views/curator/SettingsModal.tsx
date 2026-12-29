@@ -1430,6 +1430,7 @@ export function CuratorSettingsModal() {
                   tasting: "upd_why_deferred_tasting", maint: "upd_why_deferred_maint",
                   wish: "upd_why_deferred_wish", lot: "upd_why_deferred_lot",
                   form: "upd_why_deferred_form", contact: "upd_why_deferred_contact",
+                  passphrase: "upd_why_deferred_passphrase", apikey: "upd_why_deferred_apikey",
                 };
                 var key = { deferred: DEFER_KEY[String(deferReason)] || "upd_why_deferred_form",
                   declined: "upd_why_declined",
@@ -2995,10 +2996,22 @@ function ApiKeyInput({
   onSave: (v: string) => void; onClear: () => void;
   hasKey: boolean; saveLabel: string;
 }) {
-  const { t } = useAppCtx();
+  const { t, setApiKeyDraftOpen } = useAppCtx();
   const ref = React.useRef<HTMLInputElement>(null);
   const [reveal, setReveal] = React.useState(false);
   const ring = useFocusRing();
+  // A key typed or pasted and not saved yet. The field is uncontrolled, so
+  // nothing else knows about it, and an automatic update would reload over
+  // it. Reported to App (`deferAutoUpdate`) while it differs from the stored
+  // key, and cleared on unmount so a closed Settings never blocks an update.
+  const [draft, setDraft] = React.useState(false);
+  React.useEffect(() => {
+    if (setApiKeyDraftOpen) setApiKeyDraftOpen(draft);
+    return function () { if (setApiKeyDraftOpen) setApiKeyDraftOpen(false); };
+  }, [draft, setApiKeyDraftOpen]);
+  // A saved or removed key changes `defaultValue`; the field then holds what
+  // is stored, so nothing is pending any more.
+  React.useEffect(() => { setDraft(false); }, [defaultValue]);
   return (
     <div style={{ display: "flex", gap: 6, width: "min(240px, 100%)" }}>
       <input
@@ -3011,6 +3024,7 @@ function ApiKeyInput({
         autoCorrect="off"
         autoCapitalize="off"
         spellCheck={false}
+        onChange={(e) => setDraft(String(e.target.value).trim() !== String(defaultValue || ""))}
         onFocus={ring.onFocus}
         onBlur={ring.onBlur}
         style={{

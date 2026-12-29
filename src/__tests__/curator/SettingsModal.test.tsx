@@ -1710,6 +1710,25 @@ describe("the unforgiving controls", () => {
     expect(ctx.saveApiKey).toHaveBeenCalledWith("sk-ant-nouvelle");
   });
 
+  it("a key typed and not saved is reported, so an update does not reload over it", () => {
+    const setApiKeyDraftOpen = vi.fn();
+    const ctx = aiCtx({ setApiKeyDraftOpen });
+    const { container, unmount } = renderWithCtx(<CuratorSettingsModal />, ctx);
+    const field = byLabel(container as HTMLElement, trFr("lbl_api_key")) as HTMLInputElement;
+    // Nothing typed: the field holds the stored key, nothing is pending.
+    expect(setApiKeyDraftOpen).toHaveBeenLastCalledWith(false);
+    fireEvent.change(field, { target: { value: "sk-ant-nouvelle" } });
+    expect(setApiKeyDraftOpen).toHaveBeenLastCalledWith(true);
+    // Typed back to the stored key (spaces aside): no longer a draft.
+    fireEvent.change(field, { target: { value: " sk-ant-existante " } });
+    expect(setApiKeyDraftOpen).toHaveBeenLastCalledWith(false);
+    // And a draft left behind must not outlive the field.
+    fireEvent.change(field, { target: { value: "sk-ant-autre" } });
+    expect(setApiKeyDraftOpen).toHaveBeenLastCalledWith(true);
+    unmount();
+    expect(setApiKeyDraftOpen).toHaveBeenLastCalledWith(false);
+  });
+
   it("clearing the key passes an EMPTY string — and empties the field", () => {
     const ctx = aiCtx();
     const { container } = renderWithCtx(<CuratorSettingsModal />, ctx);

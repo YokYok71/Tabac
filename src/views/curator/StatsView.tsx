@@ -14,6 +14,7 @@ import {
 import { FilterChipSimple, ScrollableChipRow } from "../../components/curator/FilterControls.tsx";
 import { fmtNum, fmtDate, plural, softBreakSlashes } from "../../utils.ts";
 import { roundAggregateWeight } from "../../utils/lotUtils.ts";
+import { computeTrailingYearConsumption } from "../../utils/cellarInsights.ts";
 // The categories come from THE palette (constants.ts, via catColor)
 // — this view used to import a SECOND, divergent one aliased to the same name,
 // which is exactly why the split went unnoticed for so long.
@@ -382,6 +383,10 @@ export function CuratorStatsView() {
     .filter((x: any) => String(x[0]).startsWith(String(heroYear)))
     .reduce((sum: number, x: any) => sum + (x[1] || 0), 0);
 
+  // The rolling counterpart of `yearTotal`: sessions of the last twelve
+  // months, to the day (the monthly buckets above cannot cut a month in two).
+  const trailingYearTotal = computeTrailingYearConsumption((data?.sessions || []) as any[]);
+
   const chartWidth = () =>
     Math.min(560, (typeof window !== "undefined" ? window.innerWidth : 480) - 80);
 
@@ -431,32 +436,56 @@ export function CuratorStatsView() {
           </div>
         ) : (
           <>
-            {/* Hero — year-to-date consumption. Clickable → opens the
-                journal filtered on that year (records the Stats origin so
-                system-back returns to Stats). */}
-            {yearTotal > 0 && (
-              <button type="button"
-                onClick={() => navToJournalFiltered && navToJournalFiltered(String(heroYear))}
-                aria-label={String(t ? t("aria_stats_year_sessions") : "Voir les séances de {y}").replace("{y}", String(heroYear))}
-                style={{
-                  display: "block", width: "calc(100% - 24px)",
-                  margin: "0 12px 16px", padding: "20px 20px",
-                  background: `linear-gradient(135deg, ${C.card}, ${C.bg2})`,
-                  border: `1px solid ${C.rule}`, borderRadius: 8,
-                  textAlign: "center", cursor: "pointer", color: "inherit", font: "inherit",
+            {/* Hero — the calendar year BESIDE the last twelve months. The
+                year restarts at zero every January, so alone it says nothing
+                about the pace for weeks; the rolling figure always covers a
+                full year. The year half is clickable → opens the journal
+                filtered on that year (records the Stats origin so system-back
+                returns to Stats). The rolling half is not: the journal has no
+                filter that matches a rolling window. */}
+            {(yearTotal > 0 || trailingYearTotal > 0) && (
+              <div style={{
+                display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)",
+                margin: "0 12px 16px",
+                background: `linear-gradient(135deg, ${C.card}, ${C.bg2})`,
+                border: `1px solid ${C.rule}`, borderRadius: 8,
+              }}>
+                <button type="button"
+                  onClick={() => navToJournalFiltered && navToJournalFiltered(String(heroYear))}
+                  aria-label={String(t ? t("aria_stats_year_sessions") : "Voir les séances de {y}").replace("{y}", String(heroYear))}
+                  style={{
+                    display: "flex", flexDirection: "column", justifyContent: "space-between",
+                    minWidth: 0, padding: "20px 8px",
+                    background: "transparent", border: "none",
+                    borderRight: `1px solid ${C.rule}`, borderRadius: "8px 0 0 8px",
+                    textAlign: "center", cursor: "pointer", color: "inherit", font: "inherit",
+                  }}>
+                  <Lbl color={C.tx2}>{(t ? t("lbl_consumption") : "Consommation") + " " + heroYear}</Lbl>
+                  <div style={{
+                    fontFamily: F.display, fontSize: fs(40), color: C.brassHi,
+                    lineHeight: 1, marginTop: 10, letterSpacing: -1.6, fontStyle: "italic",
+                  }}>
+                    {/* Rounded on a grid the UNIT can carry: `Math.round` alone
+                        is 1 g in gram mode and 28.35 g in ounce mode, so a light
+                        ounce year read "0" on the biggest number of this page. */}
+                    {fmtNum(roundAggregateWeight(yearTotal, weightUnit), lang)}
+                    <span style={{ fontSize: fs(20), color: C.tx2, fontStyle: "normal" }}>{weightUnit}</span>
+                  </div>
+                </button>
+                <div data-testid="stats-trailing-year" style={{
+                  display: "flex", flexDirection: "column", justifyContent: "space-between",
+                  minWidth: 0, padding: "20px 8px", textAlign: "center",
                 }}>
-                <Lbl color={C.tx2}>{(t ? t("lbl_consumption") : "Consommation") + " " + heroYear}</Lbl>
-                <div style={{
-                  fontFamily: F.display, fontSize: fs(56), color: C.brassHi,
-                  lineHeight: 1, marginTop: 10, letterSpacing: -2.2, fontStyle: "italic",
-                }}>
-                  {/* Rounded on a grid the UNIT can carry: `Math.round` alone
-                      is 1 g in gram mode and 28.35 g in ounce mode, so a light
-                      ounce year read "0" on the biggest number of this page. */}
-                  {fmtNum(roundAggregateWeight(yearTotal, weightUnit), lang)}
-                  <span style={{ fontSize: fs(24), color: C.tx2, fontStyle: "normal" }}>{weightUnit}</span>
+                  <Lbl color={C.tx2}>{t ? t("lbl_last_12_months") : "12 derniers mois"}</Lbl>
+                  <div style={{
+                    fontFamily: F.display, fontSize: fs(40), color: C.brassHi,
+                    lineHeight: 1, marginTop: 10, letterSpacing: -1.6, fontStyle: "italic",
+                  }}>
+                    {fmtNum(roundAggregateWeight(trailingYearTotal, weightUnit), lang)}
+                    <span style={{ fontSize: fs(20), color: C.tx2, fontStyle: "normal" }}>{weightUnit}</span>
+                  </div>
                 </div>
-              </button>
+              </div>
             )}
 
             {/* Categories donut + legend */}

@@ -6,6 +6,7 @@ import { describe, it, expect, vi } from "vitest";
 import { AppCtx } from "../../AppContext.tsx";
 import { CuratorHomeViewV2 } from "../../views/curator/HomeViewV2.tsx";
 import { monthsShort } from "../../constants.ts";
+import { LANG } from "../../i18n.ts";
 
 const recentDate = () => new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
 
@@ -359,6 +360,21 @@ describe("CuratorHomeViewV2", () => {
 
   // The "À point" positive-maturity section lists tobaccos matured
   // into their optimal window and cross-opens the fiche (back → Home).
+  it("prints under the autonomy the pace and the span it rests on", () => {
+    // baseCtx: 50 g in the cellar, one 3 g session two days ago. One recent
+    // session spans less than the 30-day floor, so the pace is 3 g / 30 days.
+    // The real French sentence, so the three placeholders are seen filled.
+    const { container } = renderWith({ ...baseCtx, t: (k: string) => (LANG.fr as any)[k] || k });
+    const basis = container.querySelector('[data-testid="home-autonomy-basis"]');
+    expect(basis, "expected the basis line under the autonomy").toBeTruthy();
+    expect(basis!.textContent).toBe("0,1 g/jour sur les 30 derniers jours");
+  });
+
+  it("shows no basis line when the autonomy cannot be estimated", () => {
+    const { container } = renderWith({ ...baseCtx, data: { ...baseCtx.data, sessions: [] } });
+    expect(container.querySelector('[data-testid="home-autonomy-basis"]')).toBeNull();
+  });
+
   it("shows the 'À point' section for a tobacco in its optimal window", () => {
     const crossOpenDetail = vi.fn();
     // A separate open-jar tin becomes the "Ce soir ?" hero; the optimal tin must

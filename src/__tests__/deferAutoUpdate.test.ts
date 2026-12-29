@@ -123,6 +123,27 @@ describe("deferAutoUpdate covers every surface holding unsaved input", () => {
     expect(PIPES).toMatch(/return function \(\) \{[^}]*setMaintFormOpen\(false\)/);
   });
 
+  it("defers while the backup PASSPHRASE is being asked for", () => {
+    // A save or a restore is waiting on the prompt's answer: a reload drops
+    // the typed passphrase AND the operation behind it. The prompt is mounted
+    // at app level and renders on exactly this state, so the two cannot
+    // diverge (the on-screen rule below).
+    expect(DEFER).toContain("!!encryptionPrompt");
+    const EP = readFileSync("src/views/curator/EncryptionPromptModal.tsx", "utf8");
+    expect(EP).toContain("const open = !!encryptionPrompt;");
+  });
+
+  it("defers for an API KEY typed in Settings and not saved yet", () => {
+    // The field is uncontrolled, so it reports its own draft through
+    // ctx.setApiKeyDraftOpen. The BEHAVIOUR (reports only while it differs
+    // from the stored key, clears on unmount) is driven in
+    // SettingsModal.test.tsx; this locks the wiring.
+    expect(DEFER).toContain("apiKeyDraftOpen");
+    const SET = readFileSync("src/views/curator/SettingsModal.tsx", "utf8");
+    expect(SET).toContain("setApiKeyDraftOpen(draft)");
+    expect(SET).toMatch(/return function \(\) \{[^}]*setApiKeyDraftOpen\(false\)/);
+  });
+
   it("defers for a message being written in the CONTACT form", () => {
     // ContactModal is local to Settings, so it reports a typed, unsent message
     // through ctx.setContactFormOpen. The BEHAVIOUR (reports only while on
@@ -232,10 +253,14 @@ describe("only ON-SCREEN state may block the update", () => {
     expect(DEFER).toContain("showWishForm || editWishId");
   });
 
-  it("Settings can name each of the six sources", () => {
+  it("Settings can name each of the eight sources", () => {
     const SET = readFileSync("src/views/curator/SettingsModal.tsx", "utf8");
-    ["tasting", "maint", "wish", "lot", "form", "contact"].forEach((k) =>
-      expect(SET).toContain("upd_why_deferred_" + k));
+    const APP_SRC = readFileSync("src/App.tsx", "utf8");
+    ["tasting", "maint", "wish", "lot", "form", "contact", "passphrase", "apikey"].forEach((k) => {
+      expect(SET).toContain("upd_why_deferred_" + k);
+      // …and App can actually PRODUCE the code, or the label is unreachable.
+      expect(APP_SRC, "deferReason never yields « " + k + " »").toContain('"' + k + '"');
+    });
   });
 });
 

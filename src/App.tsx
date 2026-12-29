@@ -2081,6 +2081,8 @@ function App() {
   var _mfo = useState(false), maintFormOpen = _mfo[0], setMaintFormOpen = _mfo[1];
   // A typed, unsent message in Settings → « Contacter le développeur » (ContactModal).
   var _cfo = useState(false), contactFormOpen = _cfo[0], setContactFormOpen = _cfo[1];
+  // An API key typed or pasted in Settings and not saved yet (ApiKeyInput).
+  var _akd = useState(false), apiKeyDraftOpen = _akd[0], setApiKeyDraftOpen = _akd[1];
   // The LOT modal reports itself the same way, and for a sharper reason than
   // the maintenance one. `useTobaccoStore` also exposes a `lotForm`, seeded
   // `Object.assign({}, BL)` — a POPULATED object that is never set to null —
@@ -2334,6 +2336,14 @@ function App() {
       // modal reports it only while it is on screen with text in it, and
       // clears it on unmount (Settings closing unmounts it).
       || contactFormOpen
+      // The passphrase prompt of the backup encryption. It is mounted at app
+      // level and on screen for exactly as long as this state is set, and a
+      // save or a restore is WAITING on its answer: a reload drops both the
+      // typed passphrase and the operation behind it.
+      || !!encryptionPrompt
+      // An API key typed in Settings and not saved yet. The field reports it
+      // only while it differs from the stored key, and clears on unmount.
+      || apiKeyDraftOpen
     ),
     // The EXACT source, not a category.
     //
@@ -2348,7 +2358,9 @@ function App() {
     // first, because those are the ones nobody thinks to look for.
     deferReason:
       (tasting && (tasting.stage === "running" || tasting.stage === "setup")) ? "tasting"
+      : encryptionPrompt ? "passphrase"
       : contactFormOpen ? "contact"
+      : apiKeyDraftOpen ? "apikey"
       : (maintFormOpen && view === "pipes" && !!pipeDet) ? "maint"
       : (showWishForm || editWishId) ? "wish"
       : ((lotFormOpen && view === "inv" && !!detail) || starterLotAsk) ? "lot"
@@ -3887,6 +3899,7 @@ function App() {
     lastCheckOkMs,
     setMaintFormOpen,
     setContactFormOpen,
+    setApiKeyDraftOpen,
     setLotFormOpen,
     // Read by `pickTopBanner` (utils/bannerStack.ts) so no top banner paints
     // over an open modal, whichever modal it is.

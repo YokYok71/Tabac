@@ -1,6 +1,6 @@
 # localStorage / sessionStorage keys
 
-*Split out of `CLAUDE.md`. The gates read this file too — see `DOC_FILES` in `scripts/doc-check.cjs`.*
+*Split out of `CLAUDE.md`. The gates read this file too — see `DOC_FILES` in `scripts/docChecks.cjs`.*
 ## localStorage / sessionStorage Keys Reference
 
 | Key | Storage | Purpose |

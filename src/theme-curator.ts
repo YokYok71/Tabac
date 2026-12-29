@@ -665,9 +665,13 @@ export function safeTop(floor: string): string {
 //
 // WHY 14 WAS RIGHT AND NO LONGER IS: it protected against a collision with the
 // clock in the `black-translucent` regime, where iOS overlaid its glyphs on
-// the web content. Since build 16 the manifest declares `default`: iOS places
-// the web view BELOW the status bar, `env(safe-area-inset-top)` is 0 in
-// standalone mode, and there is nothing left to bump into. The floor in fact
+// the web content. Since build 16 the page declares `default` (a `<meta>` in
+// index.html): iOS places the web view BELOW the status bar. THE REST OF THIS
+// PARAGRAPH IS THE REASONING OF THE DAY AND ITS PREMISE WAS FALSE: it assumed
+// `env(safe-area-inset-top)` is 0 in standalone mode. Measured since, it is
+// ~59 pt on a Dynamic Island iPhone — see `headerTop()` below, which is why
+// the installed iOS app no longer goes through `safeTop` for its headers.
+// As written then: there is nothing left to bump into. The floor in fact
 // governs ONLY that case — as soon as an inset exists, `safeTop` yields the
 // inset minus the trim, and a possible return to `black-translucent` would
 // bring the protection back by itself. That is why the reduction is on the

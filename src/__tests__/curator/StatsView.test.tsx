@@ -184,6 +184,44 @@ describe("StatsView — tiles are clickable", () => {
     expect(navToJournalFiltered).toHaveBeenCalledWith(String(thisYear));
   });
 
+  it("the hero shows the last twelve months BESIDE the year", () => {
+    // The year comes from the monthly buckets (86); the rolling figure is
+    // summed from the sessions themselves, to the day.
+    const day = (n: number) => {
+      const d = new Date(); d.setDate(d.getDate() - n);
+      return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    };
+    const { container } = renderWithCtx(<CuratorStatsView />, {
+      ...baseCtx,
+      data: { ...baseCtx.data, sessions: [
+        { id: 1, tobaccoId: "1", date: day(10), weightG: "3" },
+        { id: 2, tobaccoId: "1", date: day(200), weightG: "4" },
+        { id: 3, tobaccoId: "1", date: day(400), weightG: "50" },
+      ] },
+    });
+    const half = container.querySelector('[data-testid="stats-trailing-year"]');
+    expect(half, "expected the rolling half of the hero").toBeTruthy();
+    expect(half!.textContent).toContain("lbl_last_12_months");
+    expect(half!.textContent, "10 and 200 days ago count, 400 days ago does not").toContain("7g");
+    // …and the year half is still its own button, with the year's figure.
+    const hero = btnByText(container, /lbl_consumption/);
+    expect(hero!.textContent).toContain("86g");
+    expect(hero!.contains(half), "the rolling half is not inside the year's button").toBe(false);
+  });
+
+  it("the hero still shows in January, when the year holds nothing yet", () => {
+    const d = new Date(); d.setDate(d.getDate() - 40);
+    const date = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    const { container } = renderWithCtx(<CuratorStatsView />, {
+      ...baseCtx,
+      chartData: { ...baseCtx.chartData, monthlyWeight: [] },
+      data: { ...baseCtx.data, sessions: [{ id: 1, tobaccoId: "1", date, weightG: "5" }] },
+    });
+    const half = container.querySelector('[data-testid="stats-trailing-year"]');
+    expect(half, "a year at zero must not hide the last twelve months").toBeTruthy();
+    expect(half!.textContent).toContain("5g");
+  });
+
   it("the avg-duration tile opens the journal (all sessions)", () => {
     const navToJournalFiltered = vi.fn();
     const { container } = renderWithCtx(<CuratorStatsView />, { ...baseCtx, navToJournalFiltered });

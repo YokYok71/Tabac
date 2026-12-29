@@ -931,12 +931,27 @@ export function CuratorHomeViewV2() {
                   const y = Math.round(months / 12);
                   value = "≈ " + y + " " + plural(y, t ? t("unit_year_one") : "an", t ? t("unit_year_other") : "ans", lang);
                 }
+                // WHAT THE FIGURE RESTS ON, printed under it. The estimate is
+                // stock ÷ pace, and the pace comes from a sliding window: it
+                // can move by a third in a few days with no visible cause
+                // (the user saw 21 years become 35). Showing the pace and the
+                // span turns an unexplained jump into one that can be read.
+                // Two decimals in grams, three in ounces — a daily pace is a
+                // small number, and one decimal would print « 0 » in ounces.
+                const dp = weightUnit === "oz" ? 1000 : 100;
+                const basis = String(t ? t("home_autonomy_basis") : "{rate} {unit}/jour sur les {days} derniers jours")
+                  .replace("{rate}", fmtNum(Math.round(depletion.gramsPerDay * dp) / dp, lang))
+                  .replace("{unit}", weightUnit)
+                  .replace("{days}", String(depletion.windowDays));
                 return (
-                  <div style={{ marginTop: 9, paddingTop: 8, borderTop: `1px solid ${C.rule}`, display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
-                    <Lbl size={9} color={C.tx2} weight={400} style={{ letterSpacing: 0.4 }}>
-                      {t ? t("home_cellar_autonomy") : "Autonomie estimée"}
-                    </Lbl>
-                    <span style={{ fontFamily: F.display, fontStyle: "italic", fontSize: fs(15), color: C.sageHi }}>{value}</span>
+                  <div style={{ marginTop: 9, paddingTop: 8, borderTop: `1px solid ${C.rule}` }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
+                      <Lbl size={9} color={C.tx2} weight={400} style={{ letterSpacing: 0.4 }}>
+                        {t ? t("home_cellar_autonomy") : "Autonomie estimée"}
+                      </Lbl>
+                      <span style={{ fontFamily: F.display, fontStyle: "italic", fontSize: fs(15), color: C.sageHi }}>{value}</span>
+                    </div>
+                    <div data-testid="home-autonomy-basis" style={{ marginTop: 3, textAlign: "right", fontFamily: F.mono, fontSize: fs(11), color: C.tx2 }}>{basis}</div>
                   </div>
                 );
               })()}

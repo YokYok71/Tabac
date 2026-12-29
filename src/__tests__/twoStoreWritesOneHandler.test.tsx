@@ -57,7 +57,7 @@ function useCellarHarness() {
     disk.current = nd;
     saves.current.push(nd);
     setData(nd);
-    // `setData` is listed only to keep the warning budget at 7 — a setState
+    // `setData` is listed only to keep the warning budget where it is (6 today) — a setState
     // function is identity-stable, so this is the same empty-dep callback
     // App.tsx has.
   }, [setData]);

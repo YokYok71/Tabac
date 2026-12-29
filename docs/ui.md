@@ -1,6 +1,6 @@
 # UI — Curator shell, design tokens, accessibility
 
-*Split out of `CLAUDE.md`. The gates read this file too — see `DOC_FILES` in `scripts/doc-check.cjs`.*
+*Split out of `CLAUDE.md`. The gates read this file too — see `DOC_FILES` in `scripts/docChecks.cjs`.*
 ## Curator UI
 
 - **Entry point:** `src/CuratorApp.tsx` — top-level shell rendered unconditionally from `App.tsx` once terms are accepted. Mounts every Curator view (each returns `null` unless `view` matches), the BottomDock, the modal stack (Search / Settings / Lightbox), and Overlays (save error/warn, update pill, auto-update countdown, just-updated toast) and the **WelcomeModal** (mounted by `CuratorApp` itself, not by `Overlays.tsx`).

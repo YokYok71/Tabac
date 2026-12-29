@@ -19,6 +19,7 @@ import { findDuplicateEntry } from "../../hooks/useImportConfirm.ts";
 import { useDbSync, catalogueCanFill } from "../../hooks/useDbSync.ts";
 import { useUnsavedFormGuard } from "../../hooks/useUnsavedFormGuard.ts";
 import { loadTobaccoDb, tobaccoDbLookupSync } from "../../utils/tobaccoDb.ts";
+import { imgMap } from "../../utils/imgCache.ts";
 import { sanitizeTags, allTags } from "../../utils/tags.ts";
 import { TagEditor } from "../../components/curator/TagEditor.tsx";
 
@@ -376,7 +377,7 @@ export function CuratorTobaccoFormView() {
           preview={form.imageUrl ? (imgLocal?.[form.imageUrl] || form.imageUrl) : undefined}
           onPickFile={() => handlePhotoUpload && handlePhotoUpload((key: string, du: string) => {
             set({ imageUrl: key });
-            setImgLocal && setImgLocal((p: any) => Object.assign({}, p, { [key]: du }));
+            setImgLocal && setImgLocal((p: any) => imgMap(p, { [key]: du }));
           })}
           onClear={() => set({ imageUrl: "" })}
         />

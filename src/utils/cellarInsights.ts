@@ -295,6 +295,32 @@ export function computeYearConsumption(
   };
 }
 
+// ── The last twelve months — the rolling counterpart of the calendar year ────
+// Shown beside the year's total on the Stats hero. The calendar year restarts
+// at zero every January, so for weeks it says nothing about the pace; this one
+// always covers a full year. Sessions dated AFTER the same day one year ago
+// and up to today, compared as LOCAL day keys (the session `date` is a local
+// `YYYY-MM-DD`). Raw sum — the caller rounds it on the unit's grid.
+export function computeTrailingYearConsumption(
+  sessions: any[] | null | undefined,
+  nowMs: number = Date.now(),
+): number {
+  if (!Array.isArray(sessions)) return 0;
+  var todayKey = localDayKey(nowMs);
+  var from = new Date(nowMs);
+  from.setFullYear(from.getFullYear() - 1);
+  var fromKey = localDayKey(from.getTime());
+  var sum = 0;
+  sessions.forEach(function (s: any) {
+    if (!s || !s.date || s.deletedAt) return;
+    var day = String(s.date).slice(0, 10);
+    if (day <= fromKey || day > todayKey) return;
+    var w = safeNonNeg(s.weightG);
+    if (w > 0) sum += w;
+  });
+  return sum;
+}
+
 // ── Autonomie de la cave — how long the stock lasts at the recent pace ───────
 // Shown as a footer line in the "Cave à maturité" tile. Estimates
 // the time before the cellar is emptied, from the remaining active stock and

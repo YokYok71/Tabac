@@ -4,6 +4,7 @@ import {
   lotMaturityBucket, activityHeatmapMonths, computeCellarDepletion,
   computeCellarPeaks, scopeFromStatusFilter, scopedHeldWeight, scopeLabelKey,
   isRecentPurchase, lotInScope, RECENT_PURCHASE_DAYS, scopedOldestAgeDays,
+  computeTrailingYearConsumption,
 } from "../utils/cellarInsights";
 import { heldWeight } from "../utils/lotUtils";
 
@@ -241,6 +242,50 @@ describe("lotMaturityBucket — type-aware optimal start (40% of agingMax)", () 
     const lot = (y: number) => ({ status: "cellar", weightG: "50", dateProduction: yearsAgo(y) });
     expect(lotMaturityBucket(lot(1), "")).toBe("young");
     expect(lotMaturityBucket(lot(3), "")).toBe("optimal");
+  });
+});
+
+describe("computeTrailingYearConsumption", () => {
+  // NOW is 2026-07-01: the window is 2025-07-02 … 2026-07-01, both included.
+  it("sums the sessions of the last twelve months, to the day", () => {
+    const sessions = [
+      { date: "2026-07-01", weightG: "3" },   // today: in
+      { date: "2026-01-15", weightG: "2.5" }, // this year: in
+      { date: "2025-12-31", weightG: "4" },   // LAST calendar year, still in
+      { date: "2025-07-02", weightG: "1" },   // first day of the window: in
+      { date: "2025-07-01", weightG: "100" }, // one year ago to the day: out
+      { date: "2024-08-01", weightG: "100" }, // older: out
+    ];
+    expect(computeTrailingYearConsumption(sessions, NOW)).toBeCloseTo(10.5, 6);
+  });
+
+  it("ignores a session dated in the future, a trashed one and an unweighed one", () => {
+    const sessions = [
+      { date: "2026-07-02", weightG: "50" },                       // tomorrow
+      { date: "2026-06-01", weightG: "50", deletedAt: "2026-06-02T00:00:00.000Z" },
+      { date: "2026-06-01", weightG: "" },
+      { date: "2026-06-01", weightG: "0" },
+      { date: "2026-06-01", weightG: "3" },
+    ];
+    expect(computeTrailingYearConsumption(sessions, NOW)).toBe(3);
+  });
+
+  it("is what the calendar year cannot say in January", () => {
+    // On 10 January the year holds one bowl; the last twelve months hold the
+    // whole of the previous year's smoking.
+    const jan = Date.parse("2027-01-10T12:00:00Z");
+    const sessions = [
+      { date: "2027-01-05", weightG: "3" },
+      { date: "2026-11-20", weightG: "40" },
+      { date: "2026-03-01", weightG: "60" },
+    ];
+    expect(computeYearConsumption(sessions, 2027).thisYear).toBe(3);
+    expect(computeTrailingYearConsumption(sessions, jan)).toBe(103);
+  });
+
+  it("returns 0 on no data", () => {
+    expect(computeTrailingYearConsumption(null, NOW)).toBe(0);
+    expect(computeTrailingYearConsumption([], NOW)).toBe(0);
   });
 });
 

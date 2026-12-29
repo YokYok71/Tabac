@@ -1,4 +1,4 @@
-// The `imgLocal` map is rebuilt in NINE places, and one
+// The `imgLocal` map is rebuilt in NINE places (see OWNERS), and one
 // `Object.assign({}, prev, …)` at any of them restores the prototype and
 // re-opens the forged-`imageUrl` hole (see forgedImageUrl.test.ts for what
 // that cost: a permanently bricked app from one imported file).
@@ -15,8 +15,8 @@
 // (the trap CLAUDE.md records at doc:check gate 15 and).
 
 import { describe, it, expect } from "vitest";
-import { readFileSync } from "fs";
-import { join } from "path";
+import { readFileSync, readdirSync, statSync } from "fs";
+import { join, relative } from "path";
 
 const ROOT = join(__dirname, "..");
 
@@ -27,6 +27,10 @@ const OWNERS = [
   "views/curator/AccessoryFormView.tsx",
   "views/curator/WishFormView.tsx",
   "views/curator/PipeFormView.tsx",
+  // Missed by the first sweep, and it had kept `Object.assign({}, p, …)`
+  // since the first commit: a list of owners is only as good as the grep
+  // that built it. The case below derives the list instead.
+  "views/curator/TobaccoFormView.tsx",
 ];
 
 function sourceWithoutComments(rel: string): string {
@@ -43,6 +47,27 @@ describe("the imgLocal map is never rebuilt with a prototype", () => {
     for (const rel of OWNERS) {
       expect(sourceWithoutComments(rel), rel).toContain("setImgLocal(");
     }
+  });
+
+  it("OWNERS names every file that calls the setter", () => {
+    // The list above was written by hand and missed TobaccoFormView for
+    // months, so the sweep below never looked at the one site that still
+    // rebuilt the map with a prototype. Walk the tree instead of trusting
+    // the list: a file that calls `setImgLocal(` and is not in OWNERS fails.
+    const found: string[] = [];
+    const walk = (dir: string) => {
+      for (const name of readdirSync(dir)) {
+        const full = join(dir, name);
+        if (statSync(full).isDirectory()) {
+          if (name !== "__tests__") walk(full);
+        } else if (/\.(ts|tsx)$/.test(name)) {
+          const rel = relative(ROOT, full).split("\\").join("/");
+          if (sourceWithoutComments(rel).includes("setImgLocal(")) found.push(rel);
+        }
+      }
+    };
+    walk(ROOT);
+    expect(found.sort()).toEqual([...OWNERS].sort());
   });
 
   it("no setImgLocal updater constructs its result with a bare {}", () => {

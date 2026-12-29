@@ -1,4 +1,4 @@
-import "@testing-library/jest-dom";
+import "@testing-library/jest-dom/vitest";
 import { afterAll } from "vitest";
 import { ensureLang } from "../i18n";
 import { LANGUAGES } from "../i18n/languages";
