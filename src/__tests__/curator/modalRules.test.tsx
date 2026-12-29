@@ -220,7 +220,7 @@ describe("CompareModal — the cross removes the column it names", () => {
   const twoColumns = () => {
     render(
       <CuratorCompareModal
-        open={true} onClose={vi.fn()} db={DB} lang="fr"
+        open={true} onClose={vi.fn()} db={DB}
         data={{ tobaccos: [tob], wishlist: [], sessions: [], pipes: [], accessories: [] }}
         t={(k: string) => k} xl={(v: string) => v}
         weightUnit="g" currencySymbol="€" seedKey="cellar:1" />);

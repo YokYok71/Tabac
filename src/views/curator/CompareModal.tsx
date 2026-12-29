@@ -53,12 +53,11 @@ type T = (k: string) => string;
 type XL = (v: string, map: Record<string, string>) => string;
 
 export function CuratorCompareModal({
-  open, onClose, db, lang, data, t, xl, weightUnit, currencySymbol, seedKey,
+  open, onClose, db, data, t, xl, weightUnit, currencySymbol, seedKey,
 }: {
   open: boolean;
   onClose: () => void;
   db: TobaccoDb | null;
-  lang: string;
   data: any;
   t?: T;
   xl?: XL;
@@ -99,8 +98,8 @@ export function CuratorCompareModal({
     const entry = db?.blends?.[rest];
     if (!entry) return null;
     const bk = rest.split("|")[0] || "";
-    return compareItemFromCatalogue(rest, entry, lang, db?.brands?.[bk]?.displayName || bk);
-  }, [data, db, lang, costIndex]);
+    return compareItemFromCatalogue(rest, entry, db?.brands?.[bk]?.displayName || bk);
+  }, [data, db, costIndex]);
 
   const items = useMemo(
     () => picks.map(resolve).filter(Boolean) as CompareItem[],

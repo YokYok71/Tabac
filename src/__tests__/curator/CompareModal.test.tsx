@@ -38,7 +38,7 @@ const data = (over: any = {}) => Object.assign({
 
 const renderModal = (props: any = {}) => render(
   <CuratorCompareModal
-    open={true} onClose={vi.fn()} db={DB} lang="fr"
+    open={true} onClose={vi.fn()} db={DB}
     data={data()} t={(k: string) => k} xl={(v: string) => v}
     weightUnit="g" currencySymbol="€"
     {...props} />,
@@ -129,7 +129,7 @@ describe("CompareModal — what the columns say", () => {
     const blank = Object.assign({}, BT, { id: 2, brand: "X", name: "Y", lots: [] });
     const { container } = render(
       <CuratorCompareModal
-        open={true} onClose={vi.fn()} db={DB} lang="fr"
+        open={true} onClose={vi.fn()} db={DB}
         data={data({ tobaccos: [tob(), blank] })}
         t={(k: string) => k} xl={(v: string) => v}
         weightUnit="g" currencySymbol="€" seedKey="cellar:2" />);
@@ -146,7 +146,7 @@ describe("CompareModal — what the columns say", () => {
   it("compares a wishlist item too", () => {
     const { container } = render(
       <CuratorCompareModal
-        open={true} onClose={vi.fn()} db={DB} lang="fr"
+        open={true} onClose={vi.fn()} db={DB}
         data={data({ wishlist: [Object.assign({}, BW, { id: 3, brand: "W", name: "Wished", category: "Virginia", force: 2 })] })}
         t={(k: string) => k} xl={(v: string) => v}
         weightUnit="g" currencySymbol="€" seedKey="cellar:1" />);

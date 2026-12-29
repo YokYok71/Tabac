@@ -32,7 +32,6 @@ const tob = (over: any = {}) => Object.assign({}, BT, {
 const CAT = {
   name: "Duskfall", category: "Anglais", cut: "Ribbon", blend: "Virginia, Latakia",
   force: 4, roomNote: 3, taste: 4, agingMax: "6-10",
-  description: { fr: "Prose du catalogue.", en: "Catalogue prose." },
 };
 
 describe("unknown is null, never 0", () => {
@@ -72,18 +71,13 @@ describe("unknown is null, never 0", () => {
 
 describe("the columns are not symmetric", () => {
   it("a catalogue column answers the factual rows and none of the experience ones", () => {
-    const c = compareItemFromCatalogue("halvorsen|duskfall", CAT, "fr", "Halvorsen");
+    const c = compareItemFromCatalogue("halvorsen|duskfall", CAT, "Halvorsen");
     expect(c.category).toBe("Anglais");
     expect(c.force).toBe(4);
-    expect(c.description).toBe("Prose du catalogue.");
     for (const f of ["rating", "stockG", "oldestLotDays", "sessions", "avgSessionRating", "costPerSession"] as const) {
       expect(c[f], `${f} cannot be known for a blend you do not own`).toBeNull();
     }
     expect(c.aromas).toEqual([]);
-  });
-
-  it("resolves the catalogue description in the ACTIVE language", () => {
-    expect(compareItemFromCatalogue("k", CAT, "en").description).toBe("Catalogue prose.");
   });
 
   it("a wishlist column behaves like a catalogue one — factual, no history", () => {
@@ -96,12 +90,12 @@ describe("the columns are not symmetric", () => {
   it("falls back to the FAMILY ageing default, like the fiche does", () => {
     // Otherwise the catalogue column would read "—" against a cellar column
     // showing the same family's default, and look like a difference that is not.
-    const c = compareItemFromCatalogue("k", Object.assign({}, CAT, { agingMax: "" }), "fr");
+    const c = compareItemFromCatalogue("k", Object.assign({}, CAT, { agingMax: "" }));
     expect(c.agingMax).toBe("6-10");     // Anglais
   });
 
   it("says whether any column can answer the experience rows", () => {
-    const c = compareItemFromCatalogue("k", CAT, "fr");
+    const c = compareItemFromCatalogue("k", CAT);
     expect(hasExperienceColumn([c, compareItemFromWish({ id: 1 })])).toBe(false);
     expect(hasExperienceColumn([c, compareItemFromTobacco(tob(), [])])).toBe(true);
   });
@@ -126,7 +120,7 @@ describe("buildComparison", () => {
 
   it("marks the rows that actually DIFFER — the point of a comparison", () => {
     const a = mine();
-    const b = compareItemFromCatalogue("halvorsen|duskfall", CAT, "fr", "Halvorsen");
+    const b = compareItemFromCatalogue("halvorsen|duskfall", CAT, "Halvorsen");
     const rows = buildComparison([a, b]);
     const by = (f: string) => rows.find((r) => r.field === f)!;
     expect(by("category").differs, "both Anglais").toBe(false);
@@ -138,15 +132,15 @@ describe("buildComparison", () => {
     // Two catalogue columns can answer nothing under "experience"; a block of
     // "—" would read as a bug rather than as an absence.
     const rows = buildComparison([
-      compareItemFromCatalogue("a|b", CAT, "fr"),
-      compareItemFromCatalogue("c|d", Object.assign({}, CAT, { name: "Other" }), "fr"),
+      compareItemFromCatalogue("a|b", CAT),
+      compareItemFromCatalogue("c|d", Object.assign({}, CAT, { name: "Other" })),
     ]);
     expect(rows.some((r) => r.experience), "no experience row survives").toBe(false);
     expect(rows.some((r) => r.field === "category"), "the factual rows still do").toBe(true);
   });
 
   it("keeps an experience row when ONE column can answer it", () => {
-    const rows = buildComparison([mine(), compareItemFromCatalogue("a|b", CAT, "fr")]);
+    const rows = buildComparison([mine(), compareItemFromCatalogue("a|b", CAT)]);
     const sess = rows.find((r) => r.field === "sessions");
     expect(sess).toBeTruthy();
     expect(sess!.values[0]).toBe(2);          // only this blend's own sessions
@@ -154,7 +148,7 @@ describe("buildComparison", () => {
   });
 
   it("aggregates only the blend's OWN sessions", () => {
-    const rows = buildComparison([mine(), compareItemFromCatalogue("a|b", CAT, "fr")]);
+    const rows = buildComparison([mine(), compareItemFromCatalogue("a|b", CAT)]);
     const avg = rows.find((r) => r.field === "avgSessionRating")!;
     expect(avg.values[0]).toBe(3);            // (4 + 2) / 2 — the id-99 session is not ours
     const aro = rows.find((r) => r.field === "aromas")!;
@@ -171,7 +165,7 @@ describe("buildComparison", () => {
   it("survives garbage without throwing", () => {
     expect(() => buildComparison([null as any, undefined as any])).not.toThrow();
     expect(() => compareItemFromTobacco(null, null)).not.toThrow();
-    expect(() => compareItemFromCatalogue("", null, "fr")).not.toThrow();
+    expect(() => compareItemFromCatalogue("", null)).not.toThrow();
     expect(() => compareItemFromWish(null)).not.toThrow();
   });
 });
@@ -180,7 +174,7 @@ describe("the row set", () => {
   it("puts the purchase-decision rows before the history ones", () => {
     const rows = buildComparison([
       compareItemFromTobacco(tob(), [{ id: 1, tobaccoId: 1, rating: 4 }]),
-      compareItemFromCatalogue("a|b", CAT, "fr"),
+      compareItemFromCatalogue("a|b", CAT),
     ]);
     const firstExp = rows.findIndex((r) => r.experience);
     const lastFactual = rows.map((r) => r.experience).lastIndexOf(false);
@@ -188,7 +182,7 @@ describe("the row set", () => {
   });
 
   it("every row carries an i18n key, never a raw label", () => {
-    const rows = buildComparison([mineLike(), compareItemFromCatalogue("a|b", CAT, "fr")]);
+    const rows = buildComparison([mineLike(), compareItemFromCatalogue("a|b", CAT)]);
     rows.forEach((r) => {
       expect(r.labelKey, r.field).toMatch(/^[a-z][a-z0-9_]*$/);
     });

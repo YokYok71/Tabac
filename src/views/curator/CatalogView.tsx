@@ -671,7 +671,7 @@ export function CuratorCatalogView() {
           <CuratorCompareModal
             open={true}
             onClose={() => { setCompareOpen(false); setCompareSeed(null); }}
-            db={db} lang={lang} data={data} t={t} xl={xl}
+            db={db} data={data} t={t} xl={xl}
             weightUnit={weightUnit || "g"} currencySymbol={currencySymbol || "€"}
             seedKey={compareSeed} />
         )}

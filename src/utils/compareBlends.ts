@@ -13,8 +13,7 @@
 //
 //   FACTUAL   category, cut, composition, strength, room note, taste, ageing
 //             — a catalogue entry carries all of these, so both sides
-//             answer and this is where a purchase decision is made. (The
-//             builders also fill `description`; no row shows it.)
+//             answer and this is where a purchase decision is made.
 //   EXPERIENCE your rating, stock, oldest lot, sessions, average session rating,
 //             cost per bowl, aromas you perceived — these exist only for what
 //             you own. A catalogue or wishlist column reports `null` here.
@@ -31,7 +30,6 @@
 import { effectiveAgingMax, daysSince } from "../utils.ts";
 import { FAMILY_AGING_MAX } from "../utils.ts";
 import { computeAromaProfile } from "./stats.ts";
-import { pickLang } from "./docPage.ts";
 
 /** How many columns fit before the layout stops being readable at 390 px. */
 export const COMPARE_MAX = 3;
@@ -52,7 +50,6 @@ export interface CompareItem {
   roomNote: number | null;
   taste: number | null;
   agingMax: string | null;
-  description: string | null;
   // ── experience: only what you own ──
   rating: number | null;
   stockG: number | null;
@@ -128,7 +125,6 @@ export function compareItemFromTobacco(
     roomNote: score(tob && tob.roomNote),
     taste: score(tob && tob.taste),
     agingMax: str(effectiveAgingMax(tob)),
-    description: str(tob && tob.description),
     rating: score(tob && tob.rating),
     stockG: stock > 0 ? stock : null,
     oldestLotDays: oldest,
@@ -149,7 +145,6 @@ export function compareItemFromTobacco(
 export function compareItemFromCatalogue(
   blendKey: string,
   entry: any,
-  lang: string,
   brandDisplay?: string,
 ): CompareItem {
   return {
@@ -164,7 +159,6 @@ export function compareItemFromCatalogue(
     roomNote: score(entry && entry.roomNote),
     taste: score(entry && entry.taste),
     agingMax: agingFor(entry && entry.agingMax, entry && entry.category),
-    description: str(entry && entry.description ? pickLang(entry.description, lang) : ""),
     rating: null,
     stockG: null,
     oldestLotDays: null,
@@ -189,7 +183,6 @@ export function compareItemFromWish(w: any): CompareItem {
     roomNote: score(w && w.roomNote),
     taste: score(w && w.taste),
     agingMax: agingFor(w && w.agingMax, w && w.category),
-    description: str(w && w.description),
     rating: null,
     stockG: null,
     oldestLotDays: null,
