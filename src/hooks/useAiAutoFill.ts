@@ -11,7 +11,7 @@ import {
   canonCategory,
   canonCut,
 } from "../constants.ts";
-import { stripMarkupFromString } from "../utils.ts";
+import { stripMarkupFromString, effectiveAgingMax } from "../utils.ts";
 import { lsGet, lsSet } from "../utils/appStorage.ts";
 import { safeJsonParse } from "../utils/safeJson.ts";
 import { currentFormSession } from "../utils/formSession.ts";
@@ -802,6 +802,14 @@ export function useAiAutoFill({
   // the check at the write — a label the cellar cannot represent falls through
   // to the form's existing value, exactly as an empty catalogue field does.
   // See the helpers in constants.ts for why null and not "Autre".
+  //
+  // THE AGE: the catalogue stores one only for a category that has no family
+  // constant (`dropRedundantAging`), and its page SHOWS the family's for the
+  // others. Copying the stored value alone left the form's age empty for
+  // almost every blend, while a search by the AI filled it. The user asked
+  // for the same rule on both sides (29 Dec 2026): the form receives the age
+  // the catalogue page shows. An age already in the form is kept over the
+  // family's — only a value the catalogue itself stores replaces it.
   function applyDbHit(type: "tobacco" | "wish", hit: TobaccoDbHit) {
     var setter = type === "wish" ? setWishForm : setForm;
     setter(function (f: any) {
@@ -814,7 +822,10 @@ export function useAiAutoFill({
         force: hit.force || f.force,
         roomNote: hit.roomNote || f.roomNote,
         taste: hit.taste || f.taste,
-        agingMax: hit.agingMax || f.agingMax,
+        agingMax: hit.agingMax || f.agingMax || effectiveAgingMax({
+          agingMax: "",
+          category: canonCategory(hit.category) || f.category,
+        }),
         description: hit.description || f.description,
       });
     });

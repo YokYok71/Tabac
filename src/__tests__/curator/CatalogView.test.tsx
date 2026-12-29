@@ -429,7 +429,7 @@ describe("catalogue fiche — the alias line", () => {
   });
 });
 
-describe("catalogue agingMax — shown, not stored", () => {
+describe("catalogue agingMax — derived in the catalogue, copied on add", () => {
   it("keeps only genuinely per-blend values in the data", async () => {
     const db = await loadTobaccoDb();
     const all = Object.values(db!.blends);
@@ -471,15 +471,16 @@ describe("catalogue agingMax — shown, not stored", () => {
     expect(FAMILY_AGING_MAX[clan.category]).toBe("3");    // …but the fiche shows 3
   });
 
-  it("hands the cellar an EMPTY agingMax, so effectiveAgingMax stays dynamic", async () => {
-    // The QuickAdd copy is `agingMax: e.agingMax || ""`. With the constant no
-    // longer stored, the user's tobacco carries "" and the family default is
-    // re-derived at read time — including after a future revision of the table.
+  it("REVERSED: the add copies the age the page shows", async () => {
+    // This case used to assert an EMPTY copy, so that `effectiveAgingMax` kept
+    // re-deriving the age. The user reversed it (29 Dec 2026): a tobacco added
+    // from the catalogue must carry the age its page shows, as a search by the
+    // AI does. The behaviour is asserted on the real button in « addFromCatalog
+    // is a writer too »; this one pins the value the two sides agree on.
     const db = await loadTobaccoDb();
     const clan: any = db!.blends["ravensmoor|hedgerow"];
-    const copied = clan.agingMax || "";
-    expect(copied).toBe("");
-    expect(effectiveAgingMax({ agingMax: copied, category: clan.category })).toBe("3");
+    expect(clan.agingMax).toBe("");
+    expect(effectiveAgingMax({ agingMax: clan.agingMax, category: clan.category })).toBe("3");
   });
 });
 
@@ -685,6 +686,18 @@ describe("addFromCatalog is a writer too", () => {
     const payload = await addFirstBlend(GOOD, vi.fn());
     expect(payload.category).toBe("Anglais");
     expect(payload.cut).toBe("Ribbon");
+  });
+
+  it("copies the age the catalogue page shows — the family's when none is stored", async () => {
+    // The row stores no age; the page shows « 6-10 » for an Anglais. The add
+    // used to hand the cellar an empty one.
+    const payload = await addFirstBlend(GOOD, vi.fn());
+    expect(payload.agingMax).toBe("6-10");
+  });
+
+  it("copies no age for a category the cellar cannot represent", async () => {
+    const payload = await addFirstBlend(BAD, vi.fn());
+    expect(payload.agingMax).toBe("");
   });
 
   it("a mapped trade label is canonicalised, not dropped", async () => {

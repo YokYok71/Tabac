@@ -172,3 +172,57 @@ describe("the API is only called when a key is configured", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 });
+
+// ── the age the catalogue page shows is the age the form receives ────────────
+
+describe("a catalogue hit fills the age the catalogue page shows", () => {
+  // The catalogue stores an age only for a category with no family constant;
+  // for the others its page shows the family's. The search used to copy the
+  // stored value alone, so the form's age stayed empty for almost every blend.
+  async function fill(kind: "tobacco" | "wish", hit: Record<string, any>, form: Record<string, any>) {
+    lookup.mockResolvedValue(hit);
+    const setter = vi.fn();
+    const { result } = renderHook(() => useAiAutoFill(makeProps(
+      kind === "wish"
+        ? { autofillSource: "local", wishForm: form, setWishForm: setter }
+        : { autofillSource: "local", form, setForm: setter },
+    ) as any));
+    act(() => { result.current.aiAutoFill(kind); });
+    await waitFor(() => expect(setter).toHaveBeenCalled());
+    expect(fetchSpy, "the catalogue answered, so no provider call").not.toHaveBeenCalled();
+    return setter.mock.calls[setter.mock.calls.length - 1]![0](form);
+  }
+  const blank = { brand: "Halvorsen", name: "Duskfall", agingMax: "" };
+
+  it("writes the family age when the catalogue stores none", async () => {
+    const next = await fill("tobacco", HIT, blank);
+    expect(next.category).toBe("Anglais");
+    expect(next.agingMax).toBe("6-10");
+  });
+
+  it("writes it in the wishlist form too", async () => {
+    const next = await fill("wish", { ...HIT, category: "Virginia" }, blank);
+    expect(next.agingMax).toBe("15-25");
+  });
+
+  it("a value the catalogue does store still wins", async () => {
+    const next = await fill("tobacco", { ...HIT, category: "Autre", agingMax: "7" }, blank);
+    expect(next.agingMax).toBe("7");
+  });
+
+  it("keeps an age already in the form over the family's", async () => {
+    const next = await fill("tobacco", HIT, { ...blank, agingMax: "12" });
+    expect(next.agingMax).toBe("12");
+  });
+
+  it("uses the form's own category when the catalogue's is not one the cellar knows", async () => {
+    const next = await fill("tobacco", { ...HIT, category: "Pipeweed" }, { ...blank, category: "Latakia" });
+    expect(next.category).toBe("Latakia");
+    expect(next.agingMax).toBe("5-8");
+  });
+
+  it("writes nothing when neither the catalogue nor the family has an age", async () => {
+    const next = await fill("tobacco", { ...HIT, category: "Autre" }, blank);
+    expect(next.agingMax).toBe("");
+  });
+});
