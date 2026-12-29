@@ -555,6 +555,25 @@ export const CURATOR_CHART_COLORS: string[] = [
   C.brassDim, "#7a9e8e", "#b87e4a", "#9e5d57", "#c4a86a",
 ];
 
+// One colour per CALENDAR YEAR for the yearly Stats chart, indexed by
+// `year % 10` — so a year keeps its colour when the ten-year window slides,
+// and the ten years on screen are always ten different entries. The user's
+// request (29 Dec 2026): a different colour for each year.
+//
+// The order alternates the five hue families (amber, sage, red, brass, steel)
+// so two neighbouring years never share one; index 6 is `sage`, which keeps
+// 2026 the colour the weight charts already use. MEASURED with a palette
+// validator on the dark card: the weakest neighbours (indexes 0 and 1) sit at
+// ΔE 13, under the 15 a pair should have; in light mode the `…Hi` tokens
+// darken onto their base hue and several neighbours are closer still. That is
+// accepted here and ONLY here: the year is printed under each pair, so the
+// colour decorates an identity the axis already carries. Do not reuse this
+// list where colour is the only thing telling two series apart.
+export const YEAR_COLORS: string[] = [
+  C.amberHi, C.sageHi, C.oxbloodHi, C.brassHi, C.steelHi,
+  C.amber, C.sage, C.ember, C.brass, C.steel,
+];
+
 // ONE shared list-card accent rotation, used identically by the
 // three inventory lists (tobaccos, pipes, accessories) to colour BOTH the
 // card top-bar AND the brand label — so brand always matches its bar. The

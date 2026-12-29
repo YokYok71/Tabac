@@ -1,4 +1,4 @@
-import { fs, C, F } from "../theme-curator";
+import { alpha, fs, C, F } from "../theme-curator";
 // Chart palette — uses the Curator C.* tokens. The local short names below
 // (amber/bg4/tx2/txt/…) keep the SVG markup compact in the renderers.
 const amber = C.amber, bg4 = C.bg3, tx2 = C.tx2, txt = C.tx;
@@ -208,6 +208,141 @@ export function vBars(items, w, hh, fmt) {
         );
       })}
     </svg>
+  );
+}
+
+// TWO MEASURES PER SLOT, side by side — grams and hours for one year (the
+// user's request, 29 Dec 2026: « sur le même on a les heures et les grammes »,
+// then « des combinaisons de couleurs différentes pour chaque année »).
+//
+// - `items`: `{ label, short, color, values: [a, b], onClick }`. The COLOUR
+//   belongs to the item (the year), so it cannot say which measure a bar is.
+//   That is carried by SHAPE instead: the first measure is a solid bar, the
+//   second an outlined one with a faint fill — the same rule in every slot,
+//   whatever the colour, and one that does not depend on colour vision.
+// - `series`: `{ name, fmt(value, narrow) }`, in the order of `values`. `name`
+//   feeds the legend and the accessible name; `fmt` is the caller's formatter
+//   and is told when the slot is narrow, so it can shorten what it prints.
+// - EACH MEASURE HAS ITS OWN SCALE (grams and hours share no unit), which is
+//   why no value axis is drawn: every bar carries its figure instead. The two
+//   figures are stacked above the pair in the order of the legend — side by
+//   side they would need twice the room a 28 px slot has.
+// - A measure that is zero everywhere is left out altogether (a cellar kept
+//   without weights has hours and no grams): the other one then takes the
+//   whole slot, and no legend is drawn for a single measure.
+var V_BARS_PAIR_GAP_PX = 2;
+var V_BARS_LABEL_LINE_PX = 12;
+export function vBarsPaired(items, series, w, hh) {
+  if (!items || !items.length || !series || !series.length) return null;
+  var active = [];
+  series.forEach(function (s, si) {
+    var max = Math.max.apply(null, items.map(function (i) { return (i.values && i.values[si]) || 0; }));
+    if (max > 0) active.push({ si: si, max: max, s: s });
+  });
+  if (!active.length) return null;
+  var n = items.length;
+  var k = active.length;
+  var slotW = Math.max(20, Math.floor((w - (n - 1) * 6) / n));
+  var narrow = (slotW + 6) < V_BARS_NARROW_SLOT_PX;
+  var barW = Math.floor((slotW - (k - 1) * V_BARS_PAIR_GAP_PX) / k);
+  var ch = hh || 90;
+  var pad = 4 + k * V_BARS_LABEL_LINE_PX;
+  return (
+    <div>
+      {k > 1 ? (
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 14px", marginBottom: 8 }}>
+          {active.map(function (a) {
+            return (
+              <span key={a.si} style={{ display: "inline-flex", alignItems: "center", gap: 6, fontFamily: F.mono, fontSize: fs(11), color: tx2 }}>
+                <span
+                  aria-hidden="true"
+                  data-vbar-swatch={a.si === 0 ? "solid" : "outline"}
+                  style={{
+                    width: 10, height: 10, borderRadius: 2, boxSizing: "border-box",
+                    border: "1.5px solid " + tx2,
+                    background: a.si === 0 ? tx2 : "transparent",
+                  }}
+                />
+                {a.s.name}
+              </span>
+            );
+          })}
+        </div>
+      ) : null}
+      <svg width={w} height={ch + 28 + pad} style={{ display: "block" }}>
+        {items.map(function (item, idx) {
+          var x = idx * (slotW + 6);
+          var vals = active.map(function (a) { return (item.values && item.values[a.si]) || 0; });
+          var heights = vals.map(function (v, j) { return Math.max(2, Math.round((v / active[j].max) * ch)); });
+          var any = vals.some(function (v) { return v > 0; });
+          var top = pad + ch - Math.max.apply(null, heights);
+          var name = item.label + " · " + active.map(function (a, j) {
+            return a.s.name + " " + a.s.fmt(vals[j], false);
+          }).join(" · ");
+          return (
+            <g
+              key={idx}
+              data-vbar-slot={item.label}
+              onClick={item.onClick || undefined}
+              {...pressable(item.onClick, name)}
+              style={item.onClick ? { cursor: "pointer" } : undefined}>
+              {any ? <title>{name}</title> : null}
+              {item.onClick ? (
+                <rect x={x} y={0} width={slotW} height={ch + 28 + pad} fill="transparent" style={{ pointerEvents: "all" }} />
+              ) : null}
+              {active.map(function (a, j) {
+                var v = vals[j];
+                var bh = heights[j];
+                var bx = x + j * (barW + V_BARS_PAIR_GAP_PX);
+                var col = item.color || amber;
+                // The outlined bar is drawn half a stroke INSIDE its box, so
+                // both bars of a pair keep the same outer width and baseline.
+                var outlined = a.si > 0 && v > 0;
+                return (
+                  <rect
+                    key={a.si}
+                    data-vbar={a.si === 0 ? "solid" : "outline"}
+                    x={outlined ? bx + 0.75 : bx}
+                    y={outlined ? pad + ch - bh + 0.75 : pad + ch - bh}
+                    width={outlined ? barW - 1.5 : barW}
+                    height={outlined ? Math.max(0.5, bh - 1.5) : bh}
+                    rx={3}
+                    opacity={v > 0 ? (outlined ? "1" : "0.88") : "0.3"}
+                    // Fill and stroke via style, as in `vBars`: a themeable
+                    // `var(--c-…)` colour does not resolve in a presentation
+                    // attribute on WebKit.
+                    style={outlined
+                      ? { fill: alpha(col, "40"), stroke: col, strokeWidth: 1.5 }
+                      : { fill: col }}
+                  />
+                );
+              })}
+              <text
+                x={x + slotW / 2}
+                y={pad + ch + 14}
+                textAnchor="middle"
+                fontFamily={F.mono}
+                style={{ fontSize: fs(11), fill: tx2 }}>
+                {narrow && item.short ? item.short : item.label}
+              </text>
+              {any ? active.map(function (a, j) {
+                return (
+                  <text
+                    key={a.si}
+                    x={x + slotW / 2}
+                    y={top - 3 - (k - 1 - j) * V_BARS_LABEL_LINE_PX}
+                    textAnchor="middle"
+                    fontFamily={F.mono}
+                    style={{ fontSize: fs(10), fill: a.si === 0 ? txt : tx2 }}>
+                    {a.s.fmt(vals[j], narrow)}
+                  </text>
+                );
+              }) : null}
+            </g>
+          );
+        })}
+      </svg>
+    </div>
   );
 }
 

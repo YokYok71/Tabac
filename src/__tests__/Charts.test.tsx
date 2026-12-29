@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, fireEvent } from "@testing-library/react";
-import { hBars, vBars, donutChart, calendarHeatmap } from "../components/Charts.jsx";
+import { hBars, vBars, vBarsPaired, donutChart, calendarHeatmap } from "../components/Charts.jsx";
 import { C } from "../theme-curator.ts";
 
 // ── hBars ─────────────────────────────────────────────────────────────────────
@@ -177,6 +177,107 @@ describe("vBars(items, w, hh)", () => {
     const group = container.querySelector("g") as SVGGElement;
     fireEvent.click(group);
     expect(handler).toHaveBeenCalled();
+  });
+});
+
+// ── vBarsPaired ─────────────────────────────────────────────────────────────
+
+describe("vBarsPaired(items, series, w, hh)", () => {
+  const series = [
+    { name: "Grams (g)", fmt: (v: number) => String(v) },
+    { name: "Hours (h)", fmt: (v: number, narrow: boolean) => (narrow ? Math.round(v) : v) + "h" },
+  ];
+  const height = (r: Element) => Number(r.getAttribute("height"));
+
+  it("returns null without items, and when every value is zero", () => {
+    expect(render(<>{vBarsPaired([], series, 300)}</>).container.querySelector("svg")).toBeNull();
+    const zeros = [{ label: "2026", values: [0, 0] }];
+    expect(render(<>{vBarsPaired(zeros, series, 300)}</>).container.querySelector("svg")).toBeNull();
+  });
+
+  it("draws two bars a slot, the first measure solid and the second outlined", () => {
+    const items = [{ label: "2025", values: [10, 4] }, { label: "2026", values: [20, 2] }];
+    const { container } = render(<>{vBarsPaired(items, series, 300)}</>);
+    const slots = Array.from(container.querySelectorAll("g[data-vbar-slot]"));
+    expect(slots).toHaveLength(2);
+    slots.forEach((g) => {
+      const kinds = Array.from(g.querySelectorAll("rect[data-vbar]")).map((r) => r.getAttribute("data-vbar"));
+      expect(kinds).toEqual(["solid", "outline"]);
+    });
+    // Figures stacked in the order of the legend, under the slot's label.
+    const texts = Array.from(slots[1]!.querySelectorAll("text")).map((x) => x.textContent);
+    expect(texts).toEqual(["2026", "20", "2h"]);
+  });
+
+  it("scales each measure on its own maximum", () => {
+    // 20 g is the largest weight and 4 h the largest duration: both reach the
+    // full height although the numbers have nothing in common.
+    const items = [{ label: "2025", values: [10, 4] }, { label: "2026", values: [20, 2] }];
+    const { container } = render(<>{vBarsPaired(items, series, 300, 100)}</>);
+    const solids = Array.from(container.querySelectorAll('rect[data-vbar="solid"]'));
+    const outlines = Array.from(container.querySelectorAll('rect[data-vbar="outline"]'));
+    expect(height(solids[1]!)).toBe(100);
+    expect(height(solids[0]!)).toBe(50);
+    // The outline is drawn half a stroke inside its box: 100 − 1.5 and 50 − 1.5.
+    expect(height(outlines[0]!)).toBe(98.5);
+    expect(height(outlines[1]!)).toBe(48.5);
+  });
+
+  it("shows a legend naming both measures", () => {
+    const { container } = render(<>{vBarsPaired([{ label: "2026", values: [20, 2] }], series, 300)}</>);
+    expect(container).toHaveTextContent("Grams (g)");
+    expect(container).toHaveTextContent("Hours (h)");
+    expect(container.querySelector('[data-vbar-swatch="solid"]')).toBeTruthy();
+    expect(container.querySelector('[data-vbar-swatch="outline"]')).toBeTruthy();
+  });
+
+  it("leaves out a measure that is zero everywhere, legend included", () => {
+    const items = [{ label: "2025", values: [0, 4] }, { label: "2026", values: [0, 2] }];
+    const { container } = render(<>{vBarsPaired(items, series, 300)}</>);
+    expect(container.querySelectorAll("rect[data-vbar]")).toHaveLength(2);
+    expect(container.querySelectorAll('rect[data-vbar="solid"]')).toHaveLength(0);
+    expect(container).not.toHaveTextContent("Grams (g)");
+    expect(container.querySelector("[data-vbar-swatch]")).toBeNull();
+  });
+
+  it("tells the formatter when the slot is narrow, and uses the short label then", () => {
+    const ten = Array.from({ length: 10 }, (_, i) => ({
+      label: String(2017 + i), short: "\u2019" + String(17 + i), values: i === 9 ? [200, 27.9] : [0, 0],
+    }));
+    // 280 px for ten slots: 28 px each.
+    const narrow = render(<>{vBarsPaired(ten, series, 280)}</>);
+    expect(narrow.container).toHaveTextContent("\u201926");
+    expect(narrow.container).toHaveTextContent("28h");
+    narrow.unmount();
+    const wide = render(<>{vBarsPaired(ten, series, 560)}</>);
+    expect(wide.container).toHaveTextContent("2026");
+    expect(wide.container).toHaveTextContent("27.9h");
+  });
+
+  it("keeps an empty slot on the axis, without a figure, and not clickable", () => {
+    const handler = vi.fn();
+    const items = [{ label: "2025", values: [0, 0] }, { label: "2026", values: [7, 1], onClick: handler }];
+    const { container } = render(<>{vBarsPaired(items, series, 300)}</>);
+    const slots = Array.from(container.querySelectorAll("g[data-vbar-slot]"));
+    expect(Array.from(slots[0]!.querySelectorAll("text")).map((x) => x.textContent)).toEqual(["2025"]);
+    expect(slots[0]!.getAttribute("role")).toBeNull();
+    // The accessible name carries both measures in full, never the short form.
+    expect(slots[1]!.getAttribute("role")).toBe("button");
+    expect(slots[1]!.getAttribute("aria-label")).toBe("2026 · Grams (g) 7 · Hours (h) 1h");
+    fireEvent.click(slots[1]!);
+    fireEvent.keyDown(slots[1]!, { key: "Enter" });
+    expect(handler).toHaveBeenCalledTimes(2);
+  });
+
+  it("paints both bars of a slot with the slot's own colour", () => {
+    const items = [{ label: "2025", color: "rgb(1, 2, 3)", values: [5, 5] }, { label: "2026", color: "rgb(9, 8, 7)", values: [5, 5] }];
+    const { container } = render(<>{vBarsPaired(items, series, 300)}</>);
+    const slots = Array.from(container.querySelectorAll("g[data-vbar-slot]"));
+    const solid = (g: Element) => (g.querySelector('rect[data-vbar="solid"]') as SVGRectElement).style.fill;
+    const stroke = (g: Element) => (g.querySelector('rect[data-vbar="outline"]') as SVGRectElement).style.stroke;
+    expect(solid(slots[0]!)).toBe("rgb(1, 2, 3)");
+    expect(stroke(slots[0]!)).toBe("rgb(1, 2, 3)");
+    expect(solid(slots[1]!)).toBe("rgb(9, 8, 7)");
   });
 });
 

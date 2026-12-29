@@ -5,7 +5,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAppCtx } from "../../AppContext.tsx";
 import {
-  hBars, vBars, donutChart, calendarHeatmap,
+  hBars, vBars, vBarsPaired, donutChart, calendarHeatmap,
 } from "../../components/Charts.jsx";
 import {
   CATS, CATS_EN, SHAPES_EN, BOWL_MATS_EN, STEM_MATS_EN,
@@ -19,7 +19,7 @@ import { computeTrailingYearConsumption, computeYearConsumption, JOURNAL_LAST_12
 // The categories come from THE palette (constants.ts, via catColor)
 // — this view used to import a SECOND, divergent one aliased to the same name,
 // which is exactly why the split went unnoticed for so long.
-import { alpha, fs, C, F, CARD_BG, CARD_SHADOW, CURATOR_CHART_COLORS as PIPE_COLORS, catColor } from "../../theme-curator.ts";
+import { alpha, fs, C, F, CARD_BG, CARD_SHADOW, CURATOR_CHART_COLORS as PIPE_COLORS, YEAR_COLORS, catColor } from "../../theme-curator.ts";
 import {
   Stars, Lbl, IconBtn, ScreenWash, TopBar, PressCard,
   PageTitle, useEnter,
@@ -151,26 +151,31 @@ export function CuratorStatsView() {
         label: monthLabel(x[0]), value: x[1] as number, color: C.sage, unit: weightUnit,
         onClick: () => navToJournalFiltered && navToJournalFiltered(String(x[0]).slice(0, 4)),
       }));
-    const yearlyDur = (chartData.yearlyDur || []).map((x: any) => ({
-      label: x[0] as string, value: x[1] as number, color: C.brassHi, unit: "h",
-      onClick: () => navToJournalFiltered && navToJournalFiltered(x[0]),
-    }));
     // THE LAST TEN CALENDAR YEARS, THE CURRENT ONE INCLUDED, AS VERTICAL BARS
-    // (the user's ruling, 29 Dec 2026). A FIXED axis: a year without a session
-    // keeps its slot, empty, so the chart reads as time and a single year of
-    // data is one bar at the right rather than one bar as wide as the card.
-    // The value is rounded like the hero above it (whole grams, tenths of an
-    // ounce) — ten labels have 28 px each on a phone. Only a year that holds
-    // something is clickable: the journal has no such year to filter on.
+    // (the user's ruling, 29 Dec 2026) — and BOTH measures on it: the grams
+    // smoked and the hours of sessions, two bars per year, each year in its
+    // own colour (`YEAR_COLORS`). A FIXED axis: a year without a session keeps
+    // its slot, empty, so the chart reads as time and a single year of data is
+    // one pair at the right rather than one bar as wide as the card. The
+    // weight is rounded like the hero above it (whole grams, tenths of an
+    // ounce); the hours arrive rounded to a tenth from `computeChartStats`.
+    // Only a year that holds something is clickable: the journal has no such
+    // year to filter on.
     const thisYearNum = new Date().getFullYear();
     const weightByYear: Record<string, number> = {};
     (chartData.yearlyWeight || []).forEach((x: any) => { weightByYear[String(x[0])] = x[1] as number; });
-    const yearlyWeight = Array.from({ length: YEARLY_CHART_YEARS }, (_, i) => {
-      const y = String(thisYearNum - (YEARLY_CHART_YEARS - 1) + i);
-      const v = roundAggregateWeight(weightByYear[y] || 0, weightUnit);
+    const hoursByYear: Record<string, number> = {};
+    (chartData.yearlyDur || []).forEach((x: any) => { hoursByYear[String(x[0])] = x[1] as number; });
+    const yearly = Array.from({ length: YEARLY_CHART_YEARS }, (_, i) => {
+      const yearNum = thisYearNum - (YEARLY_CHART_YEARS - 1) + i;
+      const y = String(yearNum);
+      const grams = roundAggregateWeight(weightByYear[y] || 0, weightUnit);
+      const hours = hoursByYear[y] || 0;
       return {
-        label: y, short: "\u2019" + y.slice(2), value: v, color: C.sage, unit: weightUnit,
-        ...(v > 0 ? { onClick: () => navToJournalFiltered && navToJournalFiltered(y) } : {}),
+        label: y, short: "\u2019" + y.slice(2),
+        color: YEAR_COLORS[yearNum % YEAR_COLORS.length] as string,
+        values: [grams, hours],
+        ...(grams > 0 || hours > 0 ? { onClick: () => navToJournalFiltered && navToJournalFiltered(y) } : {}),
       };
     });
     const topTobaccos = (chartData.topTobaccos || []).map((x: any, i: number) => ({
@@ -235,7 +240,7 @@ export function CuratorStatsView() {
       };
     });
     return { catW, brandW, ratings, pShapes, pBowl, pStem,
-      monthlyDur, monthlyWeight, yearlyDur, yearlyWeight, topTobaccos, topPipes,
+      monthlyDur, monthlyWeight, yearly, topTobaccos, topPipes,
       locCities, locCountries };
     // `lang` is here as the proxy for `xl` (a closure created on
     // every App render that depends on `lang`); listing `xl` directly
@@ -903,17 +908,22 @@ export function CuratorStatsView() {
               </Card>
             )}
 
-            {/* Yearly duration */}
-            {ci.yearlyDur.length > 0 && (
-              <Card title={t ? t("stat_chart_session_year") : "Durée séances par année (h)"} accent={C.brassHi}>
-                {bars(ci.yearlyDur, chartWidth())}
-              </Card>
-            )}
-
-            {/* Yearly weight */}
-            {ci.yearlyWeight.some((x: any) => x.value > 0) && (
-              <Card title={(t ? t("stat_chart_year_weight") : "Tabac fumé par année") + ` (${weightUnit})`} accent={C.sage}>
-                {vBars(ci.yearlyWeight, chartWidth(), 110, chartNum)}
+            {/* Yearly weight AND duration, one pair of bars per year */}
+            {ci.yearly.some((x: any) => x.values[0] > 0 || x.values[1] > 0) && (
+              <Card title={t ? t("stat_chart_year_both") : "Tabac et durée par année"} accent={C.sage}>
+                {vBarsPaired(ci.yearly, [
+                  {
+                    name: (t ? t("stat_legend_smoked") : "Tabac fumé") + ` (${weightUnit})`,
+                    fmt: (v: number) => chartNum(v),
+                  },
+                  {
+                    // In a narrow slot (ten years on a phone) a figure of two
+                    // digits or more drops its decimal: « 27,9h » is wider
+                    // than the 28 px the slot has.
+                    name: (t ? t("lbl_duration") : "Durée") + " (h)",
+                    fmt: (v: number, narrow: boolean) => chartNum(narrow && v >= 10 ? Math.round(v) : v) + "h",
+                  },
+                ], chartWidth(), 110)}
               </Card>
             )}
 

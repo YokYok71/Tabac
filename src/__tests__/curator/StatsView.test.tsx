@@ -255,44 +255,88 @@ describe("StatsView — tiles are clickable", () => {
     }
   });
 
-  it("the yearly consumption is ten vertical bars, the current year last", () => {
+  // The card is found by its title; its chart is the SVG inside it.
+  function yearlyCard(container: HTMLElement): HTMLElement | null {
+    const title = Array.from(container.querySelectorAll<HTMLElement>("*"))
+      .find((el) => el.children.length === 0 && /stat_chart_year_both/.test(el.textContent || ""));
+    let card: HTMLElement | null = title || null;
+    while (card && !card.querySelector("svg")) card = card.parentElement;
+    return card;
+  }
+
+  it("the yearly chart is ten slots of two bars, grams and hours, the current year last", () => {
     const navToJournalFiltered = vi.fn();
     const { container } = renderWithCtx(<CuratorStatsView />, {
       ...baseCtx, navToJournalFiltered,
       // A year older than the axis (dropped) and one in the future (dropped
       // too: the axis ends on the current year).
-      chartData: { ...baseCtx.chartData, yearlyWeight: [
-        [String(thisYear - 12), 300], [String(thisYear - 3), 120.4], [String(thisYear), 86.6], [String(thisYear + 1), 9],
-      ] },
+      chartData: {
+        ...baseCtx.chartData,
+        yearlyWeight: [
+          [String(thisYear - 12), 300], [String(thisYear - 3), 120.4], [String(thisYear), 86.6], [String(thisYear + 1), 9],
+        ],
+        yearlyDur: [[String(thisYear - 12), 40], [String(thisYear - 3), 31], [String(thisYear), 12.5]],
+      },
     });
-    // The card is found by its title; its chart is the SVG inside it.
-    const title = Array.from(container.querySelectorAll<HTMLElement>("*"))
-      .find((el) => el.children.length === 0 && /stat_chart_year_weight/.test(el.textContent || ""));
-    expect(title, "expected the yearly consumption card").toBeTruthy();
-    let card: HTMLElement | null = title!;
-    while (card && !card.querySelector("svg")) card = card.parentElement;
-    const groups = Array.from(card!.querySelectorAll("svg g"));
+    const card = yearlyCard(container);
+    expect(card, "expected the yearly card").toBeTruthy();
+    const groups = Array.from(card!.querySelectorAll("svg g[data-vbar-slot]"));
     expect(groups, "ten slots, whatever the data").toHaveLength(10);
+    expect(groups[0]!.getAttribute("data-vbar-slot")).toBe(String(thisYear - 9));
+    expect(groups[9]!.getAttribute("data-vbar-slot")).toBe(String(thisYear));
+    // Two bars a slot: the grams solid, the hours outlined.
+    groups.forEach((g) => {
+      expect(g.querySelectorAll('rect[data-vbar="solid"]')).toHaveLength(1);
+      expect(g.querySelectorAll('rect[data-vbar="outline"]')).toHaveLength(1);
+    });
     // jsdom's window is 1024 px wide, so the chart is 560 px and the slots
-    // carry the full year.
-    const labels = groups.map((g) => g.querySelector("text")!.textContent);
-    expect(labels[0]).toBe(String(thisYear - 9));
-    expect(labels[9]).toBe(String(thisYear));
-    // Values rounded like the hero: whole grams.
-    expect(groups[9]!.textContent).toBe(String(thisYear) + "87");
-    expect(groups[6]!.textContent).toBe(String(thisYear - 3) + "120");
-    // An empty year is not a button; a year with data opens the journal on it.
+    // carry the full year. The grams are rounded like the hero (whole grams);
+    // the hours keep their tenth and carry their unit.
+    const texts = (g: Element) => Array.from(g.querySelectorAll("text")).map((x) => x.textContent);
+    expect(texts(groups[9]!)).toEqual([String(thisYear), "87", "12,5h"]);
+    expect(texts(groups[6]!)).toEqual([String(thisYear - 3), "120", "31h"]);
+    // An empty year prints no figure and is not a button; a year with data
+    // opens the journal on it.
+    expect(texts(groups[8]!)).toEqual([String(thisYear - 1)]);
     expect(groups[8]!.getAttribute("role")).toBeNull();
     expect(groups[9]!.getAttribute("role")).toBe("button");
     fireEvent.click(groups[9]!);
     expect(navToJournalFiltered).toHaveBeenCalledWith(String(thisYear));
+    // The legend names the two measures, each with its unit.
+    expect(card!.textContent).toContain("stat_legend_smoked (g)");
+    expect(card!.textContent).toContain("lbl_duration (h)");
+    // The separate duration-by-year card is gone: one chart carries both.
+    expect(container.textContent).not.toMatch(/stat_chart_session_year/);
   });
 
-  it("the yearly consumption card is absent while no year holds anything", () => {
+  it("every year of the yearly chart has its own colour", () => {
     const { container } = renderWithCtx(<CuratorStatsView />, {
-      ...baseCtx, chartData: { ...baseCtx.chartData, yearlyWeight: [] },
+      ...baseCtx,
+      chartData: { ...baseCtx.chartData, yearlyWeight: [[String(thisYear), 50]], yearlyDur: [[String(thisYear), 8]] },
     });
-    expect(container.textContent).not.toMatch(/stat_chart_year_weight/);
+    const solids = Array.from(yearlyCard(container)!.querySelectorAll<SVGRectElement>('rect[data-vbar="solid"]'));
+    const fills = solids.map((r) => r.style.fill);
+    expect(fills.every((f) => !!f), "every bar is filled").toBe(true);
+    expect(new Set(fills).size, "ten years, ten colours").toBe(10);
+  });
+
+  it("a cellar kept without weights still gets the yearly chart, with the hours alone", () => {
+    const { container } = renderWithCtx(<CuratorStatsView />, {
+      ...baseCtx,
+      chartData: { ...baseCtx.chartData, yearlyWeight: [], yearlyDur: [[String(thisYear), 8]] },
+    });
+    const card = yearlyCard(container);
+    expect(card, "hours alone must still show the card").toBeTruthy();
+    // One measure: one bar a slot, and no legend to tell two apart.
+    expect(card!.querySelectorAll("svg rect[data-vbar]")).toHaveLength(10);
+    expect(card!.textContent).not.toContain("stat_legend_smoked");
+  });
+
+  it("the yearly card is absent while no year holds anything", () => {
+    const { container } = renderWithCtx(<CuratorStatsView />, {
+      ...baseCtx, chartData: { ...baseCtx.chartData, yearlyWeight: [], yearlyDur: [] },
+    });
+    expect(container.textContent).not.toMatch(/stat_chart_year_both/);
   });
 
   it("the avg-duration tile opens the journal (all sessions)", () => {
