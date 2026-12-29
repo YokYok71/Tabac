@@ -493,7 +493,7 @@ export function CuratorJournalView() {
 
         {/* Dedicated chip when the user lands here from
             the StatsView heatmap (a precise day). Stands above the
-            three regular filter dropdowns so it's clearly the
+            regular filter dropdowns so it's clearly the
             narrowest filter; tapping the × clears just the date and
             falls back to the (currently empty) year filter. */}
         {journalFilterDate && (
@@ -552,7 +552,8 @@ export function CuratorJournalView() {
           </div>
         )}
 
-        {/* Three composing filters (pipe / tabac / year).
+        {/* Five composing filters (pipe / tabac / year, then country and
+            locality once a session carries the information).
             Pipe and tobacco lists only contain entities used in at least
             one session — never an option that yields zero hits. Year
             covers every year that has at least one dated session. AND

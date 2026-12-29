@@ -220,10 +220,10 @@ export function rotateDailyHero<T>(list: T[], now: number, pool = 4, bucketMs: n
  * explicit); returns [] on empty, at most `min(size, length)` items.
  *
  * Gained the optional `bucketMs` cadence (mirrors rotateDailyHero).
- * The Home "Ce soir ?" list passes FEATURE_ROTATE_MS (12 h) so it rotates on
- * the SAME cadence as the featured "du moment" picks — the previous day-only
- * cadence combined with a window that covered the whole (post-hero) pool made
- * the runners-up look frozen while only the featured tobacco changed.
+ * It was added for the Home "Ce soir ?" list, which passed FEATURE_ROTATE_MS
+ * (12 h) to rotate on the SAME cadence as the featured "du moment" picks. That
+ * list is a `seededShuffle` now; the two callers left (the "À surveiller" and
+ * "À point" runners-up) pass no cadence and rotate daily.
  */
 export function dailyWindow<T>(
   list: T[] | null | undefined,

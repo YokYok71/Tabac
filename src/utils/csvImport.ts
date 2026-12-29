@@ -424,9 +424,10 @@ var CSV_COLUMNS: Record<string, Record<string, string>> = {
   age: { fr: "Age", en: "Age", es: "Edad", de: "Alter", it: "Età", pt: "Idade" },
 
   // ── columns of the FOUR OTHER BLOCKS (pipes / wishes / accessories /
-  // sessions). They are PURELY FOR DISPLAY: `parseTobaccoCsv` stops at the
-  // first `=== SECTION ===` marker, so the reader never sees them and no
-  // folding constraint weighs on them.
+  // sessions). They were PURELY FOR DISPLAY when written — `parseTobaccoCsv`
+  // stopped at the first `=== SECTION ===` marker. It no longer does: the
+  // pipes, wishlist and accessories sections are read back (`CSV_SECTIONS`),
+  // so only the sessions block is still display-only.
   //
   // They are here ANYWAY, and that is the point: an export whose tobaccos block
   // was translated and the four others French would be a MIXED file — that

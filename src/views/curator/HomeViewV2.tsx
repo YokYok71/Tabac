@@ -104,7 +104,8 @@ function ZoneHead({ title, sub, accent }: { title: string; sub?: string | undefi
     <div style={{ padding: "18px 12px 10px", display: "flex", alignItems: "baseline", gap: 10 }}>
       <span style={{ width: 5, height: 18, background: accent, borderRadius: 1, boxShadow: `0 0 8px ${alpha(accent, "66")}` }} />
       {/* An `<h2>`, like `SectionHead` on every other page — the
-          Home's three zones (Agir / Tableau de bord / Les moments) were spans,
+          Home's zones (three when this was written — Agir / Tableau de bord /
+          Les moments — seven today) were spans,
           so it had no navigable structure under its title either. */}
       <h2 style={{ fontFamily: F.display, fontSize: fs(24), color: C.ivory, fontStyle: "italic", letterSpacing: -0.3, fontWeight: 400, margin: 0 }}>{title}</h2>
       {sub && <Lbl size={9.5} color={C.tx2} weight={400} style={{ marginLeft: "auto", letterSpacing: 1.4, alignSelf: "center" }}>{sub}</Lbl>}

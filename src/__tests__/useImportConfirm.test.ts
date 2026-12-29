@@ -3242,6 +3242,43 @@ describe("keepModalOpen — the CSV panel must stay readable", () => {
       "the flag is the only way to keep the report on screen").not.toHaveBeenCalled();
   });
 
+  it("the PICKER path carries the caller's recap and the flag through to the apply", () => {
+    // This is the path the CSV import really takes: no `autoApply`, the
+    // Replace / Merge panel opens, the user confirms. The two options were
+    // read on the auto-apply branch only, so the confirmed import fell back
+    // on the generic merge alert, the row-level report was never raised and
+    // Settings closed over it. Every other case here passes `autoApply`,
+    // which is why none of them saw it.
+    const setImportModal = vi.fn();
+    const onMerged = vi.fn();
+    const alertSpy = vi.spyOn(window, "alert").mockImplementation(() => {});
+    try {
+      const props = makeProps({ data: baseLocal, setImportModal });
+      const { result } = renderHook(() => useImportConfirm(props as any));
+      act(() => {
+        result.current.stageImport(csvish, "file", { mergeOnly: true, onMerged, keepModalOpen: true });
+      });
+      expect(result.current.importConfirm, "the panel must be open, nothing applied yet").toBeTruthy();
+      expect(onMerged).not.toHaveBeenCalled();
+      act(() => { result.current.applyImport("merge"); });
+      expect(onMerged, "the caller's recap must run once the merge is confirmed").toHaveBeenCalledTimes(1);
+      expect(alertSpy, "the generic merge alert must not double the caller's recap").not.toHaveBeenCalled();
+      expect(setImportModal, "the flag must keep Settings open for the report").not.toHaveBeenCalled();
+    } finally {
+      alertSpy.mockRestore();
+    }
+  });
+
+  it("the picker path without a recap of its own keeps the generic merge recap and closes Settings", () => {
+    // The JSON import: no `onMerged`, no flag. Nothing about it may change.
+    const setImportModal = vi.fn();
+    const props = makeProps({ data: baseLocal, setImportModal });
+    const { result } = renderHook(() => useImportConfirm(props as any));
+    act(() => { result.current.stageImport(csvish, "file", {}); });
+    act(() => { result.current.applyImport("merge"); });
+    expect(setImportModal).toHaveBeenCalledWith(false);
+  });
+
   it("the « drive » import never touches Settings, flag or not", () => {
     // Scope guard: a careless fix could make the modal state depend on the
     // flag alone and start closing (or leaving open) a modal the drive path

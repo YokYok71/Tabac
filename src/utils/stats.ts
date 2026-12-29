@@ -714,7 +714,7 @@ export function computeAromaProfile(
     if (!s) return;
     // Validate against the aroma wheel (parity with
     // tasteProfile) so a forged/legacy session can't inject a junk key into the
-    // "Profil gustatif" chart. sanitizeAromas drops unknown/non-string + dedups.
+    // "Profil aromatique" chart. sanitizeAromas drops unknown/non-string + dedups.
     var arr = sanitizeAromas(s.aromas);
     if (arr.length === 0) return;
     arr.forEach(function (k: string) {

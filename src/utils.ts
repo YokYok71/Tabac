@@ -945,7 +945,7 @@ export function refreshSnapshotsForRemoval(
 // the same id and cleared `lotId` on its sessions. Unattended, in the 30-day
 // sweep, with no message.
 //
-// This is the key `checkLotInvariants` already uses for the balance, so the
+// This is the key `checkBalanceInvariants` already builds for the balance, so the
 // arithmetic and the deletion now agree on what identifies a lot. One helper
 // so the two sides cannot drift.
 export function lotRefKey(tobaccoId: any, lotId: any): string {

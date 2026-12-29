@@ -15,6 +15,7 @@
 // group. Tested in shopping.test.ts.
 
 import { safeNonNeg } from "./stats.ts";
+import { compareByBrandThenName } from "./sortBrandName.ts";
 
 export interface ShoppingItem {
   key: string;
@@ -34,11 +35,6 @@ export type ShoppingReason = "manual" | "low" | "out";
 export interface ShoppingList {
   restock: ShoppingItem[];
   wishes: ShoppingItem[];
-}
-
-function byBrandThenName(a: ShoppingItem, b: ShoppingItem): number {
-  return String(a.brand || "").localeCompare(String(b.brand || ""))
-    || String(a.name || "").localeCompare(String(b.name || ""));
 }
 
 // Active (non-finished, non-trashed) weight of a tobacco, in the
@@ -160,8 +156,8 @@ export function computeShoppingList(
     });
   });
 
-  restock.sort(byBrandThenName);
-  wishes.sort(byBrandThenName);
+  restock.sort(compareByBrandThenName);
+  wishes.sort(compareByBrandThenName);
   return { restock: restock, wishes: wishes };
 }
 

@@ -11,9 +11,10 @@
 // plutôt que celui que j'ai déjà ? ») and it means one column can answer
 // questions the other cannot:
 //
-//   FACTUAL   category, cut, composition, strength, room note, taste, ageing,
-//             description — a catalogue entry carries all of these, so both
-//             sides answer and this is where a purchase decision is made.
+//   FACTUAL   category, cut, composition, strength, room note, taste, ageing
+//             — a catalogue entry carries all of these, so both sides
+//             answer and this is where a purchase decision is made. (The
+//             builders also fill `description`; no row shows it.)
 //   EXPERIENCE your rating, stock, oldest lot, sessions, average session rating,
 //             cost per bowl, aromas you perceived — these exist only for what
 //             you own. A catalogue or wishlist column reports `null` here.

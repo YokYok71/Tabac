@@ -215,7 +215,8 @@ export function CuratorStatsView() {
     }));
     // Session counts by commune + by country (the spot/POI is
     // ignored on purpose — only commune + country are aggregated). Pure,
-    // top 10 each. Display-only (no drill-down filter for location yet).
+    // top 10 each. Each bar opens the journal filtered on that commune or
+    // country (`navToJournalFilteredByLocation`).
     const _loc = computeLocationStats(data?.sessions || [], 10);
     const locCities = _loc.byCity.map((x: any, i: number) => ({
       label: x.label, value: x.count, color: PIPE_COLORS[i % PIPE_COLORS.length],

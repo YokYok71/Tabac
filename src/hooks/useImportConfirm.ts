@@ -665,6 +665,17 @@ export interface ImportConfirmState {
   csvSummary?: {
     rows: number; lots: number; issues: number; ignoredColumns: string[];
   } | undefined;
+  /** The caller's own recap and its wish to keep Settings open, CARRIED
+   *  THROUGH THE PANEL. `stageImport` read both on its auto-apply branch
+   *  only; when the CSV import moved to this panel (it used to auto-merge)
+   *  neither was stored here, so the confirmed import ran the generic merge
+   *  alert instead, the row-level report (`csvIssues`) was never raised and
+   *  Settings closed over the place it would have appeared. Found by an audit
+   *  of `docs/architecture.md` against the code, 29 Dec 2026; no test saw it
+   *  because every case that threaded these two options passed `autoApply`,
+   *  and the CSV hook's own test mocks `stageImport`. */
+  onMerged?: ((summary: MergeSummary) => void) | undefined;
+  keepModalOpen?: boolean | undefined;
 }
 
 export function useImportConfirm({
@@ -917,6 +928,8 @@ export function useImportConfirm({
       replaceIsLossless: (options && options.replaceIsLossless) || undefined,
       unencryptedFile: (options && options.unencryptedFile) || undefined,
       csvSummary: (options && options.csvSummary) || undefined,
+      onMerged: (options && options.onMerged) || undefined,
+      keepModalOpen: (options && options.keepModalOpen) || undefined,
     });
   }
 
@@ -1061,9 +1074,12 @@ export function useImportConfirm({
       selection,
       importConfirm.apiKey,
       importConfirm.apiKeyProvider,
-      mode === "merge" ? _mergeRecapAlert : undefined,
+      // The caller's recap when it brought one (the CSV import), the generic
+      // merge recap otherwise. Both are for a MERGE only: a replace has
+      // nothing to recap and always closes Settings.
+      mode === "merge" ? (importConfirm.onMerged || _mergeRecapAlert) : undefined,
       importConfirm.settings,
-      undefined,
+      mode === "merge" ? !!importConfirm.keepModalOpen : undefined,
       importConfirm.onApplied,
     );
   }
@@ -2144,8 +2160,9 @@ export function useImportConfirm({
     // (`cave-weight-unit: "oz"` beside a default weight expressed in oz).
     // Feeding those through `saveWeightUnit` would CONVERT them a second time.
     // Routing ~20 setters while suppressing the conversions is a manual reload
-    // with more ways to be wrong; four of these keys are read pre-mount
-    // (main.jsx) and cannot be applied any other way at all.
+    // with more ways to be wrong; four of these keys are read once at startup
+    // (language, theme and mode pre-mount in main.jsx, the font scale in
+    // App.tsx's initial state) and cannot be applied any other way at all.
     //
     // It waits for `photoWrites`: those writes are asynchronous, and reloading
     // over them would lose exactly the photos the sibling photo fix exists to
