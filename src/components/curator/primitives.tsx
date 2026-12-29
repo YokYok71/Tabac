@@ -645,7 +645,14 @@ export function PressCard({ children, onClick, style, ariaLabel, ariaBusy, ariaD
       aria-expanded={ariaExpanded}
       aria-describedby={ariaDescribedBy}
       tabIndex={onClick || ariaDisabled || ariaBusy ? 0 : undefined}
-      aria-label={ariaLabel}
+      // The name goes with the ROLE. A card with no `onClick` is a plain div,
+      // and ARIA forbids `aria-label` on an element without a role
+      // (`aria-prohibited-attr`): the hero of a fiche WITHOUT a photo passes
+      // `onClick={undefined}` and a label, and announced a nameless « Image »
+      // group. Found by the fiche cases of `a11y.curator.test.tsx` the day
+      // they were written; fixed here for the same reason as the role above —
+      // one sink, many callers.
+      aria-label={onClick || ariaDisabled || ariaBusy ? ariaLabel : undefined}
       aria-busy={ariaBusy}
       aria-disabled={ariaDisabled}
       onPointerDown={(e) => {

@@ -1081,10 +1081,15 @@ function Card({
           width: 4, height: 14, background: accent, borderRadius: 1,
           boxShadow: `0 0 8px ${alpha(accent, "66")}`,
         }} />
-        <span style={{
+        {/* An `<h2>`, like `SectionHead` and the Home's `ZoneHead`: these titles
+            were spans, so the page had ONE heading (its `<h1>`) above some
+            twenty charts and a screen-reader user could not jump from card to
+            card. Same metrics as the span it replaces. */}
+        <h2 style={{
+          margin: 0, fontWeight: 400,
           fontFamily: F.display, fontSize: fs(18), color: C.ivory,
           fontStyle: "italic", letterSpacing: -0.2,
-        }}>{title}</span>
+        }}>{title}</h2>
       </div>
       <div style={{ padding: "12px 14px" }}>{children}</div>
     </div>
@@ -1101,7 +1106,13 @@ function MiniCard({
     }}>
       <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 6 }}>
         <span style={{ width: 3, height: 10, background: accent, borderRadius: 1 }} />
-        <Lbl color={accent} size={9.5}>{title}</Lbl>
+        {/* A heading too (see `Card`). Written out rather than wrapped around
+            `Lbl`, whose styles these are: an `<h2>` around a span would size
+            its line box on the heading's own font. */}
+        <h2 style={{
+          margin: 0, fontFamily: F.mono, fontSize: fs(9.5), letterSpacing: 1.6,
+          textTransform: "uppercase", color: accent, fontWeight: 600,
+        }}>{title}</h2>
       </div>
       {children}
     </div>

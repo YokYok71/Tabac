@@ -437,8 +437,13 @@ describe("PressCard — a busy control stays reachable", () => {
     const { container } = render(
       <PressCard ariaLabel="décor"><span>x</span></PressCard>,
     );
-    const el = container.querySelector('[aria-label="décor"]') as HTMLElement;
+    const el = container.firstElementChild as HTMLElement;
+    expect(el.textContent).toBe("x");
     expect(el.getAttribute("role")).toBeNull();
     expect(el.getAttribute("tabindex")).toBeNull();
+    // And it carries NO NAME: ARIA forbids `aria-label` on an element without
+    // a role. This case used to FIND the card by that label — the defect the
+    // fiche cases of `a11y.curator.test.tsx` caught, pinned here as correct.
+    expect(el.getAttribute("aria-label")).toBeNull();
   });
 });

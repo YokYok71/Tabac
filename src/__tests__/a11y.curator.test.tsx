@@ -1,6 +1,7 @@
 // Automated a11y smoke tests using axe-core. Runs the WCAG 2.1 A/AA
-// ruleset on the rendered DOM of eight surfaces (the cases below — not
-// every view: no fiche, form, catalogue or tasting) and fails on ANY
+// ruleset on the rendered DOM of sixteen surfaces (the cases below — the
+// lists, the Statistics page, the three fiches and the five forms; not the
+// catalogue, the tasting or the modals) and fails on ANY
 // violation of the enabled rules, whatever its impact.
 //
 // Goal: catch regressions of the kind we hand-fixed
@@ -8,7 +9,7 @@
 // ARIA on modals). The static audit was done once; this keeps the
 // guarantee live in CI.
 
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { axe, toHaveNoViolations } from "jest-axe";
 import { renderWithCtx } from "./viewTestUtils";
 import { CuratorHomeViewV2 } from "../views/curator/HomeViewV2";
@@ -18,6 +19,15 @@ import { CuratorAccListView } from "../views/curator/AccListView";
 import { CuratorJournalView } from "../views/curator/JournalView";
 import { CuratorTermsGate } from "../views/curator/TermsGate";
 import { CuratorStatsView } from "../views/curator/StatsView";
+import { CuratorInventoryDetailView } from "../views/curator/InventoryDetailView";
+import { CuratorPipesDetailView } from "../views/curator/PipesDetailView";
+import { CuratorAccessoryDetailView } from "../views/curator/AccessoryDetailView";
+import { CuratorTobaccoFormView } from "../views/curator/TobaccoFormView";
+import { CuratorPipeFormView } from "../views/curator/PipeFormView";
+import { CuratorAccessoryFormView } from "../views/curator/AccessoryFormView";
+import { CuratorSessionFormView } from "../views/curator/SessionFormView";
+import { CuratorWishFormView } from "../views/curator/WishFormView";
+import { BT, BP, BA, BJ, BW } from "../constants";
 import { computeStats } from "../utils";
 import { computeChartStats, computeTopTobaccos, computeTopPipes } from "../utils/stats";
 
@@ -247,7 +257,117 @@ describe("a11y smoke — Curator views", () => {
     expect(container.querySelectorAll('[role="button"]').length, "bars that open a filtered list").toBeGreaterThanOrEqual(10);
     expect(container.textContent || "").toMatch(/Vauxmont/);
     expect(container.textContent || "", "the ageing curve, not its empty sentence").not.toMatch(/stat_aging_empty/);
+    // Every card title is a heading (they were spans until 29 Dec 2026, which
+    // axe does not flag: a page with one `<h1>` and no `<h2>` breaks no rule).
+    const headings = Array.from(container.querySelectorAll("h2")).map((h) => h.textContent || "");
+    for (const key of ["stat_chart_cat", "stat_chart_brands", "stat_chart_ratings", "stat_aging_title",
+      "aroma_profile_title", "stat_chart_shapes", "stat_chart_bowl", "stat_chart_stem", "stat_avg_duration",
+      "stat_taste_profile", "stat_calendar_heatmap", "stat_chart_commune", "stat_chart_country",
+      "stat_chart_session_month", "stat_chart_month_weight", "stat_chart_year_both", "stat_chart_spending",
+      "stat_cps_title", "stat_chart_top_tobaccos", "stat_chart_top_pipes"]) {
+      expect(headings.some((h) => h.startsWith(key)), "an <h2> for " + key).toBe(true);
+    }
 
+    const results = await axe(container, axeOpts);
+    expect(results).toHaveNoViolations();
+  });
+
+  // ── THE FICHES ────────────────────────────────────────────────────────────
+  // Each on the richest row of the fixture, so the lot rows, the session
+  // history, the maintenance list and the action bar are all on screen.
+  //
+  // The hero has two shapes and both are covered: WITH a photo it is a button
+  // that opens the lightbox (the tobacco fiche below), WITHOUT one it is a
+  // plain block (the pipe and the accessory). The second is the one that was
+  // wrong: it carried an `aria-label` and no role.
+  it("the tobacco fiche is clean", async () => {
+    const tob = { ...A11Y_TOB, imageUrl: "local-photo-a11y" };
+    const { container } = renderWithCtx(<CuratorInventoryDetailView />, {
+      view: "inv", detail: tob, data: { ...A11Y_DATA, tobaccos: [tob, A11Y_TOB2] },
+      imgLocal: { "local-photo-a11y": "data:image/png;base64,iVBORw0KGgo=" }, setLightbox: vi.fn(),
+    });
+    expect(container.textContent || "").toMatch(/Duskfall/);
+    expect(container.querySelectorAll('button, [role="button"]').length, "controls on the fiche").toBeGreaterThanOrEqual(5);
+    const results = await axe(container, axeOpts);
+    expect(results).toHaveNoViolations();
+  });
+
+  it("the pipe fiche is clean", async () => {
+    const pipe = {
+      ...A11Y_PIPES[0]!, chamberDiameter: "20", chamberDepth: "38", length: "140", weight: "45",
+      notes: "culottage en cours", price: "120", datePurchased: "2024-03-01",
+      maintenance: [{ id: 1, date: "2026-04-01", type: "cleaning", notes: "alcool" }],
+    };
+    const data = { ...A11Y_DATA, pipes: [pipe, A11Y_PIPES[1]!] };
+    const { container } = renderWithCtx(<CuratorPipesDetailView />, {
+      view: "pipes", pipeDet: pipe, data,
+    });
+    expect(container.textContent || "").toMatch(/Early Tide/);
+    expect(container.querySelectorAll('button, [role="button"]').length, "controls on the fiche").toBeGreaterThanOrEqual(5);
+    const results = await axe(container, axeOpts);
+    expect(results).toHaveNoViolations();
+  });
+
+  it("the accessory fiche is clean", async () => {
+    const acc = { ...A11Y_ACC[0]!, notes: "pierre à changer", price: "35", datePurchased: "2025-01-10" };
+    const { container } = renderWithCtx(<CuratorAccessoryDetailView />, {
+      view: "acc", accDet: acc, data: { ...A11Y_DATA, accessories: [acc, A11Y_ACC[1]!] },
+    });
+    expect(container.textContent || "").toMatch(/Tempête/);
+    expect(container.querySelectorAll('button, [role="button"]').length, "controls on the fiche").toBeGreaterThanOrEqual(3);
+    const results = await axe(container, axeOpts);
+    expect(results).toHaveNoViolations();
+  });
+
+  // ── THE FORMS ─────────────────────────────────────────────────────────────
+  // In EDIT mode and filled, which is where the most fields are on screen —
+  // a blank add form hides everything that depends on a value. The count of
+  // form controls is the non-vacuity gate: a form that rendered its header
+  // alone would pass axe with nothing in it.
+  const controls = (c: HTMLElement) => c.querySelectorAll("input, select, textarea").length;
+
+  it("the tobacco form is clean", async () => {
+    const { container } = renderWithCtx(<CuratorTobaccoFormView />, {
+      view: "editT", form: { ...BT, ...A11Y_TOB }, setForm: vi.fn(), data: A11Y_DATA,
+    });
+    expect(controls(container), "fields on the form").toBeGreaterThanOrEqual(6);
+    const results = await axe(container, axeOpts);
+    expect(results).toHaveNoViolations();
+  });
+
+  it("the pipe form is clean", async () => {
+    const { container } = renderWithCtx(<CuratorPipeFormView />, {
+      view: "editP", pipeForm: { ...BP, ...A11Y_PIPES[0]! }, setPipeForm: vi.fn(), data: A11Y_DATA,
+    });
+    expect(controls(container), "fields on the form").toBeGreaterThanOrEqual(6);
+    const results = await axe(container, axeOpts);
+    expect(results).toHaveNoViolations();
+  });
+
+  it("the accessory form is clean", async () => {
+    const { container } = renderWithCtx(<CuratorAccessoryFormView />, {
+      view: "editA", accForm: { ...BA, ...A11Y_ACC[0]! }, setAccForm: vi.fn(), data: A11Y_DATA,
+    });
+    expect(controls(container), "fields on the form").toBeGreaterThanOrEqual(4);
+    const results = await axe(container, axeOpts);
+    expect(results).toHaveNoViolations();
+  });
+
+  it("the session form is clean", async () => {
+    const { container } = renderWithCtx(<CuratorSessionFormView />, {
+      view: "editJ", sessForm: { ...BJ, ...A11Y_SESSIONS[0]! }, setSessForm: vi.fn(), data: A11Y_DATA, BJ,
+      pipeIsActive: (p: any) => !!p && p.status !== "finished",
+    });
+    expect(controls(container), "fields on the form").toBeGreaterThanOrEqual(6);
+    const results = await axe(container, axeOpts);
+    expect(results).toHaveNoViolations();
+  });
+
+  it("the wishlist form is clean", async () => {
+    const { container } = renderWithCtx(<CuratorWishFormView />, {
+      showWishForm: true, editWishId: 1, wishForm: { ...BW, ...A11Y_WISH[0]! }, setWishForm: vi.fn(), data: A11Y_DATA,
+    });
+    expect(controls(container), "fields on the form").toBeGreaterThanOrEqual(4);
     const results = await axe(container, axeOpts);
     expect(results).toHaveNoViolations();
   });
