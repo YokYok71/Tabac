@@ -803,13 +803,12 @@ export function useAiAutoFill({
   // to the form's existing value, exactly as an empty catalogue field does.
   // See the helpers in constants.ts for why null and not "Autre".
   //
-  // THE AGE: the catalogue stores one only for a category that has no family
-  // constant (`dropRedundantAging`), and its page SHOWS the family's for the
-  // others. Copying the stored value alone left the form's age empty for
-  // almost every blend, while a search by the AI filled it. The user asked
-  // for the same rule on both sides (29 Dec 2026): the form receives the age
-  // the catalogue page shows. An age already in the form is kept over the
-  // family's — only a value the catalogue itself stores replaces it.
+  // THE AGE: `hit.agingMax` is the age the catalogue page shows — the row's
+  // own, else its family's (resolved in `formatLookupResult`). It replaces an
+  // age already in the form, like every other field here: the catalogue
+  // overwrites, by the user's convention (29 Dec 2026). The last fallback only
+  // serves a hit whose category the cellar cannot represent: the form keeps
+  // its own category, and an empty age takes that family's.
   function applyDbHit(type: "tobacco" | "wish", hit: TobaccoDbHit) {
     var setter = type === "wish" ? setWishForm : setForm;
     setter(function (f: any) {

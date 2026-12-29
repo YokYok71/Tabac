@@ -35,6 +35,8 @@ import { pickLang } from "./docPage.ts";
 // The user's own catalogue. `catalogueLoad` never rejects (no IndexedDB → a
 // null resolution), so no caller has to handle a throw.
 import { catalogueLoad } from "./catalogueStore.ts";
+import { canonCategory } from "../constants.ts";
+import { effectiveAgingMax } from "../utils.ts";
 
 export interface BlendEntry {
   name: string;
@@ -167,7 +169,16 @@ function formatLookupResult(
     force: e.force,
     roomNote: e.roomNote,
     taste: e.taste,
-    agingMax: e.agingMax,
+    // THE AGE THE CATALOGUE PAGE SHOWS, not only the one a row stores. A row
+    // keeps an age of its own only when its category has no family constant
+    // (`dropRedundantAging`), so the raw field is empty for almost every blend
+    // and every writer fed by this result — the auto-fill, the per-fiche sync,
+    // the bulk pass — had nothing to write. Resolved HERE, once, so the three
+    // cannot disagree. It follows the catalogue's convention like every other
+    // factual field: it replaces what the fiche holds, and only « Ne jamais
+    // écraser depuis la base de référence » keeps a fiche out of the bulk pass
+    // (the user's rule, 29 Dec 2026).
+    agingMax: effectiveAgingMax({ agingMax: e.agingMax, category: canonCategory(e.category) || "" }),
     description: (e.description && pickLang(e.description, lang)) || "",
   };
 }

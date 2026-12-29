@@ -173,12 +173,12 @@ describe("the API is only called when a key is configured", () => {
   });
 });
 
-// ── the age the catalogue page shows is the age the form receives ────────────
+// ── the catalogue's age replaces the form's, like every other field ──────────
 
-describe("a catalogue hit fills the age the catalogue page shows", () => {
-  // The catalogue stores an age only for a category with no family constant;
-  // for the others its page shows the family's. The search used to copy the
-  // stored value alone, so the form's age stayed empty for almost every blend.
+describe("a catalogue hit writes its age into the form", () => {
+  // `hit.agingMax` is the age the catalogue page shows (resolved by the real
+  // lookup — see the catalogue-age cases in CatalogView.test.tsx). The lookup
+  // is mocked here, so these cases pin what `applyDbHit` does with it.
   async function fill(kind: "tobacco" | "wish", hit: Record<string, any>, form: Record<string, any>) {
     lookup.mockResolvedValue(hit);
     const setter = vi.fn();
@@ -194,35 +194,36 @@ describe("a catalogue hit fills the age the catalogue page shows", () => {
   }
   const blank = { brand: "Halvorsen", name: "Duskfall", agingMax: "" };
 
-  it("writes the family age when the catalogue stores none", async () => {
-    const next = await fill("tobacco", HIT, blank);
-    expect(next.category).toBe("Anglais");
+  it("fills an empty age", async () => {
+    const next = await fill("tobacco", { ...HIT, agingMax: "6-10" }, blank);
     expect(next.agingMax).toBe("6-10");
   });
 
-  it("writes it in the wishlist form too", async () => {
-    const next = await fill("wish", { ...HIT, category: "Virginia" }, blank);
+  it("REPLACES an age already typed — the catalogue overwrites", async () => {
+    // The user's convention: what the catalogue says replaces what the fiche
+    // holds. A first version kept the typed age; it was wrong.
+    const next = await fill("tobacco", { ...HIT, agingMax: "6-10" }, { ...blank, agingMax: "12" });
+    expect(next.agingMax).toBe("6-10");
+  });
+
+  it("does the same in the wishlist form", async () => {
+    const next = await fill("wish", { ...HIT, category: "Virginia", agingMax: "15-25" }, { ...blank, agingMax: "12" });
     expect(next.agingMax).toBe("15-25");
   });
 
-  it("a value the catalogue does store still wins", async () => {
-    const next = await fill("tobacco", { ...HIT, category: "Autre", agingMax: "7" }, blank);
-    expect(next.agingMax).toBe("7");
-  });
-
-  it("keeps an age already in the form over the family's", async () => {
-    const next = await fill("tobacco", HIT, { ...blank, agingMax: "12" });
+  it("keeps the form's age when the catalogue has none to give", async () => {
+    const next = await fill("tobacco", { ...HIT, category: "Autre", agingMax: "" }, { ...blank, agingMax: "12" });
     expect(next.agingMax).toBe("12");
   });
 
-  it("uses the form's own category when the catalogue's is not one the cellar knows", async () => {
-    const next = await fill("tobacco", { ...HIT, category: "Pipeweed" }, { ...blank, category: "Latakia" });
+  it("an empty age takes the family's when the catalogue's category is not one the cellar knows", async () => {
+    const next = await fill("tobacco", { ...HIT, category: "Pipeweed", agingMax: "" }, { ...blank, category: "Latakia" });
     expect(next.category).toBe("Latakia");
     expect(next.agingMax).toBe("5-8");
   });
 
   it("writes nothing when neither the catalogue nor the family has an age", async () => {
-    const next = await fill("tobacco", { ...HIT, category: "Autre" }, blank);
+    const next = await fill("tobacco", { ...HIT, category: "Autre", agingMax: "" }, blank);
     expect(next.agingMax).toBe("");
   });
 });

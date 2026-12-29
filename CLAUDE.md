@@ -465,3 +465,16 @@ After every significant task (bug fix, feature, security change, release), alway
       the AI auto-fill uses the provider's server-side `web_search` tool, makes
       no direct request to any third-party site, and the CSP `connect-src` does
       not whitelist one. Do not "improve" it into a fetch.
+
+27. **The reference base OVERWRITES — the catalogue convention.** Set by the
+    user, standing (29 Dec 2026): *« Si j'ai déjà saisi tu dois tout écraser
+    sauf si je coche ne pas écraser. C'est la convention »*. A field the
+    catalogue speaks for (category, cut, blend, force, room note, taste, max
+    age, description) REPLACES what the fiche holds — never « fill only when
+    empty ». The only opt-out is the fiche's checkbox « Ne jamais écraser
+    depuis la base de référence » (`catalogueLock`), which keeps it out of the
+    bulk pass. A field the catalogue does not have (tasting notes, rating,
+    rebuy, photo, lots, tags, a wish's notes and priority…) is never written.
+    The four writers, the field lists and the age case that got this wrong
+    are in `docs/integrations.md` → « What the catalogue writes into the
+    cellar — the convention ». Read it before touching any of them.

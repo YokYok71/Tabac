@@ -157,11 +157,10 @@ function intOrZero(v: string): number {
 
 /** The redundant-aging rule, applied at IMPORT rather than to the data: a catalogue
  *  stores an `agingMax` only for a category the app has NO family default for.
- *  Otherwise `effectiveAgingMax` re-derives it, and the bulk pass and the
- *  per-fiche sync would overwrite an age the user typed with a constant. The
- *  two writers that FILL a fiche (the catalogue's add button, the auto-fill's
- *  catalogue branch) resolve the family's age themselves, on the user's
- *  decision of 29 Dec 2026 — see `applyDbHit` in `useAiAutoFill.ts`. */
+ *  Otherwise the family's is resolved where the value is READ: the catalogue
+ *  page at render, and `formatLookupResult` (`tobaccoDb.ts`) for every writer
+ *  that fills or updates a fiche. So a revision of the family table reaches
+ *  the catalogue at once, and the cellar at the next sync or bulk pass. */
 function dropRedundantAging(cat: string, aging: string): string {
   if (!aging || !cat) return aging;
   return FAMILY_AGING_MAX[cat] ? "" : aging;

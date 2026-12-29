@@ -811,15 +811,14 @@ function CatalogDetailContent({
         <span style={{ color: catColor(entry.category) }}>{xl ? xl(entry.category, CATS_EN) : entry.category}</span>
         <span>·</span>
         <span>{xl ? xl(entry.cut, CUTS_EN) : entry.cut}</span>
-        {/* DERIVED IN THE CATALOGUE, COPIED ON ADD. 1205 of the 1222 catalogue
-            rows carried an agingMax equal to their family's constant, so the
-            column looked like per-blend knowledge and was not. The column now
-            holds only genuinely per-blend values and the family default is
-            resolved here at render. For a while the add button copied the
-            stored value alone, to keep `effectiveAgingMax` re-deriving it; the
-            user reversed that (29 Dec 2026) — a tobacco added from here, or
-            filled by a search, carries the age this line shows. The maturity
-            bands were right either way; the fiche and the form showed no age. */}
+        {/* DERIVED IN THE CATALOGUE, COPIED TO THE CELLAR. 1205 of the 1222
+            catalogue rows carried an agingMax equal to their family's constant,
+            so the column looked like per-blend knowledge and was not. The
+            column now holds only genuinely per-blend values and the family
+            default is resolved here at render. For a while NO writer copied
+            that resolved age, to keep `effectiveAgingMax` re-deriving it; the
+            user reversed that (29 Dec 2026): a fiche added, filled, synced or
+            bulk-updated from the catalogue carries the age this line shows. */}
         {(entry.agingMax || FAMILY_AGING_MAX[entry.category] || "") && (
           <><span>·</span><span>{entry.agingMax || FAMILY_AGING_MAX[entry.category]} {t ? t("lbl_yrs") : "ans"}</span></>
         )}

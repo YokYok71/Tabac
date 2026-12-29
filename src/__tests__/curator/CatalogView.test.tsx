@@ -16,9 +16,11 @@ vi.mock("../../utils/catalogueStore.ts", () => ({
 }));
 
 import { CuratorCatalogView } from "../../views/curator/CatalogView";
-import { _resetTobaccoDbForTests, loadTobaccoDb } from "../../utils/tobaccoDb";
+import { _resetTobaccoDbForTests, loadTobaccoDb, tobaccoDbLookupSync } from "../../utils/tobaccoDb";
+import { planCatalogueApply } from "../../utils/catalogueApply";
+import { catalogueCanFill } from "../../hooks/useDbSync";
 import { BT, BW } from "../../constants";
-import { FAMILY_AGING_MAX, effectiveAgingMax } from "../../utils";
+import { FAMILY_AGING_MAX } from "../../utils";
 
 beforeEach(() => {
   resetCatalogueFixture();
@@ -429,7 +431,7 @@ describe("catalogue fiche — the alias line", () => {
   });
 });
 
-describe("catalogue agingMax — derived in the catalogue, copied on add", () => {
+describe("catalogue agingMax — derived in the catalogue, copied to the cellar", () => {
   it("keeps only genuinely per-blend values in the data", async () => {
     const db = await loadTobaccoDb();
     const all = Object.values(db!.blends);
@@ -471,16 +473,59 @@ describe("catalogue agingMax — derived in the catalogue, copied on add", () =>
     expect(FAMILY_AGING_MAX[clan.category]).toBe("3");    // …but the fiche shows 3
   });
 
-  it("REVERSED: the add copies the age the page shows", async () => {
+  it("REVERSED: every writer is handed the age the page shows", async () => {
     // This case used to assert an EMPTY copy, so that `effectiveAgingMax` kept
-    // re-deriving the age. The user reversed it (29 Dec 2026): a tobacco added
-    // from the catalogue must carry the age its page shows, as a search by the
-    // AI does. The behaviour is asserted on the real button in « addFromCatalog
-    // is a writer too »; this one pins the value the two sides agree on.
+    // re-deriving the age. The user reversed it (29 Dec 2026): a fiche added,
+    // filled, synced or bulk-updated from the catalogue carries the age its
+    // page shows. The add button is asserted in « addFromCatalog is a writer
+    // too »; this is the LOOKUP, which feeds the other three writers.
     const db = await loadTobaccoDb();
     const clan: any = db!.blends["ravensmoor|hedgerow"];
-    expect(clan.agingMax).toBe("");
-    expect(effectiveAgingMax({ agingMax: clan.agingMax, category: clan.category })).toBe("3");
+    expect(clan.agingMax, "the row itself still stores nothing").toBe("");
+    const hit: any = tobaccoDbLookupSync("Ravensmoor", "Hedgerow", "fr");
+    expect(hit, "the lookup must find the row, or the case is vacuous").toBeTruthy();
+    expect(hit.agingMax).toBe(FAMILY_AGING_MAX[clan.category]);
+    expect(hit.agingMax).toBe("3");
+  });
+
+  it("the lookup returns a row's OWN age when it stores one", async () => {
+    useCatalogueCsv([
+      "brand_key,brand_name,blend_name,category,cut,force,roomNote,taste,agingMax,blend",
+      "Weird,Weird,Thing,Autre,Ribbon,3,2,3,7,Virginia",
+      "Weird,Weird,Other,Autre,Ribbon,3,2,3,,Virginia",
+    ].join("\n") + "\n");
+    await primeDb();
+    expect((tobaccoDbLookupSync("Weird", "Thing", "fr") as any).agingMax).toBe("7");
+    expect((tobaccoDbLookupSync("Weird", "Other", "fr") as any).agingMax, "no family constant for Autre").toBe("");
+  });
+
+  it("the bulk pass and the per-fiche sync now see the age, and overwrite a typed one", async () => {
+    // The catalogue's convention, applied to the age like to every other
+    // factual field: it replaces what the fiche holds; `catalogueLock` keeps a
+    // fiche out of the bulk pass.
+    useCatalogueCsv([
+      "brand_key,brand_name,blend_name,category,cut,force,roomNote,taste,blend",
+      "Weird,Weird,Thing,Anglais,Ribbon,3,2,3,Virginia",
+    ].join("\n") + "\n");
+    await primeDb();
+    const row = (o: Record<string, any>) => Object.assign({}, BT, {
+      id: 1, brand: "Weird", name: "Thing", category: "Anglais", cut: "Ribbon",
+      blend: "Virginia", force: 3, roomNote: 2, taste: 3, description: "",
+    }, o);
+    const planFor = (o: Record<string, any>) =>
+      planCatalogueApply({ tobaccos: [row(o)], wishlist: [] } as any, "fr", tobaccoDbLookupSync);
+    const ageChange = (o: Record<string, any>) =>
+      planFor(o).entries.flatMap((e) => e.changes).filter((c) => c.field === "agingMax");
+
+    expect(ageChange({ agingMax: "" }), "an empty age is filled").toEqual([{ field: "agingMax", from: "", to: "6-10" }]);
+    expect(ageChange({ agingMax: "12" }), "a typed age is replaced").toEqual([{ field: "agingMax", from: "12", to: "6-10" }]);
+    expect(ageChange({ agingMax: "6-10" }), "an age already current is left alone").toEqual([]);
+    expect(planFor({ agingMax: "12", catalogueLock: true }).locked, "a locked fiche is not consulted").toBe(1);
+    expect(ageChange({ agingMax: "12", catalogueLock: true })).toEqual([]);
+
+    const hit = tobaccoDbLookupSync("Weird", "Thing", "fr");
+    expect(catalogueCanFill(row({ agingMax: "" }), hit), "the one-tap offer sees an empty age").toBe(true);
+    expect(catalogueCanFill(row({ agingMax: "12", description: "x" }), hit)).toBe(false);
   });
 });
 
