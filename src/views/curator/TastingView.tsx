@@ -269,9 +269,11 @@ export function CuratorTastingView() {
             <span id="tasting-setup-hint"><Lbl color={C.ember}>{t ? t("tasting_setup_hint") : "Choisissez le tabac et la pipe, puis allumez."}</Lbl></span>
             {/* An <h1>. The setup stage carries three
                 `SectionHead` h2s (Tabac / Pipe / Poids) and had no h1 above
-                them. The RUNNING stage deliberately gets none: its biggest
-                text is the live timer, and a heading whose text changes every
-                second is worse than no heading. */}
+                them. The RUNNING stage has no big title of its own: its
+                biggest text is the live timer, and a heading whose text
+                changes every second is worse than no heading. Its `<h1>` is
+                the top bar's static « Séance en cours » (`titleIsHeading`) —
+                it had none at all until 29 Dec 2026. */}
             <h1 style={{
               margin: 0, padding: 0, fontWeight: 400,
               fontFamily: F.display, fontSize: fs(40), color: C.ivory, marginTop: 8,
@@ -794,6 +796,7 @@ export function CuratorTastingView() {
             ariaLabel={t ? t("aria_run_background") : "Continuer en arrière-plan"}
             color={C.cream} />}
           title={t ? t("tasting_in_progress") : "Séance en cours"}
+          titleIsHeading
           trailing={<IconBtn icon="close"
             onClick={() => { if (window.confirm(t ? t("tasting_confirm_cancel") : "Annuler cette séance ? Le temps écoulé sera perdu.")) tastingCancel && tastingCancel(); }}
             ariaLabel={t ? t("aria_cancel_session") : "Annuler la séance"}

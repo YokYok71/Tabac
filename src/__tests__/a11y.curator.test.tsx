@@ -1,7 +1,8 @@
 // Automated a11y smoke tests using axe-core. Runs the WCAG 2.1 A/AA
-// ruleset on the rendered DOM of twenty-nine surfaces (the cases below —
-// the lists, the Statistics page, the fiches, the forms, the reference
-// base, the tasting and the main modals) and fails on ANY
+// ruleset on the rendered DOM of forty-one surfaces (the cases below — the
+// lists, the Statistics page, the fiches, the forms, the reference base, the
+// tasting, every modal, and the help and document pages read from the real
+// `public/*.html`) and fails on ANY
 // violation of the enabled rules, whatever its impact.
 //
 // Goal: catch regressions of the kind we hand-fixed
@@ -9,8 +10,10 @@
 // ARIA on modals). The static audit was done once; this keeps the
 // guarantee live in CI.
 
-import { describe, it, expect, vi } from "vitest";
-import { fireEvent, waitFor } from "@testing-library/react";
+import { describe, it, expect, vi, afterEach } from "vitest";
+import { act, fireEvent, waitFor } from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { axe, toHaveNoViolations } from "jest-axe";
 import { renderWithCtx } from "./viewTestUtils";
 import { CuratorHomeViewV2 } from "../views/curator/HomeViewV2";
@@ -39,7 +42,26 @@ vi.mock("../utils/catalogueStore.ts", () => ({
   catalogueLoad: () => Promise.resolve(loadCatalogueFixture()),
 }));
 
+// The startup notice is fetched from the network by its hook; the modal is the
+// subject here, so the hook hands it one notice and nothing leaves the test.
+vi.mock("../hooks/useStartupNotice.ts", async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  useStartupNotice: () => ({
+    notice: { id: "a11y", tone: "info", title: "Maintenance", body: "Le service sera interrompu ce soir." },
+    dismiss: () => {},
+  }),
+}));
+
 import { CuratorCatalogView } from "../views/curator/CatalogView";
+import { CuratorSearchModal } from "../views/curator/SearchModal";
+import { CuratorShoppingModal } from "../views/curator/ShoppingModal";
+import { CuratorContactModal } from "../views/curator/ContactModal";
+import { CuratorEncryptionPromptModal } from "../views/curator/EncryptionPromptModal";
+import { CuratorWelcomeModal } from "../views/curator/WelcomeModal";
+import { CuratorStartupNoticeModal } from "../views/curator/StartupNoticeModal";
+import { CuratorLightboxOverlay } from "../views/curator/LightboxOverlay";
+import { CuratorHelpView } from "../views/curator/HelpView";
+import { CuratorDocPageView } from "../views/curator/DocPageView";
 import { CuratorTastingView } from "../views/curator/TastingView";
 import { CuratorLotFormModal } from "../views/curator/LotFormModal";
 import { CuratorMaintFormModal } from "../views/curator/MaintFormModal";
@@ -465,6 +487,11 @@ describe("a11y smoke — Curator views", () => {
   it("the running tasting is clean", async () => {
     const { container } = renderWithCtx(<CuratorTastingView />, tastingCtx("running"));
     expect(container.textContent || "", "the pause and stop captions").toMatch(/tasting_btn_pause[\s\S]*tasting_btn_stop/);
+    // Its heading is the top bar's static title: the screen had none at all
+    // (no axe rule fires on that), and the timer must never be one.
+    const h1 = container.querySelectorAll("h1");
+    expect(h1, "one page heading").toHaveLength(1);
+    expect(h1[0]!.textContent).toBe("tasting_in_progress");
     expect(await axe(container, axeOpts)).toHaveNoViolations();
   });
 
@@ -558,6 +585,116 @@ describe("a11y smoke — Curator views", () => {
     expect(container.querySelectorAll("[data-compare-row]").length, "rows of the table").toBeGreaterThanOrEqual(5);
     expect(await axe(container, axeOpts)).toHaveNoViolations();
   });
+
+  // ── THE REMAINING MODALS ──────────────────────────────────────────────────
+  const nextFrame = () => act(async () => { await new Promise((r) => requestAnimationFrame(() => r(null))); });
+
+  it("the search is clean with results in several groups", async () => {
+    const { container } = renderWithCtx(<CuratorSearchModal />, {
+      searchOpen: true, setSearchOpen: vi.fn(), data: A11Y_DATA,
+    });
+    // "al" hits a pipe (Halvorsen), a wish (Aldwych), an accessory (Marlow)
+    // and a session note (calme): four kinds of row on screen.
+    fireEvent.change(container.querySelector("input")!, { target: { value: "al" } });
+    await waitFor(() => expect(container.textContent || "").toMatch(/Halvorsen[\s\S]*Aldwych|Aldwych[\s\S]*Halvorsen/));
+    expectNamedDialog(container);
+    expect(await axe(container, axeOpts)).toHaveNoViolations();
+  });
+
+  it("the shopping list is clean with a restock row and a wish", async () => {
+    const { container } = renderWithCtx(<CuratorShoppingModal />, {
+      shoppingOpen: true, setShoppingOpen: vi.fn(), data: A11Y_DATA, watchLowWeight: "100", imgLocal: {},
+      crossOpenDetail: vi.fn(), setStatusFilter: vi.fn(),
+    });
+    expect(container.textContent || "").toMatch(/Duskfall[\s\S]*Coin de rue/);
+    expectNamedDialog(container);
+    expect(await axe(container, axeOpts)).toHaveNoViolations();
+  });
+
+  it("the contact form is clean", async () => {
+    const { container } = renderWithCtx(
+      <CuratorContactModal open onClose={vi.fn()} fetchImpl={vi.fn() as unknown as typeof fetch} />,
+      { setContactFormOpen: vi.fn() },
+    );
+    expect(container.querySelectorAll("input, textarea").length, "fields on the form").toBeGreaterThanOrEqual(2);
+    expectNamedDialog(container);
+    expect(await axe(container, axeOpts)).toHaveNoViolations();
+  });
+
+  for (const mode of ["setup", "unlock"] as const) {
+    it("the passphrase prompt is clean in « " + mode + " » mode", async () => {
+      const { container } = renderWithCtx(<CuratorEncryptionPromptModal />, {
+        encryptionPrompt: { mode }, resolveEncryptionPrompt: vi.fn(),
+      });
+      expect(container.querySelectorAll('input[type="password"]').length, "passphrase fields")
+        .toBe(mode === "setup" ? 2 : 1);
+      expectNamedDialog(container);
+      expect(await axe(container, axeOpts)).toHaveNoViolations();
+    });
+  }
+
+  it("the welcome dialog is clean", async () => {
+    localStorage.removeItem("cave-curator-welcomed");
+    const { container } = renderWithCtx(<CuratorWelcomeModal />, {});
+    await nextFrame();
+    expectNamedDialog(container);
+    expect(await axe(container, axeOpts)).toHaveNoViolations();
+  });
+
+  it("the startup notice is clean", async () => {
+    localStorage.setItem("cave-curator-welcomed", "1");
+    const { container } = renderWithCtx(<CuratorStartupNoticeModal />, {});
+    await nextFrame();
+    expect(container.textContent || "").toMatch(/Maintenance[\s\S]*interrompu/);
+    expectNamedDialog(container);
+    expect(await axe(container, axeOpts)).toHaveNoViolations();
+  });
+
+  it("the photo lightbox is clean", async () => {
+    const { container } = renderWithCtx(<CuratorLightboxOverlay />, {
+      lightbox: "local-photo-a11y", setLightbox: vi.fn(),
+      imgLocal: { "local-photo-a11y": "data:image/png;base64,iVBORw0KGgo=" },
+    });
+    await nextFrame();
+    expect(container.querySelector("img"), "the photo").toBeTruthy();
+    expectNamedDialog(container);
+    expect(await axe(container, axeOpts)).toHaveNoViolations();
+  });
+
+  // ── THE HELP AND THE DOCUMENT PAGES ───────────────────────────────────────
+  // These views inject the REAL `public/*.html` — written by hand, six
+  // languages — into the app, so the file on disk is what is examined: a
+  // table without headers or an image without a text alternative in the help
+  // is a defect of the app, and no fixture would show it. `fetch` is replaced
+  // by a read of that file; nothing leaves the test.
+  const realFetch = globalThis.fetch;
+  afterEach(() => { (globalThis as any).fetch = realFetch; });
+  const servePublic = () => {
+    (globalThis as any).fetch = (url: string) => Promise.resolve({
+      ok: true,
+      text: () => Promise.resolve(readFileSync(resolve(__dirname, "../../public", String(url).replace(/^\.\//, "")), "utf8")),
+    });
+  };
+
+  it("the help is clean with its eighteen sections open", async () => {
+    servePublic();
+    const { container } = renderWithCtx(<CuratorHelpView />, {
+      view: "help", collapsedHelpSections: {}, toggleHelpSection: vi.fn(), setAllHelpSectionsCollapsed: vi.fn(),
+    });
+    await waitFor(() => expect(container.querySelectorAll("[aria-expanded]").length).toBeGreaterThanOrEqual(18));
+    expect(container.querySelectorAll('[aria-expanded="true"]').length, "sections open").toBeGreaterThanOrEqual(18);
+    expect((container.textContent || "").length, "the help's own text").toBeGreaterThan(20000);
+    expect(await axe(container, axeOpts)).toHaveNoViolations();
+  }, 60000);
+
+  for (const page of ["changelog", "privacy", "licenses"] as const) {
+    it("the « " + page + " » page is clean", async () => {
+      servePublic();
+      const { container } = renderWithCtx(<CuratorDocPageView />, { view: page });
+      await waitFor(() => expect((container.textContent || "").length).toBeGreaterThan(1500));
+      expect(await axe(container, axeOpts)).toHaveNoViolations();
+    }, 60000);
+  }
 
   it("TermsGate has no serious/critical a11y violations", async () => {
     const { container } = renderWithCtx(<CuratorTermsGate />, {

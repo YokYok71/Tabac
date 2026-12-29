@@ -752,9 +752,15 @@ export function ScreenWash(_props: { color?: string; opacity?: number } = {}) {
 // TopBar — common top bar (status-bar safe-area-aware)
 // ─────────────────────────────────────────────────────────────
 export function TopBar({
-  leading, trailing, title, onTitleClick, titleAriaLabel,
+  leading, trailing, title, onTitleClick, titleAriaLabel, titleIsHeading,
 }: {
   leading?: React.ReactNode; trailing?: React.ReactNode; title?: string;
+  // The title is the page's `<h1>`. For a screen with NO `PageTitle` of its
+  // own — the running tasting, whose biggest text is a timer that changes
+  // every second and must not be a heading. Everywhere else the bar's label
+  // repeats a section name above a real `<h1>`, and a second one would be
+  // wrong, so this stays opt-in.
+  titleIsHeading?: boolean | undefined;
   // When provided, the title label becomes a real tappable
   // button (keyboard-activable) — used by the inventory TopBar so the
   // "Catalogue" label opens the reference catalog, mirroring the book
@@ -850,7 +856,12 @@ export function TopBar({
               <span style={TOPBAR_TITLE_CLIP}><Lbl color={C.tx2} size={11}>{title}</Lbl></span>
             </button>
           )
-          : <span style={TOPBAR_TITLE_CLIP}><Lbl color={C.tx2} size={11}>{title}</Lbl></span>
+          : titleIsHeading
+            // Same box as the span: the `font` shorthand inherits size, weight,
+            // family and line-height in one go, so the line box is the one the
+            // span had, and no margin. (The text itself is sized by `Lbl`.)
+            ? <h1 style={{ ...TOPBAR_TITLE_CLIP, margin: 0, font: "inherit" }}><Lbl color={C.tx2} size={11}>{title}</Lbl></h1>
+            : <span style={TOPBAR_TITLE_CLIP}><Lbl color={C.tx2} size={11}>{title}</Lbl></span>
         )}
       </div>
       {/* The trailing icons NEVER shrink: the title yields to them. With the
