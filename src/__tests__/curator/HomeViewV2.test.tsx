@@ -370,6 +370,21 @@ describe("CuratorHomeViewV2", () => {
     expect(basis!.textContent).toBe("0,1 g/jour sur les 30 derniers jours");
   });
 
+  it("the autonomy is measured over the window chosen in Settings", () => {
+    // 3 g two days ago and 60 g 100 days ago: the second is outside 90 days
+    // and inside 180, so the two windows give two different paces.
+    const old = new Date(Date.now() - 100 * 86400000).toISOString().slice(0, 10);
+    const data = { ...baseCtx.data, sessions: [
+      ...baseCtx.data.sessions,
+      { id: 2, tobaccoId: 1, pipeId: 1, date: old, duration: "30", weightG: "60", aromas: [] },
+    ] };
+    const tr = (k: string) => (LANG.fr as any)[k] || k;
+    const at = (days: number) => renderWith({ ...baseCtx, t: tr, data, autonomyWindowDays: days })
+      .container.querySelector('[data-testid="home-autonomy-basis"]')!.textContent;
+    expect(at(90)).toBe("0,1 g/jour sur les 30 derniers jours");
+    expect(at(180)).toMatch(/^0,6\d? g\/jour sur les 10[01] derniers jours$/);
+  });
+
   it("shows no basis line when the autonomy cannot be estimated", () => {
     const { container } = renderWith({ ...baseCtx, data: { ...baseCtx.data, sessions: [] } });
     expect(container.querySelector('[data-testid="home-autonomy-basis"]')).toBeNull();

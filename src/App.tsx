@@ -42,7 +42,7 @@ import {
 import { applyTheme, THEMES, themeColorFor } from "./theme-curator.ts";
 import { detailAfterLotUndo, markLotDisposed } from "./utils/lotUtils.ts";
 import { buildTobaccoAromaIndex, tobaccoMatchesAromas } from "./utils/aromas.ts";
-import { lotMaturityBucket, isRecentPurchase, scopeFromStatusFilter, lotInScope, scopedHeldWeight, scopedOldestAgeDays } from "./utils/cellarInsights.ts";
+import { lotMaturityBucket, isRecentPurchase, scopeFromStatusFilter, lotInScope, scopedHeldWeight, scopedOldestAgeDays, parseAutonomyWindow, AUTONOMY_WINDOW_DEFAULT } from "./utils/cellarInsights.ts";
 import { isLowStock, lowStockThreshold } from "./utils/shopping.ts";
 import { offloadDataPhotos } from "./utils/photoOffload.ts";
 import { setLocalWriteFailed } from "./utils/localWriteState.ts";
@@ -444,6 +444,20 @@ function App() {
     var clean = n >= 1 ? n : 5;
     lsSet("cave-maint-threshold", String(clean));
     setMaintReminderThresholdState(clean);
+  }
+  // The span the Home's estimated autonomy is measured over, in days — one of
+  // AUTONOMY_WINDOW_CHOICES, default 180. Stored in
+  // localStorage["cave-autonomy-window"]; anything else reads as the default.
+  var _awd = useState(function () {
+      try { return parseAutonomyWindow(lsGet("cave-autonomy-window")); }
+      catch (_e) { return AUTONOMY_WINDOW_DEFAULT; }
+    }),
+    autonomyWindowDays = _awd[0],
+    setAutonomyWindowDaysState = _awd[1];
+  function saveAutonomyWindowDays(v: any) {
+    var clean = parseAutonomyWindow(v);
+    lsSet("cave-autonomy-window", String(clean));
+    setAutonomyWindowDaysState(clean);
   }
   // Master switch for the pipe maintenance-reminder indicator.
   // Default ON (absent or "1"); "0" turns OFF every reminder surface (Home
@@ -3541,6 +3555,8 @@ function App() {
     saveCurrencySymbol,
     maintReminderThreshold,
     saveMaintReminderThreshold,
+    autonomyWindowDays,
+    saveAutonomyWindowDays,
     maintRemindersEnabled,
     saveMaintRemindersEnabled,
     accountingEnabled,

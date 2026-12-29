@@ -4,7 +4,7 @@ import {
   lotMaturityBucket, activityHeatmapMonths, computeCellarDepletion,
   computeCellarPeaks, scopeFromStatusFilter, scopedHeldWeight, scopeLabelKey,
   isRecentPurchase, lotInScope, RECENT_PURCHASE_DAYS, scopedOldestAgeDays,
-  computeTrailingYearConsumption,
+  computeTrailingYearConsumption, parseAutonomyWindow, AUTONOMY_WINDOW_CHOICES, AUTONOMY_WINDOW_DEFAULT,
 } from "../utils/cellarInsights";
 import { heldWeight } from "../utils/lotUtils";
 
@@ -291,6 +291,40 @@ describe("computeTrailingYearConsumption", () => {
 
 describe("computeCellarDepletion", () => {
   const dAgo = (n: number) => new Date(NOW - n * 86400000).toISOString().slice(0, 10);
+
+  it("the window is the caller's: a short one sees only the recent pace", () => {
+    // 10 g smoked 20 days ago, 300 g smoked 200 days ago, 1000 g in stock.
+    const tobs = [{ lots: [{ status: "cellar", weightG: "1000" }] }];
+    const sessions = [
+      { date: dAgo(20), weightG: "10" },
+      { date: dAgo(200), weightG: "300" },
+    ];
+    // 30 days: only the recent session, over the 30-day floor.
+    const short = computeCellarDepletion(tobs, sessions, NOW, 30)!;
+    expect(short.windowDays).toBe(30);
+    expect(short.gramsPerDay).toBeCloseTo(10 / 30, 6);
+    // 180 days (the default): the old session is still outside.
+    const mid = computeCellarDepletion(tobs, sessions, NOW)!;
+    expect(mid.gramsPerDay).toBeCloseTo(10 / 30, 6);
+    // 360 days: both count, over the span since the older one.
+    const long = computeCellarDepletion(tobs, sessions, NOW, 360)!;
+    expect(long.windowDays).toBe(201);
+    expect(long.gramsPerDay).toBeCloseTo(310 / 201, 6);
+    expect(long.daysRemaining).toBeLessThan(short.daysRemaining);
+  });
+
+  it("parseAutonomyWindow accepts the five choices and nothing else", () => {
+    expect([...AUTONOMY_WINDOW_CHOICES]).toEqual([30, 90, 180, 360, 720]);
+    expect(AUTONOMY_WINDOW_DEFAULT).toBe(180);
+    AUTONOMY_WINDOW_CHOICES.forEach((d) => {
+      expect(parseAutonomyWindow(d)).toBe(d);
+      expect(parseAutonomyWindow(String(d))).toBe(d);
+    });
+    // Absent, garbage, zero, negative, or a value this build does not offer:
+    // the default — a restored backup can never set a window of zero days.
+    [null, undefined, "", "abc", "0", "-30", "45", "1000", {}, NaN].forEach((v) =>
+      expect(parseAutonomyWindow(v)).toBe(180));
+  });
 
   it("returns null when there is no active stock", () => {
     const tobs = [{ lots: [{ status: "finished", weightG: "0" }] }];

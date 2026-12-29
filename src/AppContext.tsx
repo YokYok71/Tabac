@@ -87,6 +87,9 @@ export interface AppCtxType {
   saveCurrencySymbol: (...args: any[]) => any;
   maintReminderThreshold: number;
   saveMaintReminderThreshold: (...args: any[]) => any;
+  /** Days the Home's estimated autonomy is measured over (30/90/180/360/720). */
+  autonomyWindowDays: number;
+  saveAutonomyWindowDays: (days: number | string) => void;
   maintRemindersEnabled?: boolean;
   saveMaintRemindersEnabled: (...args: any[]) => any;
   accountingEnabled?: boolean;

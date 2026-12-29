@@ -45,6 +45,7 @@ export const SETTINGS_KEYS = [
   // cellar behaviour
   "cave-accounting-enabled", "cave-session-default-weight",
   "cave-watch-low-weight", "cave-maint-threshold", "cave-maint-reminders-enabled",
+  "cave-autonomy-window",
   // lists & UI choices
   "cave-default-grouped", "cave-wish-sort", "cave-sections", "cave-settings-tab",
   // AI preferences (the KEY itself travels separately — see the header)

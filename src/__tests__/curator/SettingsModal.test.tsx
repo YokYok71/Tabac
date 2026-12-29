@@ -385,6 +385,28 @@ describe("SettingsModal — date format selector", () => {
     expect(container.textContent).toMatch(/EN \(May 19, 2026\)/);
   });
 
+  it("offers the five autonomy periods and saves the one picked", () => {
+    const saveAutonomyWindowDays = vi.fn();
+    const { container } = renderWithCtx(<CuratorSettingsModal />, {
+      importModal: true,
+      modalOpenTs: { current: 0 },
+      data: { tobaccos: [], pipes: [], accessories: [], sessions: [], wishlist: [] },
+      tkGet: () => null,
+      autonomyWindowDays: 180,
+      saveAutonomyWindowDays,
+      lang: "fr",
+    });
+    clickSettingsTab(container, /Préférences|Preferences|tab_prefs/);
+    const pressed = (label: string) => Array.from(container.querySelectorAll("button"))
+      .find((b) => (b.textContent || "").trim() === label && b.hasAttribute("aria-pressed"));
+    ["30", "90", "180", "360", "720"].forEach((d) =>
+      expect(pressed(d), "expected the « " + d + " » choice").toBeTruthy());
+    expect(pressed("180")!.getAttribute("aria-pressed"), "180 is the selected default").toBe("true");
+    expect(pressed("720")!.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(pressed("720")!);
+    expect(saveAutonomyWindowDays).toHaveBeenCalledWith("720");
+  });
+
   it("calls saveDateFormat when the user picks EN", () => {
     const saveDateFormat = vi.fn();
     const { container } = renderWithCtx(<CuratorSettingsModal />, {

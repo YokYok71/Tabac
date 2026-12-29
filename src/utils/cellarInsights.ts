@@ -322,6 +322,19 @@ export function computeTrailingYearConsumption(
 }
 
 // ── Autonomie de la cave — how long the stock lasts at the recent pace ───────
+// THE WINDOW IS THE USER'S CHOICE (Settings → Préférences, `cave-autonomy-window`).
+// A short one follows the pace of the moment, a long one smooths the seasons:
+// neither is the right answer for everybody, and a fixed 180 left the user
+// with an estimate that moved by a third without a way to see or steer what
+// it was measured over. A closed list, not a free number: `parseAutonomyWindow`
+// maps anything else (absent, garbage, a value from a future build) to the
+// default, so a restored backup can never set a window of zero days.
+export const AUTONOMY_WINDOW_CHOICES = [30, 90, 180, 360, 720] as const;
+export const AUTONOMY_WINDOW_DEFAULT = 180;
+export function parseAutonomyWindow(raw: unknown): number {
+  var n = parseInt(String(raw === null || raw === undefined ? "" : raw), 10);
+  return (AUTONOMY_WINDOW_CHOICES as readonly number[]).indexOf(n) !== -1 ? n : AUTONOMY_WINDOW_DEFAULT;
+}
 // Shown as a footer line in the "Cave à maturité" tile. Estimates
 // the time before the cellar is emptied, from the remaining active stock and
 // the recent smoking rate. Returns null when it can't estimate (no stock, or

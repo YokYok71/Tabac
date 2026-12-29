@@ -29,6 +29,7 @@ import { aromaLabelKey } from "../../utils/aromas.ts";
 import {
   computeCellarMaturity, computeYearConsumption, computeActivityHeatmap,
   activityHeatmapMonths, computeCellarDepletion, computeCellarPeaks, heatmapDayKeys,
+  AUTONOMY_WINDOW_DEFAULT,
 } from "../../utils/cellarInsights.ts";
 import { plural } from "../../utils.ts";
 import { Modal, ModalHeader } from "../../components/curator/Modal.tsx";
@@ -156,6 +157,7 @@ export function CuratorHomeViewV2() {
     navToInvFiltered, navToInvByAroma, navToJournalFilteredByDate,
     crossOpenDetail,
     dateFormat, pipeIsActive, weightUnit = "g",
+    autonomyWindowDays = AUTONOMY_WINDOW_DEFAULT,
     imgLocal, watchLowWeight,
     maintReminderThreshold, maintRemindersEnabled,
     autoSaveDrive, lastAutoSaveTs, pendingSync, gdriveStatus,
@@ -223,8 +225,8 @@ export function CuratorHomeViewV2() {
   );
   // Estimated cellar autonomy — stock ÷ recent smoking rate.
   const depletion = React.useMemo(
-    () => computeCellarDepletion(data?.tobaccos || [], data?.sessions || []),
-    [data?.tobaccos, data?.sessions],
+    () => computeCellarDepletion(data?.tobaccos || [], data?.sessions || [], Date.now(), autonomyWindowDays),
+    [data?.tobaccos, data?.sessions, autonomyWindowDays],
   );
   const yearCons = React.useMemo(
     // `weightUnit` is a real dependency, not decoration: the aggregate is

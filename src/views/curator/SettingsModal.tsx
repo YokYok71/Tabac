@@ -19,6 +19,7 @@ import { alpha, fs, fsInput, C, F, CARD_BG } from "../../theme-curator.ts";
 import { getDiagnosticSnapshot, clearDiagnostic } from "../../utils/diagnostic.ts";
 import { readAutosaveDiag, readCloudCheckDiag, cloudSwitchedAt, cloudSavedRevKey, cloudOfferDismissedKey, currentCellarRev } from "../../hooks/useGdriveSync.ts";
 import { fmtDate, fmtDateTime, today, plural, localDayKey } from "../../utils.ts";
+import { AUTONOMY_WINDOW_CHOICES, AUTONOMY_WINDOW_DEFAULT } from "../../utils/cellarInsights.ts";
 import { useFocusRing, caretToEnd } from "../../components/curator/FormFields.tsx";
 import { Lbl, PressCard, Spinner } from "../../components/curator/primitives.tsx";
 import { Ico, IcoName } from "../../components/curator/icons.tsx";
@@ -55,6 +56,7 @@ export function CuratorSettingsModal() {
     themeMode, saveThemeMode,
     currencySymbol, saveCurrencySymbol,
     maintReminderThreshold, saveMaintReminderThreshold,
+    autonomyWindowDays, saveAutonomyWindowDays,
     maintRemindersEnabled, saveMaintRemindersEnabled,
     dateFormat, saveDateFormat,
     sessDefaultWeight, setSessDefaultWeight, saveLang, langPending, langErr,
@@ -1149,6 +1151,15 @@ export function CuratorSettingsModal() {
                 outline: "none", transition: "box-shadow 200ms, border-color 200ms",
                 ...(sdwRing.style || {}),
               }} />
+          </Row>
+          {/* The span the Home's estimated autonomy is measured over. In this
+              section because the estimate only exists with weighed sessions.
+              A closed list (AUTONOMY_WINDOW_CHOICES), 180 by default. */}
+          <Row label={t ? t("lbl_autonomy_window") : "Autonomie : période de calcul (jours)"}
+               sub={t ? t("autonomy_window_hint") : "Nombre de jours de fumage récents pris en compte pour estimer l'autonomie de la cave. Court : le rythme du moment. Long : lisse les saisons."}>
+            <Segmented value={String(autonomyWindowDays ?? AUTONOMY_WINDOW_DEFAULT)}
+              setValue={(v) => saveAutonomyWindowDays && saveAutonomyWindowDays(v)}
+              options={AUTONOMY_WINDOW_CHOICES.map((d): [string, string] => [String(d), String(d)])} />
           </Row>
         </Section>
         )}
