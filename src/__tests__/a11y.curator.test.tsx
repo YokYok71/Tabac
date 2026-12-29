@@ -1,6 +1,7 @@
 // Automated a11y smoke tests using axe-core. Runs the WCAG 2.1 A/AA
-// ruleset on the rendered DOM of each top-level Curator view and fails
-// on any "serious" or "critical" violation.
+// ruleset on the rendered DOM of eight surfaces (the cases below — not
+// every view: no fiche, form, catalogue or tasting) and fails on ANY
+// violation of the enabled rules, whatever its impact.
 //
 // Goal: catch regressions of the kind we hand-fixed
 // (missing labels, removed focus rings, div onClick patterns, missing
@@ -16,6 +17,9 @@ import { CuratorPipesListView } from "../views/curator/PipesListView";
 import { CuratorAccListView } from "../views/curator/AccListView";
 import { CuratorJournalView } from "../views/curator/JournalView";
 import { CuratorTermsGate } from "../views/curator/TermsGate";
+import { CuratorStatsView } from "../views/curator/StatsView";
+import { computeStats } from "../utils";
+import { computeChartStats, computeTopTobaccos, computeTopPipes } from "../utils/stats";
 
 expect.extend(toHaveNoViolations);
 
@@ -186,6 +190,64 @@ describe("a11y smoke — Curator views", () => {
       data: A11Y_DATA,
       sessGrouped: false,
     });
+    const results = await axe(container, axeOpts);
+    expect(results).toHaveNoViolations();
+  });
+
+  it("StatsView is clean with every chart family on screen", async () => {
+    // The page with the most hand-built controls in the app — every bar of
+    // every chart is a button with a composed aria-label — and it was in no
+    // case of this file until 29 Dec 2026.
+    //
+    // The seed is the gate here too, and on this page it is dated: the
+    // monthly charts cover the last twelve months and the yearly one the last
+    // ten years, so sessions with a fixed date would empty those cards one day
+    // and leave this case green over less and less. They are stamped in the
+    // CURRENT month, and placed (a commune and a country) so the two location
+    // cards render. The ageing curve needs three rated sessions on dated lots
+    // spread over two age bands, or it shows a sentence instead of a chart: the
+    // lots are re-dated 6, 30 and 60 months back, mid-band each. `chartData`
+    // and `stats` come from the same pure functions App.tsx calls, never from
+    // a hand-written literal that could drift.
+    const now = new Date();
+    const monthsAgo = (m: number) => {
+      const d = new Date(now.getFullYear(), now.getMonth() - m, 1);
+      return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-01";
+    };
+    const lotAgeMonths: Record<number, number> = { 101: 60, 102: 6, 201: 30 };
+    const tobaccos = A11Y_DATA.tobaccos.map((tb) => ({
+      ...tb,
+      lots: tb.lots.map((l) => (lotAgeMonths[l.id] ? { ...l, datePurchased: monthsAgo(lotAgeMonths[l.id]!) } : l)),
+    }));
+    const sessions = [
+      { ...A11Y_SESSIONS[0]!, lotId: "102" },
+      { ...A11Y_SESSIONS[1]!, lotId: "201" },
+      { ...A11Y_SESSIONS[0]!, id: 3, uid: "u-s3", lotId: "101", rating: 4 },
+    ].map((s, i) => ({
+      ...s, date: monthsAgo(0),
+      locationName: i === 1 ? "Salon" : "Terrasse",
+      locationCity: i === 1 ? "Oberwil" : "Vauxmont",
+      locationCountry: i === 1 ? "Suisse" : "France",
+    }));
+    const data = { ...A11Y_DATA, tobaccos, sessions };
+    const chartData = computeChartStats(
+      data.tobaccos, data.pipes, sessions,
+      computeTopTobaccos(data.tobaccos, sessions), computeTopPipes(data.pipes, sessions), now,
+    );
+    const { container } = renderWithCtx(<CuratorStatsView />, {
+      view: "stats", data, chartData, stats: computeStats(data),
+    });
+
+    // Non-vacuity, one probe per chart family: horizontal bars, the paired
+    // yearly bars, the activity heatmap, and bars that are real controls.
+    expect(container.querySelectorAll("svg").length, "charts on screen").toBeGreaterThanOrEqual(10);
+    expect(container.querySelectorAll("svg g[data-vbar-slot]"), "the yearly card").toHaveLength(10);
+    // Counted by ROLE alone, on purpose: whether each one has a name is axe's
+    // question below, and a probe that strips the names must fail THERE.
+    expect(container.querySelectorAll('[role="button"]').length, "bars that open a filtered list").toBeGreaterThanOrEqual(10);
+    expect(container.textContent || "").toMatch(/Vauxmont/);
+    expect(container.textContent || "", "the ageing curve, not its empty sentence").not.toMatch(/stat_aging_empty/);
+
     const results = await axe(container, axeOpts);
     expect(results).toHaveNoViolations();
   });
