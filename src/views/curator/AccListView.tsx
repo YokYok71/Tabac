@@ -513,7 +513,7 @@ function AccessoryCard({
             <Stars n={a.rating || 0} size={11} />
             {a.fuel && <>
               <span style={{ width: 3, height: 3, borderRadius: 2, background: C.tx3 }} />
-              <Lbl color={C.tx3} size={10}>{xl ? xl(a.fuel, LIGHTER_FUELS_EN) : a.fuel}</Lbl>
+              <Lbl color={C.tx2} size={10}>{xl ? xl(a.fuel, LIGHTER_FUELS_EN) : a.fuel}</Lbl>
             </>}
           </div>
         </div>

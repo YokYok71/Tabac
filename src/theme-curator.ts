@@ -161,7 +161,9 @@ export const C = {
   // still reads as a THIRD level rather than merging into the secondary text,
   // and that is the real risk of lightening it. Checked on the device: the
   // hierarchy holds.
-  // Still do NOT shrink tx3 below 13px.
+  // Still do NOT shrink tx3 below 13px — a test since 29 Dec 2026 (« the
+  // tertiary grey is never used under 13px », theme.test.ts): 83 places had
+  // done it while this line said not to. Under 13px, use `tx2`.
   tx3:       "var(--c-tx3, #958e7a)",
 
   // Decorative dark tints that used to be one-off hex literals

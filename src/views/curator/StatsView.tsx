@@ -916,25 +916,25 @@ export function CuratorStatsView() {
                 </div>
                 {spend.monthly.length > 0 && (
                   <>
-                    <Lbl color={C.tx3} size={10}>{t ? t("lbl_spend_monthly") : "Par mois (tabacs, 12 derniers mois)"}</Lbl>
+                    <Lbl color={C.tx2} size={10}>{t ? t("lbl_spend_monthly") : "Par mois (tabacs, 12 derniers mois)"}</Lbl>
                     <div style={{ marginTop: 6 }}>{bars(spend.monthly, chartWidth())}</div>
                   </>
                 )}
                 {spend.yearlyTobacco.length > 0 && (
                   <div style={{ marginTop: 12 }}>
-                    <Lbl color={C.tx3} size={10}>{t ? t("lbl_spend_yearly_tobacco") : "Tabacs par année"}</Lbl>
+                    <Lbl color={C.tx2} size={10}>{t ? t("lbl_spend_yearly_tobacco") : "Tabacs par année"}</Lbl>
                     <div style={{ marginTop: 6 }}>{bars(spend.yearlyTobacco, chartWidth())}</div>
                   </div>
                 )}
                 {spend.yearlyPipes.length > 0 && (
                   <div style={{ marginTop: 12 }}>
-                    <Lbl color={C.tx3} size={10}>{t ? t("lbl_spend_yearly_pipes") : "Pipes par année"}</Lbl>
+                    <Lbl color={C.tx2} size={10}>{t ? t("lbl_spend_yearly_pipes") : "Pipes par année"}</Lbl>
                     <div style={{ marginTop: 6 }}>{bars(spend.yearlyPipes, chartWidth())}</div>
                   </div>
                 )}
                 {spend.yearlyAccessories.length > 0 && (
                   <div style={{ marginTop: 12 }}>
-                    <Lbl color={C.tx3} size={10}>{t ? t("lbl_spend_yearly_acc") : "Accessoires par année"}</Lbl>
+                    <Lbl color={C.tx2} size={10}>{t ? t("lbl_spend_yearly_acc") : "Accessoires par année"}</Lbl>
                     <div style={{ marginTop: 6 }}>{bars(spend.yearlyAccessories, chartWidth())}</div>
                   </div>
                 )}

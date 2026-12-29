@@ -188,7 +188,7 @@ export function CuratorDocPageView() {
                 {(t ? t("doc_open_web") : "Ouvrir la version web") + " ↗"}
               </a>
             )}
-            <Lbl color={C.tx3}>
+            <Lbl color={C.tx2}>
               <a href={SITE_URL} target="_blank" rel="noopener noreferrer" style={{ color: C.brass, textDecoration: "none" }}>{SITE_HOST}</a>
             </Lbl>
           </div>

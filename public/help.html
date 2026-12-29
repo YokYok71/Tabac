@@ -408,8 +408,8 @@
   <tr><td>Longueur</td><td>Valeur numérique — l'unité (mm ou in) est définie globalement dans <em>Paramètres</em> (icône engrenage, haut à droite) → <em>Préférences</em></td></tr>
   <tr><td>Poids</td><td>Valeur numérique — l'unité (g ou oz) est définie globalement dans <em>Paramètres</em> (icône engrenage, haut à droite) → <em>Préférences</em></td></tr>
   <tr><td>Filtre</td><td>9mm · 6mm · Balsa · Métal · Hybride 6mm · Hybride 9mm · Autre — ou « — » si la pipe n'a pas de filtre</td></tr>
-  <tr><td>Diamètre foyer (mm)</td><td>Diamètre intérieur du foyer en millimètres — récupérable via l'IA</td></tr>
-  <tr><td>Profondeur foyer (mm)</td><td>Profondeur du foyer en millimètres — récupérable via l'IA</td></tr>
+  <tr><td>Diamètre foyer</td><td>Diamètre intérieur du foyer, dans la même unité que la longueur (mm ou in) — récupérable via l'IA</td></tr>
+  <tr><td>Profondeur foyer</td><td>Profondeur du foyer, dans la même unité que la longueur (mm ou in) — récupérable via l'IA</td></tr>
   <tr><td>Matière du foyer</td><td>Argile · Bambou · Bruyère · Cerisier · Chêne · Érable · Maïs · Meerschaum · Métal · Morta · Noyer · Olivier · Os · Pierre (stéatite) · Poirier · Porcelaine · Autre</td></tr>
   <tr><td>Matière du tuyau</td><td>Acrylique · Ambre · Bois · Canne · Corne · Cumberland · Delrin · Ivoirite · Lucite · Os · Ébonite · Autre</td></tr>
   <tr><td>Finition</td><td>Lisse · Rustiquée · Sablée · Teintée · Autre — l'état de surface de la bruyère</td></tr>
@@ -654,7 +654,7 @@ Les deux formats n'ont ni les mêmes colonnes ni le même effet : charger l'un �
   <li><strong>Mode</strong> — Sombre (défaut) ou Clair (fond parchemin) ; indépendant du thème de couleur choisi.</li>
   <li><strong>Format de date</strong> — FR (15.03.2024) ou EN (Mar 15, 2024). Affecte l'affichage et l'export CSV.</li>
   <li><strong>Unité de poids (g / oz)</strong> — appliquée partout (lots, poids des pipes, journal). Le grammage par défaut des séances est converti automatiquement au changement.</li>
-  <li><strong>Unité de longueur (mm / in)</strong> — pour la longueur des pipes.</li>
+  <li><strong>Unité de longueur (mm / in)</strong> — pour la longueur des pipes et les dimensions du foyer.</li>
   <li><strong>Devise</strong> — € (défaut), $, £, CHF, JPY. Remplace le symbole dans tous les affichages de prix.</li>
   <li><strong>Grammage par défaut (séances)</strong> — poids proposé à l'ajout d'une séance (défaut : 3).</li>
   <li><strong>Listes groupées par défaut</strong> — affichage initial des listes : <em>Groupé</em> (défaut) ou <em>À plat</em>. Vous pouvez toujours basculer ponctuellement.</li>
@@ -760,7 +760,7 @@ Les deux formats n'ont ni les mêmes colonnes ni le même effet : charger l'un �
   <li><strong>Mode</strong> — Sombre ou Clair (fond parchemin). Indépendant du thème. <em>Défaut : Sombre.</em></li>
   <li><strong>Format de date</strong> — L'affichage des dates <em>et</em> celles de l'export CSV. <em>Défaut : EN (Mar 15, 2024) si l'app est en anglais au premier lancement, FR (15.03.2024) sinon.</em></li>
   <li><strong>Unité de poids</strong> — Le suffixe partout : lots, poids des pipes, journal. <strong>Libellé seul</strong> — une valeur déjà saisie n'est pas reconvertie. <em>Défaut : g.</em></li>
-  <li><strong>Unité de longueur</strong> — La longueur des pipes. Libellé seul, comme ci-dessus. <em>Défaut : mm.</em></li>
+  <li><strong>Unité de longueur</strong> — La longueur des pipes, le diamètre et la profondeur du foyer. Libellé seul, comme ci-dessus. <em>Défaut : mm.</em></li>
   <li><strong>Devise</strong> — Le symbole de tous les prix. Libellé seul : aucun taux de change. <em>Défaut : €.</em></li>
   <li><strong>Grammage par défaut</strong> — Le poids proposé à l'ajout d'une séance, quand la pipe choisie n'a pas de dimensions de foyer. Sinon l'app estime depuis le foyer et la coupe. <em>Défaut : 3.</em></li>
   <li><strong>Listes groupées</strong> — L'affichage initial des listes, groupé par marque ou à plat. Vous pouvez toujours basculer ponctuellement. <em>Défaut : Groupé.</em></li>
@@ -1098,8 +1098,8 @@ Les deux formats n'ont ni les mêmes colonnes ni le même effet : charger l'un �
   <tr><td>Length</td><td>Numeric value — the unit (mm or in) is set globally in <em>Settings</em> (gear icon, top right) → <em>Preferences</em></td></tr>
   <tr><td>Weight</td><td>Numeric value — the unit (g or oz) is set globally in <em>Settings</em> (gear icon, top right) → <em>Preferences</em></td></tr>
   <tr><td>Filter</td><td>9mm · 6mm · Balsa · Metal · Hybrid 6mm · Hybrid 9mm · Other — or “—” if the pipe takes no filter</td></tr>
-  <tr><td>Chamber diam. (mm)</td><td>Inner diameter of the bowl chamber in millimetres — retrievable via AI</td></tr>
-  <tr><td>Chamber depth (mm)</td><td>Depth of the bowl chamber in millimetres — retrievable via AI</td></tr>
+  <tr><td>Chamber diam.</td><td>Inner diameter of the bowl chamber, in the same unit as the length (mm or in) — retrievable via AI</td></tr>
+  <tr><td>Chamber depth</td><td>Depth of the bowl chamber, in the same unit as the length (mm or in) — retrievable via AI</td></tr>
   <tr><td>Bowl material</td><td>Clay · Bamboo · Briar · Cherry wood · Oak · Maple · Corn cob · Meerschaum · Metal · Morta · Walnut · Olive wood · Bone · Soapstone · Pear wood · Porcelain · Other</td></tr>
   <tr><td>Stem material</td><td>Acrylic · Amber · Wood · Reed · Horn · Cumberland · Delrin · Ivorite · Lucite · Bone · Ebonite · Other</td></tr>
   <tr><td>Finish</td><td>Smooth · Rusticated · Sandblasted · Stained · Other — the surface treatment of the briar</td></tr>
@@ -1344,7 +1344,7 @@ The two formats have neither the same columns nor the same effect: loading one i
   <li><strong>Mode</strong> — Dark (default) or Light (parchment background); independent of the chosen colour theme.</li>
   <li><strong>Date format</strong> — FR (15.03.2024) or EN (Mar 15, 2024). Affects display and the CSV export.</li>
   <li><strong>Weight unit (g / oz)</strong> — applied everywhere (lots, pipe weight, journal). The default session weight is converted automatically on change.</li>
-  <li><strong>Length unit (mm / in)</strong> — for pipe length.</li>
+  <li><strong>Length unit (mm / in)</strong> — for pipe length and chamber dimensions.</li>
   <li><strong>Currency</strong> — € (default), $, £, CHF, JPY. Replaces the symbol in every price display.</li>
   <li><strong>Default session weight</strong> — weight suggested when adding a session (default: 3).</li>
   <li><strong>Lists grouped by default</strong> — initial display of lists: <em>Grouped</em> (default) or <em>Flat</em>. You can always toggle per-list.</li>
@@ -1450,7 +1450,7 @@ The two formats have neither the same columns nor the same effect: loading one i
   <li><strong>Mode</strong> — Dark or Light (parchment background). Independent of the theme. <em>Default: Dark.</em></li>
   <li><strong>Date format</strong> — How dates are displayed <em>and</em> the ones in the CSV export. <em>Default: EN (Mar 15, 2024) if the app is in English at first launch, FR (15.03.2024) otherwise.</em></li>
   <li><strong>Weight unit</strong> — The suffix everywhere: lots, pipe weights, journal. <strong>Label only</strong> — a value already entered is not converted. <em>Default: g.</em></li>
-  <li><strong>Length unit</strong> — Pipe length. Label only, as above. <em>Default: mm.</em></li>
+  <li><strong>Length unit</strong> — Pipe length, chamber diameter and depth. Label only, as above. <em>Default: mm.</em></li>
   <li><strong>Currency</strong> — The symbol on every price. Label only: no exchange rate. <em>Default: €.</em></li>
   <li><strong>Default session weight</strong> — The weight offered when you add a session, when the chosen pipe has no chamber dimensions. Otherwise the app estimates it from the chamber and the cut. <em>Default: 3.</em></li>
   <li><strong>Lists grouped</strong> — The initial display of lists, grouped by brand or flat. You can still toggle one list at a time. <em>Default: Grouped.</em></li>
@@ -1787,8 +1787,8 @@ The two formats have neither the same columns nor the same effect: loading one i
   <tr><td>Longitud</td><td>Valor numérico — la unidad (mm o in) se define globalmente en <em>Ajustes</em> (icono de engranaje, arriba a la derecha) → <em>Preferencias</em></td></tr>
   <tr><td>Peso</td><td>Valor numérico — la unidad (g u oz) se define globalmente en <em>Ajustes</em> (icono de engranaje, arriba a la derecha) → <em>Preferencias</em></td></tr>
   <tr><td>Filtro</td><td>9mm · 6mm · Balsa · Metal · Híbrido 6mm · Híbrido 9mm · Otro — o «—» si la pipa no lleva filtro</td></tr>
-  <tr><td>Ø hornillo (mm)</td><td>Diámetro interior del hornillo en milímetros — recuperable mediante IA</td></tr>
-  <tr><td>Profundidad hornillo (mm)</td><td>Profundidad del hornillo en milímetros — recuperable mediante IA</td></tr>
+  <tr><td>Ø hornillo</td><td>Diámetro interior del hornillo, en la misma unidad que la longitud (mm o in) — recuperable mediante IA</td></tr>
+  <tr><td>Profundidad hornillo</td><td>Profundidad del hornillo, en la misma unidad que la longitud (mm o in) — recuperable mediante IA</td></tr>
   <tr><td>Material de la cazoleta</td><td>Arcilla · Bambú · Brezo · Cerezo · Roble · Arce · Maíz · Espuma de mar · Metal · Morta · Nogal · Olivo · Hueso · Esteatita · Peral · Porcelana · Otro</td></tr>
   <tr><td>Material de la boquilla</td><td>Acrílico · Ámbar · Madera · Caña · Cuerno · Cumberland · Delrin · Ivorite · Lucite · Hueso · Ebonita · Otro</td></tr>
   <tr><td>Acabado</td><td>Lisa · Rusticada · Arenada · Teñida · Otro — el tratamiento de superficie del brezo</td></tr>
@@ -2033,7 +2033,7 @@ Los dos formatos no tienen ni las mismas columnas ni el mismo efecto: cargar uno
   <li><strong>Modo</strong> — Oscuro (por defecto) o Claro (fondo pergamino); independiente del tema de color elegido.</li>
   <li><strong>Formato de fecha</strong> — FR (15.03.2024) o EN (Mar 15, 2024). Afecta a la visualización y a la exportación CSV.</li>
   <li><strong>Unidad de peso (g / oz)</strong> — se aplica en todas partes (lotes, peso de pipa, diario). El peso de sesión por defecto se convierte automáticamente al cambiar.</li>
-  <li><strong>Unidad de longitud (mm / in)</strong> — para la longitud de la pipa.</li>
+  <li><strong>Unidad de longitud (mm / in)</strong> — para la longitud de la pipa y las dimensiones del hornillo.</li>
   <li><strong>Moneda</strong> — € (por defecto), $, £, CHF, JPY. Reemplaza el símbolo en cada visualización de precio.</li>
   <li><strong>Peso por sesión predet.</strong> — peso sugerido al añadir una sesión (por defecto: 3).</li>
   <li><strong>Listas agrupadas por defecto</strong> — visualización inicial de las listas: <em>Agrupadas</em> (por defecto) o <em>Planas</em>. Siempre puedes cambiarlo por lista.</li>
@@ -2139,7 +2139,7 @@ Los dos formatos no tienen ni las mismas columnas ni el mismo efecto: cargar uno
   <li><strong>Modo</strong> — Oscuro o Claro (fondo pergamino). Independiente del tema. <em>Por defecto: Oscuro.</em></li>
   <li><strong>Formato de fecha</strong> — Cómo se muestran las fechas <em>y</em> las de la exportación CSV. <em>Por defecto: EN (Mar 15, 2024) si la app está en inglés en el primer inicio, FR (15.03.2024) en los demás casos.</em></li>
   <li><strong>Unidad de peso</strong> — El sufijo en todas partes: lotes, peso de las pipas, diario. <strong>Solo la etiqueta</strong> — un valor ya introducido no se reconvierte. <em>Por defecto: g.</em></li>
-  <li><strong>Unidad de longitud</strong> — La longitud de las pipas. Solo la etiqueta, como arriba. <em>Por defecto: mm.</em></li>
+  <li><strong>Unidad de longitud</strong> — La longitud de las pipas, el diámetro y la profundidad del hornillo. Solo la etiqueta, como arriba. <em>Por defecto: mm.</em></li>
   <li><strong>Moneda</strong> — El símbolo de todos los precios. Solo la etiqueta: ningún tipo de cambio. <em>Por defecto: €.</em></li>
   <li><strong>Peso por sesión predet.</strong> — El peso propuesto al añadir una sesión, cuando la pipa elegida no tiene dimensiones de cazoleta. Si las tiene, la app lo estima a partir de la cazoleta y el corte. <em>Por defecto: 3.</em></li>
   <li><strong>Listas agrupadas</strong> — La visualización inicial de las listas, agrupada por marca o plana. Siempre puedes cambiarla puntualmente. <em>Por defecto: Agrupadas.</em></li>
@@ -2475,8 +2475,8 @@ Los dos formatos no tienen ni las mismas columnas ni el mismo efecto: cargar uno
   <tr><td>Länge</td><td>Numerischer Wert — die Einheit (mm oder in) wird global unter <em>Einstellungen</em> (Zahnrad-Symbol, oben rechts) → <em>Präferenzen</em> festgelegt</td></tr>
   <tr><td>Gewicht</td><td>Numerischer Wert — die Einheit (g oder oz) wird global unter <em>Einstellungen</em> (Zahnrad-Symbol, oben rechts) → <em>Präferenzen</em> festgelegt</td></tr>
   <tr><td>Filter</td><td>9mm · 6mm · Balsa · Metall · Hybrid 6mm · Hybrid 9mm · Andere — oder „—“, wenn die Pfeife keinen Filter hat</td></tr>
-  <tr><td>Tabakkammer-Ø (mm)</td><td>Innendurchmesser der Pfeifenkammer in Millimetern — per KI abrufbar</td></tr>
-  <tr><td>Tabakkammertiefe (mm)</td><td>Tiefe der Pfeifenkammer in Millimetern — per KI abrufbar</td></tr>
+  <tr><td>Tabakkammer-Ø</td><td>Innendurchmesser der Pfeifenkammer, in derselben Einheit wie die Länge (mm oder in) — per KI abrufbar</td></tr>
+  <tr><td>Tabakkammertiefe</td><td>Tiefe der Pfeifenkammer, in derselben Einheit wie die Länge (mm oder in) — per KI abrufbar</td></tr>
   <tr><td>Kopfmaterial</td><td>Ton · Bambus · Bruyère · Kirschholz · Eiche · Ahorn · Maiskolben · Meerschaum · Metall · Morta · Nussbaum · Olivenholz · Knochen · Speckstein · Birnbaum · Porzellan · Andere</td></tr>
   <tr><td>Mundstückmaterial</td><td>Acryl · Bernstein · Holz · Rohr · Horn · Cumberland · Delrin · Ivorite · Lucite · Knochen · Ebonit · Andere</td></tr>
   <tr><td>Finish</td><td>Glatt · Rustiziert · Sandgestrahlt · Gebeizt · Andere — die Oberflächenbehandlung des Bruyère-Holzes</td></tr>
@@ -2721,7 +2721,7 @@ Die beiden Formate haben weder dieselben Spalten noch dieselbe Wirkung: das eine
   <li><strong>Modus</strong> — Dunkel (Standard) oder Hell (Pergament-Hintergrund); unabhängig vom gewählten Farbdesign.</li>
   <li><strong>Datumsformat</strong> — FR (15.03.2024) oder EN (Mar 15, 2024). Betrifft die Anzeige und den CSV-Export.</li>
   <li><strong>Gewichtseinheit (g / oz)</strong> — überall angewendet (Lose, Pfeifengewicht, Logbuch). Das Standard-Sitzungsgewicht wird bei Änderung automatisch umgerechnet.</li>
-  <li><strong>Längeneinheit (mm / in)</strong> — für die Pfeifenlänge.</li>
+  <li><strong>Längeneinheit (mm / in)</strong> — für die Pfeifenlänge und die Maße der Tabakkammer.</li>
   <li><strong>Währung</strong> — € (Standard), $, £, CHF, JPY. Ersetzt das Symbol in jeder Preisanzeige.</li>
   <li><strong>Standard-Sitzungsgewicht</strong> — beim Hinzufügen einer Sitzung vorgeschlagenes Gewicht (Standard: 3).</li>
   <li><strong>Listen standardmäßig gruppiert</strong> — Anfangsanzeige der Listen: <em>Gruppiert</em> (Standard) oder <em>Flach</em>. Du kannst pro Liste immer umschalten.</li>
@@ -2826,7 +2826,7 @@ Die beiden Formate haben weder dieselben Spalten noch dieselbe Wirkung: das eine
   <li><strong>Modus</strong> — Dunkel oder Hell (Pergament-Hintergrund). Unabhängig vom Design. <em>Standard: Dunkel.</em></li>
   <li><strong>Datumsformat</strong> — Die Anzeige der Daten <em>und</em> die des CSV-Exports. <em>Standard: EN (Mar 15, 2024), wenn die App beim ersten Start auf Englisch ist, sonst FR (15.03.2024).</em></li>
   <li><strong>Gewichtseinheit</strong> — Das Kürzel überall: Lose, Pfeifengewicht, Logbuch. <strong>Nur ein Etikett</strong> — ein bereits erfasster Wert wird nicht umgerechnet. <em>Standard: g.</em></li>
-  <li><strong>Längeneinheit</strong> — Die Länge der Pfeifen. Nur ein Etikett, wie oben. <em>Standard: mm.</em></li>
+  <li><strong>Längeneinheit</strong> — Die Länge der Pfeifen, Durchmesser und Tiefe der Tabakkammer. Nur ein Etikett, wie oben. <em>Standard: mm.</em></li>
   <li><strong>Währung</strong> — Das Symbol aller Preise. Nur ein Etikett: kein Wechselkurs. <em>Standard: €.</em></li>
   <li><strong>Standard-Sitzungsgewicht</strong> — Das Gewicht, das beim Hinzufügen einer Sitzung vorgeschlagen wird, wenn die gewählte Pfeife keine Kammermaße hat. Andernfalls schätzt die App es aus Kammer und Schnitt. <em>Standard: 3.</em></li>
   <li><strong>Listen gruppiert</strong> — Die Anfangsanzeige der Listen, nach Marke gruppiert oder flach. Du kannst jederzeit für den Moment umschalten. <em>Standard: Gruppiert.</em></li>
@@ -3162,8 +3162,8 @@ Die beiden Formate haben weder dieselben Spalten noch dieselbe Wirkung: das eine
   <tr><td>Lunghezza</td><td>Valore numerico — l'unità (mm o in) si imposta globalmente in <em>Impostazioni</em> (icona ingranaggio, in alto a destra) → <em>Preferenze</em></td></tr>
   <tr><td>Peso</td><td>Valore numerico — l'unità (g o oz) si imposta globalmente in <em>Impostazioni</em> (icona ingranaggio, in alto a destra) → <em>Preferenze</em></td></tr>
   <tr><td>Filtro</td><td>9mm · 6mm · Balsa · Metallo · Ibrido 6mm · Ibrido 9mm · Altro — oppure «—» se la pipa non ha filtro</td></tr>
-  <tr><td>ø fornello (mm)</td><td>Diametro interno del fornello in millimetri — recuperabile tramite IA</td></tr>
-  <tr><td>Profondità fornello (mm)</td><td>Profondità del fornello in millimetri — recuperabile tramite IA</td></tr>
+  <tr><td>ø fornello</td><td>Diametro interno del fornello, nella stessa unità della lunghezza (mm o in) — recuperabile tramite IA</td></tr>
+  <tr><td>Profondità fornello</td><td>Profondità del fornello, nella stessa unità della lunghezza (mm o in) — recuperabile tramite IA</td></tr>
   <tr><td>Materiale della testa</td><td>Argilla · Bambù · Radica · Ciliegio · Quercia · Acero · Pannocchia · Schiuma di mare · Metallo · Morta · Noce · Olivo · Osso · Steatite · Pero · Porcellana · Altro</td></tr>
   <tr><td>Materiale bocchino</td><td>Acrilico · Ambra · Legno · Canna · Corno · Cumberland · Delrin · Ivorite · Lucite · Osso · Ebanite · Altro</td></tr>
   <tr><td>Finitura</td><td>Liscia · Rusticata · Sabbiata · Tinta · Altro — il trattamento della superficie della radica</td></tr>
@@ -3408,7 +3408,7 @@ I due formati non hanno né le stesse colonne né lo stesso effetto: caricare l'
   <li><strong>Modalità</strong> — Scuro (predefinito) o Chiaro (sfondo pergamena); indipendente dal tema di colore scelto.</li>
   <li><strong>Formato data</strong> — FR (15.03.2024) o EN (Mar 15, 2024). Riguarda la visualizzazione e l'esportazione CSV.</li>
   <li><strong>Unità di peso (g / oz)</strong> — applicata ovunque (lotti, peso della pipa, diario). Il peso di sessione predefinito viene convertito automaticamente al cambio.</li>
-  <li><strong>Unità di lunghezza (mm / in)</strong> — per la lunghezza della pipa.</li>
+  <li><strong>Unità di lunghezza (mm / in)</strong> — per la lunghezza della pipa e le dimensioni del fornello.</li>
   <li><strong>Valuta</strong> — € (default), $, £, CHF, JPY. Sostituisce il simbolo in ogni visualizzazione di prezzo.</li>
   <li><strong>Peso predefinito sessione</strong> — peso suggerito quando aggiungi una sessione (default: 3).</li>
   <li><strong>Liste raggruppate per impostazione predefinita</strong> — visualizzazione iniziale delle liste: <em>Raggruppate</em> (default) o <em>Piatte</em>. Puoi sempre cambiare per singola lista.</li>
@@ -3514,7 +3514,7 @@ I due formati non hanno né le stesse colonne né lo stesso effetto: caricare l'
   <li><strong>Modalità</strong> — Scuro o Chiaro (sfondo pergamena). Indipendente dal tema. <em>Predefinito: Scuro.</em></li>
   <li><strong>Formato data</strong> — La visualizzazione delle date <em>e</em> quelle dell'esportazione CSV. <em>Predefinito: EN (Mar 15, 2024) se l'app è in inglese al primo avvio, altrimenti FR (15.03.2024).</em></li>
   <li><strong>Unità di peso</strong> — Il suffisso ovunque: lotti, peso delle pipe, diario. <strong>Solo l'etichetta</strong> — un valore già inserito non viene riconvertito. <em>Predefinito: g.</em></li>
-  <li><strong>Unità di lunghezza</strong> — La lunghezza delle pipe. Solo l'etichetta, come sopra. <em>Predefinito: mm.</em></li>
+  <li><strong>Unità di lunghezza</strong> — La lunghezza delle pipe, il diametro e la profondità del fornello. Solo l'etichetta, come sopra. <em>Predefinito: mm.</em></li>
   <li><strong>Valuta</strong> — Il simbolo di tutti i prezzi. Solo l'etichetta: nessun tasso di cambio. <em>Predefinito: €.</em></li>
   <li><strong>Peso predefinito sessione</strong> — Il peso proposto quando aggiungi una sessione, se la pipa scelta non ha le dimensioni del fornello. Altrimenti l'app lo stima dal fornello e dal taglio. <em>Predefinito: 3.</em></li>
   <li><strong>Liste raggruppate</strong> — La visualizzazione iniziale delle liste, raggruppate per marca oppure piatte. Puoi comunque cambiare di volta in volta. <em>Predefinito: Raggruppate.</em></li>
@@ -3849,8 +3849,8 @@ I due formati non hanno né le stesse colonne né lo stesso effetto: caricare l'
   <tr><td>Comprimento</td><td>Valor numérico — a unidade (mm ou in) define-se globalmente em <em>Definições</em> (ícone de engrenagem, canto superior direito) → <em>Preferências</em></td></tr>
   <tr><td>Peso</td><td>Valor numérico — a unidade (g ou oz) define-se globalmente em <em>Definições</em> (ícone de engrenagem, canto superior direito) → <em>Preferências</em></td></tr>
   <tr><td>Filtro</td><td>9mm · 6mm · Balsa · Metal · Híbrido 6mm · Híbrido 9mm · Outro — ou «—» se o cachimbo não tiver filtro</td></tr>
-  <tr><td>Diâmetro fornilho (mm)</td><td>Diâmetro interior da câmara do fornilho em milímetros — obtenível através da IA</td></tr>
-  <tr><td>Profundidade fornilho (mm)</td><td>Profundidade da câmara do fornilho em milímetros — obtenível através da IA</td></tr>
+  <tr><td>Diâmetro fornilho</td><td>Diâmetro interior da câmara do fornilho, na mesma unidade do comprimento (mm ou in) — obtenível através da IA</td></tr>
+  <tr><td>Profundidade fornilho</td><td>Profundidade da câmara do fornilho, na mesma unidade do comprimento (mm ou in) — obtenível através da IA</td></tr>
   <tr><td>Material do fornilho</td><td>Argila · Bambu · Briar · Cerejeira · Carvalho · Bordo · Espiga de milho · Espuma do mar · Metal · Morta · Nogueira · Oliveira · Osso · Esteatite · Pereira · Porcelana · Outro</td></tr>
   <tr><td>Material da boquilha</td><td>Acrílico · Âmbar · Madeira · Cana · Corno · Cumberland · Delrin · Ivorite · Lucite · Osso · Ebonite · Outro</td></tr>
   <tr><td>Acabamento</td><td>Liso · Rusticado · Areado · Tingido · Outro — o tratamento de superfície do briar</td></tr>
@@ -4092,7 +4092,7 @@ Os dois formatos não têm as mesmas colunas nem o mesmo efeito: carregar um em 
   <li><strong>Modo</strong> — Escuro (predefinido) ou Claro (fundo pergaminho); independente do tema de cor escolhido.</li>
   <li><strong>Formato de data</strong> — FR (15.03.2024) ou EN (Mar 15, 2024). Afeta a apresentação e a exportação CSV.</li>
   <li><strong>Unidade de peso (g / oz)</strong> — aplicada em todo o lado (lotes, peso do cachimbo, diário). O peso predefinido da sessão é convertido automaticamente ao mudar.</li>
-  <li><strong>Unidade de comprimento (mm / in)</strong> — para o comprimento do cachimbo.</li>
+  <li><strong>Unidade de comprimento (mm / in)</strong> — para o comprimento do cachimbo e as dimensões do fornilho.</li>
   <li><strong>Moeda</strong> — € (predefinida), $, £, CHF, JPY. Substitui o símbolo em todas as apresentações de preços.</li>
   <li><strong>Peso predefinido (sessões)</strong> — peso sugerido ao adicionar uma sessão (predefinição: 3).</li>
   <li><strong>Listas agrupadas por predefinição</strong> — apresentação inicial das listas: <em>Agrupadas</em> (predefinição) ou <em>Planas</em>. Pode sempre alternar em cada lista.</li>
@@ -4198,7 +4198,7 @@ Os dois formatos não têm as mesmas colunas nem o mesmo efeito: carregar um em 
   <li><strong>Modo</strong> — Escuro ou Claro (fundo pergaminho). Independente do tema. <em>Predefinição: Escuro.</em></li>
   <li><strong>Formato de data</strong> — A apresentação das datas <em>e</em> as da exportação CSV. <em>Predefinição: EN (Mar 15, 2024) se a app estiver em inglês no primeiro arranque, caso contrário FR (15.03.2024).</em></li>
   <li><strong>Unidade de peso</strong> — O sufixo em todo o lado: lotes, peso dos cachimbos, diário. <strong>Apenas a etiqueta</strong> — um valor já introduzido não é reconvertido. <em>Predefinição: g.</em></li>
-  <li><strong>Unidade de comprimento</strong> — O comprimento dos cachimbos. Apenas a etiqueta, como acima. <em>Predefinição: mm.</em></li>
+  <li><strong>Unidade de comprimento</strong> — O comprimento dos cachimbos, o diâmetro e a profundidade do fornilho. Apenas a etiqueta, como acima. <em>Predefinição: mm.</em></li>
   <li><strong>Moeda</strong> — O símbolo de todos os preços. Apenas a etiqueta: nenhuma taxa de câmbio. <em>Predefinição: €.</em></li>
   <li><strong>Peso predefinido</strong> — O peso proposto ao adicionar uma sessão, quando o cachimbo escolhido não tem dimensões do fornilho. Caso contrário, a aplicação estima-o a partir do fornilho e do corte. <em>Predefinição: 3.</em></li>
   <li><strong>Listas agrupadas</strong> — A apresentação inicial das listas, agrupadas por marca ou planas. Pode sempre alternar pontualmente. <em>Predefinição: Agrupadas.</em></li>

@@ -48,16 +48,29 @@ describe("PipesDetailView — visibility", () => {
     expect(container.textContent).toContain("Sherlock Holmes");
   });
 
-  it("chamber diameter is rendered with 'mm' suffix (not lengthUnit)", () => {
-    const { container } = renderWithCtx(<CuratorPipesDetailView />, {
+  // REVERSED on the user's decision (29 Dec 2026): this case used to assert
+  // " mm" whatever the setting. Like the length, the chamber is the user's own
+  // number under the unit they chose — the value is never converted.
+  it("chamber diameter and depth are rendered with the length unit", () => {
+    const inches = renderWithCtx(<CuratorPipesDetailView />, {
       view: "pipes",
       pipeDet: pipe,
       data: { pipes: [pipe], sessions: [], tobaccos: [], accessories: [], wishlist: [] },
-      lengthUnit: "in", // user prefers inches
+      lengthUnit: "in",
     });
-    // Chamber is stored in mm; display must keep mm regardless of user pref.
-    expect(container.textContent).toMatch(/22 mm/);
-    expect(container.textContent).toMatch(/40 mm/);
+    expect(inches.container.textContent).toMatch(/22 in/);
+    expect(inches.container.textContent).toMatch(/40 in/);
+    expect(inches.container.textContent).not.toMatch(/22 mm|40 mm/);
+    inches.unmount();
+
+    const mm = renderWithCtx(<CuratorPipesDetailView />, {
+      view: "pipes",
+      pipeDet: pipe,
+      data: { pipes: [pipe], sessions: [], tobaccos: [], accessories: [], wishlist: [] },
+      lengthUnit: "mm",
+    });
+    expect(mm.container.textContent).toMatch(/22 mm/);
+    expect(mm.container.textContent).toMatch(/40 mm/);
   });
 });
 

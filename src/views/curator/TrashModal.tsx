@@ -444,7 +444,7 @@ export function CuratorTrashModal() {
                         so it wraps rather than being cut. */}
                     <div style={{
                       flexBasis: "100%", minWidth: 0,
-                      fontFamily: F.mono, fontSize: fs(12), color: C.tx3,
+                      fontFamily: F.mono, fontSize: fs(12), color: C.tx2,
                       letterSpacing: 0.3, overflowWrap: "anywhere",
                     }}>
                       {e.sublabel ? <>{e.sublabel} · </> : null}
@@ -495,7 +495,7 @@ export function CuratorTrashModal() {
                   style={{
                     padding: "10px 16px", borderRadius: 8,
                     background: selectedKeys.size === 0 ? C.bg2 : alpha(C.sage, "22"),
-                    color: selectedKeys.size === 0 ? C.tx3 : C.sageHi,
+                    color: selectedKeys.size === 0 ? C.tx2 : C.sageHi,
                     border: `1px solid ${alpha(selectedKeys.size === 0 ? C.rule : C.sage, "66")}`,
                     cursor: selectedKeys.size === 0 ? "not-allowed" : "pointer",
                     fontFamily: F.mono, fontSize: fs(12.5), fontWeight: 700,

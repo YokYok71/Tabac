@@ -829,7 +829,7 @@
         "docs/architecture.md — the bowlEstimate.ts entry, which reproduces the whole CUT_DENSITY table value by value"
       ],
       "why": "These numbers have already moved three times and docs/architecture.md quotes the ENTIRE table verbatim, so a single density edit silently makes the docs wrong. Two claims in the help are orderings, not prose, and are separately asserted in bowlEstimate.test.ts — if a density edit inverts Flake vs Ribbon, or makes a conical factor ≥ 1, that test fails FIRST and the help sentence is what has to change. Re-read for: is the cut still the second input (not, say, the tobacco's own weight)? Do the shape families named in the help still match CONICAL_SHAPES_MILD / _STRONG? Is the no-dimensions fallback still the global default weight? And does the CLAUDE.md table still match line for line?",
-      "fingerprint": "7191f1c24d44011a"
+      "fingerprint": "a56c024847ee7484"
     },
     {
       "id": "ui-language-on-demand",

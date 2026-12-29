@@ -541,7 +541,7 @@ export function CuratorUndoToast() {
       }}>
         {overline ? (
           <span style={{
-            fontFamily: F.mono, fontSize: fs(11.5), color: C.tx3,
+            fontFamily: F.mono, fontSize: fs(11.5), color: C.tx2,
             letterSpacing: 1.2, textTransform: "uppercase", fontWeight: 700,
           }}>{overline}</span>
         ) : null}

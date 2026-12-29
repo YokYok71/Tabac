@@ -1196,25 +1196,23 @@ export function useAiAutoFill({
                 : f.filterType;
           var cd = parseFloat(info.chamber_diameter_mm);
           var cdp = parseFloat(info.chamber_depth_mm);
-          // ALWAYS MILLIMETRES, never `lengthUnit`. `length` and `weight`
-          // legitimately follow the user's unit — their labels interpolate it
-          // — but the CHAMBER pair does not: the form label hardcodes "(mm)",
-          // the fiche prints " mm", `chamberVolumeCm3` documents mm and
-          // CHAMBER_DIAMETER_MIN/MAX are 8-40 mm. They were given the length
-          // field's treatment by mistake, so with the unit set to inches the
-          // AI wrote 0.75 into a field the whole app reads as 0.75 mm: the
-          // bowl-weight estimate collapsed to 0, and since `canSave` requires
-          // a positive weight the session form's Save — and the tasting's
-          // Ignite — stayed permanently greyed with nothing saying why. The
-          // app's own validator flagged the value it had just written.
-          var cdVal =
-            !isNaN(cd) && cd > 0
-              ? String(Math.round(cd))
-              : f.chamberDiameter;
-          var cdpVal =
-            !isNaN(cdp) && cdp > 0
-              ? String(Math.round(cdp))
-              : f.chamberDepth;
+          // THE CHAMBER FOLLOWS `lengthUnit`, like `length` above — the user's
+          // decision of 29 Dec 2026 (see `chamberToMm` in bowlEstimate.ts).
+          // The answer is in millimetres; it is written in the unit the form
+          // labels the field with, the fiche prints and the estimate reads.
+          //
+          // The earlier defect here was a MISMATCH, not the conversion: the
+          // AI wrote 0.75 while every reader took the field as millimetres,
+          // so the bowl estimate collapsed to 0 and the session form's Save
+          // stayed greyed. Every reader follows the unit now, so writer and
+          // readers agree again. Two decimals in inches: at one, a 19 mm
+          // chamber (0.748 in) would be stored as 0.7 — 6 % off the diameter,
+          // 13 % off the volume.
+          var chamberInUnit = function (mm: number): string {
+            return lengthUnit === "in" ? String(Math.round((mm / 25.4) * 100) / 100) : String(Math.round(mm));
+          };
+          var cdVal = !isNaN(cd) && cd > 0 ? chamberInUnit(cd) : f.chamberDiameter;
+          var cdpVal = !isNaN(cdp) && cdp > 0 ? chamberInUnit(cdp) : f.chamberDepth;
           var bm =
             info.bowl_material && BOWL_MATS.indexOf(info.bowl_material) >= 0
               ? info.bowl_material

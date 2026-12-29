@@ -102,7 +102,7 @@ export function TagEditor({ tags, suggestions, onChange, t }: {
             color: C.tx2, fontFamily: F.mono, fontSize: fs(12), letterSpacing: 0.3,
           }}>
           {t ? t("tag_reuse") : "Réutiliser une collection"}
-          <span style={{ color: C.tx3 }}>· {unused.length}</span>
+          <span style={{ color: C.tx2 }}>· {unused.length}</span>
           <span style={{
             display: "inline-flex", transition: "transform 200ms",
             transform: showSug ? "rotate(90deg)" : "rotate(0deg)",

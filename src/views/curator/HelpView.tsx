@@ -154,7 +154,7 @@ const HELP_BODY_STYLES = `
 .help-body .flow-step { text-align: center; }
 .help-body .flow-step .icon { font-size: ${fs(26)}; display: block; }
 .help-body .flow-step .label { font-size: ${fs(14.5)}; color: ${C.ivory}; font-weight: 700; }
-.help-body .flow-step .sub { font-size: ${fs(12.5)}; color: ${C.tx3}; }
+.help-body .flow-step .sub { font-size: ${fs(12.5)}; color: ${C.tx2}; }
 .help-body .flow-arrow { color: ${C.rule2}; font-size: ${fs(20)}; font-weight: 700; }
 .help-body .note { background: ${C.bg2}; border-left: 3px solid ${C.brass}; padding: 10px 14px; border-radius: 0 6px 6px 0; margin: 12px 0; font-size: ${fs(15)}; color: ${C.tx}; }
 .help-body .warn { background: ${C.panelWarn}; border-left: 3px solid ${C.oxbloodHi}; padding: 10px 14px; border-radius: 0 6px 6px 0; margin: 12px 0; font-size: ${fs(15)}; color: ${C.oxbloodHi}; }
@@ -407,7 +407,7 @@ export function CuratorHelpView() {
             borderTop: `1px solid ${C.rule}`,
             textAlign: "center",
           }}>
-            <Lbl color={C.tx3}>
+            <Lbl color={C.tx2}>
               <a href={SITE_URL} target="_blank" rel="noopener noreferrer" style={{ color: C.brass, textDecoration: "none" }}>{SITE_HOST}</a>
             </Lbl>
           </div>

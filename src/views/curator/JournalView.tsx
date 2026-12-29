@@ -910,15 +910,15 @@ function JournalEntry({
             <Lbl color={C.sage}>{s.date ? fmtDate(s.date, dateFormat) : "—"}</Lbl>
             {s.time && <>
               <span style={{ width: 3, height: 3, borderRadius: 2, background: C.tx3 }} />
-              <Lbl color={C.tx3}>{s.time}</Lbl>
+              <Lbl color={C.tx2}>{s.time}</Lbl>
             </>}
             {s.duration && <>
               <span style={{ width: 3, height: 3, borderRadius: 2, background: C.tx3 }} />
-              <Lbl color={C.tx3}>{s.duration} {t ? t("min_short") : "min"}</Lbl>
+              <Lbl color={C.tx2}>{s.duration} {t ? t("min_short") : "min"}</Lbl>
             </>}
             {s.weightG && parseFloat(s.weightG) > 0 && <>
               <span style={{ width: 3, height: 3, borderRadius: 2, background: C.tx3 }} />
-              <Lbl color={C.tx3}>{fmtNum(s.weightG, lang)}{weightUnit}</Lbl>
+              <Lbl color={C.tx2}>{fmtNum(s.weightG, lang)}{weightUnit}</Lbl>
             </>}
           </div>
           <div style={{
@@ -1118,7 +1118,7 @@ function SessionDetailModal({
             }}>{tob?.name || s.tobaccoSnapshot?.name || "—"}</div>
             {lotStatusLbl && (
               <div style={{
-                marginTop: 4, fontFamily: F.mono, fontSize: fs(12.5), color: C.tx3,
+                marginTop: 4, fontFamily: F.mono, fontSize: fs(12.5), color: C.tx2,
                 letterSpacing: 0.4,
               }}>
                 {lotStatusLbl}{lot?.weightG ? ` · ${fmtNum(lot.weightG, lang)}${weightUnit}` : ""}

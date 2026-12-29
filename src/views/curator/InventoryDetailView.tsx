@@ -715,7 +715,7 @@ export function CuratorInventoryDetailView() {
                   {on ? t("shopping_remove") : t("shopping_add")}
                 </PressCard>
                 {on && (
-                  <div style={{ marginTop: 6, fontSize: fs(12.5), color: C.tx3, textAlign: "center", lineHeight: 1.4 }}>
+                  <div style={{ marginTop: 6, fontSize: fs(12.5), color: C.tx2, textAlign: "center", lineHeight: 1.4 }}>
                     {t("shopping_manual_hint")}
                   </div>
                 )}
@@ -986,17 +986,17 @@ function LotRow({
               Renders only when the chosen date is present. */}
           {isJar && lot.dateOpened && (
             <span style={{
-              fontFamily: F.mono, fontSize: fs(12.5), color: C.tx3, letterSpacing: 0.3,
+              fontFamily: F.mono, fontSize: fs(12.5), color: C.tx2, letterSpacing: 0.3,
             }}>· {t("lot_jarred_on")} {fmtDate(lot.dateOpened, dateFormat)}</span>
           )}
           {!isJar && !isFinished && lot.datePurchased && (
             <span style={{
-              fontFamily: F.mono, fontSize: fs(12.5), color: C.tx3, letterSpacing: 0.3,
+              fontFamily: F.mono, fontSize: fs(12.5), color: C.tx2, letterSpacing: 0.3,
             }}>· {t("lot_cellared_on")} {fmtDate(lot.datePurchased, dateFormat)}</span>
           )}
           {isFinished && lot.dateFinished && (
             <span style={{
-              fontFamily: F.mono, fontSize: fs(12.5), color: C.tx3, letterSpacing: 0.3,
+              fontFamily: F.mono, fontSize: fs(12.5), color: C.tx2, letterSpacing: 0.3,
             }}>· {t("lot_ended_on")} {fmtDate(lot.dateFinished, dateFormat)}</span>
           )}
           {/* Surface the current lot balance directly in the
@@ -1021,7 +1021,7 @@ function LotRow({
           {/* Storage location annotation. */}
           {lot.storageLocation && (
             <span style={{
-              fontFamily: F.mono, fontSize: fs(12.5), color: C.tx3, letterSpacing: 0.3,
+              fontFamily: F.mono, fontSize: fs(12.5), color: C.tx2, letterSpacing: 0.3,
             }}>· 📍 {lot.storageLocation}</span>
           )}
           {maturity && <MaturityChip bucket={maturity} size="sm" t={t} />}
@@ -1067,7 +1067,7 @@ function LotDetailRow({ label, value }: { label: string; value: React.ReactNode 
   if (value === "" || value === null || value === undefined) return null;
   return (
     <div style={{ display: "flex", justifyContent: "space-between", gap: 10, padding: "6px 0" }}>
-      <Lbl color={C.tx3} size={11}>{label}</Lbl>
+      <Lbl color={C.tx2} size={11}>{label}</Lbl>
       <span style={{ fontFamily: F.body, fontSize: fs(15), color: C.tx, textAlign: "right" }}>{value}</span>
     </div>
   );
@@ -1217,9 +1217,9 @@ function LotDetailModal({
             display: "flex", alignItems: "baseline", justifyContent: "space-between",
             gap: 8, padding: "0 2px 6px",
           }}>
-            <Lbl color={C.tx3} size={11}>{t("lot_sessions")}</Lbl>
+            <Lbl color={C.tx2} size={11}>{t("lot_sessions")}</Lbl>
             {sessions.length > 0 && (
-              <span style={{ fontFamily: F.mono, fontSize: fs(11), color: C.tx3 }}>
+              <span style={{ fontFamily: F.mono, fontSize: fs(11), color: C.tx2 }}>
                 {sessions.length}
               </span>
             )}

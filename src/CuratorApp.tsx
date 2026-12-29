@@ -314,7 +314,7 @@ export function CuratorApp() {
                   href="./reset.html"
                   style={{
                     display: "block", marginTop: 24, fontSize: fs(12),
-                    color: C.tx3, textDecoration: "none",
+                    color: C.tx2, textDecoration: "none",
                     opacity: 0, animation: "fadeInSlow 1s 5s forwards",
                   }}
                 >

@@ -273,7 +273,7 @@ export function CuratorSearchModal() {
                 <Ico name={g.icon} size={14} sw={1.8} />
               </span>
               <Lbl color={g.color}>{g.label}</Lbl>
-              <Lbl color={C.tx3}>{String(g.items.length).padStart(2, "0")}</Lbl>
+              <Lbl color={C.tx2}>{String(g.items.length).padStart(2, "0")}</Lbl>
             </div>
             {g.items.map((hit, i) => (
               <SearchResult key={g.kind + "-" + i} hit={hit} color={g.color}

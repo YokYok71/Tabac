@@ -9,6 +9,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { useTastingSession } from "../hooks/useTastingSession.ts";
+import { estimateSessionWeight } from "../utils/bowlEstimate.ts";
 
 function blankComments(src: string): string {
   return src
@@ -164,30 +165,47 @@ describe("an AI answer lands on the fiche that asked for it", () => {
   });
 });
 
-describe("the chamber dimensions are millimetres, whatever the length unit", () => {
+// REVERSED on the user's decision (29 Dec 2026). This block used to assert
+// that the AI never converts the chamber pair, because every READER took the
+// field as millimetres: written in inches, a 19 mm bowl became 0.75, the
+// bowl-weight estimate collapsed to 0, and `canSave` — which requires a
+// positive weight — greyed the session Save and the tasting Ignite for ever.
+// The defect was the MISMATCH between writer and readers. The readers follow
+// the length unit now, so the writer must too — what is locked is that the
+// two agree.
+describe("the chamber dimensions follow the length unit on both sides", () => {
   const src = blankComments(readFileSync("src/hooks/useAiAutoFill.ts", "utf8"));
 
-  it("the AI does not convert them to inches", () => {
-    // `length` and `weight` legitimately follow the user's unit — their labels
-    // interpolate it. The chamber pair does not: the form label hardcodes
-    // "(mm)", the fiche prints " mm", and CHAMBER_DIAMETER_MIN/MAX are 8-40
-    // mm. Written in inches, a 19 mm bowl became 0.75, the bowl-weight
-    // estimate collapsed to 0, and `canSave` — which requires a positive
-    // weight — greyed the session Save and the tasting Ignite permanently,
-    // with nothing on screen saying why.
+  it("the AI writes them in the user's length unit", () => {
+    const helper = src.match(/var chamberInUnit =[\s\S]{0,260}?\n {10}\};/)?.[0] || "";
+    expect(helper, "chamberInUnit not found — the sweep is vacuous").toContain('lengthUnit === "in"');
+    expect(helper).toContain("25.4");
     const cd = src.match(/var cdVal =[\s\S]{0,240}?;/)?.[0] || "";
     const cdp = src.match(/var cdpVal =[\s\S]{0,240}?;/)?.[0] || "";
-    expect(cd, "cdVal not found — the sweep is vacuous").toContain("chamberDiameter");
+    expect(cd).toContain("chamberInUnit(cd)");
+    expect(cd).toContain("chamberDiameter");
+    expect(cdp).toContain("chamberInUnit(cdp)");
     expect(cdp).toContain("chamberDepth");
-    expect(cd).not.toContain("25.4");
-    expect(cdp).not.toContain("25.4");
   });
 
-  it("…while length and weight still do follow it", () => {
-    // Non-vacuity: stripping the conversion everywhere would pass the case
-    // above and silently store millimetres in a field labelled inches.
-    expect(src).toMatch(/lengthUnit === "in"/);
-    expect(src).toMatch(/weightUnit === "oz"/);
+  it("…and what it writes gives the estimate the weight the millimetres give", () => {
+    // The same rounding as `chamberInUnit`: two decimals in inches.
+    const inUnit = (mm: number) => String(Math.round((mm / 25.4) * 100) / 100);
+    const inches = { chamberDiameter: inUnit(19), chamberDepth: inUnit(40) };
+    expect(inches).toEqual({ chamberDiameter: "0.75", chamberDepth: "1.57" });
+    const viaInches = estimateSessionWeight(inches, { cut: "Ribbon" }, "3", "g", "in");
+    const viaMm = estimateSessionWeight({ chamberDiameter: "19", chamberDepth: "40" }, { cut: "Ribbon" }, "3", "g", "mm");
+    expect(viaInches).toBe(viaMm);
+    expect(parseFloat(viaInches)).toBeGreaterThan(0);
+  });
+
+  it("every screen that estimates hands the length unit over", () => {
+    for (const f of ["src/views/curator/SessionFormView.tsx", "src/views/curator/TastingView.tsx"]) {
+      const view = blankComments(readFileSync(f, "utf8"));
+      const calls = view.match(/estimateSessionWeight\([^)]*\)/g) || [];
+      expect(calls.length, f + ": no estimate call found — the sweep is vacuous").toBeGreaterThan(0);
+      for (const c of calls) expect(c, f).toContain("lengthUnit");
+    }
   });
 });
 

@@ -27,7 +27,7 @@ import { NoPipeNotice } from "../../components/curator/NoPipeNotice.tsx";
 export function CuratorTastingView() {
   const ctx = useAppCtx();
   const {
-    view, t, xl, lang, dateFormat, data, weightUnit = "g", nav,
+    view, t, xl, lang, dateFormat, data, weightUnit = "g", lengthUnit = "mm", nav,
     pipeIsActive, imgLocal, crossOpenDetail,
     tasting, tastingStart, tastingSetupUpdate, tastingSetLocation, tastingIgnite,
     tastingPause, tastingUnpause, tastingUpdate, tastingEnd, tastingCancel, goBack,
@@ -129,7 +129,7 @@ export function CuratorTastingView() {
     if (!tastingSetupUpdate || !tasting.pipeId) return;
     const pipe = ((data?.pipes || []) as any[]).find((p: any) => String(p.id) === String(tasting.pipeId));
     const tob = ((data?.tobaccos || []) as any[]).find((tb: any) => String(tb.id) === String(tasting.tobaccoId));
-    const next = estimateSessionWeight(pipe, tob, sessDefaultWeight, weightUnit);
+    const next = estimateSessionWeight(pipe, tob, sessDefaultWeight, weightUnit, lengthUnit);
     if (tasting.weightG !== next) tastingSetupUpdate({ weightG: next });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tasting?.pipeId, tasting?.tobaccoId, tasting?.stage, accountingEnabled]);
@@ -895,7 +895,7 @@ export function CuratorTastingView() {
               }}>
               <Ico name={paused ? "play" : "pause"} size={28} />
             </button>
-            <Lbl size={9.5} color={C.tx3} weight={600}>
+            <Lbl size={9.5} color={C.tx2} weight={600}>
               {paused ? (t ? t("tasting_btn_resume") : "Reprendre") : (t ? t("tasting_btn_pause") : "Pause")}
             </Lbl>
           </div>
@@ -920,7 +920,7 @@ export function CuratorTastingView() {
               }}>
               <Ico name="stop" size={26} />
             </button>
-            <Lbl size={9.5} color={C.tx3} weight={600}>
+            <Lbl size={9.5} color={C.tx2} weight={600}>
               {t ? t("tasting_btn_stop") : "Terminer"}
             </Lbl>
           </div>

@@ -135,7 +135,7 @@ export function FormSection({
             fontStyle: "italic", letterSpacing: -0.2,
           }}>{title}</h2>
         </div>
-        {sub && <Lbl color={C.tx3}>{sub}</Lbl>}
+        {sub && <Lbl color={C.tx2}>{sub}</Lbl>}
       </div>
       <div style={{ padding: "12px 16px", display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 10 }}>{children}</div>
     </div>

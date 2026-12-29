@@ -8,6 +8,8 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { alpha, THEMES, THEME_VARS, MODE_LIGHT, applyTheme, C } from "../theme-curator.ts";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { execSync } from "node:child_process";
+import ts from "typescript";
 
 describe("alpha()", () => {
   it("converts a 2-hex-digit alpha suffix to an equivalent color-mix()", () => {
@@ -214,5 +216,116 @@ describe("the tasting CTA stays readable along the whole gradient", () => {
 
   it("and the two stops differ (otherwise the guard would check only one colour)", () => {
     expect(tok("ctaFrom")).not.toBe(tok("ctaTo"));
+  });
+});
+
+// « Do NOT shrink tx3 below 13px » stood in `theme-curator.ts` and in
+// docs/ui.md, in prose only, while 83 places did exactly that — some at 9px.
+// An audit of the code against the documentation listed them and the user
+// ruled the code wrong (29 Dec 2026). The tertiary grey clears AA by a narrow
+// margin (4.29:1 at worst), which is why the rule exists: it has no room left
+// to lose at a small size. Every such site now uses `C.tx2`.
+//
+// WHAT THIS READS, and what it cannot. A colour and a size written TOGETHER:
+// a style object carrying both `color: C.tx3` and a `fontSize`, a `<Lbl>`
+// given `color={C.tx3}` (its default size is 12.5), and a CSS rule in an
+// injected stylesheet carrying both. A grey that INHERITS its size from a
+// parent is invisible here — three of the 83 were that shape, found by
+// walking every screen in a browser and reading computed styles.
+describe("the tertiary grey is never used under 13px", () => {
+  const MIN = 13;
+  const LBL_DEFAULT_SIZE = 12.5;
+  const files = execSync("git ls-files src", { encoding: "utf8" }).split("\n")
+    .filter((f) => /\.(tsx?|jsx)$/.test(f) && !f.includes("__tests__"));
+
+  // fs(N) | N | a ? x : y → the smallest size it can take; null when it is not
+  // a literal (a prop, a variable) and nothing can be said.
+  function sizeOf(node: ts.Node | undefined): number | null {
+    if (!node) return null;
+    if (ts.isParenthesizedExpression(node)) return sizeOf(node.expression);
+    if (ts.isCallExpression(node) && node.expression.getText() === "fs") return sizeOf(node.arguments[0]);
+    if (ts.isNumericLiteral(node)) return parseFloat(node.text);
+    if (ts.isConditionalExpression(node)) {
+      const a = sizeOf(node.whenTrue), b = sizeOf(node.whenFalse);
+      return a == null ? b : b == null ? a : Math.min(a, b);
+    }
+    return null;
+  }
+
+  function scan(file: string, src: string): { hits: string[]; pairs: number } {
+    const hits: string[] = [];
+    let pairs = 0;
+    const sf = ts.createSourceFile(file, src, ts.ScriptTarget.Latest, true,
+      file.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+    const at = (n: ts.Node) => file + ":" + (sf.getLineAndCharacterOfPosition(n.getStart()).line + 1);
+    const walk = (n: ts.Node): void => {
+      if (ts.isObjectLiteralExpression(n)) {
+        let grey: ts.Node | null = null, size: number | null = null, sized = false;
+        for (const p of n.properties) {
+          if (!ts.isPropertyAssignment(p)) continue;
+          const k = p.name.getText();
+          if (k === "color" && /\bC\.tx3\b/.test(p.initializer.getText())) grey = p;
+          if (k === "fontSize") { sized = true; size = sizeOf(p.initializer); }
+        }
+        if (grey && sized) {
+          pairs++;
+          if (size != null && size < MIN) hits.push(at(grey) + " fontSize " + size);
+        }
+      }
+      if ((ts.isJsxOpeningElement(n) || ts.isJsxSelfClosingElement(n)) && n.tagName.getText() === "Lbl") {
+        let grey: ts.Node | null = null, size: number | null = LBL_DEFAULT_SIZE;
+        for (const a of n.attributes.properties) {
+          if (!ts.isJsxAttribute(a) || !a.initializer || !ts.isJsxExpression(a.initializer)) continue;
+          const k = a.name.getText();
+          if (k === "color" && /\bC\.tx3\b/.test(a.initializer.getText())) grey = a;
+          if (k === "size") size = sizeOf(a.initializer.expression);
+        }
+        if (grey) {
+          pairs++;
+          if (size != null && size < MIN) hits.push(at(grey) + " <Lbl> size " + size);
+        }
+      }
+      ts.forEachChild(n, walk);
+    };
+    walk(sf);
+    // Injected stylesheets: `.x { font-size: ${fs(12.5)}; color: ${C.tx3}; }`.
+    src.split("\n").forEach((line, i) => {
+      const m = line.match(/font-size:\s*\$\{fs\(([\d.]+)\)\}/);
+      if (!m || !/color:\s*\$\{C\.tx3\}/.test(line)) return;
+      pairs++;
+      if (parseFloat(m[1]!) < MIN) hits.push(file + ":" + (i + 1) + " css font-size " + m[1]);
+    });
+    return { hits, pairs };
+  }
+
+  it("no style, <Lbl> or injected rule pairs C.tx3 with a size under 13", () => {
+    const hits: string[] = [];
+    let pairs = 0;
+    for (const f of files) {
+      const r = scan(f, readFileSync(f, "utf8"));
+      hits.push(...r.hits);
+      pairs += r.pairs;
+    }
+    // Non-vacuity: the grey IS still paired with a size in many places (13px
+    // and above). Zero pairs would mean the scan reads nothing.
+    expect(pairs, "the scan found no C.tx3 + size pair at all — it reads nothing").toBeGreaterThan(20);
+    expect(hits, "use C.tx2 for text under 13px:\n" + hits.join("\n")).toEqual([]);
+  });
+
+  it("the scan sees each of the three shapes", () => {
+    const sample = [
+      "const a = <div style={{ color: C.tx3, fontSize: fs(11) }} />;",
+      "const b = <Lbl color={C.tx3}>x</Lbl>;",
+      "const c = <Lbl size={10} color={C.tx3}>x</Lbl>;",
+      "const d = `.x { font-size: ${fs(12.5)}; color: ${C.tx3}; }`;",
+      "const ok1 = <div style={{ color: C.tx3, fontSize: fs(13) }} />;",
+      "const ok2 = <Lbl size={13} color={C.tx3}>x</Lbl>;",
+      "const ok3 = <div style={{ color: C.tx2, fontSize: fs(9) }} />;",
+      "const e = <div style={{ color: on ? C.brass : C.tx3, fontSize: big ? fs(14) : fs(12) }} />;",
+    ].join("\n");
+    const r = scan("sample.tsx", sample);
+    expect(r.hits.map((h) => h.replace(/^sample\.tsx:/, ""))).toEqual([
+      "1 fontSize 11", "2 <Lbl> size 12.5", "3 <Lbl> size 10", "8 fontSize 12", "4 css font-size 12.5",
+    ]);
   });
 });

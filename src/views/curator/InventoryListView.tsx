@@ -1256,7 +1256,7 @@ function TobaccoCard({
                 // label all read from scopeLabelKey, so they cannot drift.
                 <span data-scope={wScope} style={{
                   marginLeft: 6, fontFamily: F.mono, fontSize: fs(11), fontStyle: "normal",
-                  letterSpacing: 0.6, color: C.tx3,
+                  letterSpacing: 0.6, color: C.tx2,
                 }}>
                   {t(scopeLabelKey(wScope))}
                 </span>
@@ -1337,7 +1337,7 @@ function TobaccoCard({
           <div style={{ marginTop: 6, display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", rowGap: 4 }}>
             <Stars n={tob.rating || 0} size={11} />
             <span style={{ width: 3, height: 3, borderRadius: 2, background: C.tx3 }} />
-            <span style={{ fontFamily: F.mono, fontSize: fs(12), color: C.tx3, letterSpacing: 0.5, whiteSpace: "nowrap" }}>
+            <span style={{ fontFamily: F.mono, fontSize: fs(12), color: C.tx2, letterSpacing: 0.5, whiteSpace: "nowrap" }}>
               {lotCount} {plural(lotCount, t ? t("unit_lot") : "lot", t ? t("unit_lots") : "lots", lang)}
             </span>
             {openSinceDays != null && (
@@ -1798,7 +1798,7 @@ function FilterChip({
       {f.label}
       {f.n >= 0 && (
         <span style={{
-          fontSize: fs(12), color: on ? accent : C.tx3,
+          fontSize: fs(12), color: on ? accent : C.tx2,
           fontFamily: F.mono, letterSpacing: 0.5,
         }} aria-hidden="true">{String(f.n).padStart(2, "0")}</span>
       )}

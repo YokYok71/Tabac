@@ -630,7 +630,7 @@ function PipeCard({ p, idx, onOpen, restDays, maintDue }: {
             {p.datePurchased && <>
               <span style={{ width: 3, height: 3, borderRadius: 2, background: C.tx3 }} />
               {/* Year-only — render raw, no fmtDate. */}
-              <Lbl color={C.tx3} size={10}>{t ? t("lbl_since") : "depuis"} {p.datePurchased}</Lbl>
+              <Lbl color={C.tx2} size={10}>{t ? t("lbl_since") : "depuis"} {p.datePurchased}</Lbl>
             </>}
             {/* Rest indicator — sage when rested ≥ 2 d,
                 amber when smoked recently. Hidden for retired pipes

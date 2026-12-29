@@ -130,7 +130,7 @@ export function AICard({
             <Lbl color={C.brassHi}>{title}</Lbl>
             {aiProvider && (
               <span style={{
-                fontFamily: F.mono, fontSize: fs(11), color: C.tx3,
+                fontFamily: F.mono, fontSize: fs(11), color: C.tx2,
                 letterSpacing: 0.8, textTransform: "uppercase",
                 // The space after the separator was a legal break
                 // point, so on a 390 px phone in FR the header rendered as

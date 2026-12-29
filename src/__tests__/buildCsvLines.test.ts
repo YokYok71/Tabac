@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 import { useExportImport } from "../hooks/useExportImport";
+import { parseTobaccoCsv } from "../utils/csvImport";
 
 // ── helpers ───────────────────────────────────────────────────────────────────
 
@@ -301,6 +302,40 @@ describe("buildCsvLines — pipes section", () => {
     const deps = makeDeps({ pipes: [pipe] });
     const lines = getLines(deps);
     expect(lines.some(l => l.includes("Savinelli") && l.includes("Dublin"))).toBe(true);
+  });
+});
+
+// The chamber follows the length unit (the user's ruling, 29 Dec 2026): its
+// two columns used to end in a fixed "(mm)" whatever the setting.
+describe("buildCsvLines — the chamber columns carry the length unit", () => {
+  const pipeHeader = (unit: string) => {
+    const lines = getLines(makeDeps({}, { lengthUnit: unit }));
+    return lines[lines.findIndex((l) => l.includes("=== PIPES ===")) + 1] || "";
+  };
+
+  it("millimetres: the header is what it always was", () => {
+    const h = pipeHeader("mm");
+    expect(h).toContain("Longueur (mm)");
+    expect(h).toContain("Diam. foyer (mm)");
+    expect(h).toContain("Prof. foyer (mm)");
+  });
+
+  it("inches: length, chamber diameter and chamber depth all say so", () => {
+    const h = pipeHeader("in");
+    expect(h).toContain("Longueur (in)");
+    expect(h).toContain("Diam. foyer (in)");
+    expect(h).toContain("Prof. foyer (in)");
+    expect(h).not.toContain("(mm)");
+  });
+
+  it("a file exported in inches is read back: the unit is not part of the column name", () => {
+    const pipe = { id: 1, brand: "Savinelli", name: "Dublin", chamberDiameter: "0.75", chamberDepth: "1.57", status: "active" };
+    const lines = getLines(makeDeps({ pipes: [pipe] }, { lengthUnit: "in" }));
+    const parsed: any = parseTobaccoCsv(lines.join("\n"));
+    const back = (parsed.pipes || [])[0];
+    expect(back, "the pipe section was not parsed").toBeTruthy();
+    expect(String(back.chamberDiameter)).toBe("0.75");
+    expect(String(back.chamberDepth)).toBe("1.57");
   });
 });
 

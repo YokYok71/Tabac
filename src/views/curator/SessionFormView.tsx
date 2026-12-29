@@ -28,7 +28,7 @@ export function CuratorSessionFormView() {
   const ctx = useAppCtx();
   const {
     view, sessForm: form, setSessForm: setForm, t, xl, lang, dateFormat, nav, BJ,
-    addSession, updateSession, data, weightUnit = "g",
+    addSession, updateSession, data, weightUnit = "g", lengthUnit = "mm",
     pipeIsActive, updateTobaccoTastingNotes,
     changeLotStatus,
     sessDefaultWeight,
@@ -160,7 +160,7 @@ export function CuratorSessionFormView() {
     if (!form || !setForm || !form.pipeId) return;
     const pipe = ((data?.pipes || []) as any[]).find((p: any) => String(p.id) === String(form.pipeId));
     const tob = ((data?.tobaccos || []) as any[]).find((tb: any) => String(tb.id) === String(form.tobaccoId));
-    const next = estimateSessionWeight(pipe, tob, sessDefaultWeight, weightUnit);
+    const next = estimateSessionWeight(pipe, tob, sessDefaultWeight, weightUnit, lengthUnit);
     if (form.weightG !== next) setForm(Object.assign({}, form, { weightG: next }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [form?.pipeId, form?.tobaccoId, view, accountingEnabled]);
@@ -581,7 +581,7 @@ export function CuratorSessionFormView() {
             {isEdit && accountingEnabled && (() => {
               const pipe = ((data?.pipes || []) as any[]).find((p: any) => String(p.id) === String(form.pipeId));
               const tob = ((data?.tobaccos || []) as any[]).find((tb: any) => String(tb.id) === String(form.tobaccoId));
-              const def = estimateSessionWeight(pipe, tob, sessDefaultWeight, weightUnit);
+              const def = estimateSessionWeight(pipe, tob, sessDefaultWeight, weightUnit, lengthUnit);
               // Hide the button when the recorded weight already equals the
               // default — nothing to apply.
               const cur = parseFloat(String(form.weightG));

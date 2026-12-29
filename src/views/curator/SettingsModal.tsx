@@ -426,7 +426,7 @@ export function CuratorSettingsModal() {
             // "not run" is a state, not a fault — only a genuine failure to
             // reach the cloud earns the alarm colour.
             var ccTone = (d.stage === "list-error" || d.stage === "error")
-              ? C.oxbloodHi : C.tx3;
+              ? C.oxbloodHi : C.tx2;
             return (
               <div style={{
                 fontFamily: F.mono, fontSize: fs(12.5), color: ccTone,
@@ -552,7 +552,7 @@ export function CuratorSettingsModal() {
             if (ev.detail) label += " · " + ev.detail;
             return (
               <div style={{
-                fontFamily: F.mono, fontSize: fs(12.5), color: C.tx3,
+                fontFamily: F.mono, fontSize: fs(12.5), color: C.tx2,
                 padding: "2px 4px 8px", display: "flex",
                 alignItems: "center", gap: 8, flexWrap: "wrap",
               }}>
@@ -562,7 +562,7 @@ export function CuratorSettingsModal() {
                   onClick={() => { clearOAuthEvent(); setSettingsTick(x => x + 1); }}
                   style={{
                     background: "transparent", border: "1px solid " + C.rule,
-                    color: C.tx3, padding: "2px 8px", borderRadius: 6,
+                    color: C.tx2, padding: "2px 8px", borderRadius: 6,
                     fontSize: fs(11.5), cursor: "pointer", fontFamily: F.mono,
                   }}
                 >{t ? t("btn_clear") : "Effacer"}</button>
@@ -885,7 +885,7 @@ export function CuratorSettingsModal() {
               compensation; a hint about what a button DOES is not an answer to
               what it just DID. See `catalogueCloudStatus` in useGdriveSync. */}
           <div style={{
-            fontFamily: F.body, fontSize: fs(12), color: C.tx3,
+            fontFamily: F.body, fontSize: fs(12), color: C.tx2,
             margin: "10px 2px 6px", lineHeight: 1.45,
           }}>
             {t ? t("cat_cloud_hint") : "La base de référence voyage dans son propre fichier, séparé de vos sauvegardes de cave : elle n'est envoyée que quand vous le demandez."}
@@ -1562,7 +1562,7 @@ export function CuratorSettingsModal() {
             color: C.brassHi, letterSpacing: 0.2,
           }}>{t ? t("app_name") : "t-cellar.app"}</div>
           {/* eslint-disable-next-line tabac-local/no-hardcoded-jsx-text -- "v … · build N" is a version identifier, not translatable copy; matches the app's "vX.Y · Build N" changelog convention. */}
-          <Lbl color={C.tx3} size={9.5}>v {APP_VERSION} · build {APP_BUILD}</Lbl>
+          <Lbl color={C.tx2} size={9.5}>v {APP_VERSION} · build {APP_BUILD}</Lbl>
         </div>
       </div>
     </Modal>
@@ -2025,7 +2025,7 @@ function ImportSelectionList({
               }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                   <Lbl color={sec.accent} size={10}>{sec.label}</Lbl>
-                  <span style={{ color: C.tx3, fontFamily: F.mono, fontSize: fs(12.5) }}>
+                  <span style={{ color: C.tx2, fontFamily: F.mono, fontSize: fs(12.5) }}>
                     {sec.items.length}
                   </span>
                 </div>
@@ -2568,7 +2568,7 @@ export function IssueListPanel({ title, ok, scope, sections, issues, truncated, 
             }}>×</button>
         </div>
       )}
-      <Lbl color={C.tx3}>{title}</Lbl>
+      <Lbl color={C.tx2}>{title}</Lbl>
       {clean ? (
         <Notice tone="success">{ok}</Notice>
       ) : (
@@ -2591,7 +2591,7 @@ export function IssueListPanel({ title, ok, scope, sections, issues, truncated, 
             </div>
           ))}
           {a.truncated && (
-            <div style={{ fontFamily: F.body, fontSize: fs(12), color: C.tx3 }}>{t("issues_truncated")}</div>
+            <div style={{ fontFamily: F.body, fontSize: fs(12), color: C.tx2 }}>{t("issues_truncated")}</div>
           )}
           <ModalAction variant="secondary" onClick={copy}>
             {copied ? t("issues_copied") : t("issues_copy")}
@@ -2599,7 +2599,7 @@ export function IssueListPanel({ title, ok, scope, sections, issues, truncated, 
         </div>
       )}
       {/* The limit, stated even when nothing was found — see rule (2) above. */}
-      <div style={{ fontFamily: F.body, fontSize: fs(12), color: C.tx3, lineHeight: 1.45 }}>
+      <div style={{ fontFamily: F.body, fontSize: fs(12), color: C.tx2, lineHeight: 1.45 }}>
         {scope}
       </div>
     </div>
@@ -2674,7 +2674,7 @@ export function SyncDiagView({ diag, t, lang, onClose, onDeleteEntry }: {
             }}>×</button>
         </div>
       )}
-      <div style={{ fontFamily: F.mono, fontSize: fs(12.5), color: C.tx3, lineHeight: 1.7 }}>
+      <div style={{ fontFamily: F.mono, fontSize: fs(12.5), color: C.tx2, lineHeight: 1.7 }}>
         <div>{t("sync_diag_device")} — <span style={{ color: C.tx2 }}>{(diag.deviceName ? String(diag.deviceName) + " · " : "") + String(diag.deviceId) + " · " + String(diag.provider)}</span></div>
         <div>{t("sync_diag_lastsave")} — <span style={{ color: C.tx2 }}>{diag.localRef ? fmtDateTime(diag.localRef) : "—"}</span></div>
         <div>{t("sync_diag_lastedit")} — <span style={{ color: C.tx2 }}>{diag.localEdited ? fmtDateTime(diag.localEdited) : "—"}</span></div>
@@ -2690,7 +2690,7 @@ export function SyncDiagView({ diag, t, lang, onClose, onDeleteEntry }: {
         const bytes = rows.reduce((acc: number, r: any) => acc + (parseInt(r.size || "0", 10) || 0), 0);
         const manW = plural(nManual, t("bak_word_manual"), t("bak_word_manual_p"), lang);
         return (
-          <div style={{ fontFamily: F.mono, fontSize: fs(12.5), color: C.tx3, borderTop: `1px solid ${C.rule}`, paddingTop: 8 }}>
+          <div style={{ fontFamily: F.mono, fontSize: fs(12.5), color: C.tx2, borderTop: `1px solid ${C.rule}`, paddingTop: 8 }}>
             {`${nAuto} auto · ${nManual} ${manW}`}
             {nCat ? ` · ${nCat} ${t("bak_word_catalogue")}` : ""}
             {` · ${t("bak_word_total")} ${fmtBytes(bytes)}`}
@@ -2701,7 +2701,7 @@ export function SyncDiagView({ diag, t, lang, onClose, onDeleteEntry }: {
           wrote a backup (own device / other devices / manual & legacy files). */}
       {diag.devices && diag.devices.length > 0 && (
         <div style={{ borderTop: `1px solid ${C.rule}`, paddingTop: 8 }}>
-          <Lbl color={C.tx3}>{t("sync_diag_by_device")}</Lbl>
+          <Lbl color={C.tx2}>{t("sync_diag_by_device")}</Lbl>
           <div style={{ marginTop: 6, display: "flex", flexDirection: "column", gap: 5 }}>
             {diag.devices.map((d: any, i: number) => {
               // Two defects, both visible in one screenshot.
@@ -2759,7 +2759,7 @@ export function SyncDiagView({ diag, t, lang, onClose, onDeleteEntry }: {
         </div>
       )}
       {(!diag.rows || diag.rows.length === 0)
-        ? <Lbl color={C.tx3}>{t("sync_diag_nofiles")}</Lbl>
+        ? <Lbl color={C.tx2}>{t("sync_diag_nofiles")}</Lbl>
         : diag.rows.slice(0, MAX_BACKUP_ROWS).map((r: any, i: number) => {
           const isConfirm = confirmId === r.id;
           return (
@@ -2811,7 +2811,7 @@ export function SyncDiagView({ diag, t, lang, onClose, onDeleteEntry }: {
                     aria-label={t("btn_cancel")}
                     style={{
                       padding: "3px 7px", borderRadius: 5,
-                      background: "transparent", color: C.tx3,
+                      background: "transparent", color: C.tx2,
                       border: `1px solid ${C.rule}`, cursor: "pointer",
                       fontFamily: F.mono, fontSize: fs(11.5),
                     }}>×</button>
@@ -2823,7 +2823,7 @@ export function SyncDiagView({ diag, t, lang, onClose, onDeleteEntry }: {
       {/* No silent cap: a list that quietly stopped at twenty would read as
           "that is everything". */}
       {diag.rows && diag.rows.length > MAX_BACKUP_ROWS && (
-        <div style={{ marginTop: 2, color: C.tx3, fontSize: fs(12.5) }}>
+        <div style={{ marginTop: 2, color: C.tx2, fontSize: fs(12.5) }}>
           {String(t("backup_and_more")).replace("{n}", String(diag.rows.length - MAX_BACKUP_ROWS))}
         </div>
       )}
@@ -3159,7 +3159,7 @@ function GDriveConfirmPanel({
                   </div>
                   {nT !== null && (
                     <div style={{
-                      fontFamily: F.mono, fontSize: fs(12.5), color: C.tx3,
+                      fontFamily: F.mono, fontSize: fs(12.5), color: C.tx2,
                       marginTop: 3, letterSpacing: 0.4,
                     }}>
                       {nT} {t ? t("icl_tabs") : "tabacs"} · {nP} {t ? t("icl_pipes_lbl") : "pipes"} · {nW} {t ? t("lbl_wishes_short") : "souhaits"} · {nA} {t ? t("lbl_acc_short") : "acc."} · {nJ} {t ? t("lbl_sessions_word") : "séances"}
@@ -3420,7 +3420,7 @@ function DiagnosticSection({
           ? String(t(snap.count > 1 ? "diag_violations_many" : "diag_violations_one")).replace("{n}", String(snap.count))
           : snap.count + " violation" + (snap.count > 1 ? "s" : "") + " de cohérence détectée" + (snap.count > 1 ? "s" : "") + "."}
       </div>
-      <div style={{ fontSize: fs(12.5), color: C.tx3, fontFamily: F.mono, marginBottom: 8 }}>
+      <div style={{ fontSize: fs(12.5), color: C.tx2, fontFamily: F.mono, marginBottom: 8 }}>
         {t ? t("diag_first") : "Première : "}{fmtDateTime(snap.firstSeen, dateFormat)}
         {" · "}
         {t ? t("diag_last") : "Dernière : "}{fmtDateTime(snap.lastSeen, dateFormat)}
@@ -3436,7 +3436,7 @@ function DiagnosticSection({
               <span style={{ color: C.amber }}>[{e.scope}/{e.rule}]</span>
               <span style={{ color: C.tx3 }}> {e.ref}</span>
               <div style={{ color: C.tx2 }}>{e.detail}</div>
-              <div style={{ color: C.tx3, fontSize: fs(11.5) }}>{fmtDateTime(e.ts, dateFormat)}</div>
+              <div style={{ color: C.tx2, fontSize: fs(11.5) }}>{fmtDateTime(e.ts, dateFormat)}</div>
             </div>
           );
         })}
@@ -3504,7 +3504,7 @@ function DupGroupRow({ g, t, dateFormat, onMerge }: {
           display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap",
           padding: "5px 0",
         }}>
-          <span style={{ flex: 1, minWidth: 0, fontFamily: F.mono, fontSize: fs(12), color: C.tx3 }}>
+          <span style={{ flex: 1, minWidth: 0, fontFamily: F.mono, fontSize: fs(12), color: C.tx2 }}>
             {(g.kind === "tobacco"
               ? `${m.lotCount} × · ${m.weight} · ${m.sessionCount} ⌛`
               : `${m.sessionCount} ⌛`)
@@ -3555,7 +3555,7 @@ export function DuplicatesPanel({ data, t, dateFormat, onMerged, onClose }: {
       background: C.bg2, border: `1px solid ${C.rule}`,
     }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <Lbl color={C.tx3}>{t("dup_title")}</Lbl>
+        <Lbl color={C.tx2}>{t("dup_title")}</Lbl>
         <button type="button" onClick={onClose} aria-label={t("btn_close")}
           style={{
             minWidth: 44, minHeight: 44, padding: "0 9px", borderRadius: 5, lineHeight: 1,
@@ -3568,12 +3568,12 @@ export function DuplicatesPanel({ data, t, dateFormat, onMerged, onClose }: {
         ? <div style={{ fontFamily: F.body, fontSize: fs(13.5), color: C.tx3, marginTop: 6 }}>{t("dup_none")}</div>
         : (
           <>
-            <div style={{ fontFamily: F.body, fontSize: fs(12.5), color: C.tx3, marginTop: 4, lineHeight: 1.5 }}>
+            <div style={{ fontFamily: F.body, fontSize: fs(12.5), color: C.tx2, marginTop: 4, lineHeight: 1.5 }}>
               {t("dup_hint")}
             </div>
             {groups.map((k) => (
               <div key={k.kind} style={{ marginTop: 10 }}>
-                <Lbl color={C.tx3}>{t(k.labelKey)}</Lbl>
+                <Lbl color={C.tx2}>{t(k.labelKey)}</Lbl>
                 {k.groups.map((g) => (
                   <DupGroupRow key={g.key} g={g} t={t} dateFormat={dateFormat}
                     onMerge={(keepId) => {

@@ -350,7 +350,10 @@ export function useExportImport({
         return csvHeader(
           f,
           lang,
-          f === "length" ? lengthUnit : f === "weightG" ? weightUnit : f === "price" ? currencySymbol : undefined,
+          // The two chamber columns carry the length unit too: they follow it
+          // like the length does (their headers used to end in a fixed "(mm)").
+          (f === "length" || f === "chamberDiameter" || f === "chamberDepth") ? lengthUnit
+            : f === "weightG" ? weightUnit : f === "price" ? currencySymbol : undefined,
         );
       })
         .map(csvEsc)

@@ -176,7 +176,7 @@ export function CuratorCompareModal({
                     overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
                   }}>{it.name}</div>
                   <div style={{
-                    fontFamily: F.body, fontSize: fs(12), color: C.tx3,
+                    fontFamily: F.body, fontSize: fs(12), color: C.tx2,
                     overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
                   }}>{it.brand}</div>
                 </div>
@@ -305,7 +305,7 @@ function CompareRowView({
         borderTop: `1px solid ${C.rule}`, width: "28%",
         fontFamily: F.mono, fontSize: fs(10.5), letterSpacing: 1,
         textTransform: "uppercase", fontWeight: 700,
-        color: row.differs ? C.brassHi : C.tx3,
+        color: row.differs ? C.brassHi : C.tx2,
       }}>{tr(row.labelKey, row.field)}</th>
       {row.values.map((v, i) => (
         <td key={i} style={{

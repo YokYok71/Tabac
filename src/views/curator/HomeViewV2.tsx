@@ -106,7 +106,7 @@ function ZoneHead({ title, sub, accent }: { title: string; sub?: string | undefi
           Home's three zones (Agir / Tableau de bord / Les moments) were spans,
           so it had no navigable structure under its title either. */}
       <h2 style={{ fontFamily: F.display, fontSize: fs(24), color: C.ivory, fontStyle: "italic", letterSpacing: -0.3, fontWeight: 400, margin: 0 }}>{title}</h2>
-      {sub && <Lbl size={9.5} color={C.tx3} weight={400} style={{ marginLeft: "auto", letterSpacing: 1.4, alignSelf: "center" }}>{sub}</Lbl>}
+      {sub && <Lbl size={9.5} color={C.tx2} weight={400} style={{ marginLeft: "auto", letterSpacing: 1.4, alignSelf: "center" }}>{sub}</Lbl>}
     </div>
   );
 }
@@ -900,7 +900,7 @@ export function CuratorHomeViewV2() {
                   <div key={i} style={{ width: ((seg[0] as number) / maturity.total * 100) + "%", background: seg[1] as string }} />
                 ))}
               </div>
-              <div style={{ marginTop: 7, display: "flex", gap: 12, flexWrap: "wrap", fontFamily: F.mono, fontSize: fs(11), color: C.tx3, letterSpacing: 0.4, textTransform: "uppercase" }}>
+              <div style={{ marginTop: 7, display: "flex", gap: 12, flexWrap: "wrap", fontFamily: F.mono, fontSize: fs(11), color: C.tx2, letterSpacing: 0.4, textTransform: "uppercase" }}>
                 {[
                   { dot: C.sage, label: t ? t("home_mat_young") : "jeune", n: maturity.young, filter: "young" },
                   { dot: C.brass, label: t ? t("home_mat_optimal") : "optimale", n: maturity.optimal, filter: "optimal" },
@@ -933,7 +933,7 @@ export function CuratorHomeViewV2() {
                 }
                 return (
                   <div style={{ marginTop: 9, paddingTop: 8, borderTop: `1px solid ${C.rule}`, display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
-                    <Lbl size={9} color={C.tx3} weight={400} style={{ letterSpacing: 0.4 }}>
+                    <Lbl size={9} color={C.tx2} weight={400} style={{ letterSpacing: 0.4 }}>
                       {t ? t("home_cellar_autonomy") : "Autonomie estimée"}
                     </Lbl>
                     <span style={{ fontFamily: F.display, fontStyle: "italic", fontSize: fs(15), color: C.sageHi }}>{value}</span>
@@ -1004,7 +1004,7 @@ export function CuratorHomeViewV2() {
                       <span style={{ width: 26, height: 4, background: C.bg, borderRadius: 2, overflow: "hidden", display: "inline-block", flexShrink: 0 }}>
                         <GrowBarH pct={bar} color={col} delay={500 + i * 40} />
                       </span>
-                      <span style={{ fontFamily: F.mono, fontSize: fs(11), color: C.tx3, width: 26, textAlign: "right", flexShrink: 0 }}>{pct}%</span>
+                      <span style={{ fontFamily: F.mono, fontSize: fs(11), color: C.tx2, width: 26, textAlign: "right", flexShrink: 0 }}>{pct}%</span>
                     </PressCard>
                   );
                 })}
@@ -1074,7 +1074,7 @@ export function CuratorHomeViewV2() {
               {heatmap.months.map((mo, w) => {
                 const show = w === 0 || heatmap.months[w - 1] !== mo;
                 return (
-                  <div key={w} style={{ flex: 1, minWidth: 0, fontFamily: F.mono, fontSize: fs(10.5), color: C.tx3, letterSpacing: 0.2, textTransform: "uppercase", whiteSpace: "nowrap", overflow: "visible" }}>
+                  <div key={w} style={{ flex: 1, minWidth: 0, fontFamily: F.mono, fontSize: fs(10.5), color: C.tx2, letterSpacing: 0.2, textTransform: "uppercase", whiteSpace: "nowrap", overflow: "visible" }}>
                     {show ? monthsShort(lang)[mo] : ""}
                   </div>
                 );
@@ -1182,7 +1182,7 @@ export function CuratorHomeViewV2() {
                   <div style={{ fontSize: fs(13), color: C.tx2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{m.obj.brand || "—"}</div>
                   <div style={{ fontFamily: F.display, fontSize: fs(17), color: C.ivory, fontStyle: "italic", lineHeight: 1.15, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{m.obj.name || "—"}</div>
                   <div style={{ marginTop: 6 }}><Stars n={m.obj.rating || 0} size={11} /></div>
-                  <Lbl size={9} color={C.tx3} weight={400} style={{ display: "block", marginTop: 6, letterSpacing: 0.4 }}>
+                  <Lbl size={9} color={C.tx2} weight={400} style={{ display: "block", marginTop: 6, letterSpacing: 0.4 }}>
                     {/* The session noun goes through plural(): a "du moment"
                         pick very often has exactly ONE recent session, and all
                         six dictionaries hardcoded the PLURAL — it read

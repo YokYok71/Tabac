@@ -606,7 +606,7 @@ export function CuratorCatalogView() {
         </div>
 
         {/* Count line */}
-        <div style={{ padding: "0 12px 6px", fontFamily: F.mono, fontSize: fs(12.5), color: C.tx3, letterSpacing: 0.5 }}>
+        <div style={{ padding: "0 12px 6px", fontFamily: F.mono, fontSize: fs(12.5), color: C.tx2, letterSpacing: 0.5 }}>
           {totalShown}/{totalCatalog} {t ? t("catalog_results") : "blends"}
         </div>
 
@@ -636,7 +636,7 @@ export function CuratorCatalogView() {
                     >
                       <Ico name="chevron" size={14} sw={1.7} style={{ transform: isCollapsed ? "rotate(0deg)" : "rotate(90deg)", transition: "transform 180ms", color: C.brassHi } as any} />
                       <span style={{ fontFamily: F.display, fontStyle: "italic", color: C.ivory, flex: 1 }}>{brandDisplay}</span>
-                      <span style={{ fontFamily: F.mono, fontSize: fs(12.5), color: C.tx3 }}>{blendKeys.length}</span>
+                      <span style={{ fontFamily: F.mono, fontSize: fs(12.5), color: C.tx2 }}>{blendKeys.length}</span>
                     </PressCard>
                     {!isCollapsed && (
                       <div style={{ marginTop: 6 }}>
@@ -737,7 +737,7 @@ function BlendRow({
             </span>
           )}
         </div>
-        <div style={{ display: "flex", gap: 8, marginTop: 2, fontFamily: F.mono, fontSize: fs(12), color: C.tx3, letterSpacing: 0.5, textTransform: "uppercase" }}>
+        <div style={{ display: "flex", gap: 8, marginTop: 2, fontFamily: F.mono, fontSize: fs(12), color: C.tx2, letterSpacing: 0.5, textTransform: "uppercase" }}>
           <span style={{ color: catColor(entry.category) }}>{xl ? xl(entry.category, CATS_EN) : entry.category}</span>
           <span>·</span>
           <span>{xl ? xl(entry.cut, CUTS_EN) : entry.cut}</span>
@@ -807,7 +807,7 @@ function CatalogDetailContent({
           <span style={{ color: C.tx2 }}>{aliasNames.join(" · ")}</span>
         </div>
       )}
-      <div style={{ display: "flex", gap: 8, marginBottom: 14, fontFamily: F.mono, fontSize: fs(12.5), color: C.tx3, letterSpacing: 0.5, textTransform: "uppercase" }}>
+      <div style={{ display: "flex", gap: 8, marginBottom: 14, fontFamily: F.mono, fontSize: fs(12.5), color: C.tx2, letterSpacing: 0.5, textTransform: "uppercase" }}>
         <span style={{ color: catColor(entry.category) }}>{xl ? xl(entry.category, CATS_EN) : entry.category}</span>
         <span>·</span>
         <span>{xl ? xl(entry.cut, CUTS_EN) : entry.cut}</span>
@@ -828,11 +828,11 @@ function CatalogDetailContent({
       <div style={{ background: CARD_BG, padding: "12px 14px", borderRadius: 8, border: `1px solid ${C.rule}`, marginBottom: 14 }}>
         <Lbl color={C.brassHi}>{t ? t("sec_flavour") : "Profil gustatif"}</Lbl>
         <div style={{ marginTop: 8, display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", rowGap: 6, columnGap: 12, alignItems: "center" }}>
-          <span style={{ fontFamily: F.mono, fontSize: fs(12.5), color: C.tx3, letterSpacing: 0.5, textTransform: "uppercase" }}>{t ? t("lbl_force") : "Force"}</span>
+          <span style={{ fontFamily: F.mono, fontSize: fs(12.5), color: C.tx2, letterSpacing: 0.5, textTransform: "uppercase" }}>{t ? t("lbl_force") : "Force"}</span>
           <Stars n={entry.force} />
-          <span style={{ fontFamily: F.mono, fontSize: fs(12.5), color: C.tx3, letterSpacing: 0.5, textTransform: "uppercase" }}>{t ? t("lbl_room_note") : "Room Note"}</span>
+          <span style={{ fontFamily: F.mono, fontSize: fs(12.5), color: C.tx2, letterSpacing: 0.5, textTransform: "uppercase" }}>{t ? t("lbl_room_note") : "Room Note"}</span>
           <Stars n={entry.roomNote} />
-          <span style={{ fontFamily: F.mono, fontSize: fs(12.5), color: C.tx3, letterSpacing: 0.5, textTransform: "uppercase" }}>{t ? t("lbl_taste") : "Goût"}</span>
+          <span style={{ fontFamily: F.mono, fontSize: fs(12.5), color: C.tx2, letterSpacing: 0.5, textTransform: "uppercase" }}>{t ? t("lbl_taste") : "Goût"}</span>
           <Stars n={entry.taste} />
         </div>
       </div>

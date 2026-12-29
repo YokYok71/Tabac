@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   CUT_DENSITY, DEFAULT_CUT_DENSITY,
   chamberVolumeCm3, estimateBowlWeightG, estimateSessionWeight,
-  chamberDimsPlausible, shapeVolumeFactor,
+  chamberDimsPlausible, chamberRanges, shapeVolumeFactor,
   CONICAL_SHAPE_FACTOR_MILD, CONICAL_SHAPE_FACTOR_STRONG,
   CONICAL_SHAPES_MILD, CONICAL_SHAPES_STRONG,
 } from "../utils/bowlEstimate";
@@ -173,5 +173,61 @@ describe("estimateSessionWeight", () => {
     // no pipe + no setting → unit-aware hard fallback
     expect(estimateSessionWeight(null, { cut: "Ribbon" }, "", "g")).toBe("3");
     expect(estimateSessionWeight(null, { cut: "Ribbon" }, "", "oz")).toBe("0.1");
+  });
+});
+
+// The chamber follows « Unité de longueur » like the pipe's length — the
+// user's decision of 29 Dec 2026. It was millimetres whatever the setting.
+describe("the chamber dimensions follow the length unit", () => {
+  it("a chamber given in inches holds what the same chamber holds in millimetres", () => {
+    // 0.75 × 1.57 in = 19.05 × 39.878 mm.
+    expect(chamberVolumeCm3(0.75, 1.57, "in")).toBeCloseTo(chamberVolumeCm3(19.05, 39.878)!, 6);
+    expect(chamberVolumeCm3("0.75", "1.57", "in")).toBeCloseTo(11.366, 2);
+  });
+
+  it("the session weight is estimated from it", () => {
+    // 11.366 cm³ × 0.22 (Ribbon) = 2.50 g.
+    const pipe = { chamberDiameter: "0.75", chamberDepth: "1.57" };
+    expect(estimateSessionWeight(pipe, { cut: "Ribbon" }, "3", "g", "in")).toBe("2.5");
+    expect(estimateSessionWeight(pipe, { cut: "Ribbon" }, "0.1", "oz", "in")).toBe("0.09");
+  });
+
+  it("millimetres stay what they were when the unit is mm or absent", () => {
+    expect(chamberVolumeCm3(19, 40, "mm")).toBeCloseTo(11.341, 2);
+    expect(chamberVolumeCm3(19, 40)).toBeCloseTo(11.341, 2);
+  });
+
+  it("a number typed under the other unit still gives a usable estimate", () => {
+    // Typed as millimetres, the unit now inches (a pipe entered before the
+    // change, or the setting flipped since): read literally, a 48 cm chamber.
+    expect(chamberVolumeCm3(19, 40, "in")).toBeCloseTo(chamberVolumeCm3(19, 40)!, 6);
+    expect(estimateSessionWeight({ chamberDiameter: "19", chamberDepth: "40" }, { cut: "Ribbon" }, "3", "g", "in")).toBe("2.5");
+    // Typed as inches, the unit now millimetres: read literally, a bowl of
+    // 0 g — and a zero weight greys the session's Save.
+    expect(chamberVolumeCm3(0.75, 1.57, "mm")).toBeCloseTo(chamberVolumeCm3(0.75, 1.57, "in")!, 6);
+    expect(estimateSessionWeight({ chamberDiameter: "0.75", chamberDepth: "1.57" }, { cut: "Ribbon" }, "3", "g", "mm")).toBe("2.5");
+    // Each field is judged alone.
+    expect(chamberVolumeCm3(19, 1.57, "in")).toBeCloseTo(chamberVolumeCm3(19, 39.878)!, 6);
+  });
+
+  it("a number that fits neither unit is taken in the current one", () => {
+    // 5 is under the 8 mm minimum and over the 1.57 in maximum.
+    expect(chamberVolumeCm3(5, 40, "mm")).toBeCloseTo((Math.PI * 2.5 * 2.5 * 40) / 1000, 6);
+    expect(chamberVolumeCm3(5, 2, "in")).toBeCloseTo((Math.PI * 63.5 * 63.5 * 50.8) / 1000, 4);
+  });
+
+  it("the form's warning judges the number against the unit on its label", () => {
+    expect(chamberDimsPlausible(0.75, 1.5, "in")).toEqual({ diameterOk: true, depthOk: true });
+    // Millimetres left in a field now labelled inches: flagged, so the user
+    // retypes them — the estimate above is what keeps working meanwhile.
+    expect(chamberDimsPlausible(19, 40, "in")).toEqual({ diameterOk: false, depthOk: false });
+    expect(chamberDimsPlausible(0.75, 1.5, "mm")).toEqual({ diameterOk: false, depthOk: false });
+    expect(chamberDimsPlausible(19, 40, "mm")).toEqual({ diameterOk: true, depthOk: true });
+  });
+
+  it("the ranges quoted in the warning are in that unit", () => {
+    expect(chamberRanges("mm")).toEqual({ dmin: 8, dmax: 40, hmin: 12, hmax: 90 });
+    expect(chamberRanges()).toEqual({ dmin: 8, dmax: 40, hmin: 12, hmax: 90 });
+    expect(chamberRanges("in")).toEqual({ dmin: 0.31, dmax: 1.57, hmin: 0.47, hmax: 3.54 });
   });
 });

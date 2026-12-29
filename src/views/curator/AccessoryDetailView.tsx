@@ -93,7 +93,7 @@ export function CuratorAccessoryDetailView() {
             <Lbl color={C.tx2}>{a.type ? (xl ? xl(a.type, ACC_TYPES_EN) : a.type) : "—"}</Lbl>
             {a.fuel && <>
               <span style={{ width: 3, height: 3, borderRadius: 2, background: C.tx3 }} />
-              <Lbl color={C.tx3}>{xl ? xl(a.fuel, LIGHTER_FUELS_EN) : a.fuel}</Lbl>
+              <Lbl color={C.tx2}>{xl ? xl(a.fuel, LIGHTER_FUELS_EN) : a.fuel}</Lbl>
             </>}
             {/* Status badge (Actif / Retiré). Same pattern
                 as the PipesDetailView hero badge. The comment
@@ -103,7 +103,7 @@ export function CuratorAccessoryDetailView() {
             <span style={{
               padding: "2px 7px", borderRadius: 4,
               background: a.status === "active" ? alpha(C.sage, "22") : alpha(C.tx3, "22"),
-              color: a.status === "active" ? C.sage : C.tx3,
+              color: a.status === "active" ? C.sage : C.tx2,
               fontFamily: F.mono, fontSize: fs(11), letterSpacing: 1.2,
               textTransform: "uppercase", fontWeight: 700,
             }}>{a.status === "active"

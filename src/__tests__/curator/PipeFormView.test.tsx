@@ -94,17 +94,49 @@ describe("PipeFormView — finish field", () => {
 });
 
 describe("PipeFormView — chamber dims unit", () => {
-  it("chamber diameter / depth fields use 'mm' regardless of lengthUnit", () => {
-    const { container } = renderWithCtx(<CuratorPipeFormView />, {
+  // REVERSED on the user's decision (29 Dec 2026): this case used to assert
+  // "(mm)" whatever the setting. The chamber follows the length unit now.
+  it("chamber diameter / depth labels follow lengthUnit, like the length", () => {
+    const inches = renderWithCtx(<CuratorPipeFormView />, {
       view: "addP",
       pipeForm: emptyPipe,
       setPipeForm: vi.fn(),
       lengthUnit: "in",
     });
-    // Labels should contain "(mm)" for chamber dims even when user prefers in.
-    const text = container.textContent || "";
-    const occurrences = (text.match(/\(mm\)/g) || []).length;
-    expect(occurrences).toBeGreaterThanOrEqual(2);
+    const text = inches.container.textContent || "";
+    // Length, chamber diameter, chamber depth.
+    expect((text.match(/\(in\)/g) || []).length).toBe(3);
+    expect(text).not.toContain("(mm)");
+    inches.unmount();
+
+    const mm = renderWithCtx(<CuratorPipeFormView />, {
+      view: "addP",
+      pipeForm: emptyPipe,
+      setPipeForm: vi.fn(),
+      lengthUnit: "mm",
+    });
+    expect(((mm.container.textContent || "").match(/\(mm\)/g) || []).length).toBe(3);
+  });
+
+  it("the warning quotes its ranges in the length unit and judges the value in it", () => {
+    const ok = renderWithCtx(<CuratorPipeFormView />, {
+      view: "addP",
+      pipeForm: { ...emptyPipe, chamberDiameter: "0.75", chamberDepth: "1.5" },
+      setPipeForm: vi.fn(),
+      lengthUnit: "in",
+    });
+    expect(ok.container.textContent || "").not.toContain("chamber_dims_warn");
+    expect(ok.container.textContent || "").not.toMatch(/0\.31/);
+    ok.unmount();
+
+    const { container } = renderWithCtx(<CuratorPipeFormView />, {
+      view: "addP",
+      pipeForm: { ...emptyPipe, chamberDiameter: "19", chamberDepth: "40" },
+      setPipeForm: vi.fn(),
+      lengthUnit: "in",
+      t: (k: string) => (k === "chamber_dims_warn" ? "Ø {dmin}–{dmax} {unit}, {hmin}–{hmax} {unit}" : k),
+    });
+    expect(container.textContent || "").toContain("Ø 0.31–1.57 in, 0.47–3.54 in");
   });
 });
 

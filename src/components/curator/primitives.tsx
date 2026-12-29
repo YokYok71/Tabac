@@ -921,7 +921,7 @@ export function StatTile({
       background: C.bg2, border: `1px solid ${C.rule}`,
       textAlign: "center",
     }}>
-      <Lbl size={9.5} color={C.tx3}>{label}</Lbl>
+      <Lbl size={9.5} color={C.tx2}>{label}</Lbl>
       <div style={{
         marginTop: 4, fontFamily: F.display, fontSize: fs(17), color: accent,
         display: "flex", alignItems: "center", justifyContent: "center", minHeight: 24,

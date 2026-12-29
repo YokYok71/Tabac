@@ -354,7 +354,7 @@ export function CuratorShoppingModal() {
                 fontFamily: F.body, fontSize: fs(14), textAlign: "left",
               }}>{tr("btn_cancel", "Annuler")}</button>
           </div>
-          <div style={{ marginTop: 8, fontSize: fs(12.5), color: C.tx3, lineHeight: 1.4 }}>
+          <div style={{ marginTop: 8, fontSize: fs(12.5), color: C.tx2, lineHeight: 1.4 }}>
             {tr("shopping_why_hint", "Ce choix est enregistré sur la fiche du tabac, où vous pourrez le changer.")}
           </div>
         </div>
@@ -370,7 +370,7 @@ export function CuratorShoppingModal() {
         <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginBottom: 8 }}>
           <div style={{ width: 3, height: 15, background: accent, borderRadius: 2 }} />
           <span style={{ fontFamily: F.display, fontStyle: "italic", fontSize: fs(19), color: C.ivory }}>{header}</span>
-          <Lbl color={C.tx3} size={9.5}>{sub}</Lbl>
+          <Lbl color={C.tx2} size={9.5}>{sub}</Lbl>
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>{items.map(row)}</div>
       </div>

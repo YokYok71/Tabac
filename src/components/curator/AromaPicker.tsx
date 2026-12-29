@@ -37,7 +37,7 @@ export function AromaPicker({ value, onChange, accent = C.brass }: AromaPickerPr
         <div key={group.key}>
           <div style={{
             fontFamily: F.mono, fontSize: fs(12), letterSpacing: 1.5,
-            textTransform: "uppercase", color: C.tx3, marginBottom: 6,
+            textTransform: "uppercase", color: C.tx2, marginBottom: 6,
           }}>
             {t ? t(groupLabelKey(group.key)) : group.key}
           </div>

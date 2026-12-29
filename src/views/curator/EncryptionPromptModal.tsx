@@ -92,7 +92,7 @@ export function CuratorEncryptionPromptModal() {
             : (t ? t("enc_unlock_body") : "Entrez votre phrase secrète pour déverrouiller le chiffrement des sauvegardes cloud sur cet appareil.")}
         </div>
         <label style={{ display: "block", marginBottom: 10 }}>
-          <div style={{ fontFamily: F.mono, fontSize: fs(11.5), color: C.tx3, letterSpacing: 1.2, textTransform: "uppercase", marginBottom: 4 }}>
+          <div style={{ fontFamily: F.mono, fontSize: fs(11.5), color: C.tx2, letterSpacing: 1.2, textTransform: "uppercase", marginBottom: 4 }}>
             {t ? t("enc_lbl_passphrase") : "Phrase secrète"}
           </div>
           <input
@@ -116,7 +116,7 @@ export function CuratorEncryptionPromptModal() {
         </label>
         {mode === "setup" && (
           <label style={{ display: "block", marginBottom: 10 }}>
-            <div style={{ fontFamily: F.mono, fontSize: fs(11.5), color: C.tx3, letterSpacing: 1.2, textTransform: "uppercase", marginBottom: 4 }}>
+            <div style={{ fontFamily: F.mono, fontSize: fs(11.5), color: C.tx2, letterSpacing: 1.2, textTransform: "uppercase", marginBottom: 4 }}>
               {t ? t("enc_lbl_passphrase_confirm") : "Confirmer la phrase secrète"}
             </div>
             <input

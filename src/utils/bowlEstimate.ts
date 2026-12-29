@@ -52,23 +52,83 @@ var GRAMS_PER_OZ = 28.3495;
 export var CHAMBER_DIAMETER_MIN = 8, CHAMBER_DIAMETER_MAX = 40;
 export var CHAMBER_DEPTH_MIN = 12, CHAMBER_DEPTH_MAX = 90;
 
-/** Per-field plausibility of the chamber dimensions. An empty / non-positive
- *  value is "ok" (no warning — the field is simply unset); only a positive
- *  value OUTSIDE the range flags. */
-export function chamberDimsPlausible(diameterMm: any, depthMm: any): { diameterOk: boolean; depthOk: boolean } {
-  var d = parseFloat(String(diameterMm));
-  var h = parseFloat(String(depthMm));
+// THE CHAMBER FOLLOWS THE LENGTH UNIT — the user's decision, 29 Dec 2026.
+//
+// The two chamber fields were ALWAYS millimetres: the form label hard-coded
+// "(mm)", the fiche printed " mm", and the functions below read the stored
+// number as mm whatever « Unité de longueur » said. The pipe's LENGTH, three
+// lines above them in the same form, followed the setting. An audit of the
+// code against CLAUDE.md #17 listed the difference and the user ruled that the
+// code was wrong. So a chamber dimension is now, like the length, a number in
+// the user's length unit: labelled with it, estimated from it, written by the
+// AI in it, exported under it.
+//
+// Stored values are NOT converted when the unit changes (#17: the unit is a
+// label for the user's own numbers), and the ranges and the volume formula
+// stay in millimetres here — `chamberToMm` is the one place the unit meets
+// the number.
+var MM_PER_INCH = 25.4;
+
+/** A stored chamber dimension, in millimetres. NaN when it is not a positive
+ *  number.
+ *
+ *  `range` (the field's plausible [min, max] in mm) makes the ESTIMATE survive
+ *  a number typed under the OTHER unit, which happens two ways: a pipe entered
+ *  before this change by someone whose unit is inches (the label said "(mm)",
+ *  so they typed 19), and anyone who flips the setting afterwards, since
+ *  stored values are never converted. Read literally, 19 "inches" is a 48 cm
+ *  chamber and a bowl of several kilograms prefilled into the session form;
+ *  0.75 "mm" is a bowl of 0 g, and a zero weight greys the session's Save and
+ *  the tasting's Ignite with nothing saying why — a defect this app has
+ *  already had once.
+ *
+ *  The two unit ranges do not overlap (diameter: 8–40 mm against 0.31–1.57 in;
+ *  depth: 12–90 mm against 0.47–3.54 in), so the number itself says which unit
+ *  it was typed in: under inches, a value at or above the millimetre minimum
+ *  is millimetres; under millimetres, a value at or below the inch maximum is
+ *  inches. Anything else is taken in the current unit.
+ *
+ *  The form's warning does NOT pass `range`: it judges the number against the
+ *  unit on its label, which is what tells the user to retype it. */
+function chamberToMm(v: any, lengthUnit: string | undefined, range?: [number, number]): number {
+  var n = parseFloat(String(v));
+  if (!(n > 0)) return NaN;
+  if (lengthUnit === "in") {
+    if (range && n >= range[0]) return n;
+    return n * MM_PER_INCH;
+  }
+  if (range && n <= range[1] / MM_PER_INCH) return n * MM_PER_INCH;
+  return n;
+}
+
+/** The plausible ranges in the user's length unit, for the form's warning.
+ *  Inches are rounded to 2 decimals (8–40 mm reads 0.31–1.57 in). */
+export function chamberRanges(lengthUnit?: string): { dmin: number; dmax: number; hmin: number; hmax: number } {
+  var conv = function (mm: number) { return lengthUnit === "in" ? Math.round((mm / MM_PER_INCH) * 100) / 100 : mm; };
+  return {
+    dmin: conv(CHAMBER_DIAMETER_MIN), dmax: conv(CHAMBER_DIAMETER_MAX),
+    hmin: conv(CHAMBER_DEPTH_MIN), hmax: conv(CHAMBER_DEPTH_MAX),
+  };
+}
+
+/** Per-field plausibility of the chamber dimensions, given in the user's
+ *  length unit. An empty / non-positive value is "ok" (no warning — the field
+ *  is simply unset); only a positive value OUTSIDE the range flags. */
+export function chamberDimsPlausible(diameter: any, depth: any, lengthUnit?: string): { diameterOk: boolean; depthOk: boolean } {
+  var d = chamberToMm(diameter, lengthUnit);
+  var h = chamberToMm(depth, lengthUnit);
   return {
     diameterOk: !(d > 0) || (d >= CHAMBER_DIAMETER_MIN && d <= CHAMBER_DIAMETER_MAX),
     depthOk: !(h > 0) || (h >= CHAMBER_DEPTH_MIN && h <= CHAMBER_DEPTH_MAX),
   };
 }
 
-/** Chamber volume in cm³ from diameter + depth in mm (cylinder). null when
- *  either dimension is missing / non-positive / unparseable. */
-export function chamberVolumeCm3(diameterMm: any, depthMm: any): number | null {
-  var d = parseFloat(String(diameterMm));
-  var h = parseFloat(String(depthMm));
+/** Chamber volume in cm³ (cylinder) from diameter + depth in the user's
+ *  length unit. null when either dimension is missing / non-positive /
+ *  unparseable. */
+export function chamberVolumeCm3(diameter: any, depth: any, lengthUnit?: string): number | null {
+  var d = chamberToMm(diameter, lengthUnit, [CHAMBER_DIAMETER_MIN, CHAMBER_DIAMETER_MAX]);
+  var h = chamberToMm(depth, lengthUnit, [CHAMBER_DEPTH_MIN, CHAMBER_DEPTH_MAX]);
   if (!(d > 0) || !(h > 0)) return null;
   return (Math.PI * (d / 2) * (d / 2) * h) / 1000;
 }
@@ -105,8 +165,8 @@ export function shapeVolumeFactor(shape?: string): number {
 
 /** Estimated bowl weight in GRAMS = cylinder volume × shape factor × cut
  *  density. null when the pipe has no usable chamber dimensions. */
-export function estimateBowlWeightG(diameterMm: any, depthMm: any, cut?: string, shape?: string): number | null {
-  var vol = chamberVolumeCm3(diameterMm, depthMm);
+export function estimateBowlWeightG(diameter: any, depth: any, cut?: string, shape?: string, lengthUnit?: string): number | null {
+  var vol = chamberVolumeCm3(diameter, depth, lengthUnit);
   if (vol == null) return null;
   // Own-property check so a poisoned cut like "constructor"
   // or "toString" resolves an inherited function (→ NaN weight) instead of a
@@ -125,9 +185,9 @@ export function estimateBowlWeightG(diameterMm: any, depthMm: any, cut?: string,
  *  sessDefaultWeight setting (then a unit-aware 3 g / 0.1 oz). Rounded to 1
  *  decimal in grams, 2 in oz. */
 export function estimateSessionWeight(
-  pipe: any, tobacco: any, sessDefaultWeight: any, weightUnit?: string,
+  pipe: any, tobacco: any, sessDefaultWeight: any, weightUnit?: string, lengthUnit?: string,
 ): string {
-  var grams = pipe ? estimateBowlWeightG(pipe.chamberDiameter, pipe.chamberDepth, tobacco ? tobacco.cut : "", pipe.shape) : null;
+  var grams = pipe ? estimateBowlWeightG(pipe.chamberDiameter, pipe.chamberDepth, tobacco ? tobacco.cut : "", pipe.shape, lengthUnit) : null;
   if (grams == null) {
     return sessDefaultWeight || (weightUnit === "oz" ? "0.1" : "3");
   }

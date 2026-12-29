@@ -41,7 +41,7 @@ export function TagChipRow({ tags, onOpen, t }: {
           background: "transparent", border: "none", padding: 0, cursor: "pointer",
         }}>
         <Lbl color={C.steelHi}>{t ? t("sec_tags") : "Collections"}</Lbl>
-        <span style={{ fontFamily: F.mono, fontSize: fs(11), color: C.tx3 }}>· {list.length}</span>
+        <span style={{ fontFamily: F.mono, fontSize: fs(11), color: C.tx2 }}>· {list.length}</span>
         <span style={{
           display: "inline-flex", color: C.steelHi,
           transition: "transform 200ms", transform: open ? "rotate(90deg)" : "rotate(0deg)",

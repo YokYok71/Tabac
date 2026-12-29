@@ -118,7 +118,7 @@ export function CuratorTermsGate() {
         {(langPending || langErr) ? (
           <div style={{
             textAlign: "right", marginTop: -6, marginBottom: -10,
-            fontSize: fs(12), color: langErr ? C.amber : C.tx3, lineHeight: 1.4,
+            fontSize: fs(12), color: langErr ? C.amber : C.tx2, lineHeight: 1.4,
           }}>
             {langErr
               ? (t ? t("lang_offline_err") : "Cette langue doit être téléchargée une première fois. Reconnectez-vous, puis rechargez l'application : réessayer depuis cet écran ne relance pas le téléchargement.")

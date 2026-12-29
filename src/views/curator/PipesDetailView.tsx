@@ -193,7 +193,7 @@ export function CuratorPipesDetailView() {
             <span style={{
               padding: "2px 7px", borderRadius: 4,
               background: active ? alpha(C.sage, "22") : alpha(C.tx3, "22"),
-              color: active ? C.sage : C.tx3,
+              color: active ? C.sage : C.tx2,
               fontFamily: F.mono, fontSize: fs(11), letterSpacing: 1.2,
               textTransform: "uppercase", fontWeight: 700,
             }}>{active ? (t ? t("pipe_active_lbl") : "Active") : (t ? t("pipe_retired_lbl") : "Retirée")}</span>
@@ -256,8 +256,8 @@ export function CuratorPipesDetailView() {
             <SpecRow label={t ? t("lbl_filter_kind") : "Filtre"} value={tr(p.filterType, FILTERS_EN)} />
             <SpecRow label={t ? t("lbl_length") : "Longueur"} value={p.length ? `${fmtNum(p.length, lang)} ${lengthUnit}` : ""} />
             <SpecRow label={t ? t("lbl_weight_simple") : "Poids"} value={p.weight ? `${fmtNum(p.weight, lang)} ${weightUnit}` : ""} />
-            <SpecRow label={t ? t("lbl_chamber_short") : "Diam. foyer"} value={p.chamberDiameter ? `${fmtNum(p.chamberDiameter, lang)} mm` : ""} />
-            <SpecRow label={t ? t("lbl_chamber_depth_short") : "Prof. foyer"} value={p.chamberDepth ? `${fmtNum(p.chamberDepth, lang)} mm` : ""} last />
+            <SpecRow label={t ? t("lbl_chamber_short") : "Diam. foyer"} value={p.chamberDiameter ? `${fmtNum(p.chamberDiameter, lang)} ${lengthUnit}` : ""} />
+            <SpecRow label={t ? t("lbl_chamber_depth_short") : "Prof. foyer"} value={p.chamberDepth ? `${fmtNum(p.chamberDepth, lang)} ${lengthUnit}` : ""} last />
           </div>
         </div>
 

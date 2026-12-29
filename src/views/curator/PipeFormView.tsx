@@ -21,8 +21,7 @@ import {
 import { AICard } from "../../components/curator/AICard.tsx";
 import { Notice } from "../../components/curator/Notice.tsx";
 import {
-  chamberDimsPlausible,
-  CHAMBER_DIAMETER_MIN, CHAMBER_DIAMETER_MAX, CHAMBER_DEPTH_MIN, CHAMBER_DEPTH_MAX,
+  chamberDimsPlausible, chamberRanges,
 } from "../../utils/bowlEstimate.ts";
 
 export function CuratorPipeFormView() {
@@ -117,21 +116,26 @@ export function CuratorPipeFormView() {
           type="number" step="0.1" value={form.length || ""} onChange={(v) => set({ length: v })} mono />
         <TextField label={`${t ? t("lbl_weight_simple") : "Poids"} (${weightUnit})`}
           type="number" step="0.1" value={form.weight || ""} onChange={(v) => set({ weight: v })} mono />
-        <TextField label={`${t ? t("lbl_chamber_diameter") : "Diamètre foyer"} (mm)`}
-          type="number" step="0.1" value={form.chamberDiameter || ""} onChange={(v) => set({ chamberDiameter: v })} mono />
-        <TextField label={`${t ? t("lbl_chamber_depth") : "Profondeur foyer"} (mm)`}
-          type="number" step="0.1" value={form.chamberDepth || ""} onChange={(v) => set({ chamberDepth: v })} mono />
+        {/* The chamber follows « Unité de longueur » like the length above
+            it (user's decision — see `chamberToMm` in bowlEstimate.ts). A
+            chamber in inches needs the second decimal (0.75). */}
+        <TextField label={`${t ? t("lbl_chamber_diameter") : "Diamètre foyer"} (${lengthUnit})`}
+          type="number" step={lengthUnit === "in" ? "0.01" : "0.1"} value={form.chamberDiameter || ""} onChange={(v) => set({ chamberDiameter: v })} mono />
+        <TextField label={`${t ? t("lbl_chamber_depth") : "Profondeur foyer"} (${lengthUnit})`}
+          type="number" step={lengthUnit === "in" ? "0.01" : "0.1"} value={form.chamberDepth || ""} onChange={(v) => set({ chamberDepth: v })} mono />
         {/* Advisory warning when a chamber dimension is outside the
             plausible range — a mis-entered value (cm typed as mm, etc.) would
             blow up the session weight estimate. Never blocks save. */}
         {(() => {
-          const pl = chamberDimsPlausible(form.chamberDiameter, form.chamberDepth);
+          const pl = chamberDimsPlausible(form.chamberDiameter, form.chamberDepth, lengthUnit);
           if (pl.diameterOk && pl.depthOk) return null;
+          const range = chamberRanges(lengthUnit);
           return (
             <Notice tone="warn" style={{ marginTop: 4 }}>
-              {String(t ? t("chamber_dims_warn") : "Dimension du foyer inhabituelle — vérifiez la saisie (Ø {dmin}–{dmax} mm, profondeur {hmin}–{hmax} mm). Une valeur erronée fausserait l'estimation du grammage.")
-                .replace("{dmin}", String(CHAMBER_DIAMETER_MIN)).replace("{dmax}", String(CHAMBER_DIAMETER_MAX))
-                .replace("{hmin}", String(CHAMBER_DEPTH_MIN)).replace("{hmax}", String(CHAMBER_DEPTH_MAX))}
+              {String(t ? t("chamber_dims_warn") : "Dimension du foyer inhabituelle — vérifiez la saisie (Ø {dmin}–{dmax} {unit}, profondeur {hmin}–{hmax} {unit}). Une valeur erronée fausserait l'estimation du grammage.")
+                .replace("{dmin}", String(range.dmin)).replace("{dmax}", String(range.dmax))
+                .replace("{hmin}", String(range.hmin)).replace("{hmax}", String(range.hmax))
+                .replace(/\{unit\}/g, lengthUnit)}
             </Notice>
           );
         })()}
@@ -266,7 +270,7 @@ function PipeExtraPhotos({ photos, onChange, onAppend }: { photos: string[]; onC
 
   return (
     <div style={{ marginTop: 12 }}>
-      <div style={{ fontFamily: F.mono, fontSize: fs(11), letterSpacing: 1.4, textTransform: "uppercase", color: C.tx3, marginBottom: 8 }}>
+      <div style={{ fontFamily: F.mono, fontSize: fs(11), letterSpacing: 1.4, textTransform: "uppercase", color: C.tx2, marginBottom: 8 }}>
         {t ? t("lbl_pipe_extra_photos") : "Photos supplémentaires"}
       </div>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
