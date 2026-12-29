@@ -620,6 +620,25 @@ export function makeLotDuplicate(lot: any, nextBox?: string): any {
 }
 
 /**
+ * Save a lot form OVER the tobacco's starter lot: the lot keeps its id and its
+ * uid, and only the EXTRA copies (« Nombre de lots » above 1) are added.
+ * Shared by the two places that fill a starter lot — the fiche's first
+ * « Ajouter un lot » and the weight asked right after a tobacco is created —
+ * so the two cannot drift.
+ */
+export function fillStarterLot(
+  api: {
+    updateLotInTobacco: (tobId: any, lotId: any, lot?: any) => void;
+    addLotToTobacco: (tobId: any, lot?: any, count?: any) => void;
+  },
+  tobId: any, starter: any, lot: any, count: any,
+): void {
+  api.updateLotInTobacco(tobId, starter.id, Object.assign({}, lot, { uid: starter.uid }));
+  var extra = Math.max(1, parseInt(String(count), 10) || 1) - 1;
+  if (extra > 0) api.addLotToTobacco(tobId, lot, extra);
+}
+
+/**
  * The starter lot `addTobacco` creates for a tobacco saved from its form —
  * never weighed, never touched — when it is still the tobacco's ONLY live lot.
  * « Ajouter un lot » fills THAT lot instead of adding a second one beside it:

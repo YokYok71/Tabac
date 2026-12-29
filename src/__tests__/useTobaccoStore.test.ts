@@ -224,6 +224,42 @@ describe("useTobaccoStore — addTobacco", () => {
     expect(nav).toHaveBeenCalledWith("inv", { restoreScroll: true });
   });
 
+  // The user's rule (29 Dec 2026): « Tu dois demander le poids si je ne le
+  // mets pas ». The starter lot is created unweighed; the store leaves a
+  // request the lot form answers (CuratorStarterLotAsk).
+  it("asks for the weight of the starter lot it created — from the form", () => {
+    const save = vi.fn();
+    const data = makeData({ tobaccos: [], nxT: 3 });
+    const { result } = renderHook(() => useTobaccoStore(makeDeps(data, save)));
+    expect(result.current.starterLotAsk).toBeNull();
+    act(() => { result.current.setForm((f: any) => ({ ...f, name: "Duskfall", brand: "Brackwater" })); });
+    act(() => { result.current.addTobacco(); });
+    const saved = save.mock.calls[0]![0].tobaccos[0];
+    const ask = result.current.starterLotAsk!;
+    expect(ask.tobacco.id).toBe(3);
+    // The SAME lot that was saved, so the form fills it instead of adding one.
+    expect(ask.lot.id).toBe(saved.lots[0].id);
+    expect(ask.lot.uid).toBe(saved.lots[0].uid);
+    expect(ask.lot.weightG).toBe("");
+  });
+
+  it("asks from the catalogue's one-tap add too (the override path)", () => {
+    const save = vi.fn();
+    const { result } = renderHook(() => useTobaccoStore(makeDeps(makeData({ nxT: 5 }), save)));
+    act(() => { result.current.addTobacco({ name: "Hedgerow", brand: "Ravensmoor", lots: [] }); });
+    expect(result.current.starterLotAsk!.tobacco.id).toBe(5);
+  });
+
+  it("does NOT ask when the tobacco arrives with its own lots", () => {
+    const save = vi.fn();
+    const { result } = renderHook(() => useTobaccoStore(makeDeps(makeData(), save)));
+    act(() => {
+      result.current.addTobacco({ name: "Hedgerow", brand: "Ravensmoor", lots: [makeLot({ weightG: "50" })] });
+    });
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(result.current.starterLotAsk).toBeNull();
+  });
+
   it("mints a stable cross-device uid at creation", () => {
     const save = vi.fn();
     const data = makeData({ tobaccos: [], nxT: 1 });

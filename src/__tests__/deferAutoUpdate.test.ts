@@ -76,6 +76,20 @@ describe("deferAutoUpdate covers every surface holding unsaved input", () => {
     expect(result.current.lotForm, "seeded from BL, so never falsy").toBeTruthy();
   });
 
+  it("defers while the weight of a just-created tobacco is being asked", () => {
+    // `starterLotAsk` (useTobaccoStore) opens the lot form at app level right
+    // after `addTobacco`. It holds typed weight, price and dates like the
+    // fiche's lot modal, but it is NOT inside a fiche, so `lotFormOpen &&
+    // view === "inv" && !!detail` never covers it. Read straight from the
+    // store's state: closing or saving the form clears it, so it cannot
+    // persist off screen.
+    expect(DEFER).toContain("!!starterLotAsk");
+    const ASK = readFileSync("src/views/curator/LotFormModal.tsx", "utf8");
+    expect(ASK).toMatch(/const close = function \(\) \{ setStarterLotAsk\(null\); \};/);
+    // …and Settings names it under the lot reason.
+    expect(readFileSync("src/App.tsx", "utf8")).toMatch(/\|\| starterLotAsk\) \? "lot"/);
+  });
+
   it("defers for the WISHLIST overlay", () => {
     // Excluded on the grounds that showWishForm/editWishId
     // were "composed after this hook". Nothing between the two hooks consumed

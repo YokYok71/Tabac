@@ -46,6 +46,18 @@ export function useTobaccoStore({
   var _lfr = useState<{ tobId: any; fromWishId: any } | null>(null),
     lotFormRequest = _lfr[0],
     setLotFormRequest = _lfr[1];
+  // « Tu dois demander le poids si je ne le mets pas » (user, 29 Dec 2026).
+  // A tobacco created without a lot gets an UNWEIGHED starter lot (see
+  // `addTobacco`), and nothing asked for its weight: the user found a lot with
+  // neither an initial nor a current weight. `addTobacco` now leaves this
+  // request, and `CuratorStarterLotAsk` (LotFormModal.tsx, mounted once in
+  // CuratorApp) opens the lot form on that lot — over the list after the
+  // form, over the catalogue after a one-tap add. It carries the two OBJECTS,
+  // not ids: the modal opens in the same commit as the save, and a lookup in
+  // `data` would depend on which of the two renders first.
+  var _sla = useState<{ tobacco: any; lot: any } | null>(null),
+    starterLotAsk = _sla[0],
+    setStarterLotAsk = _sla[1];
   var _tg = useState(readDefaultGrouped),
     tobGrouped = _tg[0],
     setTobGrouped = _tg[1];
@@ -66,6 +78,9 @@ export function useTobaccoStore({
     // caller stays on the catalog).
     var source = override || form;
     if (!source.name || !source.brand) return;
+    // No lot handed in: the starter lot below is created WITHOUT a weight, so
+    // the user is asked for it once the tobacco is saved (`starterLotAsk`).
+    var autoStarter = !(source.lots && source.lots.length);
     // Every lot must carry an `id` — the session form's lot picker uses
     // `String(l.id)` as the <option value>, and iOS Safari cannot
     // distinguish two options with the same value (e.g. "undefined") so
@@ -142,6 +157,7 @@ export function useTobaccoStore({
       fromWishRef.current = null;
     }
     save(nd);
+    if (autoStarter) setStarterLotAsk({ tobacco: it, lot: lots[0] });
     if (!override) {
       setForm(Object.assign({}, BT));
       // The inventory list groups by brand with
@@ -572,6 +588,8 @@ export function useTobaccoStore({
     updateTobaccoTastingNotes,
     lotFormRequest,
     setLotFormRequest,
+    starterLotAsk,
+    setStarterLotAsk,
     setTobaccoToBuy,
     setTobaccoDiscontinued,
     setTobaccoRebuy,

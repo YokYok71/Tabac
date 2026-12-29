@@ -2123,6 +2123,8 @@ function App() {
     updateTobaccoTastingNotes,
     lotFormRequest,
     setLotFormRequest,
+    starterLotAsk,
+    setStarterLotAsk,
     setTobaccoToBuy,
     setTobaccoDiscontinued,
     setTobaccoRebuy,
@@ -2321,6 +2323,11 @@ function App() {
       // visible; here the state is genuinely gone from the screen, so it must
       // stop blocking. THE RULE: this predicate describes what is ON SCREEN.
       || (lotFormOpen && view === "inv" && !!detail)
+      // The weight asked right after a tobacco is created (`starterLotAsk`,
+      // useTobaccoStore). Its modal is mounted at app level, so it is on
+      // screen for exactly as long as this state is set: closing or saving
+      // clears it. No view guard — there is no host view to leave.
+      || !!starterLotAsk
       || showWishForm || editWishId
       || (maintFormOpen && view === "pipes" && !!pipeDet)
       // A message being written in Settings → « Contacter le développeur ». The
@@ -2344,7 +2351,7 @@ function App() {
       : contactFormOpen ? "contact"
       : (maintFormOpen && view === "pipes" && !!pipeDet) ? "maint"
       : (showWishForm || editWishId) ? "wish"
-      : (lotFormOpen && view === "inv" && !!detail) ? "lot"
+      : ((lotFormOpen && view === "inv" && !!detail) || starterLotAsk) ? "lot"
       : ["addT", "editT", "addP", "editP", "addA", "editA", "addJ", "editJ"].indexOf(view) !== -1 ? "form"
       : "none",
   });
@@ -3493,6 +3500,8 @@ function App() {
     updateTobaccoTastingNotes,
     lotFormRequest,
     setLotFormRequest,
+    starterLotAsk,
+    setStarterLotAsk,
     setTobaccoToBuy,
     setTobaccoDiscontinued,
     setTobaccoRebuy,

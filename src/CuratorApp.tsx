@@ -14,6 +14,7 @@ import { CuratorHomeViewV2 }            from "./views/curator/HomeViewV2.tsx";
 import { CuratorInventoryListView }     from "./views/curator/InventoryListView.tsx";
 import { CuratorCatalogView }           from "./views/curator/CatalogView.tsx";
 import { CuratorInventoryDetailView }   from "./views/curator/InventoryDetailView.tsx";
+import { CuratorStarterLotAsk }         from "./views/curator/LotFormModal.tsx";
 import { CuratorPipesListView }         from "./views/curator/PipesListView.tsx";
 import { CuratorPipesDetailView }       from "./views/curator/PipesDetailView.tsx";
 import { CuratorJournalView }           from "./views/curator/JournalView.tsx";
@@ -327,6 +328,9 @@ export function CuratorApp() {
 
       {/* Side overlays that float over the viewport */}
       <CuratorOverlays onTopBannerHeight={setTopBannerH} />
+      {/* The weight asked right after a tobacco is created (form or
+          catalogue). One mount for both doors. */}
+      <CuratorStarterLotAsk />
       <CuratorWelcomeModal />
       <CuratorStartupNoticeModal />
       <CuratorThemeModeNoticeModal />

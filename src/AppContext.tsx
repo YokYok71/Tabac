@@ -217,6 +217,10 @@ export interface AppCtxType {
    *  this tabac, and saving the lot retires the wish. See useTobaccoStore. */
   lotFormRequest?: { tobId: any; fromWishId: any } | null;
   setLotFormRequest: (r: { tobId: any; fromWishId: any } | null) => void;
+  /** A tobacco was just created with an unweighed starter lot: the lot form is
+   *  open on it, asking for the weight (`CuratorStarterLotAsk`). */
+  starterLotAsk?: { tobacco: any; lot: any } | null;
+  setStarterLotAsk: (r: { tobacco: any; lot: any } | null) => void;
   deleteTobacco: (id: any) => void;
   pipeDet?: Pipe | null;
   filteredPipes?: Pipe[];

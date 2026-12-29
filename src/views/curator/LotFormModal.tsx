@@ -1,8 +1,11 @@
 // Curator LotFormModal — Add or edit a single lot inside a tobacco fiche.
 // Triggered from InventoryDetailView. Wires to ctx.addLotToTobacco /
 // ctx.updateLotInTobacco when the user saves.
+//
+// Also home of `CuratorStarterLotAsk`, the same form opened right after a
+// tobacco is created, to ask for the weight of its first lot.
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useAppCtx } from "../../AppContext.tsx";
 import { alpha, fs, C, F, catColor, CARD_BG } from "../../theme-curator.ts";
 import { Lbl, PressCard, IconBtn } from "../../components/curator/primitives.tsx";
@@ -14,6 +17,7 @@ import {
   TextField, SegmentedField,
 } from "../../components/curator/FormFields.tsx";
 import { effectiveAgingMax, nextBoxNumber } from "../../utils.ts";
+import { fillStarterLot } from "../../utils/lotUtils.ts";
 import type { Tobacco, Lot } from "../../types.ts";
 
 export interface LotFormData {
@@ -365,5 +369,58 @@ export function CuratorLotFormModal({
         </div>
       )}
     </Modal>
+  );
+}
+
+/**
+ * THE WEIGHT IS ASKED WHEN A TOBACCO IS CREATED — the user's rule, 29 Dec
+ * 2026: « Quand j'ai créé un tabac tu as automatiquement créé un lot mais sans
+ * poids initial ou actuel ! Tu dois demander le poids si je ne le mets pas ».
+ *
+ * `addTobacco` leaves `ctx.starterLotAsk` whenever it created the starter lot
+ * itself (the tobacco form, « Acquérir » a wish, the catalogue's one-tap add);
+ * this opens the ordinary lot form on that lot. Saving fills the starter lot
+ * (`fillStarterLot`, the same write as the fiche's first « Ajouter un lot »);
+ * closing leaves it unweighed, which stays a legitimate state the fiche shows
+ * as « Poids non renseigné ».
+ *
+ * Mounted ONCE, in CuratorApp, not in a view: the two doors land on different
+ * screens (the inventory list, the catalogue) and one mount cannot drift.
+ */
+export function CuratorStarterLotAsk() {
+  const ctx = useAppCtx();
+  const { starterLotAsk, setStarterLotAsk, updateLotInTobacco, addLotToTobacco, weightUnit } = ctx;
+  // A STABLE object for as long as the request is the same: the form inside
+  // resets itself whenever `data` changes identity, and this component
+  // re-renders on every ctx change (a tasting ticks once a second).
+  const data = useMemo<LotFormData | null>(function () {
+    return starterLotAsk
+      ? { tobacco: starterLotAsk.tobacco, replaceStarter: starterLotAsk.lot }
+      : null;
+  }, [starterLotAsk]);
+  const close = function () { setStarterLotAsk(null); };
+  const onSave = function (lot: Lot, count: number) {
+    if (!starterLotAsk) return;
+    // No fiche is open when this form shows (the tobacco form's save and the
+    // catalogue both sit on a view without one). The two lot writers open the
+    // tobacco's fiche as a side effect; here that would move the user off the
+    // list they were returned to, or leave a fiche armed behind the catalogue
+    // where the next system-back would close it invisibly. Put it back.
+    const hadDetailOpen = !!ctx.detail;
+    fillStarterLot({ updateLotInTobacco, addLotToTobacco },
+      starterLotAsk.tobacco.id, starterLotAsk.lot, lot, count);
+    if (!hadDetailOpen) ctx.setDetail(null);
+    close();
+    // See TobaccoFormView for the iOS auto-save piggyback.
+    ctx.triggerIosAutosaveReauth && ctx.triggerIosAutosaveReauth();
+  };
+  return (
+    <CuratorLotFormModal
+      open={!!data}
+      onClose={close}
+      data={data}
+      onSave={onSave}
+      weightUnit={weightUnit}
+    />
   );
 }

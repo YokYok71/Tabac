@@ -6,9 +6,11 @@
 //   - Status change auto-fills dateOpened / dateFinished
 
 import { describe, it, expect, vi } from "vitest";
+import { useState } from "react";
 import { fireEvent } from "@testing-library/react";
+import { AppCtx, useAppCtx } from "../../AppContext";
 import { renderWithCtx } from "../viewTestUtils";
-import { CuratorLotFormModal } from "../../views/curator/LotFormModal";
+import { CuratorLotFormModal, CuratorStarterLotAsk } from "../../views/curator/LotFormModal";
 
 function mkLot(over: Partial<any>): any {
   return {
@@ -411,5 +413,93 @@ describe("LotFormModal — the two bottom buttons and the weight mirror", () => 
     fireEvent.click(dup!);
     expect(onDuplicate).toHaveBeenCalledTimes(1);
     expect(onDelete).not.toHaveBeenCalled();
+  });
+});
+
+// The user's rule (29 Dec 2026): a tobacco created without a weight ASKS for
+// it. `addTobacco` leaves `starterLotAsk`; this component opens the lot form
+// on the starter lot, fills THAT lot on save and leaves it alone on close.
+describe("CuratorStarterLotAsk — the weight asked after a tobacco is created", () => {
+  const starter = mkLot({ id: "S1", uid: "u-s1", weightG: "", weightInitial: "", boxNumber: "4", datePurchased: "2026-12-29" });
+  const tob = mkTob({ id: 9, brand: "Brackwater", name: "Duskfall", lots: [starter] });
+  const buttonNamed = (label: string) => Array.from(document.querySelectorAll("[role='button'], button"))
+    .find(b => (b.textContent || "").trim() === label) as HTMLElement | undefined;
+
+  it("renders nothing while no tobacco is waiting for its weight", () => {
+    const { container } = renderWithCtx(<CuratorStarterLotAsk />, { starterLotAsk: null });
+    expect(container.querySelector("[role='dialog']")).toBeNull();
+  });
+
+  it("opens the lot form, which names the tobacco (no fiche is behind it)", () => {
+    renderWithCtx(<CuratorStarterLotAsk />, { starterLotAsk: { tobacco: tob, lot: starter } });
+    const dialog = document.querySelector("[role='dialog']");
+    expect(dialog).toBeTruthy();
+    expect(dialog!.textContent).toContain("Brackwater");
+    expect(dialog!.textContent).toContain("Duskfall");
+  });
+
+  it("saving fills the STARTER lot (same id, same uid) and clears the request", () => {
+    const updateLotInTobacco = vi.fn();
+    const addLotToTobacco = vi.fn();
+    const setStarterLotAsk = vi.fn();
+    const setDetail = vi.fn();
+    renderWithCtx(<CuratorStarterLotAsk />, {
+      starterLotAsk: { tobacco: tob, lot: starter }, setStarterLotAsk,
+      updateLotInTobacco, addLotToTobacco, setDetail, detail: null,
+    });
+    fireEvent.click(buttonNamed("btn_add")!);
+    expect(updateLotInTobacco).toHaveBeenCalledTimes(1);
+    const call = updateLotInTobacco.mock.calls[0]!;
+    expect(call[0]).toBe(9);
+    expect(call[1]).toBe("S1");
+    expect(call[2].uid).toBe("u-s1");
+    // The form's own prefill, a figure the user had in front of them.
+    expect(call[2].weightG).toBe("50");
+    // The starter lot's number and purchase date are kept.
+    expect(call[2].boxNumber).toBe("4");
+    expect(call[2].datePurchased).toBe("2026-12-29");
+    // One lot asked for: nothing is ADDED beside the starter.
+    expect(addLotToTobacco).not.toHaveBeenCalled();
+    expect(setStarterLotAsk).toHaveBeenCalledWith(null);
+    // The lot writers open the fiche as a side effect; with none open before,
+    // it is closed again so the user stays where they were.
+    expect(setDetail).toHaveBeenCalledWith(null);
+  });
+
+  it("closing asks nothing more and writes nothing: the lot stays unweighed", () => {
+    const updateLotInTobacco = vi.fn();
+    const setStarterLotAsk = vi.fn();
+    renderWithCtx(<CuratorStarterLotAsk />, {
+      starterLotAsk: { tobacco: tob, lot: starter }, setStarterLotAsk, updateLotInTobacco,
+    });
+    const closeBtn = document.querySelector("[role='dialog'] [aria-label='btn_close']") as HTMLElement | null;
+    expect(closeBtn, "the form has a close button").toBeTruthy();
+    fireEvent.click(closeBtn!);
+    expect(setStarterLotAsk).toHaveBeenCalledWith(null);
+    expect(updateLotInTobacco).not.toHaveBeenCalled();
+  });
+
+  it("the form does not reset when the app re-renders around it", () => {
+    const ask = { tobacco: tob, lot: starter };
+    // A host that hands down a NEW ctx object on demand, with the same
+    // request in it: a tasting ticking, a cloud status moving.
+    function Host() {
+      const base = useAppCtx();
+      const [tick, setTick] = useState(0);
+      return (
+        <AppCtx.Provider value={{ ...base } as any}>
+          <button data-testid="tick" onClick={() => setTick(tick + 1)}>{tick}</button>
+          <CuratorStarterLotAsk />
+        </AppCtx.Provider>
+      );
+    }
+    renderWithCtx(<Host />, { starterLotAsk: ask });
+    const weightField = () => Array.from(document.querySelectorAll("[role='dialog'] input"))
+      .find(i => ["50", "100"].includes((i as HTMLInputElement).value)) as HTMLInputElement | undefined;
+    expect(weightField(), "the weight field, prefilled").toBeTruthy();
+    fireEvent.change(weightField()!, { target: { value: "100" } });
+    expect(weightField()!.value).toBe("100");
+    fireEvent.click(document.querySelector("[data-testid='tick']")!);
+    expect(weightField()!.value).toBe("100");
   });
 });

@@ -9,7 +9,7 @@ import { safeBgUrl } from "../../utils/imgCache.ts";
 import { lotAge, fmtDate, fmtNum, fmtLotWeight, fmtLotAge, plural, findById, effectiveAgingMax, safeSellerHref, nextBoxNumber, today, daysSince, sessionsForLot, isUntrackedWeight } from "../../utils.ts";
 import { MaturityChip } from "../../components/curator/MaturityChip.tsx";
 import { TagChipRow } from "../../components/curator/TagChipRow.tsx";
-import { makeLotDuplicate, isUsableLot, untouchedStarterLot } from "../../utils/lotUtils.ts";
+import { makeLotDuplicate, isUsableLot, untouchedStarterLot, fillStarterLot } from "../../utils/lotUtils.ts";
 import { scopeFromStatusFilter, scopedHeldWeight, scopedOldestAgeDays, scopeLabelKey, lotInScope, lotMaturityBucket } from "../../utils/cellarInsights.ts";
 import { topPairings, computeAromaProfile } from "../../utils/stats.ts";
 import { aromaLabelKey } from "../../utils/aromas.ts";
@@ -223,13 +223,10 @@ export function CuratorInventoryDetailView() {
     if (!lotForm) return;
     if (lotForm.lot !== undefined && lotForm.idx !== undefined) {
       updateLotInTobacco && updateLotInTobacco(tob.id, lotForm.lot.id, lot);
-    } else if (lotForm.replaceStarter && updateLotInTobacco) {
+    } else if (lotForm.replaceStarter) {
       // The first « Ajouter un lot » on a tobacco saved without a weight: fill
       // the starter lot (same id, same uid) and add only the EXTRA copies.
-      const st = lotForm.replaceStarter;
-      updateLotInTobacco(tob.id, st.id, Object.assign({}, lot, { uid: st.uid }));
-      const extra = Math.max(1, parseInt(String(count), 10) || 1) - 1;
-      if (extra > 0 && addLotToTobacco) addLotToTobacco(tob.id, lot, extra);
+      fillStarterLot({ updateLotInTobacco, addLotToTobacco }, tob.id, lotForm.replaceStarter, lot, count);
     } else {
       addLotToTobacco && addLotToTobacco(tob.id, lot, count,
         lotForm.fromWishId !== undefined ? { fromWishId: lotForm.fromWishId } : undefined);
