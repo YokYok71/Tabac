@@ -1,7 +1,7 @@
 // Automated a11y smoke tests using axe-core. Runs the WCAG 2.1 A/AA
-// ruleset on the rendered DOM of sixteen surfaces (the cases below — the
-// lists, the Statistics page, the three fiches and the five forms; not the
-// catalogue, the tasting or the modals) and fails on ANY
+// ruleset on the rendered DOM of twenty-nine surfaces (the cases below —
+// the lists, the Statistics page, the fiches, the forms, the reference
+// base, the tasting and the main modals) and fails on ANY
 // violation of the enabled rules, whatever its impact.
 //
 // Goal: catch regressions of the kind we hand-fixed
@@ -10,6 +10,7 @@
 // guarantee live in CI.
 
 import { describe, it, expect, vi } from "vitest";
+import { fireEvent, waitFor } from "@testing-library/react";
 import { axe, toHaveNoViolations } from "jest-axe";
 import { renderWithCtx } from "./viewTestUtils";
 import { CuratorHomeViewV2 } from "../views/curator/HomeViewV2";
@@ -28,6 +29,24 @@ import { CuratorAccessoryFormView } from "../views/curator/AccessoryFormView";
 import { CuratorSessionFormView } from "../views/curator/SessionFormView";
 import { CuratorWishFormView } from "../views/curator/WishFormView";
 import { BT, BP, BA, BJ, BW } from "../constants";
+import { loadCatalogueFixture } from "./catalogueFixture";
+
+// The catalogue case needs a loaded reference base, and the app ships none:
+// the committed synthetic excerpt, through the real parser (catalogueFixture.ts).
+// Hoisted, so it applies to the whole file — the forms' catalogue offer reads
+// the same store and simply finds a base where it found none.
+vi.mock("../utils/catalogueStore.ts", () => ({
+  catalogueLoad: () => Promise.resolve(loadCatalogueFixture()),
+}));
+
+import { CuratorCatalogView } from "../views/curator/CatalogView";
+import { CuratorTastingView } from "../views/curator/TastingView";
+import { CuratorLotFormModal } from "../views/curator/LotFormModal";
+import { CuratorMaintFormModal } from "../views/curator/MaintFormModal";
+import { CuratorSettingsModal } from "../views/curator/SettingsModal";
+import { CuratorTrashModal } from "../views/curator/TrashModal";
+import { CuratorCompareModal } from "../views/curator/CompareModal";
+import { _resetTobaccoDbForTests, loadTobaccoDb } from "../utils/tobaccoDb";
 import { computeStats } from "../utils";
 import { computeChartStats, computeTopTobaccos, computeTopPipes } from "../utils/stats";
 
@@ -370,6 +389,174 @@ describe("a11y smoke — Curator views", () => {
     expect(controls(container), "fields on the form").toBeGreaterThanOrEqual(4);
     const results = await axe(container, axeOpts);
     expect(results).toHaveNoViolations();
+  });
+
+  // ── THE REFERENCE BASE, THE TASTING, THE MODALS ───────────────────────────
+  const renderCatalogue = async () => {
+    _resetTobaccoDbForTests();
+    await loadTobaccoDb();
+    const r = renderWithCtx(<CuratorCatalogView />, {
+      view: "catalog", data: A11Y_DATA, BT, BW, addTobacco: vi.fn(), addWish: vi.fn(),
+    });
+    // The base loads asynchronously: wait for the count line, or axe would
+    // examine the loading shell.
+    await waitFor(() => expect(r.container.textContent || "").toMatch(/\d+\/\d+\s+catalog_results/));
+    return r.container;
+  };
+  const roleButtons = (c: HTMLElement) => Array.from(c.querySelectorAll('[role="button"]')) as HTMLElement[];
+
+  // A dialog must be NAMED, and axe does not check it here: its
+  // `aria-dialog-name` rule is tagged best-practice, outside the WCAG tags
+  // this file runs (probed: a dialog stripped of its name left every case
+  // green). So each dialog case asserts it by hand.
+  const expectNamedDialog = (c: HTMLElement) => {
+    const d = c.querySelector('[role="dialog"]');
+    expect(d, "the dialog").toBeTruthy();
+    const by = d!.getAttribute("aria-labelledby");
+    const name = d!.getAttribute("aria-label") || (by ? (c.ownerDocument.getElementById(by)?.textContent || "") : "");
+    expect(name.trim(), "the dialog's accessible name").not.toBe("");
+  };
+
+  it("the reference base is clean — the list of brands and its filters", async () => {
+    const container = await renderCatalogue();
+    expect(roleButtons(container).length, "brand groups and filter chips").toBeGreaterThanOrEqual(10);
+    expect(await axe(container, axeOpts)).toHaveNoViolations();
+  });
+
+  it("the reference base is clean — a brand opened and a blend sheet on screen", async () => {
+    // The list starts grouped and collapsed, so the first case never renders
+    // a blend row, nor the sheet with its two « add » actions.
+    const container = await renderCatalogue();
+    fireEvent.change(container.querySelector('input[type="search"]')!, { target: { value: "Halvorsen Duskfall" } });
+    let header: HTMLElement | undefined;
+    await waitFor(() => {
+      header = roleButtons(container).find((b) => /Halvorsen/.test(b.textContent || ""));
+      expect(header).toBeTruthy();
+    });
+    fireEvent.click(header!);
+    let row: HTMLElement | undefined;
+    await waitFor(() => {
+      row = roleButtons(container).find((b) => /^Duskfall/.test((b.textContent || "").trim()));
+      expect(row).toBeTruthy();
+    });
+    fireEvent.click(row!);
+    await waitFor(() => expect(container.textContent || "", "the sheet's two actions").toMatch(/catalog_add_wish_btn/));
+    expectNamedDialog(container);
+    expect(await axe(container, axeOpts)).toHaveNoViolations();
+  });
+
+  const tastingCtx = (stage: "setup" | "running") => ({
+    view: "tasting", data: A11Y_DATA,
+    tasting: {
+      stage, tobaccoId: "1", pipeId: "1", lotId: "102", weightG: "2.5", notes: "", rating: 4,
+      aromas: ["vanilla"], startTs: Date.now() - 600_000, pauseStartTs: null, pausedAccumMs: 0,
+    },
+    tastingSetupUpdate: vi.fn(), tastingIgnite: vi.fn(), tastingCancel: vi.fn(), tastingEnd: vi.fn(),
+    tastingPauseToggle: vi.fn(), tastingUpdate: vi.fn(), tastingElapsedMs: () => 600_000,
+    pipeIsActive: (p: any) => !!p && p.status !== "finished",
+  });
+
+  it("the tasting setup is clean with a tobacco, a pipe and a lot picked", async () => {
+    const { container } = renderWithCtx(<CuratorTastingView />, tastingCtx("setup"));
+    expect(container.querySelectorAll("select").length, "the three pickers").toBeGreaterThanOrEqual(3);
+    expect(await axe(container, axeOpts)).toHaveNoViolations();
+  });
+
+  it("the running tasting is clean", async () => {
+    const { container } = renderWithCtx(<CuratorTastingView />, tastingCtx("running"));
+    expect(container.textContent || "", "the pause and stop captions").toMatch(/tasting_btn_pause[\s\S]*tasting_btn_stop/);
+    expect(await axe(container, axeOpts)).toHaveNoViolations();
+  });
+
+  it("the lot form is clean, on a FINISHED lot (the form with the most fields)", async () => {
+    const { container } = renderWithCtx(
+      <CuratorLotFormModal open={true} data={{ tobacco: A11Y_TOB, lot: A11Y_TOB.lots[2], idx: 2 } as any}
+        onClose={() => {}} onSave={() => {}} />,
+      { data: A11Y_DATA },
+    );
+    expectNamedDialog(container);
+    expect(container.querySelectorAll("input, select, textarea").length, "fields on the form").toBeGreaterThanOrEqual(6);
+    expect(await axe(container, axeOpts)).toHaveNoViolations();
+  });
+
+  it("the maintenance form is clean on an existing entry", async () => {
+    // Loose fixtures, like the other cases: the modal's props are the stored
+    // types, which a test literal does not have to satisfy field by field.
+    const pipe: any = { ...A11Y_PIPES[0]!, maintenance: [] };
+    const entry: any = { id: 7, date: "2026-01-05", time: "09:15", kind: "full", tasks: ["ream"], notes: "n" };
+    const { container } = renderWithCtx(
+      <CuratorMaintFormModal open onClose={() => {}} onSave={() => {}} onDelete={() => {}} data={{ pipe, entry }} />,
+      { data: A11Y_DATA },
+    );
+    expectNamedDialog(container);
+    expect(container.querySelectorAll("input, select, textarea").length, "fields on the form").toBeGreaterThanOrEqual(3);
+    expect(await axe(container, axeOpts)).toHaveNoViolations();
+  });
+
+  // Settings is four screens behind one dialog; each tab is its own case so a
+  // violation names the tab it is on.
+  for (const tab of ["data", "prefs", "app", "help"] as const) {
+    it("the Settings « " + tab + " » tab is clean", async () => {
+      const { container } = renderWithCtx(<CuratorSettingsModal />, {
+        importModal: true, modalOpenTs: { current: 0 }, data: A11Y_DATA, dataRaw: A11Y_DATA,
+        tkGet: () => null, settingsTab: tab, setSettingsTab: vi.fn(),
+      });
+      expectNamedDialog(container);
+      expect(container.querySelectorAll('[role="button"], button, input, select').length, "controls on the tab").toBeGreaterThanOrEqual(5);
+      expect(await axe(container, axeOpts)).toHaveNoViolations();
+    });
+  }
+
+  const trashCtx = () => {
+    const stamp = new Date(Date.now() - 86_400_000).toISOString();
+    return {
+      trashOpen: true, setTrashOpen: vi.fn(), restoreFromTrash: vi.fn(), restoreAllFromTrash: vi.fn(),
+      restoreSelectionFromTrash: vi.fn(), permanentlyDelete: vi.fn(), emptyTrash: vi.fn(),
+      // One trashed row of every kind, and a trashed LOT inside a live tobacco.
+      dataRaw: {
+        tobaccos: [{ ...A11Y_TOB2, deletedAt: stamp },
+          { ...A11Y_TOB, lots: A11Y_TOB.lots.map((l, i) => (i === 0 ? { ...l, deletedAt: stamp } : l)) }],
+        pipes: [{ ...A11Y_PIPES[1]!, deletedAt: stamp }],
+        accessories: [{ ...A11Y_ACC[1]!, deletedAt: stamp }],
+        wishlist: [{ ...A11Y_WISH[0]!, deletedAt: stamp }],
+        sessions: [{ ...A11Y_SESSIONS[1]!, deletedAt: stamp }],
+      },
+    };
+  };
+
+  it("the trash is clean with one row of every kind", async () => {
+    const { container } = renderWithCtx(<CuratorTrashModal />, trashCtx());
+    expect(container.textContent || "").toMatch(/Kade 12[\s\S]*Rivière|Rivière[\s\S]*Kade 12/);
+    expectNamedDialog(container);
+    expect(await axe(container, axeOpts)).toHaveNoViolations();
+  });
+
+  it("the trash in SELECTION mode is clean (rows become checkboxes)", async () => {
+    const { container } = renderWithCtx(<CuratorTrashModal />, trashCtx());
+    const select = Array.from(container.querySelectorAll('[role="button"], button'))
+      .find((b) => /trash_select_mode/.test(b.textContent || ""));
+    expect(select, "the Select toggle").toBeTruthy();
+    fireEvent.click(select!);
+    expect(container.querySelectorAll('[role="checkbox"]').length, "one checkbox a row").toBeGreaterThanOrEqual(6);
+    expect(await axe(container, axeOpts)).toHaveNoViolations();
+  });
+
+  it("the comparison is clean with two columns", async () => {
+    _resetTobaccoDbForTests();
+    const db = await loadTobaccoDb();
+    const { container } = renderWithCtx(
+      <CuratorCompareModal open={true} onClose={vi.fn()} db={db} data={A11Y_DATA}
+        t={(k: string) => k} xl={(v: string) => v} weightUnit="g" currencySymbol="€" seedKey="cellar:1" />,
+    );
+    fireEvent.click(Array.from(container.querySelectorAll("[role='button']"))
+      .find((b) => /cmp_add/.test(b.getAttribute("aria-label") || ""))!);
+    fireEvent.change(container.querySelector("input")!, { target: { value: "kade" } });
+    fireEvent.click(Array.from(container.querySelectorAll("[role='button']"))
+      .find((b) => (b.textContent || "").indexOf("Kade 12") >= 0)!);
+    expect(container.querySelectorAll("[data-compare-col]"), "two columns").toHaveLength(2);
+    expectNamedDialog(container);
+    expect(container.querySelectorAll("[data-compare-row]").length, "rows of the table").toBeGreaterThanOrEqual(5);
+    expect(await axe(container, axeOpts)).toHaveNoViolations();
   });
 
   it("TermsGate has no serious/critical a11y violations", async () => {
