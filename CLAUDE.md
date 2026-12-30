@@ -334,7 +334,21 @@ After every significant task (bug fix, feature, security change, release), alway
   ask. When they do: tag and title `X.Y.N` (the version, then `APP_BUILD`),
   on `main`; the body is the cumulative text of the current minor version,
   French then English, and it replaces the previous release of that version,
-  which the user deletes with its tag. A cloud session cannot create it (the
+  which the user deletes with its tag. **When the user KEEPS the previous
+  release instead, the body covers only what changed since it, and says so
+  in its first line.** **THE BODY LISTS EVERYTHING, NOT ONLY THE
+  FUNCTIONAL**: new features, but also bug fixes, security and dependency
+  updates, accessibility work, tests and checks added, tooling, workflows
+  and documentation. « Features only » is the rule of the in-app changelog
+  (`public/changelog.html`), and of nothing else: the release is the record
+  of the work, read on GitHub. Build it from `git log <previous tag>..main`,
+  commit by commit, so that none is left out. **Set by the user, standing**
+  (30 Dec 2026), after a release text that copied the changelog's rule:
+  *« Dans le texte de la release il est important de tout mettre. Pas que
+  le fonctionnel. […] Le fonctionnel c'est que pour les changements
+  visibles dans le log de l'app »* (the release text must hold everything,
+  not only the functional; functional-only is for the changes visible in
+  the app's log). A cloud session cannot create it (the
   API answers « Creating, editing, or deleting releases is not permitted for
   this session type », read on 27 Dec 2026), so hand over the text and check
   the published release afterwards. **Set by the user, standing**
