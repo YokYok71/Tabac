@@ -6,7 +6,8 @@ export var SK = "pipe-cellar-v6";
 // useImportConfirm.stageImport. Future migrations can branch on this
 // instead of guessing.
 // The first-run flag. It was duplicated as three separate local
-// consts (WelcomeModal / StartupNoticeModal / ThemeModeNoticeModal) plus one
+// consts (WelcomeModal / StartupNoticeModal / the since-deleted
+// ThemeModeNoticeModal) plus one
 // bare inline literal in Overlays.tsx, while every neighbouring storage key
 // lives here. It is the SEQUENCING gate for every launch-time pop-up, so a
 // rename in one place silently inverts three others — either a new user gets
@@ -53,7 +54,7 @@ export var APP_VERSION = "1.2";
  * about to move backwards or restart.
  */
 export var APP_GENERATION = 2;
-export var APP_BUILD = "34";
+export var APP_BUILD = "35";
 
 export var CATS = ["Américain","Anglais","Anglais aromatique","Aromatique","Balkan","Burley","Cavendish","Cigare","Dark Fired","Écossais","Lakeland","Latakia","Oriental","Perique","Turkish","VaPer","Virginia","Virginia/Burley","Virginia/Latakia","Autre"] as const;
 export var CATS_EN: Record<string, string> = {"Américain":"American",Anglais:"English","Anglais aromatique":"English aromatic",Aromatique:"Aromatic",Balkan:"Balkan",Burley:"Burley",Cavendish:"Cavendish",Cigare:"Cigar","Dark Fired":"Dark Fired","Écossais":"Scottish",Lakeland:"Lakeland",Latakia:"Latakia",Oriental:"Oriental",Perique:"Perique",Turkish:"Turkish",VaPer:"VaPer",Virginia:"Virginia","Virginia/Burley":"Virginia/Burley","Virginia/Latakia":"Virginia/Latakia",Autre:"Other"};

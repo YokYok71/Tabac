@@ -1,8 +1,8 @@
 // Automated a11y smoke tests using axe-core. Runs the WCAG 2.1 A/AA
-// ruleset on the rendered DOM of forty-one surfaces (the cases below — the
+// ruleset on the rendered DOM of fifty-five surfaces (the cases below — the
 // lists, the Statistics page, the fiches, the forms, the reference base, the
-// tasting, every modal, and the help and document pages read from the real
-// `public/*.html`) and fails on ANY
+// tasting, every modal, the help and document pages read from the real
+// `public/*.html`, and every banner and toast) and fails on ANY
 // violation of the enabled rules, whatever its impact.
 //
 // Goal: catch regressions of the kind we hand-fixed
@@ -61,6 +61,8 @@ import { CuratorWelcomeModal } from "../views/curator/WelcomeModal";
 import { CuratorStartupNoticeModal } from "../views/curator/StartupNoticeModal";
 import { CuratorLightboxOverlay } from "../views/curator/LightboxOverlay";
 import { CuratorHelpView } from "../views/curator/HelpView";
+import { CuratorOverlays } from "../views/curator/Overlays";
+import { CuratorTastingBanner } from "../views/curator/TastingBanner";
 import { CuratorDocPageView } from "../views/curator/DocPageView";
 import { CuratorTastingView } from "../views/curator/TastingView";
 import { CuratorLotFormModal } from "../views/curator/LotFormModal";
@@ -694,6 +696,76 @@ describe("a11y smoke — Curator views", () => {
       await waitFor(() => expect((container.textContent || "").length).toBeGreaterThan(1500));
       expect(await axe(container, axeOpts)).toHaveNoViolations();
     }, 60000);
+  }
+
+  // ── THE BANNERS AND THE TOASTS ────────────────────────────────────────────
+  // Rendered through `CuratorOverlays`, the one mount the app uses, so the
+  // ordering rules that hide a banner behind a more urgent one apply here as
+  // they do on screen: each row asserts ITS banner is the one that came out.
+  const overlayBase = { view: "inv", modalOpenTs: { current: 0 }, tkGet: () => null, tasting: null };
+  const overlayCases: Array<[string, Record<string, unknown>, RegExp]> = [
+    ["the save failure banner", { saveError: "Échec de sauvegarde" }, /Échec de sauvegarde/],
+    ["the storage warning banner", { saveWarn: "Stockage à 85 %" }, /Stockage à 85 %/],
+    ["the photo error banner", { photoErr: "Image trop lourde" }, /Image trop lourde/],
+    ["the newer cloud backup banner", { cloudNewerBackup: { id: "f1", name: "t-cellar-x.json", ts: Date.now(), counts: null } }, /cloud_newer/],
+    ["the backup reminder banner", { exportReminder: true }, /export_reminder|reminder/],
+    ["the update pill", { newerBuild: { version: "1.2", build: "999" } }, /999|upd_/],
+    ["the undo toast", { undoToast: { kind: "tobacco", label: "Brackwater — Duskfall", ts: Date.now(), restoreFn: vi.fn() }, setUndoToast: vi.fn(), setUndoHeld: vi.fn() }, /Brackwater — Duskfall/],
+    ["the import recap toast", { importRecap: { msg: "3 tabacs ajoutés", view: "inv" }, setImportRecap: vi.fn() }, /3 tabacs ajoutés/],
+    ["the just-updated toast", { justUpdated: true }, /Build \d+/],
+    ["the Drive reconnection banner", { autoSaveDrive: true, pendingSync: true, gdriveStatus: "", gdriveReconnect: vi.fn() }, /drive|Drive/],
+  ];
+  for (const [name, ctxExtra, marker] of overlayCases) {
+    it(name + " is clean", async () => {
+      localStorage.setItem("gdrive-fid", "file-1");
+      sessionStorage.clear();
+      const { container } = renderWithCtx(<CuratorOverlays />, { ...overlayBase, ...ctxExtra });
+      await nextFrame();
+      expect(container.textContent || "", "the banner is on screen").toMatch(marker);
+      expect(await axe(container, axeOpts)).toHaveNoViolations();
+      localStorage.removeItem("gdrive-fid");
+    });
+  }
+
+  it("the update countdown dialog is clean", async () => {
+    const { container } = renderWithCtx(<CuratorOverlays />, {
+      ...overlayBase, autoUpdateCountdown: 10, newerBuild: { version: "1.2", build: "999" },
+      cancelAutoUpdate: vi.fn(), dismissCountdown: vi.fn(), doUpdate: vi.fn(),
+    });
+    await nextFrame();
+    expect(container.querySelectorAll('button, [role="button"]').length, "the two choices").toBeGreaterThanOrEqual(2);
+    expectNamedDialog(container);
+    expect(await axe(container, axeOpts)).toHaveNoViolations();
+  });
+
+  it("the detected-language toast is clean", async () => {
+    // Its display is driven by a 1.2 s poll: fake timers bring it up, real
+    // ones come back before axe (which waits on real time).
+    vi.useFakeTimers();
+    let container: HTMLElement;
+    try {
+      localStorage.setItem("cave-lang-auto", "de");
+      localStorage.setItem("cave-curator-welcomed", "1");
+      container = renderWithCtx(<CuratorOverlays />, overlayBase).container;
+      act(() => { vi.advanceTimersByTime(1300); });
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(container.textContent || "", "the toast is on screen").toContain("lang_auto_detected");
+    expect(await axe(container, axeOpts)).toHaveNoViolations();
+  });
+
+  for (const overtime of [false, true]) {
+    it("the tasting banner is clean" + (overtime ? " when it asks whether to go on" : ""), async () => {
+      const { container } = renderWithCtx(<CuratorTastingBanner />, {
+        view: "home",
+        tasting: { stage: "running", startTs: Date.now() - 60000, pauseStartTs: null, pausedAccumMs: 0, tobaccoId: "1", pipeId: "1" },
+        tastingElapsedMs: () => 60000, tastingOvertimePrompt: () => overtime, tastingOvertimeRemainingMs: () => 120000,
+        tastingResume: vi.fn(), tastingPostponeOvertime: vi.fn(), tastingEnd: vi.fn(),
+      });
+      expect(container.querySelectorAll('button, [role="button"]').length, "its buttons").toBeGreaterThanOrEqual(overtime ? 2 : 1);
+      expect(await axe(container, axeOpts)).toHaveNoViolations();
+    });
   }
 
   it("TermsGate has no serious/critical a11y violations", async () => {

@@ -34,7 +34,6 @@ import { CuratorLightboxOverlay }       from "./views/curator/LightboxOverlay.ts
 import { CuratorOverlays }              from "./views/curator/Overlays.tsx";
 import { CuratorWelcomeModal }          from "./views/curator/WelcomeModal.tsx";
 import { CuratorStartupNoticeModal }    from "./views/curator/StartupNoticeModal.tsx";
-import { CuratorThemeModeNoticeModal }  from "./views/curator/ThemeModeNoticeModal.tsx";
 import { CuratorEncryptionPromptModal } from "./views/curator/EncryptionPromptModal.tsx";
 import { Modal, ModalHeader } from "./components/curator/Modal.tsx";
 import { ModalAction } from "./components/curator/ModalAction.tsx";
@@ -333,7 +332,6 @@ export function CuratorApp() {
       <CuratorStarterLotAsk />
       <CuratorWelcomeModal />
       <CuratorStartupNoticeModal />
-      <CuratorThemeModeNoticeModal />
       <CuratorEncryptionPromptModal />
     </>
   );
