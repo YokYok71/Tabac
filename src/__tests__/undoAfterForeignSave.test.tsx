@@ -134,10 +134,15 @@ describe("undoDeleteOn (pure)", () => {
 });
 
 describe("tombstones (pure)", () => {
+  const daysAgoIso = (n: number) => new Date(Date.now() - n * 86400000).toISOString();
   it("recordPurged remembers a TRASHED row that disappeared, not a live one", () => {
-    const prev = { tobaccos: [{ id: 1, uid: "a", deletedAt: "2026-11-20T00:00:00.000Z", lots: [] }, { id: 2, uid: "b", lots: [] }] };
-    const out = recordPurged(prev, { tobaccos: [] }, Date.parse("2026-11-28T00:00:00.000Z"));
-    expect(out.purgedUids.a).toBe("2026-11-20T00:00:00.000Z");
+    // A stamp relative to today: `recordPurged` merges against the REAL clock
+    // and forgets anything older than 400 days, so a literal date here went
+    // red by itself in December 2027.
+    const trashedAt = daysAgoIso(8);
+    const prev = { tobaccos: [{ id: 1, uid: "a", deletedAt: trashedAt, lots: [] }, { id: 2, uid: "b", lots: [] }] };
+    const out = recordPurged(prev, { tobaccos: [] }, Date.now());
+    expect(out.purgedUids.a).toBe(trashedAt);
     expect(out.purgedUids.b).toBeUndefined();
   });
   it("recordPurged returns the SAME object when nothing was purged", () => {
@@ -154,6 +159,8 @@ describe("tombstones (pure)", () => {
     const now = Date.parse("2026-11-28T00:00:00.000Z");
     const s = sanitizePurged({ a: "2026-11-01T00:00:00.000Z", b: 5, c: "nope", d: "2020-01-01T00:00:00.000Z" }, now);
     expect(Object.keys(s)).toEqual(["a"]);
-    expect(mergePurged({ a: "2026-11-01T00:00:00.000Z" }, { a: "2026-11-05T00:00:00.000Z" }).a).toBe("2026-11-05T00:00:00.000Z");
+    // `mergePurged` takes no clock: it reads the real one, hence relative stamps.
+    const older = daysAgoIso(30), later = daysAgoIso(26);
+    expect(mergePurged({ a: older }, { a: later }).a).toBe(later);
   });
 });

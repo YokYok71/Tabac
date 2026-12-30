@@ -22,9 +22,15 @@ import { useImportConfirm, applyStagedDeletions } from "../hooks/useImportConfir
 import { migrateData } from "../utils.ts";
 import { checkAllInvariants } from "../utils/lotInvariants.ts";
 
-const T0 = "2026-11-01T10:00:00.000Z";
-const T1 = "2026-11-10T10:00:00.000Z";
-const T2 = "2026-11-20T10:00:00.000Z";
+// Relative to today, NOT literal dates. The memory of purged rows forgets a
+// stamp older than PURGED_KEEP_DAYS (400 days) against the REAL clock, so
+// fixed stamps of November 2026 turned three of these cases red by themselves
+// in December 2027 (found by running the suite with the clock moved forward).
+// Only the ORDER matters here: T0 < T1 < T2, all recent.
+const daysAgoIso = (n: number) => new Date(Date.now() - n * 86400000).toISOString();
+const T0 = daysAgoIso(59);
+const T1 = daysAgoIso(50);
+const T2 = daysAgoIso(40);
 
 function cellar(over: any = {}) {
   return {

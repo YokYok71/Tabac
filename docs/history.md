@@ -692,3 +692,36 @@ Reported by the user from the Stats screen the day after build 26 put the last t
 **Fourteen more cases — fifty-five.** Twelve through `CuratorOverlays`, the root the app itself mounts, so `pickTopBanner` / `pickBottomToast` decide what comes out exactly as on screen and each case asserts that ITS banner is the one rendered: save failure, storage warning, photo error, newer cloud backup, backup reminder, update pill, undo toast, import recap, just-updated, Drive reconnection, the update countdown dialog and the detected-language toast (brought up with fake timers, which are handed back before axe — axe waits on real time). Two for `CuratorTastingBanner`, in progress and asking whether to go on. All fourteen passed on the first run. **Probed**: an invalid `role` on the banners' live regions and on the tasting banner's buttons turns all fourteen red (`aria-roles`). Note what that probe does and does not show: every `CuratorOverlays` case also contains the countdown's screen-reader-only live region, so a case such as the update pill, which has no live region of its own, went red through that shared one — the probe proves axe examines the rendered root, not that each banner was individually broken.
 
 **What the census measured at axe time**, since a banner case is small enough to be empty without anyone noticing: between 8 characters (the just-updated toast, « Build 34 », no button) and 102 (the overtime tasting banner, two buttons); every other case has one or two buttons and its own text.
+
+## Code and tests that the calendar breaks: the search of 30 Dec 2026
+
+Asked after `ThemeModeNoticeModal`: is anything else dead, or about to die, by the date alone? Three searches, three different answers.
+
+**(1) Hard-coded dates in shipped code: none left.** `grep -rnE 'Date\.parse\(|new Date\(\s*["\x270-9]|"20[0-9]{2}-[0-9]{2}-[0-9]{2}' src public/sw.js public/*.json workers` outside tests returns only parses of DATA (`updatedAt`, `deletedAt`, a notice's `expiresAt`), the CSV template's sample rows, the Anthropic API version header and `public/notice.json`'s own `expiresAt` (31 Mar 2027 — an end that was decided, which is the rule). No year or build comparison against a literal anywhere. The AI model ids are calendar-bound too (providers retire them), and that case already has its mechanism (`isModelGoneError`, the dead-model memory).
+
+**(2) The TESTS were the calendar-bound code, and one was three days from blocking every deploy.** No grep finds this: the dates are ordinary fixtures. What found it is running the whole suite with the clock moved forward — a setup file that replaces `Date` with a subclass whose `now()` and no-argument constructor add an offset, merged into the config for one run:
+
+```ts
+const RealDate = Date, OFFSET = Number(process.env.CLOCK_SHIFT_DAYS) * 86400000;
+class ShiftedDate extends RealDate {
+  constructor(...a: any[]) { if (a.length === 0) super(RealDate.now() + OFFSET); else super(...(a as [any])); }
+  static override now() { return RealDate.now() + OFFSET; }
+}
+(globalThis as any).Date = ShiftedDate;
+```
+
+(The config and the setup file must sit INSIDE the repository for the run — outside it, `vite` does not resolve and the setup file is refused — and a probe test must print `new Date()` first: a shift that did not apply reads exactly like a clean suite.) At +400 days, 8 of 7 018 cases failed; at +10 years, one more. Seven were defects of the tests:
+
+- `utils.test.ts`, « counts EACH aging CELLAR lot »: a lot dated `"2017-01-01"` commented « ~9y → approaching ». It stops approaching a 5-10 range at ten years: **red from 2 Jan 2027** (measured: green with the clock on 1 Jan, red on 2 Jan). `npm test` gates the deploy.
+- `deletionsCrossMerge.test.ts` (3 cases) and `undoAfterForeignSave.test.tsx` (2): stamps of November 2026 against `PURGED_KEEP_DAYS` (400 days). `mergePurged` reads the real clock, so the memory of a purge « forgot » the fixture: red in December 2027.
+- `InventoryListView.test.tsx`, the « Jeunes » chip: a ten-year blend dated `"2024-01-01"`: red somewhere between +300 and +400 days.
+- `utils.test.ts`, `yearsAgo(9.5)`: `setFullYear` truncates, so the helper returned ten years ago to the day — 9.9986 or 10.0014 years depending on the 29 Februaries in the window. Red from 1 Mar 2028 to 28 Feb 2030, then every other two years (computed, and it matches the three shifted runs made).
+
+All seven now build their dates relative to today. Rerun: one failure left at +400 days and at +10 years, and it is deliberate.
+
+**The eighth is an alarm, not a defect**: `securityTxt.test.ts` fails when `public/.well-known/security.txt` expires within 30 days. `Expires` is 13 Dec 2027, so the suite — and the deploy — goes red on 13 Nov 2027 until the date is moved. That is what the test is for.
+
+**A lesson about reading the result, again**: the first search for the exact dates printed `exit=0` on every line, including runs that had failed. The line was `echo "… $(date …): exit=$?"` — `$?` was the exit code of the `date` substitution, not of vitest. Rule Zero's sixth shape, verbatim. Caught because two results contradicted the full run.
+
+**(3) FOUND, NOT FIXED — the owner decides: the reinstall notice compares build numbers across a counter that restarted.** `public/notice.json` targets `installedBefore: "16"`, meaning 1.1 build 16, and `cave-first-build` stores the bare `APP_BUILD`. Builds restarted at 0 with 1.2 (13 Dec 2026), so an iPhone install BORN at 1.2 build 0 to 15 has a first build below 16 and is told, at its second launch, to back up, remove the icon and add it again — for a defect it never had. Measured with the shipped file: `firstBuild` 5 or 15 → shown, 16 or more → hidden. `cave-first-build` was introduced at 1.1 build 23, so no 1.1 install ever recorded a value below 16: every recorded value below 16 is a healthy 1.2 install. The population is closed today (1.2 is past build 16) and reopens at the first builds of 1.3 if the notice is still live (it expires on 31 Mar 2027).
+

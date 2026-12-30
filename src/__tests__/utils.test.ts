@@ -779,9 +779,16 @@ describe("parseAgingMax", () => {
 // ── lotAgingStatus ────────────────────────────────────────────────────────────
 
 function yearsAgo(years: number) {
-  // Build a date string that's `years` ago.
+  // Build a date string that's `years` ago. Whole years move the calendar
+  // year; a FRACTION is taken in days. `setFullYear` truncates its argument,
+  // so `yearsAgo(9.5)` used to be ten years ago to the day — an age of 9.9986
+  // or 10.0014 years depending on how many 29 Februaries the window held, and
+  // the « approaching » case below went red from 1 Mar 2028 to 28 Feb 2030,
+  // then every other two years.
   var d = new Date();
-  d.setFullYear(d.getFullYear() - years);
+  var whole = Math.trunc(years);
+  d.setFullYear(d.getFullYear() - whole);
+  d.setDate(d.getDate() - Math.round((years - whole) * 365.25));
   return d.toISOString().slice(0, 10);
 }
 
@@ -1039,8 +1046,13 @@ describe("computeStats — lot-based tile counters", () => {
         id: 1, brand: "A", name: "Mixed", category: "Anglais", rating: 0,
         agingMax: "5-10",
         lots: [
-          { id: "L1", status: "cellar", weightG: "30", originalStatus: "cellar", dateProduction: "2017-01-01" },  // ~9y → approaching
-          { id: "L2", status: "cellar", weightG: "10", originalStatus: "cellar", dateProduction: "2010-01-01" },  // 16y → overaged
+          // Relative to today, NOT literal dates: this read "2017-01-01" with the
+          // comment « ~9y », and a lot made on that day stops « approaching » a
+          // 5-10 range the moment it is ten years old — the case went red by
+          // itself on 2 Jan 2027 (found by running the suite with the clock
+          // moved forward), which would have blocked every deploy.
+          { id: "L1", status: "cellar", weightG: "30", originalStatus: "cellar", dateProduction: yearsAgo(9) },   // 9y → approaching
+          { id: "L2", status: "cellar", weightG: "10", originalStatus: "cellar", dateProduction: yearsAgo(16) },  // 16y → overaged
         ],
       }],
       pipes: [], wishlist: [],

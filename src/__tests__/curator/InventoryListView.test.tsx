@@ -822,10 +822,13 @@ describe("CuratorInventoryListView — 'Actifs' chip", () => {
   // status chip and a maturity chip render in the same strip, with no group
   // labels.
   it("renders status + maturity chips in a single row without group labels", () => {
+    // One year old whatever today is: a literal "2024-01-01" stopped being
+    // « young » for a ten-year blend on a calendar date, and the case with it.
+    const aYearAgo = new Date(Date.now() - 365 * 86400000).toISOString().slice(0, 10);
     const tobYoung = {
       ...mkTob(1),
       agingMax: "10",
-      lots: [{ status: "cellar", weightG: "50", datePurchased: "2024-01-01", dateProduction: "2024-01-01",
+      lots: [{ status: "cellar", weightG: "50", datePurchased: aYearAgo, dateProduction: aYearAgo,
         dateOpened: "", dateFinished: "", boxNumber: "", price: "", seller: "", disposed: false }],
     };
     const { container } = renderWith({
