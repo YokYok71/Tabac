@@ -9,6 +9,12 @@ npm run dev         # Start Vite dev server (http://localhost:5173)
 npm run build       # Production build → dist/
 npm run preview     # Preview production build locally
 npm run test        # Run Vitest once (CI mode)
+npm run test:future # The same suite with the CLOCK MOVED FORWARD (35, 400, 800 and 3650 days; ~5 min each) —
+                    #   finds the tests a calendar date alone will turn red (a fixture with a literal date).
+                    #   `-- 400` runs one horizon; `-- 400 src/__tests__/x.test.ts` some files only.
+                    #   Exit 0 nothing breaks · 1 a test will break · 2 the run cannot be trusted (the
+                    #   shift did not apply). Runs every Sunday in future-clock.yml. See « Tests the
+                    #   calendar breaks » below.
 npm run test:watch  # Vitest in watch mode
 npm run typecheck   # tsc --noEmit (TypeScript strict check — the canonical CI gate, includes exactOptionalPropertyTypes + noUncheckedIndexedAccess)
 npm run lint        # ESLint on the WHOLE repo (`eslint .`) — src/ + scripts/ +
@@ -449,6 +455,7 @@ The numbers are the ones the script (`scripts/doc-check.cjs`) and its decision m
 | Dependabot version PRs — `npm` and `github-actions` | Sunday 06:00, `Europe/Paris` | `.github/dependabot.yml` (`schedule`) |
 | CDN / SRI check | Sunday 05:00 **UTC** (06:00 Paris in winter, 07:00 in summer) | `.github/workflows/cdn-check.yml` (`cron`) |
 | CodeQL weekly scan | Sunday 03:00 UTC | `.github/workflows/codeql.yml` (`cron`) |
+| Tests against a future clock (`npm run test:future`) — opens the issue « ⏰ Tests the calendar will break », closes it when clean | Sunday 04:00 UTC | `.github/workflows/future-clock.yml` (`cron`) |
 | PR processing — the routine below, run by a Claude Code scheduled task (« Routine PR du dimanche », created 21 Dec 2026) | Sunday 11:40, `Europe/Paris` | The user's Claude Code scheduled tasks — **not in this repository**: no file holds it, so a fork does not inherit it, and it is checked or changed there, not with a grep |
 
 **Not on that schedule, and cannot be:** Dependabot **security** alerts and security-update PRs fire when an advisory is published (switched on in Settings → Advanced Security, not in `dependabot.yml`); GitHub's weekly *security alert digest* email lists whatever is open; the push / PR workflows run on every push. **Editing `dependabot.yml` also triggers an immediate Dependabot run**, off schedule: the documentation commit `9a06961` (Thursday 26 Nov, 05:33 UTC) produced PR #59 two minutes later. A PR on a weekday after a config edit is that, not a broken schedule. And **GitHub starts scheduled workflows late, sometimes by hours** — a cron set for 08:00 UTC once started at 18:22 — so « Sunday morning » means Sunday.
@@ -472,6 +479,16 @@ The PRs are **not merged**. Their bumps are applied together, in ONE commit, and
    - **A vite bump — also run the browser checks in CI ORDER** (`theme:contrast`, then `i18n:layout`, then `offline:check`), not one alone. vite 8.4 added a per-project lock that refuses a second `vite preview` while a first is ALIVE, and PR #63's browser job went red on it while every local gate was green: the launcher (`scripts/parallelRun.cjs`) went through `npx`, so `kill()` left vite orphaned, and even killed, `stop()` returned before the process died — the next check started inside that window. Each defect alone failed the sequence; neither shows in a single check run on its own. It now spawns `node vite.js` and `stop()` awaits the exit (`parallelRun.test.ts`). Locally, `npm install` removes a `--no-save` `playwright-core`; reinstall it at the preinstalled browser's version before these checks.
 6. **Push** — after checking the previous deploy has finished (CLAUDE.md, Git conventions) — to the branch, then `main`. Wait for the deploy, then confirm the PRs have closed. No dry run: none of this touches the deploy machinery.
 7. **Re-check the TypeScript 7 blocker (issue #1), every Sunday, with or without PRs.** The `ignore` in `dependabot.yml` hides the TS major for good, so no PR will ever say it is time — this step is the only thing that will. `npm view @typescript-eslint/typescript-estree@latest version peerDependencies`. **The signal is the `typescript` range alone**: while it ends below 7 (`<6.1.0` on 5 Dec 2026, typescript-eslint 8.74.0), the block stands and nothing is done — no comment on the issue, no message beyond one line in the Sunday report. The optional `@typescript/native` peer (since 8.73.0) is NOT the signal: it serves typed linting through `projectService`, which `eslint.config.js` does not use. A new TypeScript release (7.1 rc, 7.2…) is not the signal either — the unblock is a typescript-eslint release. **When the range reaches 7**: say so to the user, then — on their go — lift the `ignore`, bump TypeScript, run every gate (a typecheck under TS 7 can surface new errors), and close issue #1 with the dated reading.
+
+### Tests the calendar breaks — `npm run test:future`
+
+A fixture with a literal date is compared against the real clock, so a test can turn red by itself on a calendar day, with no commit to blame — and `npm test` gates the deploy. Seven such cases were found on 30 Dec 2026, one of them three days from blocking every release (`docs/history.md`). No grep finds them; running the suite at a later date does.
+
+- **How.** `scripts/future-clock.cjs` runs Vitest once per horizon with `scripts/future-clock/vitest.config.mjs`, which adds a setup file replacing `Date` by a subclass whose `now()` and no-argument constructor add `CLOCK_SHIFT_DAYS`. A date built from a value does not move.
+- **Several horizons, not one.** A failure can be a WINDOW (`yearsAgo(9.5)` was red for two years out of four), so the far horizon alone misses it; and the nearest failing horizon says how soon.
+- **The canary.** `futureClock.test.ts` compares `Date.now()` with `performance` (not shifted) and passes only if they differ by exactly the shift. A run whose canary did not pass exits 2 and is never reported as clean: a shift that did not apply reads exactly like a suite with nothing to find.
+- **Deliberate alarms.** A test whose SUBJECT is a date (`securityTxt.test.ts`: renew `security.txt` before it expires) is meant to fail when the clock advances. Such a test is listed in `DELIBERATE_ALARMS`, by file and exact title, with its reason; it is reported apart and does not fail the run. `futureClock.test.ts` fails if an entry no longer names a real test.
+- **When it reports a test**: build the fixture's dates relative to today (`yearsAgo(n)`, `Date.now() - n days`). Do not add it to `DELIBERATE_ALARMS` unless the date really is what the test is about.
 
 ### When a Sunday run fails and it is not ours
 

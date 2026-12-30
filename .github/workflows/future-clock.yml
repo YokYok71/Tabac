@@ -1,0 +1,117 @@
+name: Tests against a future clock
+
+# Runs the whole test suite with the clock moved forward (`npm run
+# test:future`), to find the tests that a calendar date alone will turn red —
+# a fixture carrying a literal date. `npm test` gates the deploy, so such a
+# test blocks every release on the day it breaks, with no commit to blame.
+# docs/checks.md has the detail; docs/history.md has the seven it first found.
+on:
+  schedule:
+    - cron: '0 4 * * 0'  # Every Sunday 04:00 UTC (05:00 Paris in winter, 06:00 in summer)
+  workflow_dispatch:
+
+# See deploy.yml — same rationale.
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+# Default-deny GITHUB_TOKEN at workflow level; the job opts in to what it needs.
+permissions: {}
+
+jobs:
+  future-clock:
+    runs-on: ubuntu-latest
+    # Four full runs of the suite, about five minutes each.
+    timeout-minutes: 60
+    permissions:
+      issues: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: "npm"
+
+      - run: npm ci
+
+      - name: Run the suite at each horizon
+        id: run
+        env:
+          FUTURE_CLOCK_SUMMARY: ${{ runner.temp }}/future-clock-summary.md
+        run: npm run test:future
+
+      # A red scheduled run is easy to miss; an open issue is not. Opened or
+      # updated when a test breaks with the calendar (or the run cannot be
+      # trusted), closed when a later run is clean. Same pattern as
+      # cdn-check.yml.
+      - name: Open, update or close the issue
+        if: ${{ !cancelled() }}
+        uses: actions/github-script@v9
+        # The outcome and the path travel as ENVIRONMENT VARIABLES, never as
+        # `${{ }}` spliced into the script (see cdn-check.yml). The summary is
+        # read from the file as data.
+        env:
+          OUTCOME: ${{ steps.run.outcome }}
+          SUMMARY_FILE: ${{ runner.temp }}/future-clock-summary.md
+        with:
+          script: |
+            const fs = require('fs');
+            const TITLE = '⏰ Tests the calendar will break';
+            const clean = process.env.OUTCOME === 'success';
+            let summary = '';
+            try { summary = fs.readFileSync(process.env.SUMMARY_FILE, 'utf8'); } catch (e) { /* no summary written */ }
+
+            const { data: openIssues } = await github.rest.issues.listForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: 'open',
+              per_page: 100,
+            });
+            const existing = openIssues.find(i => i.title.startsWith(TITLE));
+
+            if (clean) {
+              console.log('No test breaks with the calendar.');
+              if (existing) {
+                await github.rest.issues.createComment({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: existing.number,
+                  body: '✅ The last run found nothing.',
+                });
+                await github.rest.issues.update({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: existing.number,
+                  state: 'closed',
+                });
+              }
+              return;
+            }
+
+            const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const body = [
+              summary || 'The run failed before it could write a summary.',
+              '',
+              `Run: ${runUrl}`,
+              '',
+              'To reproduce: `npm run test:future` (or `npm run test:future -- 400` for one horizon).',
+            ].join('\n');
+
+            if (existing) {
+              await github.rest.issues.update({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: existing.number,
+                body,
+              });
+              console.log(`Updated issue #${existing.number}`);
+            } else {
+              const result = await github.rest.issues.create({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                title: TITLE,
+                body,
+              });
+              console.log(`Created issue #${result.data.number}`);
+            }

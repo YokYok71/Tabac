@@ -9,6 +9,7 @@
     "build": "vite build",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:future": "node scripts/future-clock.cjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "doc:check": "node scripts/doc-check.cjs",

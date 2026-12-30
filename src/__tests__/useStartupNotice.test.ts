@@ -5,7 +5,11 @@ import {
   useStartupNotice,
   NOTICE_SEEN_KEY,
   audienceMatches,
+  buildStamp,
+  readFirstBuild,
 } from "../hooks/useStartupNotice";
+import { APP_BUILD, APP_VERSION } from "../constants";
+import { LANGUAGES } from "../i18n/languages";
 import { readFileSync } from "node:fs";
 
 // ── parseNoticeForLang (pure) ─────────────────────────────────────────────────
@@ -254,16 +258,65 @@ describe("audienceMatches", () => {
   // launch on, and received a notice asking it to back up and reinstall for
   // nothing.
   describe("installedBefore — telling « old » apart from « launched twice »", () => {
-    const NOTICE = { iosStandalone: true, existingInstallOnly: true, installedBefore: "16" };
+    const NOTICE = { iosStandalone: true, existingInstallOnly: true, installedBefore: "1.1.16" };
 
     it("excludes an install that KNOWS it was born at the fix's build or later", () => {
-      expect(audienceMatches(NOTICE, { ...ios, firstBuild: "16" })).toBe(false);
-      expect(audienceMatches(NOTICE, { ...ios, firstBuild: "22" })).toBe(false);
+      expect(audienceMatches(NOTICE, { ...ios, firstBuild: "1.1.16" })).toBe(false);
+      expect(audienceMatches(NOTICE, { ...ios, firstBuild: "1.1.84" })).toBe(false);
+      expect(audienceMatches(NOTICE, { ...ios, firstBuild: "1.2.36" })).toBe(false);
     });
 
     it("keeps an install that knows it was born BEFORE", () => {
-      expect(audienceMatches(NOTICE, { ...ios, firstBuild: "15" })).toBe(true);
-      expect(audienceMatches(NOTICE, { ...ios, firstBuild: "0" })).toBe(true);
+      expect(audienceMatches(NOTICE, { ...ios, firstBuild: "1.1.15" })).toBe(true);
+      expect(audienceMatches(NOTICE, { ...ios, firstBuild: "1.0.99" })).toBe(true);
+    });
+
+    // THE COUNTER RESTARTS AT EVERY MINOR VERSION. The comparison was build
+    // against build, and the shipped notice said "16" for 1.1 build 16: an
+    // icon added at 1.2 build 5 read as « older than 16 » and was asked, at
+    // its second launch, to back up and reinstall an app that had nothing
+    // wrong. These are the cases the old comparison got backwards.
+    it("a LATER version with a SMALLER build number is newer, not older", () => {
+      expect(audienceMatches(NOTICE, { ...ios, firstBuild: "1.2.0" })).toBe(false);
+      expect(audienceMatches(NOTICE, { ...ios, firstBuild: "1.2.5" })).toBe(false);
+      expect(audienceMatches(NOTICE, { ...ios, firstBuild: "1.3.2" })).toBe(false);
+      expect(audienceMatches(NOTICE, { ...ios, firstBuild: "2.0.0" })).toBe(false);
+    });
+
+    // The marks ALREADY on devices are bare build numbers, written by 1.1
+    // from build 23 and by 1.2 up to build 35. Read as the earliest build
+    // that can have written them.
+    describe("a bare mark, as recorded before 1.2 build 36", () => {
+      it("below 23 can only be 1.2 — the installs the old comparison got wrong", () => {
+        for (const n of ["0", "5", "15", "16", "22"]) {
+          expect(readFirstBuild(n), n).toEqual([1, 2, parseInt(n, 10)]);
+          expect(audienceMatches(NOTICE, { ...ios, firstBuild: n }), n).toBe(false);
+        }
+      });
+      it("from 23 up is read as 1.1, the OLDER of its two possible readings", () => {
+        expect(readFirstBuild("23")).toEqual([1, 1, 23]);
+        expect(readFirstBuild("84")).toEqual([1, 1, 84]);
+        // Against this notice both readings are past the fix anyway.
+        expect(audienceMatches(NOTICE, { ...ios, firstBuild: "30" })).toBe(false);
+        // Where they disagree, the older reading wins and the notice SHOWS:
+        // one too many, never one missing.
+        const later = { ...NOTICE, installedBefore: "1.2.10" };
+        expect(audienceMatches(later, { ...ios, firstBuild: "30" })).toBe(true);
+        expect(audienceMatches(later, { ...ios, firstBuild: "5" })).toBe(true);
+        expect(audienceMatches(later, { ...ios, firstBuild: "12" })).toBe(false);
+      });
+    });
+
+    it("a BARE threshold restricts nothing — it names a different build in every version", () => {
+      const bare = { ...NOTICE, installedBefore: "16" };
+      expect(audienceMatches(bare, { ...ios, firstBuild: "1.2.36" })).toBe(true);
+      expect(audienceMatches(bare, { ...ios, firstBuild: "22" })).toBe(true);
+    });
+
+    it("the stamp this build writes is a full one", () => {
+      expect(buildStamp("1.2", "36")).toBe("1.2.36");
+      expect(readFirstBuild(buildStamp(APP_VERSION, APP_BUILD))).toEqual(
+        [...APP_VERSION.split(".").map(Number), Number(APP_BUILD)]);
     });
 
     it("restricts NOTHING when the mark is missing — the case of old installs", () => {
@@ -282,13 +335,13 @@ describe("audienceMatches", () => {
 
     it("a notice WITHOUT `installedBefore` behaves exactly as before", () => {
       const noThreshold = { iosStandalone: true, existingInstallOnly: true };
-      expect(audienceMatches(noThreshold, { ...ios, firstBuild: "22" })).toBe(true);
-      expect(audienceMatches(noThreshold, { ...fresh, firstBuild: "22" })).toBe(false);
+      expect(audienceMatches(noThreshold, { ...ios, firstBuild: "1.2.22" })).toBe(true);
+      expect(audienceMatches(noThreshold, { ...fresh, firstBuild: "1.2.22" })).toBe(false);
     });
 
     it("the threshold does not rescue an install that has never run", () => {
       // `existingInstallOnly` stays the first condition: the order matters.
-      expect(audienceMatches(NOTICE, { ...fresh, firstBuild: "0" })).toBe(false);
+      expect(audienceMatches(NOTICE, { ...fresh, firstBuild: "1.1.0" })).toBe(false);
     });
   });
 
@@ -326,6 +379,20 @@ describe("audienceMatches", () => {
       const m = await loadWith({ "cave-first-build": "9" });
       m.markFirstBuild("22");
       expect(localStorage.getItem("cave-first-build")).toBe("9");
+    });
+
+    it("the hook stamps a fresh install with the VERSION and the build", async () => {
+      // Driven through the hook, not through `markFirstBuild("…")`: what must
+      // not regress is the ARGUMENT the hook passes. A bare APP_BUILD here is
+      // the whole defect.
+      const m = await loadWith({});
+      vi.stubGlobal("fetch", vi.fn(() => Promise.reject(new Error("offline"))));
+      try {
+        renderHook(() => m.useStartupNotice("fr"));
+        expect(localStorage.getItem("cave-first-build")).toBe(APP_VERSION + "." + APP_BUILD);
+      } finally {
+        vi.unstubAllGlobals();
+      }
     });
 
     it("is idempotent: two calls change nothing in the result", async () => {
@@ -366,99 +433,57 @@ describe("audienceMatches", () => {
     expect(audienceMatches({ iosStandalone: false }, browser)).toBe(true);
   });
 
-  it("the REAL notice in public/notice.json does target this audience (non-vacuity)", () => {
-    // Without this, the guard above would check a function the shipped file
-    // does not use.
-    const n = JSON.parse(readFileSync("public/notice.json", "utf8"));
-    expect(n.audience, "the shipped notice must target").toBeTruthy();
-    // A NOTICE MUST CARRY ITS END. Without `expiresAt` it has none: it shows
-    // until someone thinks of emptying the file, and nobody does —
-    // `ThemeModeNoticeModal` stayed mounted for MONTHS after its window had
-    // closed, as an empty shell, because its date lived in the code and not
-    // in the data. Here it lives in the data, so it can be changed without a
-    // build; it still has to exist.
-    //
-    // The guard does NOT require it to be in the future: that would be a time
-    // bomb turning the suite red on the due date, for a notice the hook will
-    // already have stopped showing on its own (parseNoticeForLang returns
-    // null on a past date). What it requires is that an end has been
-    // DECIDED.
-    expect(n.expiresAt, "the shipped notice must carry an end date").toBeTruthy();
-    expect(Number.isFinite(Date.parse(n.expiresAt)),
-      "an unreadable date is ignored by the hook — so it amounts to no end").toBe(true);
-    expect(audienceMatches(n.audience, ios)).toBe(true);
-    expect(audienceMatches(n.audience, fresh)).toBe(false);
-    expect(audienceMatches(n.audience, browser)).toBe(false);
-    // and it speaks all six languages
-    for (const code of ["fr", "en", "es", "de", "it", "pt"]) {
-      expect(n[code] && n[code].title && n[code].body, `slot ${code}`).toBeTruthy();
-    }
-    // THE BACKUP INSTRUCTION IS THE FIRST STEP, and the guard bears on THAT
-    // line. First version: a `toMatch(/[Ss]auvegard/)` on the whole body —
-    // PROBED, it stayed GREEN after replacing « Sauvegardez d'abord » with
-    // « Allez-y », because the text mentions the backup a SECOND time further
-    // down. A guard satisfied by the surrounding prose guards nothing. What
-    // matters is not that the word appears, it is that the FIRST action asked
-    // for is to back up: removing the icon is not guaranteed to preserve the
-    // data.
-    const step1 = (body: string) =>
-      String(body).split("\n").find((l) => l.trim().startsWith("1.")) || "";
-    expect(step1(n.fr.body), "step 1 fr").toMatch(/[Ss]auvegard/);
-    expect(step1(n.en.body), "step 1 en").toMatch(/[Bb]ack up/);
-    expect(step1(n.es.body), "step 1 es").toMatch(/copia de seguridad/i);
-    expect(step1(n.de.body), "step 1 de").toMatch(/[Ss]ichern/);
-    expect(step1(n.it.body), "step 1 it").toMatch(/backup/i);
-    expect(step1(n.pt.body), "step 1 pt").toMatch(/c[óo]pia de seguran/i);
-  });
-
-  // A QUOTED PATH MUST EXIST IN THE LANGUAGE IT IS QUOTED IN.
-  //
-  // The first version of this notice said « Réglages → Données ». MEASURED
-  // afterwards: no section is called that — it is « ☁️ Sauvegarde cloud »
-  // and « Export & Import ». A user following an urgent instruction was
-  // therefore looking for a screen that does not exist, and nothing in the
-  // repository could flag it: the text lives in a JSON file, the labels in
-  // the dictionaries, and the two did not talk to each other.
-  //
-  // This guard makes them talk. It does not judge the prose — it checks that
-  // the QUOTED labels are the ones the app shows IN THAT LANGUAGE, so it goes
-  // red just as well if the notice invents a path as if a section rename
-  // leaves the notice behind.
-  it("the paths quoted in the notice exist in their language's dictionary", () => {
-    const n = JSON.parse(readFileSync("public/notice.json", "utf8"));
-    const CITES = [
-      // THE TAB, AND IT COMES FIRST BECAUSE IT IS THE ONE THAT WAS MISSING.
-      // Settings has four tabs (tab_data / tab_prefs / tab_app / tab_help)
-      // and the home gear opens on « prefs » — VERIFIED at line 604 of
-      // HomeViewV2. Yet the three sections quoted below all live under
-      // `activeTab === "data"` (lines 189, 711, 811 of SettingsModal). A
-      // notice saying « tap the gear, then the ☁️ Sauvegarde cloud section »
-      // therefore sends the user to a tab where it is not. Naming real
-      // sections is not enough: it is the PATH that must be complete.
-      "tab_data",
-      "sec_cloud", "sec_export_import", "btn_export_json",
-      // THE CATALOGUE IS A SEPARATE STORAGE, hence a separate backup.
-      // It lives in its OWN IndexedDB database (`cave-catalogue`, see
-      // utils/catalogueStore.ts) and its own cloud stream: a JSON export of
-      // the cellar does not contain it. A notice saying « back up » without
-      // naming it would let the user delete the app believing they had
-      // everything.
-      "sec_catalogue", "cat_cloud_save", "cat_cloud_restore", "btn_cat_export",
-    ];
-    let verifies = 0;
-    for (const code of ["fr", "en", "es", "de", "it", "pt"]) {
-      const dict = readFileSync(`src/i18n/${code}.ts`, "utf8");
-      const body = String(n[code].body);
-      for (const key of CITES) {
-        const m = dict.match(new RegExp(`\\b${key}: *"([^"]*)"`));
-        expect(m, `${key} not found in src/i18n/${code}.ts`).toBeTruthy();
-        const label = m![1]!;
-        expect(body, `${code} must quote ${key} = « ${label} »`).toContain(label);
-        verifies++;
+  // WHAT SHIPS IN public/notice.json. The file is EMPTY today: the iOS
+  // reinstall notice it carried from September 2026 was withdrawn on the
+  // owner's decision (30 Dec 2026), and two guards written for THAT text went
+  // with it (its first step had to be the backup; the Settings paths it quoted
+  // had to exist in each dictionary). What stays is what any notice owes:
+  // an end, the six languages, and a threshold that names its version.
+  // The rules are run on samples too, so an empty file does not make this
+  // block green for nothing.
+  describe("what ships in public/notice.json", () => {
+    const slot = { title: "T", body: "B" };
+    const complete = {
+      id: "sample", tone: "info", expiresAt: "2027-06-30T00:00:00Z",
+      audience: { iosStandalone: true, existingInstallOnly: true, installedBefore: "1.2.36" },
+      fr: slot, en: slot, es: slot, de: slot, it: slot, pt: slot,
+    };
+    function problems(n: any): string[] {
+      const out: string[] = [];
+      // No id = no notice: `parseNoticeForLang` returns null and nothing shows.
+      if (!n || !String(n.id || "").trim()) return out;
+      // A NOTICE MUST CARRY ITS END. Without `expiresAt` it shows until
+      // someone thinks of emptying the file, and nobody does. Not required to
+      // be in the future: that would turn the suite red on the due date, for
+      // a notice the hook has already stopped showing. What is required is
+      // that an end was DECIDED.
+      if (!Number.isFinite(Date.parse(n.expiresAt))) out.push("no readable expiresAt");
+      for (const code of LANGUAGES.map((l) => l.code)) {
+        if (!(n[code] && n[code].title && n[code].body)) out.push("slot " + code + " incomplete");
       }
+      const before = n.audience && n.audience.installedBefore;
+      if (before != null && !/^\d+\.\d+\.\d+$/.test(String(before))) out.push("installedBefore is not <version>.<build>");
+      return out;
     }
-    // Non-vacuity: a loop that does not run is green for nothing.
-    expect(verifies).toBe(48);
+
+    it("the shipped file is empty, or a complete notice", () => {
+      const n = JSON.parse(readFileSync("public/notice.json", "utf8"));
+      expect(problems(n)).toEqual([]);
+    });
+
+    it("the rules accept a complete notice and name what a broken one lacks", () => {
+      expect(problems({})).toEqual([]);
+      expect(problems(complete)).toEqual([]);
+      expect(problems({ ...complete, expiresAt: undefined })).toEqual(["no readable expiresAt"]);
+      expect(problems({ ...complete, expiresAt: "soon" })).toEqual(["no readable expiresAt"]);
+      expect(problems({ ...complete, pt: { title: "T" } })).toEqual(["slot pt incomplete"]);
+      expect(problems({ ...complete, audience: { installedBefore: "16" } }))
+        .toEqual(["installedBefore is not <version>.<build>"]);
+    });
+
+    it("an empty file shows nothing, in any language", () => {
+      for (const code of LANGUAGES.map((l) => l.code)) expect(parseNoticeForLang({}, code)).toBeNull();
+    });
   });
 
   // THE NOTICE STATES A ROUTE; THIS ONE HOLDS IT TO THE CODE.

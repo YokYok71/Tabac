@@ -36,7 +36,7 @@ import React from "react";
 import type { NoticeTone } from "../components/curator/Notice.tsx";
 import { LANGUAGES } from "../i18n/languages.ts";
 import { lsGet, lsSet } from "../utils/appStorage.ts";
-import { APP_BUILD } from "../constants.ts";
+import { APP_BUILD, APP_VERSION } from "../constants.ts";
 import { IS_IOS_STANDALONE } from "../utils/platform.ts";
 
 var useState = React.useState,
@@ -48,7 +48,7 @@ export interface NoticeSlot { title?: string; body?: string }
  *  Written for a precise, real case: `apple-mobile-web-app-status-bar-style`
  *  is READ AT THE MOMENT the app is added to the Home Screen, not at load
  *  time. MEASURED on the user's iPad — build 20 displayed, Safari sharp, the
- *  installed app hazy, never reinstalled. An install older than build 16
+ *  installed app hazy, never reinstalled. An install older than 1.1 build 16
  *  therefore keeps the iOS veil until the icon is removed and added again,
  *  and NO bump can do anything about it (an update is a reload, and that
  *  reload has already happened). Those users must be TOLD, and only them. */
@@ -63,7 +63,12 @@ export interface NoticeAudience {
    *
    *  `existingInstallOnly` alone does not distinguish "old" from "launched
    *  twice" — see `INSTALL_FIRST_BUILD`. This field narrows when the data
-   *  exists and changes nothing when it is missing. */
+   *  exists and changes nothing when it is missing.
+   *
+   *  WRITTEN `<version>.<build>` — `"1.1.16"`, never a bare `"16"`: build
+   *  numbers restart at every minor version, so a bare one names a different
+   *  build in each of them. A bare threshold restricts nothing (see
+   *  `audienceMatches`). */
   installedBefore?: string;
 }
 
@@ -145,6 +150,48 @@ export function markFirstBuild(build: string): void {
   try { lsSet(INSTALL_FIRST_BUILD_KEY, build); INSTALL_FIRST_BUILD = build; } catch { /* nothing */ }
 }
 
+/** `<version>.<build>` — "1.2.36". What `cave-first-build` holds since 1.2
+ *  build 36, and what a notice's `installedBefore` is written in. */
+export function buildStamp(version: string, build: string): string {
+  return version + "." + build;
+}
+
+type Stamp = [number, number, number];
+
+/** Strictly `major.minor.build`; anything else is unreadable (null). */
+function parseStamp(v: unknown): Stamp | null {
+  var m = /^(\d+)\.(\d+)\.(\d+)$/.exec(String(v == null ? "" : v).trim());
+  return m ? [parseInt(m[1]!, 10), parseInt(m[2]!, 10), parseInt(m[3]!, 10)] : null;
+}
+
+/** How a RECORDED first build is read.
+ *
+ *  Since 1.2 build 36 it is a full stamp. Before, the mark was the bare build
+ *  number, and it was written by exactly two versions: 1.1 from build 23 (the
+ *  build that introduced the key; 1.1 ended at 84) and 1.2 up to build 35. A
+ *  bare number is therefore read as the EARLIEST build that can have written
+ *  it — below 23 it can only be 1.2; from 23 up it may be either, and 1.1 is
+ *  the older reading. Older means « shown » when the two readings disagree,
+ *  which is the side to err on: one notice too many, never one missing.
+ *
+ *  These two numbers are HISTORY, not configuration: no future build writes a
+ *  bare mark, so they never need to move. */
+export function readFirstBuild(v: unknown): Stamp | null {
+  var full = parseStamp(v);
+  if (full) return full;
+  var s = String(v == null ? "" : v).trim();
+  if (!/^\d+$/.test(s)) return null;
+  var n = parseInt(s, 10);
+  return n >= 23 ? [1, 1, n] : [1, 2, n];
+}
+
+function stampAtLeast(a: Stamp, b: Stamp): boolean {
+  for (var i = 0; i < 3; i++) {
+    if (a[i]! !== b[i]!) return a[i]! > b[i]!;
+  }
+  return true;
+}
+
 /** Pure, hence testable without a browser: is the notice addressed to this
  *  environment? An absent field restricts nothing. */
 export function audienceMatches(
@@ -158,13 +205,18 @@ export function audienceMatches(
     // An install that KNOWS it was born at this build or later does not have
     // the defect the notice describes. `installedBefore` stays optional: a
     // notice that does not carry it behaves as before.
-    var threshold = audience.installedBefore;
-    var ne = env.firstBuild;
-    if (threshold != null && ne != null) {
-      var n = parseInt(String(ne), 10), s = parseInt(String(threshold), 10);
-      // An unreadable value must exclude NOTHING: when in doubt, show.
-      if (isFinite(n) && isFinite(s) && n >= s) return false;
-    }
+    //
+    // Compared as (version, build), NOT as two build numbers. It was
+    // `parseInt(first) >= parseInt(threshold)` against a notice saying "16"
+    // for 1.1 build 16 — and builds restarted at 0 with 1.2, so an icon added
+    // at 1.2 build 5, healthy from its first second, read as « older than 16 »
+    // and was told at its second launch to back up, remove the icon and add
+    // it again. The exact defect this field was written to prevent, reopened
+    // by the counter. An unreadable value on either side excludes NOTHING:
+    // when in doubt, show.
+    var threshold = parseStamp(audience.installedBefore);
+    var born = readFirstBuild(env.firstBuild);
+    if (threshold && born && stampAtLeast(born, threshold)) return false;
   }
   return true;
 }
@@ -255,7 +307,9 @@ export function useStartupNotice(lang: string) {
       // when there is no notice to show, otherwise an install born during a
       // quiet period would stay undecidable for the NEXT notice. It is a no-op
       // on any install that has already run.
-      markFirstBuild(APP_BUILD);
+      // The VERSION travels with the build: the counter restarts at every
+      // minor version, so a bare build cannot be compared across them.
+      markFirstBuild(buildStamp(APP_VERSION, APP_BUILD));
       var url = "./notice.json?_v=" + Date.now();
       fetch(url, { cache: "no-store" })
         .then(function (r) {
