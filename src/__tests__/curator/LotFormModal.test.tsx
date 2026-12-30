@@ -479,6 +479,29 @@ describe("CuratorStarterLotAsk — the weight asked after a tobacco is created",
     expect(updateLotInTobacco).not.toHaveBeenCalled();
   });
 
+  // The save that created the tobacco held the iOS Drive re-sign-in back
+  // while this question was up (it navigates the page away, and the question
+  // with it). Whichever way the question ends, the re-sign-in is offered
+  // again — AFTER the request is cleared, or it would be held back once more.
+  it("answered or closed, the held iOS re-sign-in is offered again, after the request is cleared", () => {
+    for (const how of ["close", "save"] as const) {
+      const order: string[] = [];
+      const setStarterLotAsk = vi.fn(() => { order.push("cleared"); });
+      const triggerIosAutosaveReauth = vi.fn(() => { order.push("reauth"); });
+      const { unmount } = renderWithCtx(<CuratorStarterLotAsk />, {
+        starterLotAsk: { tobacco: tob, lot: starter }, setStarterLotAsk, triggerIosAutosaveReauth,
+        updateLotInTobacco: vi.fn(), addLotToTobacco: vi.fn(), setDetail: vi.fn(), detail: null,
+      });
+      if (how === "close") {
+        fireEvent.click(document.querySelector("[role='dialog'] [aria-label='btn_close']") as HTMLElement);
+      } else {
+        fireEvent.click(buttonNamed("btn_add")!);
+      }
+      expect(order, how).toEqual(["cleared", "reauth"]);
+      unmount();
+    }
+  });
+
   it("the form does not reset when the app re-renders around it", () => {
     const ask = { tobacco: tob, lot: starter };
     // A host that hands down a NEW ctx object on demand, with the same

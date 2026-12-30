@@ -648,7 +648,19 @@ export function fillStarterLot(
 ): void {
   api.updateLotInTobacco(tobId, starter.id, Object.assign({}, lot, { uid: starter.uid }));
   var extra = Math.max(1, parseInt(String(count), 10) || 1) - 1;
-  if (extra > 0) api.addLotToTobacco(tobId, lot, extra);
+  if (extra <= 0) return;
+  // The starter lot TOOK the box number typed in the form, so the extra tins
+  // start at the NEXT one. `addLotToTobacco` numbers its clones from the lot
+  // it is handed (5, 6, 7…), and handed the same lot it gave the first extra
+  // tin the starter's own number: « 3 lots » from box 5 came out 5, 5, 6.
+  // Same test for « numeric » as that function; anything else is copied as is.
+  var boxBase = parseInt(String(lot && lot.boxNumber), 10);
+  var boxIsNumeric = !isNaN(boxBase) && String(lot.boxNumber).trim() === String(boxBase);
+  api.addLotToTobacco(
+    tobId,
+    boxIsNumeric ? Object.assign({}, lot, { boxNumber: String(boxBase + 1) }) : lot,
+    extra,
+  );
 }
 
 /**

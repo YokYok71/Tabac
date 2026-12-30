@@ -249,10 +249,54 @@ describe("StatsView — tiles are clickable", () => {
       const half = container.querySelector('[data-testid="stats-trailing-year"]');
       expect(half, "a year at zero must not hide the last twelve months").toBeTruthy();
       expect(half!.textContent).toContain("5g");
-      expect(btnByText(container, /lbl_consumption/)!.textContent).toBe("lbl_consumption " + thisYear + "0g");
+      const year = container.querySelector('[data-testid="stats-year"]') as HTMLElement;
+      expect(year.textContent).toBe("lbl_consumption " + thisYear + "0g");
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  // Found by an independent review (30 Dec 2026), and due for every user on
+  // 1 January: the journal drops a year filter that is not in its own list,
+  // so the year box at « 0 g » opened EVERY session under a label saying
+  // « the sessions of <year> ». With no session in the year it is not a button.
+  it("the year half is NOT a button while the year holds no session", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(thisYear, 0, 10, 12, 0, 0));
+    try {
+      const navToJournalFiltered = vi.fn();
+      const { container } = renderWithCtx(<CuratorStatsView />, {
+        ...baseCtx, navToJournalFiltered,
+        data: { ...baseCtx.data, sessions: [{ id: 1, tobaccoId: "1", date: `${thisYear - 1}-11-20`, weightG: "5" }] },
+      });
+      const year = container.querySelector('[data-testid="stats-year"]') as HTMLElement;
+      expect(year.tagName).toBe("DIV");
+      expect(year.hasAttribute("aria-label")).toBe(false);
+      expect(btnByText(container, /lbl_consumption/), "no button offers the empty year").toBeUndefined();
+      fireEvent.click(year);
+      expect(navToJournalFiltered).not.toHaveBeenCalled();
+      // The other half keeps its door.
+      expect(container.querySelector('[data-testid="stats-trailing-year"]')!.tagName).toBe("BUTTON");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("the year half IS a button as soon as the year has one session, even unweighed", () => {
+    // The journal lists a year from any dated session, weighed or not: the
+    // box follows the same rule, so what it opens is never an empty filter.
+    const navToJournalFiltered = vi.fn();
+    const { container } = renderWithCtx(<CuratorStatsView />, {
+      ...baseCtx, navToJournalFiltered,
+      data: { ...baseCtx.data, sessions: [
+        { id: 1, tobaccoId: "1", date: `${thisYear}-01-01`, weightG: "" },
+        { id: 2, tobaccoId: "1", date: `${thisYear - 1}-12-31`, weightG: "5" },
+      ] },
+    });
+    const year = container.querySelector('[data-testid="stats-year"]') as HTMLElement;
+    expect(year.tagName).toBe("BUTTON");
+    fireEvent.click(year);
+    expect(navToJournalFiltered).toHaveBeenCalledWith(String(thisYear));
   });
 
   // The card is found by its title; its chart is the SVG inside it.

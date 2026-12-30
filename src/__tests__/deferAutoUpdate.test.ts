@@ -26,6 +26,35 @@ const DEFER = (function () {
   return APP.slice(i, APP.indexOf("),", i));
 })();
 
+// The same kind of loss by another road: on the iPhone home-screen app a save
+// can navigate the whole page to Google to renew the Drive sign-in. The weight
+// asked right after a tobacco is created is raised by that very save, and the
+// page that comes back had lost it. Both doors to the redirect must go through
+// the function that waits for the answer.
+describe("the iOS Drive re-sign-in waits for the weight asked after a creation", () => {
+  it("the gate asks the store, then calls the real trigger", () => {
+    const i = APP.indexOf("function reauthUnlessAskingWeight(");
+    expect(i).toBeGreaterThan(-1);
+    const body = APP.slice(i, APP.indexOf("\n  }", i));
+    expect(body).toMatch(/if \(isStarterLotAskPending && isStarterLotAskPending\(\)\) return;/);
+    expect(body).toMatch(/triggerIosAutosaveReauth\(\)/);
+  });
+
+  it("save() reaches the redirect through the gate", () => {
+    expect(APP).toMatch(/triggerIosAutosaveReauthRef\.current = reauthUnlessAskingWeight;/);
+    expect(APP).not.toMatch(/triggerIosAutosaveReauthRef\.current = triggerIosAutosaveReauth\b/);
+  });
+
+  it("the views reach it through the gate too", () => {
+    expect(APP).toMatch(/\n\s+triggerIosAutosaveReauth: reauthUnlessAskingWeight,/);
+    // Non-vacuity, then the rule: inside the ctx object the key is never the
+    // bare shorthand, which would hand the views the ungated function.
+    const ctxAt = APP.indexOf("var appCtx = {");
+    expect(ctxAt).toBeGreaterThan(-1);
+    expect(APP.slice(ctxAt)).not.toMatch(/\n\s+triggerIosAutosaveReauth,/);
+  });
+});
+
 describe("deferAutoUpdate covers every surface holding unsaved input", () => {
   it("defers for an active tasting, in BOTH stages", () => {
     // A silent data-only update firing on visibilitychange during

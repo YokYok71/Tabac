@@ -5,6 +5,7 @@ import { applyLifecycleDates } from "../utils/lotUtils.ts";
 import { findDuplicateEntries } from "./useImportConfirm.ts";
 
 var useState = React.useState;
+var useRef = React.useRef;
 
 export function useTobaccoStore({
   data,
@@ -58,7 +59,21 @@ export function useTobaccoStore({
   // `data` would depend on which of the two renders first.
   var _sla = useState<{ tobacco: any; lot: any } | null>(null),
     starterLotAsk = _sla[0],
-    setStarterLotAsk = _sla[1];
+    setStarterLotAskState = _sla[1];
+  // The request is ALSO held in a ref, readable in the same tick it is made.
+  // On the iPhone home-screen app a save can redirect the whole page to Google
+  // to renew the Drive sign-in (`triggerIosAutosaveReauth`); the page that
+  // comes back has lost this state, so the question was never asked. App asks
+  // `isStarterLotAskPending()` before that redirect and waits for the answer.
+  // A state cannot serve: it is not set yet when `save()` runs.
+  var starterLotAskRef = useRef<{ tobacco: any; lot: any } | null>(null);
+  function setStarterLotAsk(v: { tobacco: any; lot: any } | null) {
+    starterLotAskRef.current = v;
+    setStarterLotAskState(v);
+  }
+  function isStarterLotAskPending(): boolean {
+    return !!starterLotAskRef.current;
+  }
   var _tg = useState(readDefaultGrouped),
     tobGrouped = _tg[0],
     setTobGrouped = _tg[1];
@@ -176,8 +191,9 @@ export function useTobaccoStore({
         }),
       });
     }
-    save(nd);
+    // BEFORE the save, not after: `save()` is what may start the redirect.
     if (autoStarter) setStarterLotAsk({ tobacco: it, lot: lots[0] });
+    save(nd);
     if (!override) {
       setForm(Object.assign({}, BT));
       // The inventory list groups by brand with
@@ -610,6 +626,7 @@ export function useTobaccoStore({
     setLotFormRequest,
     starterLotAsk,
     setStarterLotAsk,
+    isStarterLotAskPending,
     setTobaccoToBuy,
     setTobaccoDiscontinued,
     setTobaccoRebuy,

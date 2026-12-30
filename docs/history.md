@@ -731,3 +731,15 @@ All seven now build their dates relative to today. Rerun: one failure left at +4
 
 **And the search became a command**: `npm run test:future`, run on the first Sunday of each month by `future-clock.yml` (weekly at first; monthly on the owner's word the same day) (`docs/checks.md` → « Tests the calendar breaks »). Its first full use, at +400 days: exit 0, canary passed, one deliberate alarm reported apart. Probed: a setup file that does not shift → exit 2 « cannot be trusted »; a literal date put back in a fixture → exit 1, the test named at +35 days.
 
+## The independent review after release 1.2.36: three defects, none a test could have seen (1.2 build 37)
+
+Asked for by the owner once the release was out: one read-only agent, the runtime diff since the previous release (61 files), told what was already green so that it looked where the tests do not. It returned three findings with a probe each. All three were re-read in the code before anything was changed, then fixed, each with a test that is red when the fix is undone.
+
+**(1) The year box of the Statistics hero, at « 0 g », opened the whole journal — due for every user on 1 January.** Build 26 kept the hero up when the year is empty (the rolling twelve months hold it), which made the year half a button at zero; the journal drops a year filter absent from its own list (`JournalView`, the stale-filter effect), so the tap landed on every session under a label reading « the sessions of 2027 ». The yearly chart on the same page already refused empty years; the hero did not. The year half is a button only when a session is dated in that year — the journal's own rule for listing a year, so an unweighed session counts too.
+
+**(2) On the iPhone home-screen app, the weight asked after a creation could vanish before it showed.** `save()` ends with the Drive re-sign-in (`triggerIosAutosaveReauth`), which on that platform NAVIGATES the page to Google and back; `starterLotAsk` was set one line after `save()` and lived in a state, so the returning page never asked. Not data loss — the lot stays unweighed and « Ajouter un lot » still fills it — but exactly the question the owner had asked for. The request is now raised before the save and mirrored in a ref; App holds the redirect while it is up and the question offers it again when it ends. **Not replayed on a device**: the mechanism is established by the code and by the agent's probe of the redirect, the round trip itself is not.
+
+**(3) « Nombre de lots » above 1 in that form numbered the tins 5, 5, 6.** The logic is older than this release (the fiche's first « Ajouter un lot » on an unweighed tobacco); build 23 put every new tobacco through it. The starter lot takes the number typed, and the extras were cloned from the same lot. They now start at the next number.
+
+**What the review also did**: it reported one suspicion it had itself disproved (a parenthesis read off a truncated diff line) instead of leaving it in the findings, and it listed what it had NOT examined (colour tokens, the tooling scripts, any real device). That list is the part to keep in mind when reading « nothing else found ».
+

@@ -408,6 +408,15 @@ export function CuratorStatsView() {
   // figures now have one source and cannot disagree.
   const heroSessions = (data?.sessions || []) as any[];
   const yearTotal = computeYearConsumption(heroSessions, heroYear, weightUnit).thisYear;
+  // THE YEAR HALF OPENS THE JOURNAL ONLY WHEN THE JOURNAL HAS THAT YEAR. The
+  // hero now also shows when the year is still empty (the rolling half keeps
+  // it up through January), and the journal drops a year filter that is not
+  // in its own list — so « Consommation 2027 · 0 g », tapped, opened EVERY
+  // session under a button that says « the sessions of 2027 ». Same test as
+  // the journal's year list: a session whose date starts with that year.
+  const heroYearHasSessions = heroSessions.some(
+    (s: any) => !!s && String(s.date || "").slice(0, 4) === String(heroYear));
+  const YearBox: "button" | "div" = heroYearHasSessions ? "button" : "div";
   // The rolling counterpart: the last twelve months, to the day.
   const trailingYearTotal = computeTrailingYearConsumption(heroSessions);
 
@@ -474,15 +483,19 @@ export function CuratorStatsView() {
                 background: `linear-gradient(135deg, ${C.card}, ${C.bg2})`,
                 border: `1px solid ${C.rule}`, borderRadius: 8,
               }}>
-                <button type="button"
-                  onClick={() => navToJournalFiltered && navToJournalFiltered(String(heroYear))}
-                  aria-label={String(t ? t("aria_stats_year_sessions") : "Voir les séances de {y}").replace("{y}", String(heroYear))}
+                <YearBox data-testid="stats-year"
+                  {...(heroYearHasSessions ? {
+                    type: "button" as const,
+                    onClick: () => { if (navToJournalFiltered) navToJournalFiltered(String(heroYear)); },
+                    "aria-label": String(t ? t("aria_stats_year_sessions") : "Voir les séances de {y}").replace("{y}", String(heroYear)),
+                  } : {})}
                   style={{
                     display: "flex", flexDirection: "column", justifyContent: "space-between",
                     minWidth: 0, padding: "20px 8px",
                     background: "transparent", border: "none",
                     borderRight: `1px solid ${C.rule}`, borderRadius: "8px 0 0 8px",
-                    textAlign: "center", cursor: "pointer", color: "inherit", font: "inherit",
+                    textAlign: "center", cursor: heroYearHasSessions ? "pointer" : "default",
+                    color: "inherit", font: "inherit",
                   }}>
                   <Lbl color={C.tx2}>{(t ? t("lbl_consumption") : "Consommation") + " " + heroYear}</Lbl>
                   <div style={{
@@ -495,7 +508,7 @@ export function CuratorStatsView() {
                     {fmtNum(roundAggregateWeight(yearTotal, weightUnit), lang)}
                     <span style={{ fontSize: fs(20), color: C.tx2, fontStyle: "normal" }}>{weightUnit}</span>
                   </div>
-                </button>
+                </YearBox>
                 <button type="button" data-testid="stats-trailing-year"
                   onClick={() => navToJournalFiltered && navToJournalFiltered(JOURNAL_LAST_12_MONTHS)}
                   aria-label={t ? t("aria_stats_last12_sessions") : "Voir les séances des 12 derniers mois"}

@@ -4,7 +4,7 @@ import { useTobaccoStore } from "../hooks/useTobaccoStore";
 import { applyEntityLww } from "../hooks/useImportConfirm";
 import { BT, BL } from "../constants";
 import { countActive, hasActive, isUntrackedWeight } from "../utils";
-import { isUsableLot, stepApplyDelta, stepAutoFinish } from "../utils/lotUtils";
+import { isUsableLot, stepApplyDelta, stepAutoFinish, fillStarterLot } from "../utils/lotUtils";
 
 // ── helpers ───────────────────────────────────────────────────────────────────
 
@@ -241,6 +241,88 @@ describe("useTobaccoStore — addTobacco", () => {
     expect(ask.lot.id).toBe(saved.lots[0].id);
     expect(ask.lot.uid).toBe(saved.lots[0].uid);
     expect(ask.lot.weightG).toBe("");
+  });
+
+  // On the iPhone home-screen app, `save()` can redirect the whole page to
+  // Google to renew the Drive sign-in, and the page that returns has lost the
+  // request. App asks `isStarterLotAskPending()` before redirecting — so the
+  // answer must already be « yes » WHILE save() runs, not one line later.
+  it("the request is already pending when save() runs", () => {
+    const seen: boolean[] = [];
+    const hook: { current: any } = { current: null };
+    const save = vi.fn(() => { seen.push(hook.current.isStarterLotAskPending()); });
+    const { result } = renderHook(() => useTobaccoStore(makeDeps(makeData({ tobaccos: [], nxT: 3 }), save)));
+    hook.current = result.current;
+    expect(result.current.isStarterLotAskPending()).toBe(false);
+    act(() => { result.current.setForm((f: any) => ({ ...f, name: "Duskfall", brand: "Brackwater" })); });
+    hook.current = result.current;
+    act(() => { result.current.addTobacco(); });
+    expect(seen).toEqual([true]);
+    // Answered or closed: nothing is pending any more, in the same tick.
+    act(() => {
+      result.current.setStarterLotAsk(null);
+      seen.push(result.current.isStarterLotAskPending());
+    });
+    expect(seen).toEqual([true, false]);
+  });
+
+  it("a tobacco that brings its own lots holds nothing back", () => {
+    const seen: boolean[] = [];
+    const hook: { current: any } = { current: null };
+    const save = vi.fn(() => { seen.push(hook.current.isStarterLotAskPending()); });
+    const { result } = renderHook(() => useTobaccoStore(makeDeps(makeData(), save)));
+    hook.current = result.current;
+    act(() => {
+      result.current.addTobacco({ name: "Hedgerow", brand: "Ravensmoor", lots: [makeLot({ weightG: "50" })] });
+    });
+    expect(seen).toEqual([false]);
+  });
+
+  // « Nombre de lots » above 1 in the weight form: the starter lot takes the
+  // box number typed, the extra tins the NEXT ones. They were handed the same
+  // lot and came out 5, 5, 6 (found by an independent review, 30 Dec 2026).
+  describe("fillStarterLot — the extra tins are numbered after the starter", () => {
+    const starter = { id: "S1", uid: "u-s1" };
+    function run(lot: any, count: any) {
+      const updateLotInTobacco = vi.fn();
+      const addLotToTobacco = vi.fn();
+      fillStarterLot({ updateLotInTobacco, addLotToTobacco }, 9, starter, lot, count);
+      return { updateLotInTobacco, addLotToTobacco };
+    }
+
+    it("three tins from box 5 are 5, 6 and 7", () => {
+      const { updateLotInTobacco, addLotToTobacco } = run({ boxNumber: "5", weightG: "50" }, 3);
+      expect(updateLotInTobacco.mock.calls[0]![2]).toMatchObject({ boxNumber: "5", uid: "u-s1" });
+      expect(addLotToTobacco).toHaveBeenCalledTimes(1);
+      const [tobId, extraLot, extraCount] = addLotToTobacco.mock.calls[0]!;
+      expect(tobId).toBe(9);
+      expect(extraCount).toBe(2);
+      // …and the real store numbers its clones from the lot it is handed.
+      const save = vi.fn();
+      const tob = { ...BT, id: 9, name: "Duskfall", brand: "Brackwater", lots: [makeLot({ id: "S1", boxNumber: "5" })] };
+      const { result } = renderHook(() => useTobaccoStore(makeDeps(makeData({ tobaccos: [tob] }), save)));
+      act(() => { result.current.addLotToTobacco(tobId, extraLot, extraCount); });
+      const boxes = save.mock.calls[0]![0].tobaccos[0].lots.map((l: any) => l.boxNumber);
+      expect(boxes).toEqual(["5", "6", "7"]);
+    });
+
+    it("two tins from box 5 are 5 and 6", () => {
+      const { addLotToTobacco } = run({ boxNumber: "5" }, 2);
+      expect(addLotToTobacco.mock.calls[0]![1].boxNumber).toBe("6");
+      expect(addLotToTobacco.mock.calls[0]![2]).toBe(1);
+    });
+
+    it("a box number that is not a plain number is copied as it is", () => {
+      for (const box of ["A", "5b", ""]) {
+        const { addLotToTobacco } = run({ boxNumber: box }, 2);
+        expect(addLotToTobacco.mock.calls[0]![1].boxNumber, "box « " + box + " »").toBe(box);
+      }
+    });
+
+    it("one tin adds nothing beside the starter", () => {
+      expect(run({ boxNumber: "5" }, 1).addLotToTobacco).not.toHaveBeenCalled();
+      expect(run({ boxNumber: "5" }, "").addLotToTobacco).not.toHaveBeenCalled();
+    });
   });
 
   it("asks from the catalogue's one-tap add too (the override path)", () => {

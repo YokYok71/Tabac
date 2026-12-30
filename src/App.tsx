@@ -1192,8 +1192,20 @@ function App() {
   // latest function without going stale.
   var triggerIosAutosaveReauthRef = useRef<(() => void) | null>(null);
   useEffect(function () {
-    triggerIosAutosaveReauthRef.current = triggerIosAutosaveReauth || null;
+    triggerIosAutosaveReauthRef.current = reauthUnlessAskingWeight;
   });
+  // THE REDIRECT WAITS FOR THE WEIGHT. On the iPhone home-screen app this
+  // re-sign-in navigates the whole page to Google and back, and the page that
+  // returns has lost every transient state — among them the question « what
+  // does this tin weigh? » raised by the very save that started the redirect
+  // (`starterLotAsk`). So while that question is up nothing redirects;
+  // `CuratorStarterLotAsk` calls this again once it is answered or closed.
+  // Both doors go through here: `save()` (the ref above) and the ctx key the
+  // forms call after their own save.
+  function reauthUnlessAskingWeight(): void {
+    if (isStarterLotAskPending && isStarterLotAskPending()) return;
+    if (triggerIosAutosaveReauth) triggerIosAutosaveReauth();
+  }
   var save = useCallback(function (nd: any) {
     // Runtime invariants check. In dev this surfaces lot
     // lifecycle violations via console.error; in prod it stays as a
@@ -2141,6 +2153,7 @@ function App() {
     setLotFormRequest,
     starterLotAsk,
     setStarterLotAsk,
+    isStarterLotAskPending,
     setTobaccoToBuy,
     setTobaccoDiscontinued,
     setTobaccoRebuy,
@@ -3824,7 +3837,7 @@ function App() {
     catalogueCloudRestore: catalogueCloudRestoreThenRefresh,
     catalogueCloudStatus,
     gdriveReconnect,
-    triggerIosAutosaveReauth,
+    triggerIosAutosaveReauth: reauthUnlessAskingWeight,
     cloudProviderId,
     saveCloudProviderId,
     dropboxDisconnect,

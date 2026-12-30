@@ -399,6 +399,14 @@ export function CuratorStarterLotAsk() {
       : null;
   }, [starterLotAsk]);
   const close = function () { setStarterLotAsk(null); };
+  // Closed WITHOUT an answer: the save that created the tobacco held the iOS
+  // re-sign-in back while this question was up (App, `reauthUnlessAskingWeight`),
+  // so it is offered again here. A no-op everywhere but the iPhone home-screen
+  // app with an expired Drive sign-in.
+  const dismiss = function () {
+    close();
+    ctx.triggerIosAutosaveReauth && ctx.triggerIosAutosaveReauth();
+  };
   const onSave = function (lot: Lot, count: number) {
     if (!starterLotAsk) return;
     // No fiche is open when this form shows (the tobacco form's save and the
@@ -417,7 +425,7 @@ export function CuratorStarterLotAsk() {
   return (
     <CuratorLotFormModal
       open={!!data}
-      onClose={close}
+      onClose={dismiss}
       data={data}
       onSave={onSave}
       weightUnit={weightUnit}
