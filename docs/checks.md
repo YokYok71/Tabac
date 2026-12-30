@@ -9,11 +9,11 @@ npm run dev         # Start Vite dev server (http://localhost:5173)
 npm run build       # Production build → dist/
 npm run preview     # Preview production build locally
 npm run test        # Run Vitest once (CI mode)
-npm run test:future # The same suite with the CLOCK MOVED FORWARD (35, 400, 800 and 3650 days; ~5 min each) —
+npm run test:future # The same suite with the CLOCK MOVED FORWARD (45, 400, 800 and 3650 days; ~5 min each) —
                     #   finds the tests a calendar date alone will turn red (a fixture with a literal date).
                     #   `-- 400` runs one horizon; `-- 400 src/__tests__/x.test.ts` some files only.
                     #   Exit 0 nothing breaks · 1 a test will break · 2 the run cannot be trusted (the
-                    #   shift did not apply). Runs every Sunday in future-clock.yml. See « Tests the
+                    #   shift did not apply). Runs once a month in future-clock.yml (first Sunday). See « Tests the
                     #   calendar breaks » below.
 npm run test:watch  # Vitest in watch mode
 npm run typecheck   # tsc --noEmit (TypeScript strict check — the canonical CI gate, includes exactOptionalPropertyTypes + noUncheckedIndexedAccess)
@@ -455,7 +455,7 @@ The numbers are the ones the script (`scripts/doc-check.cjs`) and its decision m
 | Dependabot version PRs — `npm` and `github-actions` | Sunday 06:00, `Europe/Paris` | `.github/dependabot.yml` (`schedule`) |
 | CDN / SRI check | Sunday 05:00 **UTC** (06:00 Paris in winter, 07:00 in summer) | `.github/workflows/cdn-check.yml` (`cron`) |
 | CodeQL weekly scan | Sunday 03:00 UTC | `.github/workflows/codeql.yml` (`cron`) |
-| Tests against a future clock (`npm run test:future`) — opens the issue « ⏰ Tests the calendar will break », closes it when clean | Sunday 04:00 UTC | `.github/workflows/future-clock.yml` (`cron`) |
+| Tests against a future clock (`npm run test:future`) — opens the issue « ⏰ Tests the calendar will break », closes it when clean | **First Sunday of the month**, 04:00 UTC — monthly on the owner's decision (30 Dec 2026); the cron fires every Sunday and the workflow's `when` job skips the others | `.github/workflows/future-clock.yml` (`cron`) |
 | PR processing — the routine below, run by a Claude Code scheduled task (« Routine PR du dimanche », created 21 Dec 2026) | Sunday 11:40, `Europe/Paris` | The user's Claude Code scheduled tasks — **not in this repository**: no file holds it, so a fork does not inherit it, and it is checked or changed there, not with a grep |
 
 **Not on that schedule, and cannot be:** Dependabot **security** alerts and security-update PRs fire when an advisory is published (switched on in Settings → Advanced Security, not in `dependabot.yml`); GitHub's weekly *security alert digest* email lists whatever is open; the push / PR workflows run on every push. **Editing `dependabot.yml` also triggers an immediate Dependabot run**, off schedule: the documentation commit `9a06961` (Thursday 26 Nov, 05:33 UTC) produced PR #59 two minutes later. A PR on a weekday after a config edit is that, not a broken schedule. And **GitHub starts scheduled workflows late, sometimes by hours** — a cron set for 08:00 UTC once started at 18:22 — so « Sunday morning » means Sunday.
@@ -485,6 +485,7 @@ The PRs are **not merged**. Their bumps are applied together, in ONE commit, and
 A fixture with a literal date is compared against the real clock, so a test can turn red by itself on a calendar day, with no commit to blame — and `npm test` gates the deploy. Seven such cases were found on 30 Dec 2026, one of them three days from blocking every release (`docs/history.md`). No grep finds them; running the suite at a later date does.
 
 - **How.** `scripts/future-clock.cjs` runs Vitest once per horizon with `scripts/future-clock/vitest.config.mjs`, which adds a setup file replacing `Date` by a subclass whose `now()` and no-argument constructor add `CLOCK_SHIFT_DAYS`. A date built from a value does not move.
+- **Once a month, and the first horizon follows from that.** Two runs are at most 35 days apart, so the nearest horizon is 45 days: a test listed there breaks before the next run.
 - **Several horizons, not one.** A failure can be a WINDOW (`yearsAgo(9.5)` was red for two years out of four), so the far horizon alone misses it; and the nearest failing horizon says how soon.
 - **The canary.** `futureClock.test.ts` compares `Date.now()` with `performance` (not shifted) and passes only if they differ by exactly the shift. A run whose canary did not pass exits 2 and is never reported as clean: a shift that did not apply reads exactly like a suite with nothing to find.
 - **Deliberate alarms.** A test whose SUBJECT is a date (`securityTxt.test.ts`: renew `security.txt` before it expires) is meant to fail when the clock advances. Such a test is listed in `DELIBERATE_ALARMS`, by file and exact title, with its reason; it is reported apart and does not fail the run. `futureClock.test.ts` fails if an entry no longer names a real test.

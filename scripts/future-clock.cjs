@@ -30,11 +30,12 @@ const { spawnSync } = require("node:child_process");
 
 const ROOT = path.resolve(__dirname, "..");
 
-// In days from today. 35: breaks before the next few weekly runs — urgent.
+// In days from today. 45: breaks before the NEXT run — it is monthly, on the
+// first Sunday, so two runs are at most 35 days apart — which is urgent.
 // 400 and 800: a year and two years out, far enough for the retention windows
 // the app uses (400 days for purged rows) and for a two-year leap-day window.
 // 3650: ten years, the longest ageing range a fixture describes.
-const HORIZONS = [35, 400, 800, 3650];
+const HORIZONS = [45, 400, 800, 3650];
 
 // Tests that are MEANT to fail when the calendar advances: they are alarms,
 // and the date is their subject. Listed by file and exact title so that

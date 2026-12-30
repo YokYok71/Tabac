@@ -47,7 +47,7 @@
 │   ├── commentLanguage.cjs # Finds French prose in code comments — read by englishComments.test.ts
 │   ├── identifierLanguage.cjs # Finds French words in declared names — read by englishIdentifiers.test.ts
 │   ├── commitTitle.cjs  # "Build N: " title rule — run by .githooks/commit-msg, re-checked by commitTitles.test.ts
-│   ├── future-clock.cjs # `npm run test:future` — runs the suite with the clock moved forward (35, 400, 800, 3650 days) to find tests a calendar date will break
+│   ├── future-clock.cjs # `npm run test:future` — runs the suite with the clock moved forward (45, 400, 800, 3650 days) to find tests a calendar date will break
 │   ├── future-clock/    # …its Vitest config and the setup file that shifts `Date` (`vitest.config.mjs`, `setup.mjs`)
 │   ├── prePush.cjs      # Refuses a push to main while a deploy or the Cloudflare Worker build runs, or after one failed — run by .githooks/pre-push, tested by prePush.test.ts
 │   ├── install-hooks.cjs # npm's `prepare` script: points `core.hooksPath` at .githooks/ on every `npm install` / `npm ci`; never fails an install, leaves a hooksPath the developer set alone
@@ -68,7 +68,7 @@
 │       ├── lighthouse.yml # Lighthouse CI + size:check
 │       ├── codeql.yml    # CodeQL analysis (push, pull_request, weekly — Sunday 03:00 UTC)
 │       ├── cdn-check.yml # Weekly check of runtime CDN dependencies (Sunday 05:00 UTC)
-│       └── future-clock.yml # Weekly `npm run test:future`: the test suite with the clock moved forward (Sunday 04:00 UTC); opens an issue when a test will break
+│       └── future-clock.yml # Monthly `npm run test:future`: the test suite with the clock moved forward (first Sunday of the month, 04:00 UTC); opens an issue when a test will break
 │
 ├── workers/
 │   └── contact/          # Cloudflare Worker behind the contact form (POST /api/contact). Deployed by CLOUDFLARE (Workers Builds), never by deploy.yml; the owner's address is a dashboard secret, never in this public repo — docs/integrations.md « Contact form »
